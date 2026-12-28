@@ -51,6 +51,13 @@ audit) and the existing RFC 8693 exchange, and needs nothing new in Flow.
 - Bad, because the add-on still needs a relay to the Flow network and the `flow` audience mapper
   (upstream proposal).
 
+### Amendment (ADR-0092)
+
+`url` and `connector` are optional now, both or neither. Without them the gateway uses the Flow the
+platform offers, and the channel `flow` is open without the switch for sending. That removes the
+second document for the usual case. Four eyes for every target, the label checks and the fixed
+workflow stay as decided here. Studio answers refusals of Flow with reasons of its own.
+
 ### Confirmation
 
 Control-plane tests refuse incomplete and mixed targets and carry complete ones into the bundle;

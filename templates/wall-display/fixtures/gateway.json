@@ -1,0 +1,121 @@
+{
+  "user": {"display_name": "Demo User", "locale": "de-DE"},
+  "app": {"slug": "wall-display", "name": "Wall display", "version": "dev", "status": "draft"},
+  "data": {
+    "demo/list_invoices": {
+      "cases": [
+        {
+          "match": {"issued_from": "2026-07-01", "limit": 100},
+          "result": {
+            "items": [
+              {"invoice_id": "INV-00251", "customer_id": "C-0036", "issue_date": "2026-10-31", "due_date": "2026-11-30", "net": "26455.43", "tax": "5026.53", "gross": "31481.96", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00250", "customer_id": "C-0042", "issue_date": "2026-10-25", "due_date": "2026-11-24", "net": "22006.41", "tax": "4181.22", "gross": "26187.63", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00249", "customer_id": "C-0026", "issue_date": "2026-10-23", "due_date": "2026-11-22", "net": "12425.02", "tax": "2360.75", "gross": "14785.77", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00248", "customer_id": "C-0032", "issue_date": "2026-10-21", "due_date": "2026-11-20", "net": "45956.35", "tax": "8731.71", "gross": "54688.06", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00247", "customer_id": "C-0037", "issue_date": "2026-10-12", "due_date": "2026-11-11", "net": "8930.50", "tax": "1696.80", "gross": "10627.30", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00246", "customer_id": "C-0033", "issue_date": "2026-10-11", "due_date": "2026-11-10", "net": "16634.03", "tax": "3160.47", "gross": "19794.50", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00245", "customer_id": "C-0026", "issue_date": "2026-10-09", "due_date": "2026-11-08", "net": "22757.70", "tax": "4323.96", "gross": "27081.66", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00244", "customer_id": "C-0031", "issue_date": "2026-10-07", "due_date": "2026-11-06", "net": "10324.26", "tax": "1961.61", "gross": "12285.87", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00243", "customer_id": "C-0022", "issue_date": "2026-10-06", "due_date": "2026-11-05", "net": "27263.72", "tax": "5180.11", "gross": "32443.83", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00242", "customer_id": "C-0017", "issue_date": "2026-10-06", "due_date": "2026-11-05", "net": "12765.03", "tax": "2425.36", "gross": "15190.39", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00241", "customer_id": "C-0035", "issue_date": "2026-10-03", "due_date": "2026-11-02", "net": "19125.58", "tax": "3633.86", "gross": "22759.44", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00240", "customer_id": "C-0016", "issue_date": "2026-10-03", "due_date": "2026-11-02", "net": "39372.72", "tax": "7480.82", "gross": "46853.54", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00239", "customer_id": "C-0040", "issue_date": "2026-10-01", "due_date": "2026-10-31", "net": "37365.18", "tax": "7099.38", "gross": "44464.56", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00238", "customer_id": "C-0024", "issue_date": "2026-09-27", "due_date": "2026-10-27", "net": "4173.28", "tax": "792.92", "gross": "4966.20", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00237", "customer_id": "C-0029", "issue_date": "2026-09-26", "due_date": "2026-10-26", "net": "17641.37", "tax": "3351.86", "gross": "20993.23", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00236", "customer_id": "C-0031", "issue_date": "2026-09-25", "due_date": "2026-10-25", "net": "29406.68", "tax": "5587.27", "gross": "34993.95", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00235", "customer_id": "C-0002", "issue_date": "2026-09-25", "due_date": "2026-10-25", "net": "30617.28", "tax": "5817.28", "gross": "36434.56", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00234", "customer_id": "C-0033", "issue_date": "2026-09-14", "due_date": "2026-10-14", "net": "27584.22", "tax": "5241.00", "gross": "32825.22", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00233", "customer_id": "C-0002", "issue_date": "2026-09-14", "due_date": "2026-10-14", "net": "43483.33", "tax": "8261.83", "gross": "51745.16", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00232", "customer_id": "C-0025", "issue_date": "2026-09-08", "due_date": "2026-10-08", "net": "14130.43", "tax": "2684.78", "gross": "16815.21", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00231", "customer_id": "C-0017", "issue_date": "2026-09-06", "due_date": "2026-10-06", "net": "26704.85", "tax": "5073.92", "gross": "31778.77", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00230", "customer_id": "C-0025", "issue_date": "2026-09-04", "due_date": "2026-10-04", "net": "37877.60", "tax": "7196.74", "gross": "45074.34", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00229", "customer_id": "C-0012", "issue_date": "2026-08-30", "due_date": "2026-09-29", "net": "39717.64", "tax": "7546.35", "gross": "47263.99", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00228", "customer_id": "C-0006", "issue_date": "2026-08-30", "due_date": "2026-09-29", "net": "36157.23", "tax": "6869.87", "gross": "43027.10", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00227", "customer_id": "C-0009", "issue_date": "2026-08-29", "due_date": "2026-09-28", "net": "39143.21", "tax": "7437.21", "gross": "46580.42", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00226", "customer_id": "C-0040", "issue_date": "2026-08-28", "due_date": "2026-09-27", "net": "27216.37", "tax": "5171.11", "gross": "32387.48", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00225", "customer_id": "C-0037", "issue_date": "2026-08-25", "due_date": "2026-09-24", "net": "34659.28", "tax": "6585.26", "gross": "41244.54", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00224", "customer_id": "C-0003", "issue_date": "2026-08-25", "due_date": "2026-09-24", "net": "16529.80", "tax": "3140.66", "gross": "19670.46", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00223", "customer_id": "C-0012", "issue_date": "2026-08-23", "due_date": "2026-09-22", "net": "4860.91", "tax": "923.57", "gross": "5784.48", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00222", "customer_id": "C-0041", "issue_date": "2026-08-21", "due_date": "2026-09-20", "net": "10972.14", "tax": "2084.71", "gross": "13056.85", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00221", "customer_id": "C-0046", "issue_date": "2026-08-20", "due_date": "2026-09-19", "net": "23478.76", "tax": "4460.96", "gross": "27939.72", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00220", "customer_id": "C-0001", "issue_date": "2026-08-15", "due_date": "2026-09-14", "net": "13154.52", "tax": "2499.36", "gross": "15653.88", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00219", "customer_id": "C-0035", "issue_date": "2026-08-10", "due_date": "2026-09-09", "net": "4770.74", "tax": "906.44", "gross": "5677.18", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00218", "customer_id": "C-0031", "issue_date": "2026-08-06", "due_date": "2026-09-05", "net": "43435.90", "tax": "8252.82", "gross": "51688.72", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00217", "customer_id": "C-0026", "issue_date": "2026-08-06", "due_date": "2026-09-05", "net": "22470.89", "tax": "4269.47", "gross": "26740.36", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00216", "customer_id": "C-0009", "issue_date": "2026-08-02", "due_date": "2026-09-01", "net": "19789.71", "tax": "3760.04", "gross": "23549.75", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00215", "customer_id": "C-0041", "issue_date": "2026-07-31", "due_date": "2026-08-30", "net": "45435.89", "tax": "8632.82", "gross": "54068.71", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00214", "customer_id": "C-0011", "issue_date": "2026-07-30", "due_date": "2026-08-29", "net": "33600.35", "tax": "6384.07", "gross": "39984.42", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00213", "customer_id": "C-0046", "issue_date": "2026-07-26", "due_date": "2026-08-25", "net": "3762.55", "tax": "714.88", "gross": "4477.43", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00212", "customer_id": "C-0006", "issue_date": "2026-07-26", "due_date": "2026-08-25", "net": "22352.68", "tax": "4247.01", "gross": "26599.69", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00211", "customer_id": "C-0008", "issue_date": "2026-07-25", "due_date": "2026-08-24", "net": "36712.27", "tax": "6975.33", "gross": "43687.60", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00210", "customer_id": "C-0016", "issue_date": "2026-07-24", "due_date": "2026-08-23", "net": "1074.72", "tax": "204.20", "gross": "1278.92", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00209", "customer_id": "C-0042", "issue_date": "2026-07-16", "due_date": "2026-08-15", "net": "28359.63", "tax": "5388.33", "gross": "33747.96", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00208", "customer_id": "C-0007", "issue_date": "2026-07-12", "due_date": "2026-08-11", "net": "18572.59", "tax": "3528.79", "gross": "22101.38", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00207", "customer_id": "C-0017", "issue_date": "2026-07-10", "due_date": "2026-08-09", "net": "26054.98", "tax": "4950.45", "gross": "31005.43", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00206", "customer_id": "C-0004", "issue_date": "2026-07-05", "due_date": "2026-08-04", "net": "18134.76", "tax": "3445.60", "gross": "21580.36", "currency": "EUR", "status": "paid"},
+              {"invoice_id": "INV-00205", "customer_id": "C-0025", "issue_date": "2026-07-01", "due_date": "2026-07-31", "net": "27512.41", "tax": "5227.36", "gross": "32739.77", "currency": "EUR", "status": "paid"}
+            ],
+            "next_page_token": null
+          }
+        },
+        {
+          "match": {"status": "open", "limit": 100},
+          "result": {
+            "items": [
+              {"invoice_id": "INV-00251", "customer_id": "C-0036", "issue_date": "2026-10-31", "due_date": "2026-11-30", "net": "26455.43", "tax": "5026.53", "gross": "31481.96", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00250", "customer_id": "C-0042", "issue_date": "2026-10-25", "due_date": "2026-11-24", "net": "22006.41", "tax": "4181.22", "gross": "26187.63", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00249", "customer_id": "C-0026", "issue_date": "2026-10-23", "due_date": "2026-11-22", "net": "12425.02", "tax": "2360.75", "gross": "14785.77", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00248", "customer_id": "C-0032", "issue_date": "2026-10-21", "due_date": "2026-11-20", "net": "45956.35", "tax": "8731.71", "gross": "54688.06", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00247", "customer_id": "C-0037", "issue_date": "2026-10-12", "due_date": "2026-11-11", "net": "8930.50", "tax": "1696.80", "gross": "10627.30", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00246", "customer_id": "C-0033", "issue_date": "2026-10-11", "due_date": "2026-11-10", "net": "16634.03", "tax": "3160.47", "gross": "19794.50", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00245", "customer_id": "C-0026", "issue_date": "2026-10-09", "due_date": "2026-11-08", "net": "22757.70", "tax": "4323.96", "gross": "27081.66", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00244", "customer_id": "C-0031", "issue_date": "2026-10-07", "due_date": "2026-11-06", "net": "10324.26", "tax": "1961.61", "gross": "12285.87", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00243", "customer_id": "C-0022", "issue_date": "2026-10-06", "due_date": "2026-11-05", "net": "27263.72", "tax": "5180.11", "gross": "32443.83", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00242", "customer_id": "C-0017", "issue_date": "2026-10-06", "due_date": "2026-11-05", "net": "12765.03", "tax": "2425.36", "gross": "15190.39", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00241", "customer_id": "C-0035", "issue_date": "2026-10-03", "due_date": "2026-11-02", "net": "19125.58", "tax": "3633.86", "gross": "22759.44", "currency": "EUR", "status": "open"},
+              {"invoice_id": "INV-00240", "customer_id": "C-0016", "issue_date": "2026-10-03", "due_date": "2026-11-02", "net": "39372.72", "tax": "7480.82", "gross": "46853.54", "currency": "EUR", "status": "open"}
+            ],
+            "next_page_token": null
+          }
+        },
+        {
+          "match": {"status": "overdue", "limit": 100},
+          "result": {
+            "items": [
+              {"invoice_id": "INV-00238", "customer_id": "C-0024", "issue_date": "2026-09-27", "due_date": "2026-10-27", "net": "4173.28", "tax": "792.92", "gross": "4966.20", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00234", "customer_id": "C-0033", "issue_date": "2026-09-14", "due_date": "2026-10-14", "net": "27584.22", "tax": "5241.00", "gross": "32825.22", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00233", "customer_id": "C-0002", "issue_date": "2026-09-14", "due_date": "2026-10-14", "net": "43483.33", "tax": "8261.83", "gross": "51745.16", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00229", "customer_id": "C-0012", "issue_date": "2026-08-30", "due_date": "2026-09-29", "net": "39717.64", "tax": "7546.35", "gross": "47263.99", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00227", "customer_id": "C-0009", "issue_date": "2026-08-29", "due_date": "2026-09-28", "net": "39143.21", "tax": "7437.21", "gross": "46580.42", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00211", "customer_id": "C-0008", "issue_date": "2026-07-25", "due_date": "2026-08-24", "net": "36712.27", "tax": "6975.33", "gross": "43687.60", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00209", "customer_id": "C-0042", "issue_date": "2026-07-16", "due_date": "2026-08-15", "net": "28359.63", "tax": "5388.33", "gross": "33747.96", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00196", "customer_id": "C-0037", "issue_date": "2026-06-10", "due_date": "2026-07-10", "net": "2316.56", "tax": "440.15", "gross": "2756.71", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00191", "customer_id": "C-0009", "issue_date": "2026-06-07", "due_date": "2026-07-07", "net": "8339.08", "tax": "1584.43", "gross": "9923.51", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00174", "customer_id": "C-0020", "issue_date": "2026-04-29", "due_date": "2026-05-29", "net": "11563.58", "tax": "2197.08", "gross": "13760.66", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00172", "customer_id": "C-0040", "issue_date": "2026-04-25", "due_date": "2026-05-25", "net": "46874.57", "tax": "8906.17", "gross": "55780.74", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00163", "customer_id": "C-0037", "issue_date": "2026-03-18", "due_date": "2026-04-17", "net": "15040.33", "tax": "2857.66", "gross": "17897.99", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00159", "customer_id": "C-0031", "issue_date": "2026-03-12", "due_date": "2026-04-11", "net": "6501.49", "tax": "1235.28", "gross": "7736.77", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00153", "customer_id": "C-0012", "issue_date": "2026-03-01", "due_date": "2026-03-31", "net": "16592.92", "tax": "3152.65", "gross": "19745.57", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00151", "customer_id": "C-0015", "issue_date": "2026-02-22", "due_date": "2026-03-24", "net": "11228.27", "tax": "2133.37", "gross": "13361.64", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00145", "customer_id": "C-0036", "issue_date": "2026-01-20", "due_date": "2026-02-19", "net": "8023.22", "tax": "1524.41", "gross": "9547.63", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00134", "customer_id": "C-0048", "issue_date": "2025-12-31", "due_date": "2026-01-30", "net": "40749.85", "tax": "7742.47", "gross": "48492.32", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00105", "customer_id": "C-0039", "issue_date": "2025-10-09", "due_date": "2025-11-08", "net": "4925.04", "tax": "935.76", "gross": "5860.80", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00093", "customer_id": "C-0006", "issue_date": "2025-09-15", "due_date": "2025-10-15", "net": "5571.46", "tax": "1058.58", "gross": "6630.04", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00074", "customer_id": "C-0029", "issue_date": "2025-07-26", "due_date": "2025-08-25", "net": "27893.19", "tax": "5299.71", "gross": "33192.90", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00067", "customer_id": "C-0035", "issue_date": "2025-07-02", "due_date": "2025-08-01", "net": "1833.61", "tax": "348.39", "gross": "2182.00", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00042", "customer_id": "C-0027", "issue_date": "2025-05-15", "due_date": "2025-06-14", "net": "12207.96", "tax": "2319.51", "gross": "14527.47", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00038", "customer_id": "C-0037", "issue_date": "2025-04-25", "due_date": "2025-05-25", "net": "40524.82", "tax": "7699.72", "gross": "48224.54", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00024", "customer_id": "C-0020", "issue_date": "2025-03-24", "due_date": "2025-04-23", "net": "45146.79", "tax": "8577.89", "gross": "53724.68", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00022", "customer_id": "C-0005", "issue_date": "2025-03-18", "due_date": "2025-04-17", "net": "20205.76", "tax": "3839.09", "gross": "24044.85", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00013", "customer_id": "C-0025", "issue_date": "2025-02-09", "due_date": "2025-03-11", "net": "17076.79", "tax": "3244.59", "gross": "20321.38", "currency": "EUR", "status": "overdue"},
+              {"invoice_id": "INV-00008", "customer_id": "C-0024", "issue_date": "2025-01-31", "due_date": "2025-03-02", "net": "29524.81", "tax": "5609.71", "gross": "35134.52", "currency": "EUR", "status": "overdue"}
+            ],
+            "next_page_token": null
+          }
+        }
+      ]
+    }
+  },
+  "scopes": ["tool:demo/list_invoices:read"]
+}

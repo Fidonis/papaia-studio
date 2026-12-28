@@ -1,12 +1,12 @@
 """Pinned add-on images and the reproducible release build of papaia Studio (PLT-36).
 
 ``check``       holds every compose file of the add-on to
-                ``name:version@sha256:digest`` for the six images built here
+                ``name:version@sha256:digest`` for the seven images built here
                 (version = project version) and every third-party image (never
                 ``latest``, ``dev`` or a branch: a tag that names a version), one
                 digest per image, and the
                 ``.env.example`` beside it to the same pins.
-``build``       builds each of the six images for linux/amd64 and linux/arm64
+``build``       builds each of the seven images for linux/amd64 and linux/arm64
                 from a clean export of the committed inputs (nothing the
                 working tree holds besides them, ignored files included),
                 with the BuildKit pinned by digest, ``SOURCE_DATE_EPOCH`` of the
@@ -146,6 +146,7 @@ IMAGES = (
     Image("app-host", "services/app-host/Dockerfile"),
     Image("builder-mcp", "packages/builder-mcp/Dockerfile"),
     Image("demo-connector", "services/demo-connector/Dockerfile"),
+    Image("postgres", "services/postgres/Dockerfile"),
 )
 BY_COMPONENT = {image.component: image for image in IMAGES}
 

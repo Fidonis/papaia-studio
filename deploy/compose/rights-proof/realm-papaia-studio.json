@@ -364,7 +364,7 @@
           "protocolMapper": "oidc-audience-mapper",
           "consentRequired": false,
           "config": {
-            "included.client.audience": "identity-probe",
+            "included.client.audience": "mcp-identity-probe",
             "id.token.claim": "false",
             "access.token.claim": "true",
             "introspection.token.claim": "true"
@@ -421,9 +421,9 @@
       ]
     },
     {
-      "clientId": "identity-probe",
+      "clientId": "mcp-identity-probe",
       "name": "Identity probe (development)",
-      "description": "Downstream system of the end-to-end suite for auth_mode token_exchange. The gateway client exchanges the signed-in person's token for one with audience identity-probe (standard token exchange, RFC 8693). Resource server only: no sign-in flows.",
+      "description": "Downstream system of the end-to-end suite for auth_mode token_exchange. The gateway client exchanges the signed-in person's token for one with audience mcp-identity-probe (standard token exchange, RFC 8693). Resource server only: no sign-in flows.",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,

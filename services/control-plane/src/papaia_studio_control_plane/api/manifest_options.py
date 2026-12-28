@@ -14,6 +14,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from papaia_studio_control_plane.api.schemas import ApprovalEntryOut
 from papaia_studio_control_plane.context import ActorDep, ContextDep, SessionDep
 from papaia_studio_control_plane.services.manifest_options import manifest_options
 
@@ -98,6 +99,8 @@ class ToolArgumentOut(BaseModel):
     type: str | None = None
     enum: list[str | int | float] | None = None
     description: str | None = None
+    #: Largest number the function takes; the builder loads as many entries as it may.
+    maximum: float | None = None
 
 
 class ToolInputOut(BaseModel):
@@ -105,6 +108,23 @@ class ToolInputOut(BaseModel):
 
     properties: dict[str, ToolArgumentOut]
     required: list[str]
+
+
+class ToolFieldOut(BaseModel):
+    """One field of the entries a tool answers with."""
+
+    name: str
+    #: ``None`` when the schema does not say, or says something else.
+    type: Literal["text", "number", "boolean", "date", "datetime"] | None = None
+    options: list[str] | None = None
+
+
+class ToolListOut(BaseModel):
+    """A list of entries in the answer of a tool."""
+
+    #: Dotted path from the answer to the list; empty when the answer is the list.
+    path: str
+    fields: list[ToolFieldOut]
 
 
 class ToolOptionOut(BaseModel):
@@ -117,6 +137,8 @@ class ToolOptionOut(BaseModel):
     #: Top-level argument names of the pinned input schema (constraint keys).
     arguments: list[str]
     input_schema: ToolInputOut
+    #: Lists of entries in the pinned output schema; empty when it names none.
+    output_lists: list[ToolListOut]
     access: list[ToolAccessOut]
 
 
@@ -135,6 +157,8 @@ class LlmOptionOut(BaseModel):
     location: str
     #: Highest data class this alias may receive.
     max_class: str
+    #: The alias reads images, so an app may send it documents (ADR-0103).
+    images: bool
     decision: OptionDecisionOut
     #: Decision for ``with_data`` (data from views, tools or the store in prompts).
     with_data: OptionDecisionOut
@@ -163,10 +187,12 @@ class PurposeCategoriesOut(BaseModel):
 
 
 class ReviewTierOut(BaseModel):
-    """Who reviews a tier under the active preset."""
+    """Who approves a tier under the approval rules and the active preset."""
 
     tier: Tier
+    #: Keys of ``entries``; empty where nobody has to approve.
     approver_roles: list[str]
+    entries: list[ApprovalEntryOut]
     sla_working_days: int
     post_review: bool
     blocked: bool

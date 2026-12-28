@@ -14,6 +14,41 @@ CADMIN = {"roles": ("connector_admin",)}
 PADMIN = {"roles": ("platform_admin",), "person": "p-admin"}
 PADMIN2 = {"roles": ("platform_admin",), "person": "p-admin2"}
 
+OUTPUT: dict[str, Any] = {
+    "type": "object",
+    "$defs": {
+        "Row": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "since": {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]},
+                "net": {"anyOf": [{"type": "number"}, {"type": "string"}]},
+                "kind": {"type": "string", "enum": ["person", "company"]},
+                "active": {"type": "boolean"},
+                "extra": {"type": "object"},
+            },
+        }
+    },
+    "properties": {
+        "items": {"type": "array", "items": {"$ref": "#/$defs/Row"}},
+        "tags": {"type": "array", "items": {"type": "string"}},
+        "broken": {"$ref": "#/$defs/Missing"},
+        "next_page_token": {"type": "string"},
+        "more": {
+            "type": "object",
+            "properties": {
+                "hits": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {"at": {"type": "string", "format": "date-time"}},
+                    },
+                }
+            },
+        },
+    },
+}
+
 
 async def _catalog(flow: Any) -> None:
     """A public and an HR-only view, a connector with three tools, a model and an egress target."""
@@ -59,11 +94,12 @@ async def _catalog(flow: Any) -> None:
                     "type": "object",
                     "properties": {
                         "query": {"type": "string", "description": "Words to look for"},
-                        "limit": {"type": "integer", "examples": [10]},
+                        "limit": {"type": "integer", "maximum": 100, "examples": [10]},
                         "kind": {"type": "string", "enum": ["person", "company"]},
                     },
                     "required": ["query"],
                 },
+                "output_schema": OUTPUT,
             },
             {"name": "update_contact", "data_class": "partner_contact", "access": "write"},
             {"name": "payroll", "data_class": "employee", "required_groups": ["hr"]},
@@ -138,12 +174,41 @@ async def test_options_are_scoped_to_the_author(flow: Any) -> None:
     tools = {t["name"]: t for t in crm["tools"]}
     assert set(tools) == {"search", "update_contact"}
     assert tools["search"]["arguments"] == ["kind", "limit", "query"]
+    # Where the answer holds its entries, so that the builder can offer their fields.
+    assert tools["search"]["output_lists"] == [
+        {
+            "path": "items",
+            "fields": [
+                {"name": "active", "type": "boolean", "options": None},
+                {"name": "extra", "type": None, "options": None},
+                {"name": "kind", "type": "text", "options": ["person", "company"]},
+                {"name": "name", "type": "text", "options": None},
+                {"name": "net", "type": "number", "options": None},
+                {"name": "since", "type": "date", "options": None},
+            ],
+        },
+        {
+            "path": "more.hits",
+            "fields": [{"name": "at", "type": "datetime", "options": None}],
+        },
+    ]
+    assert tools["update_contact"]["output_lists"] == []
     # Typed arguments for the builder; examples (possibly real values) are dropped.
     assert tools["search"]["input_schema"] == {
         "properties": {
-            "kind": {"type": "string", "enum": ["person", "company"], "description": None},
-            "limit": {"type": "integer", "enum": None, "description": None},
-            "query": {"type": "string", "enum": None, "description": "Words to look for"},
+            "kind": {
+                "type": "string",
+                "enum": ["person", "company"],
+                "description": None,
+                "maximum": None,
+            },
+            "limit": {"type": "integer", "enum": None, "description": None, "maximum": 100},
+            "query": {
+                "type": "string",
+                "enum": None,
+                "description": "Words to look for",
+                "maximum": None,
+            },
         },
         "required": ["query"],
     }
@@ -170,6 +235,7 @@ async def test_options_are_scoped_to_the_author(flow: Any) -> None:
     assert model["alias"] == "assist" and model["max_class"] == "confidential"
     assert model["decision"]["allowed"] is True
     assert model["with_data"]["allowed"] is False and model["with_data"]["tier"] == "H"
+    assert model["images"] is False
     assert "backends" not in model and "base_url" not in str(model)
 
     formats = {f["format"]: f for f in body["export_formats"]}

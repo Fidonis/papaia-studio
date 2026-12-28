@@ -2,7 +2,7 @@
  * Types of the shell-side bridge.
  */
 import type { BlockedApi, GatewayMethod, Method, RpcResponse, ShellEventName } from "../protocol.js";
-import type { ExportFormat, NotifyLevel } from "../types.js";
+import type { ExportFormat, NotifyLevel, SpeechLanguage } from "../types.js";
 import type { LinkDecision, LinkPolicy } from "./link.js";
 import type { TransportResponse, WriteConfirmRequest, WriteDone } from "./write.js";
 
@@ -87,9 +87,32 @@ export interface BridgeHost {
    */
   capturePhoto?(request: CaptureRequest, signal: AbortSignal): Promise<CaptureOutcome>;
   /**
+   * Opens the shell's document dialog for `media.document` (ADR-0103): several
+   * photos, or a PDF whose pages the shell turns into JPEGs. Every page is
+   * uploaded like a photo. A document with more than `maxPages` pages is refused
+   * in the dialog, never shortened. Required for `media.document`.
+   */
+  captureDocument?(request: DocumentRequest, signal: AbortSignal): Promise<DocumentOutcome>;
+  /**
+   * Opens the shell's own recording dialog for `media.listen` (ADR-0090):
+   * visible recording state, start and stop by button, stop at `maxSeconds`,
+   * recognition through the gateway. Audio never reaches the app frame.
+   * `signal` aborts when the app cancels; recording then stops at once.
+   * Required for `media.listen`.
+   */
+  listen?(request: ListenRequest, signal: AbortSignal): Promise<ListenOutcome>;
+  /**
+   * Reads a text aloud for `ui.speak`, only with a voice of the device
+   * (`localService`); resolves `false` when there is none. The bridge calls it
+   * only within {@link SPEAK_WINDOW_MS} after a successful `listen` of the same
+   * frame. Optional: without it `ui.speak` answers `{spoken: false}`.
+   */
+  speak?(request: SpeakRequest, signal: AbortSignal): Promise<boolean> | boolean;
+  /**
    * Shows the shell's own confirmation of a write into a connection (pattern
-   * 4, pattern 5 for deletes) outside the app frame. Resolves `true` only when
-   * the person confirmed; without it nothing is sent (S-04 no. 3). `signal`
+   * 4, pattern 5 for deletes), or of another effect after a model answer
+   * (`request.operation`, ADR-0104), outside the app frame. Resolves `true` only
+   * when the person confirmed; without it nothing is sent (S-04 no. 3). `signal`
    * aborts when the app gives up waiting. Required for writing `data.call`s.
    */
   confirmWrite?(request: WriteConfirmRequest, signal: AbortSignal): Promise<boolean>;
@@ -132,6 +155,48 @@ export type CaptureOutcome =
   | { readonly status: "captured"; readonly photo: CapturedAttachment }
   | { readonly status: "cancelled" }
   | { readonly status: "refused"; readonly code: string; readonly retryAfter?: number };
+
+/** What the app asked for in `media.document`. */
+export interface DocumentRequest {
+  /** Longest edge of a stored page in pixels (640 to 4096; default 2048). */
+  readonly maxEdge: number;
+  /** Most pages (1 to 8; default 4). */
+  readonly maxPages: number;
+}
+
+/** Result of the shell's document dialog, see {@link CaptureOutcome}; `pages` is never empty. */
+export type DocumentOutcome =
+  | { readonly status: "captured"; readonly pages: readonly CapturedAttachment[] }
+  | { readonly status: "cancelled" }
+  | { readonly status: "refused"; readonly code: string; readonly retryAfter?: number };
+
+/** How long after a successful `listen` an app may have a text read aloud. */
+export const SPEAK_WINDOW_MS = 60_000;
+
+/** What the app asked for in `media.listen`. */
+export interface ListenRequest {
+  /** Spoken language; absent: the shell takes the person's language. */
+  readonly language?: SpeechLanguage;
+  /** Longest recording in seconds (1 to 60; default 15). */
+  readonly maxSeconds: number;
+}
+
+/**
+ * Result of the shell's recording dialog. `refused` carries a protocol error
+ * code like {@link CaptureOutcome}; `not_set_up` means that the platform has
+ * no speech recognition and becomes `unsupported` with its own message key.
+ */
+export type ListenOutcome =
+  | { readonly status: "heard"; readonly text: string; readonly language: string }
+  | { readonly status: "cancelled" }
+  | { readonly status: "not_set_up" }
+  | { readonly status: "refused"; readonly code: string; readonly retryAfter?: number };
+
+/** What the app asked for in `ui.speak` (app-controlled text, at most 500 characters). */
+export interface SpeakRequest {
+  readonly text: string;
+  readonly language?: SpeechLanguage;
+}
 
 /** A link request after policy evaluation, as shown to the user. */
 export interface LinkRequest {

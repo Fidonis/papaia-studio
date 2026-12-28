@@ -1,7 +1,7 @@
 {{- if not .Values.governance.existingConfigMap }}
 # Config-as-code applied by the control plane on start (connectors, views,
 # LLM catalog, role mapping). Policy-relevant kinds still need a second
-# administrator's confirmation inside the platform (four eyes).
+# administrator's confirmation inside the platform (four-eyes setting).
 apiVersion: v1
 kind: ConfigMap
 metadata:

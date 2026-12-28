@@ -66,7 +66,7 @@ async def test_a_valid_call_names_person_assistant_and_room(keys: AssistKeys) ->
         ({"iss": "https://evil.example.com"}, "token_issuer"),
         ({"client_id": "assist-gate"}, "service_token"),
         ({"client_id": "assist-gate", "person_id": "p-1"}, "service_token"),
-        ({"exp": int(time.time()) + 3600}, "token_lifetime"),
+        ({"exp_in": 3600}, "token_lifetime"),
         ({"iat": int(time.time()) - 900, "exp": int(time.time()) - 600}, "token_expired"),
     ],
 )
@@ -106,7 +106,7 @@ async def test_a_missing_token_is_refused(keys: AssistKeys) -> None:
         ({"act": {"sub": "service:x"}}, "context_actor"),
         ({"act": None}, "context_actor"),
         ({"ty_room": "channel"}, "context_invalid"),
-        ({"exp": int(time.time()) + 600}, "context_lifetime"),
+        ({"exp_in": 600}, "context_lifetime"),
         ({"iat": int(time.time()) - 200, "exp": int(time.time()) - 150}, "context_expired"),
         ({"jti": None}, "context_invalid"),
     ],

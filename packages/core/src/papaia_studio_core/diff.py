@@ -36,8 +36,8 @@ from papaia_studio_core.classes import DataClass
 from papaia_studio_core.manifest import (
     LlmPermission,
     Manifest,
+    MediaPermission,
     Reach,
-    RowScope,
     StoreColumn,
     StoreGrant,
     StoreTable,
@@ -81,6 +81,16 @@ class ChangeKind(StrEnum):
     AUDIT_RELEVANT = "audit_relevant"
     #: What an assistant query reads, returns or takes changed (ADR-0072).
     ASSISTANT_QUERY = "assistant_query"
+    #: Which column goes into which field of a process (ADR-0104).
+    HANDOVER = "handover"
+    #: A check or a limit for read documents (ADR-0103).
+    SCREEN_RULE = "screen_rule"
+    #: What a model reads from documents and where it is kept (ADR-0103).
+    DOCUMENT_READING = "document_reading"
+    #: Which values a page sends to a connection or a process, and how (ADR-0104).
+    CONNECTION_CALL = "connection_call"
+    #: Other words for a table, a column or a value people already know (ADR-0104).
+    LABEL = "label"
 
 
 class ChangeOp(StrEnum):
@@ -120,6 +130,8 @@ class ReleaseSnapshot:
     store_form_fields: frozenset[str] = frozenset()
     #: Content digest of the whole bundle; compared for audit-relevant apps.
     bundle_digest: str | None = None
+    #: ``reviewed_screen_facts`` of the release: hand-overs, rules, reading.
+    screen_facts: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,6 +191,8 @@ def _diff_mapping(
     kind: ChangeKind,
     added_tier: RiskTier,
     changed_tier: RiskTier,
+    *,
+    removed_tier: RiskTier = RiskTier.G,
 ) -> list[Change]:
     changes: list[Change] = []
     for key in sorted(set(before) | set(after)):
@@ -188,7 +202,7 @@ def _diff_mapping(
         if old is None:
             changes.append(Change(kind, ChangeOp.ADDED, key, added_tier, None, new))
         elif new is None:
-            changes.append(Change(kind, ChangeOp.REMOVED, key, RiskTier.G, old, None))
+            changes.append(Change(kind, ChangeOp.REMOVED, key, removed_tier, old, None))
         else:
             changes.append(Change(kind, ChangeOp.CHANGED, key, changed_tier, old, new))
     return changes
@@ -287,7 +301,8 @@ def _store_changes(old: Manifest, new: Manifest) -> list[Change]:
 
 def _grant_signature(grant: StoreGrant) -> str:
     """What a grant allows (its display label is not a capability)."""
-    return _canonical({"ops": sorted(grant.operations), "rows": grant.rows.value})
+    assign = {"assign": True} if grant.assign else {}
+    return _canonical({"ops": sorted(grant.operations), "rows": grant.rows.value, **assign})
 
 
 def _widens(before: StoreGrant | None, after: StoreGrant) -> bool:
@@ -296,7 +311,7 @@ def _widens(before: StoreGrant | None, after: StoreGrant) -> bool:
         return True
     if after.operations - before.operations:
         return True
-    return before.rows is RowScope.OWN and after.rows is RowScope.ALL
+    return after.rows.rank > before.rows.rank or (after.assign and not before.assign)
 
 
 def _grant_changes(name: str, before: StoreTable | None, after: StoreTable) -> list[Change]:
@@ -338,7 +353,31 @@ def _grant_changes(name: str, before: StoreTable | None, after: StoreTable) -> l
         op = ChangeOp.ADDED if previous is None else ChangeOp.CHANGED
         before_sig = None if previous is None else _grant_signature(previous)
         changes.append(Change(ChangeKind.STORE_GRANT, op, subject, tier, before_sig, after_sig))
+    changes.extend(_assignment_changes(name, before, after, floor))
     return changes
+
+
+def _assignment_changes(
+    name: str, before: StoreTable | None, after: StoreTable, floor: RiskTier
+) -> list[Change]:
+    """What the person an entry is assigned to may write (ADR-0104).
+
+    Any change is reviewed at the tier of the table: fewer columns take a
+    confirmation away on which others rely.
+    """
+    old = () if before is None or before.assignment is None else before.assignment.confirm
+    new = () if after.assignment is None else after.assignment.confirm
+    if set(old) == set(new):
+        return []
+
+    def signature(columns: tuple[str, ...]) -> str | None:
+        if not columns:
+            return None
+        return _canonical({"ops": ["update"], "rows": "assigned", "columns": sorted(columns)})
+
+    op = ChangeOp.ADDED if not old else ChangeOp.CHANGED if new else ChangeOp.REMOVED
+    subject = f"{name}:assignee"
+    return [Change(ChangeKind.STORE_GRANT, op, subject, floor, signature(old), signature(new))]
 
 
 _REACH_TIER = {
@@ -522,6 +561,7 @@ def capability_diff(  # noqa: PLR0912 - one block per compared aspect
                         new_c[scope],
                     )
                 )
+        changes.extend(_media_changes(old, new))
         old_v, new_v = _view_param_map(old), _view_param_map(new)
         for view in sorted(set(old_v) & set(new_v)):
             if old_v[view] != new_v[view]:
@@ -613,8 +653,114 @@ def capability_diff(  # noqa: PLR0912 - one block per compared aspect
     for name in sorted(old_fields - new_release.store_form_fields):
         changes.append(Change(ChangeKind.FORM_FIELD, ChangeOp.REMOVED, name, RiskTier.G))
 
+    changes.extend(_screen_changes(old_release, new_release, form_tier, prompt_tier))
+    if old_release is not None:
+        changes.extend(_call_changes(old_release, new_release, old_scopes & new_scopes, catalog))
+        changes.extend(_label_changes(old_release, new_release))
     changes.extend(_audit_relevant_changes(old_release, new_release, force_review=force_review))
     return CapabilityDiff(tuple(changes))
+
+
+def _media_changes(old: Manifest, new: Manifest) -> list[Change]:
+    """Another class of what is captured labels every attachment differently."""
+
+    def classes(manifest: Manifest) -> dict[str, DataClass]:
+        found: dict[str, DataClass] = {}
+        for permission in manifest.permissions_of(MediaPermission):
+            for capture in permission.capture:
+                known = permission.class_ or DataClass.highest()
+                found[capture.value] = max(known, found.get(capture.value, known))
+        return found
+
+    before, after = classes(old), classes(new)
+    return [
+        Change(
+            ChangeKind.CONSTRAINT,
+            ChangeOp.CHANGED,
+            format_scope(Scope.media(name)),
+            max(RiskTier.T, class_tier(max(before[name], after[name]))),
+            before[name].value,
+            after[name].value,
+        )
+        for name in sorted(set(before) & set(after))
+        if before[name] is not after[name]
+    ]
+
+
+def _screen_changes(
+    old: ReleaseSnapshot | None, new: ReleaseSnapshot, table_tier: RiskTier, model_tier: RiskTier
+) -> list[Change]:
+    """Hand-overs, rules and reading by a model, which only the screens file knows."""
+    before = old.screen_facts if old is not None else {}
+    after = new.screen_facts
+    read = max(table_tier, model_tier)
+    changes: list[Change] = []
+    for name, kind, tier, removed in (
+        ("handover", ChangeKind.HANDOVER, table_tier, RiskTier.G),
+        # Without the check nobody is warned any more.
+        ("rule", ChangeKind.SCREEN_RULE, table_tier, table_tier),
+        ("reading", ChangeKind.DOCUMENT_READING, read, RiskTier.G),
+    ):
+        changes.extend(
+            _diff_mapping(
+                before.get(name, {}), after.get(name, {}), kind, tier, tier, removed_tier=removed
+            )
+        )
+    return changes
+
+
+def _call_changes(
+    old: ReleaseSnapshot,
+    new: ReleaseSnapshot,
+    scopes: frozenset[Scope],
+    catalog: CatalogView | None,
+) -> list[Change]:
+    """Other values for a function or a process the app could already use.
+
+    A new one is reported as a permission, with all it does.
+    """
+    before, after = (s.screen_facts.get("call", {}) for s in (old, new))
+    changes: list[Change] = []
+    for scope in sorted(scopes):
+        key = format_scope(scope)
+        old_way, new_way = ({key: s[key]} if key in s else {} for s in (before, after))
+        tier = scope_tier(scope, catalog, new.manifest)
+        changes.extend(_diff_mapping(old_way, new_way, ChangeKind.CONNECTION_CALL, tier, tier))
+    return changes
+
+
+def _label_changes(old: ReleaseSnapshot, new: ReleaseSnapshot) -> list[Change]:
+    """Other words for what existed before.
+
+    The shell's confirmation speaks these words, so swapped ones would make a
+    person agree to something else. They give nobody more access: tier G, like a
+    right that gets smaller. New tables, columns and options are no such change,
+    and neither are other letter case and spaces.
+    """
+    before, after = (s.screen_facts.get("label", {}) for s in (old, new))
+    words = {key: (before[key], after[key]) for key in before.keys() & after.keys()}
+    known = {t.name: {c.name for c in t.columns} for t in old.manifest.spec.store.tables}
+    for key in after.keys() - before.keys():
+        table, _, column = key.partition(".")
+        if table in known and (not column or column in known[table]):
+            # The files of the old release are gone, or it had no screens file.
+            words[key] = ("", after[key])
+    values = [s.screen_facts.get("value_label", {}) for s in (old, new)]
+    columns = [{k.partition(".")[2] for k in labels} - {""} for labels in (before, after)]
+    for key in values[0].keys() | values[1].keys():
+        name, _, value = key.partition("=")
+        if name in columns[1] - columns[0]:
+            continue
+        # Without a label people read the stored value.
+        was, now = (
+            v.get(key, k.get(key, value)) for v, k in zip(values, (before, after), strict=True)
+        )
+        words[key] = (was, now)
+    return [
+        Change(ChangeKind.LABEL, ChangeOp.CHANGED, key, RiskTier.G, was or None, now)
+        for key, (was, now) in sorted(words.items())
+        if " ".join(was.split()).casefold() != " ".join(now.split()).casefold()
+    ]
 
 
 def _audit_relevant_changes(

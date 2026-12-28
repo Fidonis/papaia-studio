@@ -5,4 +5,4 @@ Part of papaia Studio. See ``docs/architecture/spec.md`` for the binding specifi
 
 __all__ = ["__version__"]
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

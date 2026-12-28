@@ -1,7 +1,7 @@
 # Catalog changes: four eyes, seed directory and allowlists
 
 Connectors, data sources and LLM models decide where data goes and which secrets are used. Since
-release 0.2, **creating** one of them needs a second person, exactly like changing one
+release 0.2, **creating** one of them needs an approval, exactly like changing one
 (contract B-4EYES, [ADR-0035](../adr/0035-four-eyes-for-new-endpoints-and-token-endpoint-allowlist.md);
 changes since 0.1, [ADR-0030](../adr/0030-closing-label-oracles-and-single-person-redirects.md)).
 
@@ -12,19 +12,23 @@ control and whose secret reference names the gateway's own client secret: the fi
 send that secret and a person's token to the attacker's host. The same holds for a new data source
 (credential reference) and a new LLM model (key reference).
 
-## What needs a second person
+## What needs an approval
 
-| Action | Effect | Second person |
+| Action | Effect | Approval (second person while four eyes are on) |
 |---|---|---|
 | Create a connector, data source or LLM model | Stored as **pending creation** (`202`, `pending_change_id`), disabled, absent from the policy bundle | Yes |
 | Change a protection-relevant field of an existing entry | Pending change; the entry in force stays | Yes |
+| Switch a model off or on (`enabled` alone) | Applied at once; a change of this model that still waits is withdrawn | No |
+| Test a model (console, data catalog) | Sends a fixed question and picture to an entry **in force** only; trail event `llm_model.tested` ([ADR-0110](../adr/0110-models-set-up-and-tested-in-the-console.md)) | The entry had one |
 | Create or change a view | Applied directly (a view adds no endpoint and no secret); its class still follows the review rules | No |
 | Pin tools of a pending connector | Refused (`409 pending_creation`) until approved | – |
 | Seed directory (below) | Applied at start-up, never overwrites | No: the host operator controls the directory |
 
-Approvers are platform administrators or data owners other than the proposer, with a fresh sign-in
-(step-up). In the console: Administration → Data catalog shows pending entries with the badge
-"Waiting for a second person"; the change detail highlights "This entry contacts a new address and
+Approvers are platform administrators or data owners with a fresh sign-in (step-up), other than
+the proposer while the platform four-eyes setting is on. While it is off (never in `kritis`), the
+proposer may approve her own entry and the trail marks it `selbstfreigabe: true`
+([four-eyes.md](../governance/four-eyes.md)). In the console: Administration → Data catalog shows pending entries with the badge
+"Waiting for approval"; the change detail highlights "This entry contacts a new address and
 may use a stored secret" with the target host, token endpoint and the secret's **name** (never its
 value). Trail events: `catalog.creation_proposed`, `catalog.creation_approved`,
 `catalog.creation_rejected`. Rejecting deletes the placeholder.
@@ -38,7 +42,8 @@ Connectors and data sources may only reference secrets in two namespaces:
 
 plus exactly one platform secret, the gateway's OIDC client secret
 (`env:PAPAIA_STUDIO_OIDC_CLIENT_SECRET`), and only together with a token endpoint on the allowlist.
-Anything else is refused with `422 secret_ref_forbidden`, and the gateway never resolves it even if
+Models are stricter: an address with a user name, a password, `?` or `#` and names that look like a key are
+refused, without repeating them. Anything else is refused with `422 secret_ref_forbidden`, and the gateway never resolves it even if
 it slipped through.
 
 ## Token-endpoint allowlist

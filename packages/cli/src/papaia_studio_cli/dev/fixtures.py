@@ -10,8 +10,9 @@ fixture object (format: ``MockFixtures`` in the SDK) from
 2. an optional file of recorded responses (``papaia-studio dev --fixtures``),
    merged last with the same rules;
 3. the manifest: ``scopes`` (so undeclared calls fail with ``undeclared``
-   exactly as in the gateway), ``app`` (slug and name), and an empty table for
-   each declared store table that has no seed rows.
+   exactly as in the gateway), ``app`` (slug and name), an empty table for
+   each declared store table that has no seed rows, and ``columns`` (the column
+   types, so that figures over a wrong column fail as in the gateway).
 
 Fixtures must contain synthetic data only (VER-09); ``papaia-studio check`` scans
 them. Problems are collected as messages for the shell instead of stopping the
@@ -144,4 +145,11 @@ def load_dev_state(app_dir: Path, recorded: Path | None = None) -> DevState:
             tables.setdefault(table.name, [])
         if tables:
             fixtures["store"] = tables
+            fixtures.setdefault(
+                "columns",
+                {
+                    table.name: {column.name: column.type.value for column in table.columns}
+                    for table in manifest.spec.store.tables
+                },
+            )
     return DevState(manifest, fixtures, tuple(problems))

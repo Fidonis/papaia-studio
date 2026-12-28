@@ -10,7 +10,7 @@
  *   with `sub` = the person and `act` = the app;
  * - connector `idp-tx`, `auth_mode: token_exchange`: the gateway exchanges
  *   the person's IdP token at the development Keycloak (standard token
- *   exchange, RFC 8693) for one with audience `identity-probe`;
+ *   exchange, RFC 8693) for one with audience `mcp-identity-probe`;
  * - view `idp-team-summary`, `service_view`: the only mode in which the
  *   downstream sees a service credential, and the data-flow register says so.
  *
@@ -28,6 +28,8 @@
  * Revocation: a person removed from the sharing group in the IdP loses the
  * app at the next sign-in; a kill switch stops a running app within 2 s.
  */
+import { randomInt } from "node:crypto";
+
 import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 
 import { Api, approveInConsole, IdpAdmin, probeFile, requireStack, seedIdentityProbe, signIn, templateFiles, USERCONTENT_URL, USERS } from "./stack.ts";
@@ -63,7 +65,7 @@ interface Target {
 
 test.describe.configure({ mode: "serial", timeout: 180_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 const AUTHOR = USERS.authorQ3;
 /** In `purchasing` (the app's team). */
 const PERSON_A = USERS.authorQ2;
@@ -181,7 +183,7 @@ test("both people open the same app; the probe sees each person, never the studi
 
     const tx = await call(api, app, "idp-tx", "team_records");
     expect(tx.seen).toMatchObject({ mode: "token_exchange", sub: me.sub, username: person });
-    expect(audiences(tx.seen)).toEqual(["identity-probe"]);
+    expect(audiences(tx.seen)).toEqual(["mcp-identity-probe"]);
     // The gateway's client is the party that asked, never the subject.
     expect(tx.seen.azp).toBe(GATEWAY_CLIENT);
     expect(tx.seen.sub).not.toBe(GATEWAY_CLIENT);

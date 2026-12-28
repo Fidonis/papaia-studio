@@ -13,7 +13,7 @@ from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
 from mcp.server.auth.provider import AccessToken
 from mcp.server.mcpserver.exceptions import ToolError
 
-from papaia_studio_builder_mcp.auth import CEILING_CLAIM, BuilderIdentity
+from papaia_studio_builder_mcp.auth import BUILDER_CLIENTS_CLAIM, CEILING_CLAIM, BuilderIdentity
 from papaia_studio_builder_mcp.server import build_server
 from papaia_studio_builder_mcp.service import (
     FIND_APPS_MAX,
@@ -22,7 +22,7 @@ from papaia_studio_builder_mcp.service import (
     BuilderService,
 )
 
-SIMILAR = [
+SIMILAR: list[dict[str, Any]] = [
     {
         "id": "6f1b8a2e-55c4-4c8f-9a37-000000000001",
         "slug": "purchase-requests",
@@ -46,7 +46,7 @@ SIMILAR = [
         "matched_terms": [],
     },
 ]
-OWN_FIELDS = {"name", "purpose", "team", "tier", "link", "score"}
+OWN_FIELDS = {"id", "target", "name", "purpose", "team", "tier", "link", "score", "features"}
 # The item core every module answers with under papaia.find/1.
 FIND_CORE_FIELDS = {"name", "purpose", "team", "link", "score"}
 
@@ -66,10 +66,20 @@ async def test_find_apps_shape_and_no_internal_fields(
     assert result["note"]
     first, second = result["items"]
     assert set(first) == OWN_FIELDS
-    assert first["link"] == "https://tools.example.com/a/purchase-requests"
+    assert first["id"] == SIMILAR[0]["id"]
+    assert first["target"] == "app_run"
+    assert first["link"] == f"https://tools.example.com/run/{SIMILAR[0]['id']}"
+    # Empty while the control plane names none; an older one never does.
+    assert first["features"] == []
     assert first["score"] == 0.812
     assert second["purpose"] is None
-    assert "id" not in json.dumps(result)
+    for internal in ("matched_terms", "data_class", "owner"):
+        assert internal not in json.dumps(result)
+
+
+def test_features_of_an_app_are_passed_on(service: BuilderService) -> None:
+    item = service._similar_item({**SIMILAR[0], "features": ["display", "voice"]})
+    assert item["features"] == ["display", "voice"]
 
 
 async def test_find_apps_uses_caller_token_and_limit(
@@ -161,7 +171,7 @@ async def test_find_apps_tool_is_read_only(
         client_id="chat-client",
         scopes=[],
         subject="user-1",
-        claims={CEILING_CLAIM: "internal"},
+        claims={CEILING_CLAIM: "internal", BUILDER_CLIENTS_CLAIM: "on"},
     )
     reset = auth_context_var.set(AuthenticatedUser(token))
     try:

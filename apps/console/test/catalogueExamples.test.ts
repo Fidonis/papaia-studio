@@ -24,8 +24,8 @@ describe("examples shown in interface texts", () => {
   });
 
   it("shows the permission pattern in the emergency stop target hint", () => {
-    expect(en.t("adminArea.kill.targetHint.scope", { example: SCOPE_PATTERN_EXAMPLE })).toBe("Permission or pattern, for example tool:crm.*");
-    expect(de.t("adminArea.kill.targetHint.scope", { example: SCOPE_PATTERN_EXAMPLE })).toBe("Berechtigung oder Muster, z. B. tool:crm.*");
+    expect(en.t("adminArea.kill.targetHint.scope", { example: SCOPE_PATTERN_EXAMPLE })).toBe("Permission or pattern, for example tool:crm");
+    expect(de.t("adminArea.kill.targetHint.scope", { example: SCOPE_PATTERN_EXAMPLE })).toBe("Berechtigung oder Muster, z. B. tool:crm");
   });
 
   it("shows the enrolment address and a code of the issued form", () => {

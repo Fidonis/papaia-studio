@@ -59,6 +59,8 @@ class StudioNoticeOut(BaseModel):
     shared_with: str | None
     #: The whole organisation was added; the gateway words it in its language.
     shared_with_organisation: bool = False
+    #: Approved, but another version runs by now: an owner puts it live.
+    waits_for_owner: bool = False
     #: Path in the Studio console (``studio:app`` or ``studio:app_run``).
     link: str
     persons: list[str]

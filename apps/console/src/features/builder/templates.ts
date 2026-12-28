@@ -20,6 +20,9 @@ export const TEMPLATE_IDS = [
   "checklist",
   "summary-assistant",
   "christmas-bingo",
+  "management-dashboard",
+  "wall-display",
+  "voice-app",
 ] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
 
@@ -28,11 +31,13 @@ export interface TemplateInfo {
   readonly id: TemplateId;
   readonly icon: IconName;
   /** Permission kinds the template declares (manifest `spec.permissions[].kind`). */
-  readonly permissions: readonly ("store" | "export" | "view" | "tool" | "llm")[];
+  readonly permissions: readonly ("store" | "export" | "view" | "tool" | "llm" | "media")[];
   /** Risk tier as shipped. */
   readonly tier: "G" | "T" | "H";
   /** Minimum qualification to publish it beyond oneself. */
   readonly level: 1 | 2 | 3;
+  /** Shows figures only with the demo connector, or once its functions are replaced by ones of the same shape. */
+  readonly demo?: true;
 }
 
 export const TEMPLATES: readonly TemplateInfo[] = [
@@ -43,6 +48,9 @@ export const TEMPLATES: readonly TemplateInfo[] = [
   { id: "checklist", icon: "list-checks", permissions: ["store"], tier: "G", level: 1 },
   { id: "summary-assistant", icon: "sparkles", permissions: ["llm"], tier: "G", level: 1 },
   { id: "christmas-bingo", icon: "layout-grid", permissions: ["store"], tier: "G", level: 1 },
+  { id: "management-dashboard", icon: "gauge", permissions: ["tool"], tier: "G", level: 1, demo: true },
+  { id: "wall-display", icon: "monitor", permissions: ["tool"], tier: "G", level: 1, demo: true },
+  { id: "voice-app", icon: "mic", permissions: ["tool", "store", "media"], tier: "G", level: 1, demo: true },
 ];
 
 export function isTemplateId(value: string | null | undefined): value is TemplateId {
@@ -57,6 +65,9 @@ const LOADERS: Readonly<Record<TemplateId, () => Promise<{ default: Readonly<Rec
   checklist: () => import("./templateBundles/checklist"),
   "summary-assistant": () => import("./templateBundles/summary-assistant"),
   "christmas-bingo": () => import("./templateBundles/christmas-bingo"),
+  "management-dashboard": () => import("./templateBundles/management-dashboard"),
+  "wall-display": () => import("./templateBundles/wall-display"),
+  "voice-app": () => import("./templateBundles/voice-app"),
 };
 
 /** Files of a template keyed by their path inside the app (`index.html`, `vendor/...`). */

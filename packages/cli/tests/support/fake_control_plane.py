@@ -61,6 +61,8 @@ SERVED_ROUTES: frozenset[str] = frozenset(
         "PUT /api/v1/data-sources/{name}",
         "GET /api/v1/presets",
         "POST /api/v1/policies",
+        "GET /api/v1/config/{collection}",
+        "PUT /api/v1/config/{collection}/{name}",
     }
 )
 
@@ -138,6 +140,9 @@ class FakeControlPlane:
         self.similar: list[dict[str, Any]] = []
         self.similar_legacy = 0
         self.calls: list[tuple[str, str, Any]] = []
+        #: Documents of ``/config/{collection}``; ``config_waits``: a second person must approve.
+        self.config: dict[str, list[dict[str, Any]]] = {}
+        self.config_waits = False
         self.collections: dict[str, list[dict[str, Any]]] = {
             "connectors": [],
             "views": [],
@@ -464,6 +469,30 @@ class FakeControlPlane:
             if method == "PUT":
                 self.tools[name] = [self._tool_out(t) for t in body["tools"]]
             return httpx.Response(200, json=self.tools.get(name, []))
+        if collection == "config" and method == "GET":
+            return httpx.Response(200, json=self.config.get(parts[4], []))
+        if collection == "config" and method == "PUT":
+            stored = {
+                "collection": parts[4],
+                "name": parts[5],
+                "spec": body["spec"],
+                "version": 1,
+                "content_hash": "0" * 64,
+                "updated_at": None,
+            }
+            if not self.config_waits:
+                self.config[parts[4]] = [stored]
+            return httpx.Response(
+                202 if self.config_waits else 200,
+                json={
+                    "collection": parts[4],
+                    "name": parts[5],
+                    "status": "pending_confirmation" if self.config_waits else "applied",
+                    "changed": True,
+                    "diff": "",
+                    "change_id": str(uuid.uuid4()) if self.config_waits else None,
+                },
+            )
         if collection in self.collections and len(parts) == 4 and method == "GET":  # noqa: PLR2004
             return httpx.Response(200, json=self.collections[collection])
         if collection in self.collections and len(parts) == 5 and method == "PUT":  # noqa: PLR2004

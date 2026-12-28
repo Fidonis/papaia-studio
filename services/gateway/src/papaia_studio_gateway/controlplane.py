@@ -11,7 +11,11 @@ boundary instead of being half-understood.
 ``GET /internal/v1/killswitch``             :class:`KillSwitchDocument`
 ``GET /internal/v1/policy-bundle?tenant=``  :class:`PolicyBundle`
 ``GET /internal/v1/releases/resolve``       :class:`ReleaseDocument` (404 if unknown)
+``/internal/v1/tenants/{t}/builder-clients``  :class:`BuilderRegistration` list (ADR-0099)
 ``POST /internal/v1/drift-reports``         :class:`DriftReport` (best effort)
+``/internal/v1/flow-runs``                  runs a person started (ADR-0092)
+``/internal/v1/flow-enable-requests``       requests to enable a Flow process (ADR-0092)
+``/internal/v1/llm-model-tests``            allow and record a model test (ADR-0110)
 =========================================  ======================================
 
 Secrets never travel through this API: data sources and LLM backends name a
@@ -40,6 +44,7 @@ from pydantic import (
     model_validator,
 )
 
+from papaia_studio_core.approvals import ApprovalRules
 from papaia_studio_core.catalog import (
     AuthMode,
     CatalogView,
@@ -74,6 +79,8 @@ __all__ = [
     "DataMetricRef",
     "DataSourceConfig",
     "DriftReport",
+    "FlowEnableRequest",
+    "FlowRunRecord",
     "KillSwitchDocument",
     "LlmBackendConfig",
     "LlmModelConfig",
@@ -197,6 +204,7 @@ class StudioNotice(_Model):
     shared_with: Annotated[str, Field(max_length=2000)] | None = None
     #: The whole organisation was added (worded in the installation's language).
     shared_with_organisation: bool = False
+    waits_for_owner: bool = False
     #: Path in the Studio console.
     link: Annotated[str, Field(pattern=r"^/[A-Za-z0-9/._-]{1,300}$")]
     persons: tuple[_Sub, ...] = Field(default=(), max_length=500)
@@ -442,6 +450,8 @@ class LlmBackendConfig(_Model):
     #: Highest class this backend is cleared for, read strictly by
     #: :func:`backend_entry`: missing or not exactly a name of the scale closes it.
     max_class: str | None = None
+    #: The administrators marked this backend as able to read images (ADR-0103).
+    images: bool = False
 
 
 def route_ceiling(backend: LlmBackendConfig, routes: PlatformRoutes | None) -> RouteCeiling | None:
@@ -518,6 +528,7 @@ class EgressTargetConfig(_Model):
     target: str
     url: HttpUrl | None = None
     #: ``flow`` targets (ADR-0071): connector for the token exchange, workflow, mode, signal.
+    #: Without ``url`` and ``connector`` the gateway uses the platform's Flow (ADR-0092).
     connector: str | None = None
     workflow: str | None = None
     mode: Literal["start", "signal"] | None = None
@@ -538,6 +549,13 @@ class ClearanceConfig(_Model):
     max_class: str
 
 
+class ApprovalRulesConfig(_Model):
+    """The document ``approval-rules/default`` and its version."""
+
+    version: Annotated[int, Field(ge=0)]
+    spec: ApprovalRules
+
+
 class PolicyBundle(_Model):
     """Everything the gateway needs to evaluate and execute calls for one tenant."""
 
@@ -555,6 +573,13 @@ class PolicyBundle(_Model):
     #: Mail domains of the organisation (tenant setting, S12). Recipients in
     #: other domains are external; without the list every recipient is.
     internal_mail_domains: tuple[Annotated[str, Field(max_length=253)], ...] = ()
+    #: The administrators' approval rules (ADR-0109); the build help names the
+    #: approvers with them. The control plane decides at the request.
+    approval_rules: ApprovalRulesConfig | None = None
+
+    def parsed_rules(self) -> ApprovalRules | None:
+        """The rules in force, if any."""
+        return None if self.approval_rules is None else self.approval_rules.spec
 
     def egress_target(self, channel: str, target: str) -> EgressTargetConfig | None:
         """Allowlisted egress target."""
@@ -729,6 +754,8 @@ class AssistantApp(BaseModel):
     tier: str | None = None
     release_id: str
     queries: tuple[str, ...] = ()
+    #: ``display`` and ``voice``; empty from an older control plane.
+    features: tuple[str, ...] = ()
 
 
 class AssistantApps(BaseModel):
@@ -771,6 +798,28 @@ class AssistantMembers(BaseModel):
     members: tuple[AssistantMember, ...] = Field(default=(), max_length=100)
 
 
+class AppPerson(BaseModel):
+    """A person entries of an app can be assigned to (``/internal/v1/apps/people``)."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    sub: Annotated[str, Field(min_length=1, max_length=255)]
+    name: Annotated[str, Field(max_length=255)] = ""
+    groups: tuple[str, ...] = ()
+    #: Active personal account that may open the app; a person looked up by
+    #: subject only to show their name may have lost either.
+    may_open: bool = False
+
+
+class AppPeople(BaseModel):
+    """People of one app; ``more``: the search matched others that were not looked at."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    people: tuple[AppPerson, ...] = Field(default=(), max_length=500)
+    more: bool = False
+
+
 class DataMetricRef(_Model):
     """One version of a metric of papaia Data."""
 
@@ -788,6 +837,34 @@ class DataMetricBinding(_Model):
     def key(self) -> str:
         """Canonical form for comparing a request with the binding."""
         return json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+
+
+_Text = Annotated[str, Field(max_length=120)]
+
+
+class TableLabels(_Model):
+    """What people read instead of the names of one table and its columns."""
+
+    label: _Text = ""
+    columns: dict[str, _Text] = Field(default_factory=dict)
+
+
+class ScreenLabels(_Model):
+    """Labels of the release's screens, for the shell's own dialogs (ADR-0104)."""
+
+    tables: dict[str, TableLabels] = Field(default_factory=dict)
+    #: By column: what people read instead of a stored value.
+    values: dict[str, dict[str, _Text]] = Field(default_factory=dict)
+
+    def table(self, name: str) -> str:
+        """The label of a table, or nothing."""
+        found = self.tables.get(name)
+        return found.label if found is not None else ""
+
+    def column(self, table: str, name: str) -> str:
+        """The label of a column, or nothing."""
+        found = self.tables.get(table)
+        return found.columns.get(name, "") if found is not None else ""
 
 
 class ReleaseDocument(_Model):
@@ -815,6 +892,8 @@ class ReleaseDocument(_Model):
     system_prompts: tuple[Annotated[str, Field(max_length=65_536)], ...] = ()
     #: Data metric selections of the release's screens (S-16); none for older control planes.
     data_metrics: tuple[DataMetricBinding, ...] = ()
+    #: Labels of the release's screens; none for older control planes and hand-written apps.
+    labels: ScreenLabels = Field(default_factory=ScreenLabels)
 
     @field_validator("approved_scopes")
     @classmethod
@@ -830,6 +909,74 @@ class ReleaseDocument(_Model):
     def approved(self) -> frozenset[Scope]:
         """Approved scopes as core objects."""
         return frozenset(parse_scope(s) for s in self.approved_scopes)
+
+
+class FlowRunRecord(BaseModel):
+    """A run the person started from one app and target; its state is only in Flow."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    run_id: Annotated[str, Field(pattern=r"^[0-9]{1,18}$")]
+    started_at: datetime
+
+
+class _FlowRunRecords(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    items: Annotated[list[FlowRunRecord], Field(max_length=100)]
+
+
+class FlowEnableRequest(BaseModel):
+    """An open request to enable a Flow process for apps."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    id: uuid.UUID
+    workflow: Annotated[str, Field(max_length=128)]
+    title: Annotated[str, Field(max_length=300)]
+    requested_by: Annotated[str, Field(max_length=255)] | None = None
+    created_at: datetime
+
+
+class _FlowEnableRequests(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    items: Annotated[list[FlowEnableRequest], Field(max_length=500)]
+
+
+class FlowDeclined(BaseModel):
+    """The last answer to the person's own enabling request was no."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    workflow: Annotated[str, Field(max_length=128)]
+    closed_at: datetime
+    reason: Annotated[str, Field(max_length=500)] | None = None
+    expired: bool = False
+
+
+class FlowRequested(BaseModel):
+    """Workflows with an open request, and the person's own declined ones."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    workflows: Annotated[list[str], Field(max_length=5000)] = []
+    declined: Annotated[list[FlowDeclined], Field(max_length=500)] = []
+
+
+class BuilderRegistration(_Model):
+    """One registered chat client of a tenant; ``client_id`` is its OAuth client id (ADR-0099)."""
+
+    client_id: Annotated[str, Field(min_length=1, max_length=128)]
+    name: Annotated[str, Field(min_length=1, max_length=120)]
+    class_ceiling: Literal["public", "internal"]
+    #: Required: without it a switched-off client could pass for one that is on.
+    enabled: bool
+
+
+class _BuilderRegistry(_Model):
+    tenant: str
+    clients: list[BuilderRegistration]
 
 
 class DriftReport(_Model):
@@ -900,6 +1047,14 @@ class ControlPlaneClient:
             raise ControlPlaneError("policy bundle carries an invalid preset") from exc
         return bundle
 
+    async def builder_registry(self, tenant: str) -> dict[str, BuilderRegistration]:
+        """Registered chat clients of one tenant by client id, those switched off included."""
+        path = f"/internal/v1/tenants/{quote(tenant, safe='')}/builder-clients"
+        registry = _validate(_BuilderRegistry, await self._get(path), "builder client registry")
+        if registry.tenant != tenant:
+            raise ControlPlaneError("builder client registry for a different tenant")
+        return {client.client_id: client for client in registry.clients}
+
     async def handover_call(
         self,
         method: str,
@@ -937,6 +1092,117 @@ class ControlPlaneClient:
             json={},
             headers=self._request_headers(**{"X-Papaia-Studio-Principal": assertion}),
         )
+
+    async def _for_person(  # noqa: PLR0913 - the parts of one call
+        self,
+        method: Literal["GET", "POST"],
+        path: str,
+        *,
+        tenant: str,
+        assertion: str,
+        params: dict[str, str] | None = None,
+        body: dict[str, Any] | None = None,
+    ) -> httpx.Response:
+        """One internal call for the asserted person; no answer is a :class:`ControlPlaneError`."""
+        try:
+            return await self._http.request(
+                method,
+                path,
+                params={"tenant": tenant, **(params or {})},
+                json=body,
+                headers=self._request_headers(**{"X-Papaia-Studio-Principal": assertion}),
+            )
+        except httpx.HTTPError as exc:
+            raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
+
+    async def record_flow_run(
+        self, *, tenant: str, assertion: str, app_id: str, target: str, run_id: str
+    ) -> None:
+        """Keep a started run for the person's own list (``POST /internal/v1/flow-runs``)."""
+        response = await self._for_person(
+            "POST",
+            "/internal/v1/flow-runs",
+            tenant=tenant,
+            assertion=assertion,
+            body={"app_id": app_id, "target": target, "run_id": run_id},
+        )
+        if response.status_code != 204:  # noqa: PLR2004
+            raise ControlPlaneError(f"control plane answered {response.status_code} for flow runs")
+
+    async def record_model_test(
+        self, *, tenant: str, assertion: str, alias: str, backend: str
+    ) -> int:
+        """Ask for and record one model test of the person (ADR-0110); the status.
+
+        ``204`` allows it; ``403`` and ``404`` refuse, and nothing may be sent.
+        """
+        response = await self._for_person(
+            "POST",
+            "/internal/v1/llm-model-tests",
+            tenant=tenant,
+            assertion=assertion,
+            body={"alias": alias, "backend": backend},
+        )
+        return response.status_code
+
+    async def flow_runs(
+        self, *, tenant: str, assertion: str, app_id: str, target: str
+    ) -> list[FlowRunRecord]:
+        """The person's runs of one app and target, newest first (at most 20)."""
+        response = await self._for_person(
+            "GET",
+            "/internal/v1/flow-runs",
+            tenant=tenant,
+            assertion=assertion,
+            params={"app_id": app_id, "target": target},
+        )
+        return _validate(_FlowRunRecords, _json_of(response, "flow runs"), "flow runs").items
+
+    async def flow_requested(self, *, tenant: str, assertion: str) -> FlowRequested:
+        """Open enabling requests in the tenant (names only) and the person's declined ones."""
+        response = await self._for_person(
+            "GET", "/internal/v1/flow-enable-requests/open", tenant=tenant, assertion=assertion
+        )
+        data = _json_of(response, "flow requests")
+        return _validate(FlowRequested, data, "flow requests")
+
+    async def flow_enable_requests(
+        self, *, tenant: str, assertion: str
+    ) -> list[FlowEnableRequest] | None:
+        """Open enabling requests; ``None`` when the person does not decide them."""
+        response = await self._for_person(
+            "GET", "/internal/v1/flow-enable-requests", tenant=tenant, assertion=assertion
+        )
+        if response.status_code == 403:  # noqa: PLR2004
+            return None
+        data = _json_of(response, "flow requests")
+        return _validate(_FlowEnableRequests, data, "flow requests").items
+
+    async def flow_enable_request(
+        self, *, tenant: str, assertion: str, workflow: str, title: str
+    ) -> int:
+        """File an enabling request for the person; the status (202, 403 or 409)."""
+        response = await self._for_person(
+            "POST",
+            "/internal/v1/flow-enable-requests",
+            tenant=tenant,
+            assertion=assertion,
+            body={"workflow": workflow, "title": title},
+        )
+        return response.status_code
+
+    async def flow_enable_decline(
+        self, *, tenant: str, assertion: str, request_id: str, reason: str | None = None
+    ) -> int:
+        """Decline an enabling request; the status (204, 403 or 404)."""
+        response = await self._for_person(
+            "POST",
+            f"/internal/v1/flow-enable-requests/{quote(request_id, safe='')}/decline",
+            tenant=tenant,
+            assertion=assertion,
+            body=None if reason is None else {"reason": reason},
+        )
+        return response.status_code
 
     async def assistant_apps(self, *, tenant: str, assertion: str) -> list[AssistantApp]:
         """Apps the asserted person may open that offer queries to assistants (ADR-0072)."""
@@ -979,6 +1245,41 @@ class ControlPlaneClient:
         except ValueError as exc:
             raise ControlPlaneError("control plane sent invalid JSON for members") from exc
         return list(_validate(AssistantMembers, data, "assistant members").members)
+
+    async def app_people(  # noqa: PLR0913 - one argument per part of the request
+        self,
+        *,
+        tenant: str,
+        assertion: str,
+        app_id: str,
+        search: str | None = None,
+        ref: str | None = None,
+        subs: Sequence[str] | None = None,
+    ) -> AppPeople:
+        """People who may open an app, the one behind ``ref``, or the names of ``subs``."""
+        body: dict[str, Any] = {"app_id": app_id}
+        if search:
+            body["search"] = search
+        if ref is not None:
+            body["ref"] = ref
+        if subs is not None:
+            body["subs"] = list(subs)
+        try:
+            response = await self._http.post(
+                "/internal/v1/apps/people",
+                params={"tenant": tenant},
+                json=body,
+                headers=self._request_headers(**{"X-Papaia-Studio-Principal": assertion}),
+            )
+        except httpx.HTTPError as exc:
+            raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
+        if response.status_code != 200:  # noqa: PLR2004
+            raise ControlPlaneError(f"control plane answered {response.status_code} for people")
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise ControlPlaneError("control plane sent invalid JSON for people") from exc
+        return _validate(AppPeople, data, "people")
 
     async def resolve_release(
         self, *, tenant: str, slug: str, release_id: str, assertion: str
@@ -1218,6 +1519,16 @@ class ControlPlaneClient:
         except httpx.HTTPError:
             return False
         return response.status_code < 300  # noqa: PLR2004
+
+
+def _json_of(response: httpx.Response, what: str) -> Any:
+    """The JSON body of a ``200``; anything else is a :class:`ControlPlaneError`."""
+    if response.status_code != 200:  # noqa: PLR2004
+        raise ControlPlaneError(f"control plane answered {response.status_code} for {what}")
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise ControlPlaneError(f"control plane sent invalid JSON for {what}") from exc
 
 
 def _validate[M: BaseModel](model: type[M], data: Any, what: str) -> M:

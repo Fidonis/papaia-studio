@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-14
 decision-makers: papaia Studio maintainers
 consulted: specification §3; ADR-0003; cross-browser sandbox tests (tests/e2e)

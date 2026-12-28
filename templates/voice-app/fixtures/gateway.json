@@ -1,0 +1,80 @@
+{
+  "user": {"display_name": "Demo User", "locale": "de-DE"},
+  "app": {"slug": "voice-app", "name": "Customer notes by voice", "version": "dev", "status": "draft"},
+  "data": {
+    "demo/search_customers": {
+      "cases": [
+        {
+          "match": {"limit": 100},
+          "result": {
+            "items": [
+              {"customer_id": "C-0001", "name": "Wellenlauf Maschinenbau Demo GmbH", "industry": "machinery", "city": "Fiktivau", "segment": "small"},
+              {"customer_id": "C-0002", "name": "Morgentau Maschinenbau Demo GmbH", "industry": "machinery", "city": "Probenheim", "segment": "key_account"},
+              {"customer_id": "C-0003", "name": "Ahornblatt Elektrotechnik Demo GmbH", "industry": "electrical", "city": "Beispielhausen", "segment": "standard"},
+              {"customer_id": "C-0004", "name": "Rabenfels Lebensmittel Demo GmbH", "industry": "food", "city": "Musterstadt", "segment": "standard"},
+              {"customer_id": "C-0005", "name": "Ahornblatt Lebensmittel Demo GmbH", "industry": "food", "city": "Musterstadt", "segment": "small"},
+              {"customer_id": "C-0006", "name": "Sonnenhang Bau Demo GmbH", "industry": "construction", "city": "Fiktivau", "segment": "standard"},
+              {"customer_id": "C-0007", "name": "Rabenfels Logistik Demo GmbH", "industry": "logistics", "city": "Exempelburg", "segment": "standard"},
+              {"customer_id": "C-0008", "name": "Lindengrund Elektrotechnik Demo GmbH", "industry": "electrical", "city": "Fiktivau", "segment": "key_account"},
+              {"customer_id": "C-0009", "name": "Eichental Bau Demo GmbH", "industry": "construction", "city": "Probenheim", "segment": "small"},
+              {"customer_id": "C-0010", "name": "Silberau Lebensmittel Demo GmbH", "industry": "food", "city": "Musterstadt", "segment": "standard"},
+              {"customer_id": "C-0011", "name": "Bergquell Handel Demo GmbH", "industry": "wholesale", "city": "Exempelburg", "segment": "small"},
+              {"customer_id": "C-0012", "name": "Kieselbach Maschinenbau Demo GmbH", "industry": "machinery", "city": "Beispielhausen", "segment": "key_account"},
+              {"customer_id": "C-0013", "name": "Morgentau Elektrotechnik Demo GmbH", "industry": "electrical", "city": "Probenheim", "segment": "small"},
+              {"customer_id": "C-0014", "name": "Morgentau Bau Demo GmbH", "industry": "construction", "city": "Demodorf", "segment": "standard"},
+              {"customer_id": "C-0015", "name": "Rabenfels Bau Demo GmbH", "industry": "construction", "city": "Exempelburg", "segment": "small"},
+              {"customer_id": "C-0016", "name": "Rabenfels Maschinenbau Demo GmbH", "industry": "machinery", "city": "Demodorf", "segment": "small"},
+              {"customer_id": "C-0017", "name": "Rabenfels Elektrotechnik Demo GmbH", "industry": "electrical", "city": "Probenheim", "segment": "key_account"},
+              {"customer_id": "C-0018", "name": "Kranich Maschinenbau Demo GmbH", "industry": "machinery", "city": "Fiktivau", "segment": "small"},
+              {"customer_id": "C-0019", "name": "Sonnenhang Lebensmittel Demo GmbH", "industry": "food", "city": "Beispielhausen", "segment": "standard"},
+              {"customer_id": "C-0020", "name": "Ahornblatt Handel Demo GmbH", "industry": "wholesale", "city": "Demodorf", "segment": "key_account"},
+              {"customer_id": "C-0021", "name": "Morgentau Lebensmittel Demo GmbH", "industry": "food", "city": "Probenheim", "segment": "small"},
+              {"customer_id": "C-0022", "name": "Wellenlauf Lebensmittel Demo GmbH", "industry": "food", "city": "Probenheim", "segment": "small"},
+              {"customer_id": "C-0023", "name": "Wellenlauf Bau Demo GmbH", "industry": "construction", "city": "Musterstadt", "segment": "standard"},
+              {"customer_id": "C-0024", "name": "Bergquell Maschinenbau Demo GmbH", "industry": "machinery", "city": "Probenheim", "segment": "key_account"},
+              {"customer_id": "C-0025", "name": "Kranich Handel Demo GmbH", "industry": "wholesale", "city": "Fiktivau", "segment": "key_account"},
+              {"customer_id": "C-0026", "name": "Silberau Logistik Demo GmbH", "industry": "logistics", "city": "Beispielhausen", "segment": "key_account"},
+              {"customer_id": "C-0027", "name": "Ahornblatt Logistik Demo GmbH", "industry": "logistics", "city": "Fiktivau", "segment": "standard"},
+              {"customer_id": "C-0028", "name": "Kranich Bau Demo GmbH", "industry": "construction", "city": "Fiktivau", "segment": "standard"},
+              {"customer_id": "C-0029", "name": "Eichental Handel Demo GmbH", "industry": "wholesale", "city": "Musterstadt", "segment": "standard"},
+              {"customer_id": "C-0030", "name": "Silberau Bau Demo GmbH", "industry": "construction", "city": "Musterstadt", "segment": "key_account"},
+              {"customer_id": "C-0031", "name": "Fichtenhain Logistik Demo GmbH", "industry": "logistics", "city": "Exempelburg", "segment": "standard"},
+              {"customer_id": "C-0032", "name": "Lindengrund Lebensmittel Demo GmbH", "industry": "food", "city": "Exempelburg", "segment": "standard"},
+              {"customer_id": "C-0033", "name": "Fichtenhain Handel Demo GmbH", "industry": "wholesale", "city": "Exempelburg", "segment": "small"},
+              {"customer_id": "C-0034", "name": "Lindengrund Handel Demo GmbH", "industry": "wholesale", "city": "Exempelburg", "segment": "standard"},
+              {"customer_id": "C-0035", "name": "Wellenlauf Elektrotechnik Demo GmbH", "industry": "electrical", "city": "Musterstadt", "segment": "key_account"},
+              {"customer_id": "C-0036", "name": "Eichental Logistik Demo GmbH", "industry": "logistics", "city": "Beispielhausen", "segment": "small"},
+              {"customer_id": "C-0037", "name": "Sonnenhang Maschinenbau Demo GmbH", "industry": "machinery", "city": "Demodorf", "segment": "key_account"},
+              {"customer_id": "C-0038", "name": "Eichental Maschinenbau Demo GmbH", "industry": "machinery", "city": "Demodorf", "segment": "small"},
+              {"customer_id": "C-0039", "name": "Eichental Lebensmittel Demo GmbH", "industry": "food", "city": "Beispielhausen", "segment": "standard"},
+              {"customer_id": "C-0040", "name": "Kieselbach Handel Demo GmbH", "industry": "wholesale", "city": "Probenheim", "segment": "small"},
+              {"customer_id": "C-0041", "name": "Bergquell Lebensmittel Demo GmbH", "industry": "food", "city": "Demodorf", "segment": "small"},
+              {"customer_id": "C-0042", "name": "Silberau Maschinenbau Demo GmbH", "industry": "machinery", "city": "Probenheim", "segment": "key_account"},
+              {"customer_id": "C-0043", "name": "Lindengrund Maschinenbau Demo GmbH", "industry": "machinery", "city": "Demodorf", "segment": "small"},
+              {"customer_id": "C-0044", "name": "Kieselbach Logistik Demo GmbH", "industry": "logistics", "city": "Musterstadt", "segment": "small"},
+              {"customer_id": "C-0045", "name": "Ahornblatt Bau Demo GmbH", "industry": "construction", "city": "Probenheim", "segment": "standard"},
+              {"customer_id": "C-0046", "name": "Kranich Elektrotechnik Demo GmbH", "industry": "electrical", "city": "Demodorf", "segment": "small"},
+              {"customer_id": "C-0047", "name": "Kranich Logistik Demo GmbH", "industry": "logistics", "city": "Probenheim", "segment": "small"},
+              {"customer_id": "C-0048", "name": "Fichtenhain Bau Demo GmbH", "industry": "construction", "city": "Beispielhausen", "segment": "key_account"}
+            ],
+            "next_page_token": null
+          }
+        }
+      ]
+    }
+  },
+  "store": {
+    "customer_notes": [
+      {"id": "cn-1", "customer": "Kranich Logistik Demo GmbH", "topic": "Lieferung", "note": "Liefertermin auf Montag verschoben.", "state": "Zu erledigen", "noted_on": "2026-10-28"},
+      {"id": "cn-2", "customer": "Silberau Bau Demo GmbH", "topic": "Angebot", "note": "Angebot über neue Regale zugeschickt.", "state": "Erledigt", "noted_on": "2026-10-26"},
+      {"id": "cn-3", "customer": "Eichental Handel Demo GmbH", "topic": "Reklamation", "note": "Zwei Paletten beschädigt angekommen, Ersatz zugesagt.", "state": "Zu erledigen", "noted_on": "2026-10-22"}
+    ]
+  },
+  "speech": [
+    {"text": "Kunden in Musterstadt", "language": "de"},
+    {"text": "wie viele Kunden", "language": "de"},
+    {"text": "Notiz anlegen", "language": "de"},
+    {"text": "Text Lieferung kommt am Montag", "language": "de"}
+  ],
+  "scopes": ["tool:demo/search_customers:read", "store:customer_notes", "media:speech"]
+}

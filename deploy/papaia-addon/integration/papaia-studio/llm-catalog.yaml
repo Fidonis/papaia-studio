@@ -1,4 +1,4 @@
-# The model gateway (LiteLLM) of the papAIa stack as chat completions backend.
+# The model gateway of the papAIa stack as chat completions backend.
 #
 # Studio calls models by the platform's aliases only, with its own module key
 # (PAPAIA_MODEL_KEY, made by the core for the aliases of `exposes[].models` in
@@ -13,7 +13,7 @@ metadata:
   name: papaia-litellm
 spec:
   description: Model gateway of the papAIa stack (platform aliases).
-  base_url: http://litellm:4000/v1
+  base_url: http://model-gateway:4000/v1
   # Resolved by the gateway from its environment variable PAPAIA_STUDIO_SECRET_LITELLM,
   # which carries Studio's module key.
   credential_ref: env:PAPAIA_STUDIO_SECRET_LITELLM

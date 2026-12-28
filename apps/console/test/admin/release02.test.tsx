@@ -149,6 +149,17 @@ describe("size profile", () => {
     expect(screen.queryByRole("checkbox", { name: /Activate now/u })).not.toBeInTheDocument();
   });
 
+  it("asks a lone administrator for nobody else while four eyes are off", async () => {
+    renderApp("/admin/settings?tab=profile", {
+      session: ADMIN,
+      routes: { "GET /api/v1/me": { groups: [], four_eyes: "off" }, "GET /api/v1/admin/profile": { ...PROFILE, role_counts: { platform_admin: 1 }, bootstrap_available: false, options: options() }, "GET /api/v1/admin/settings": { version: 1, settings: {} } },
+    });
+    expect(await screen.findByText(/^The change is saved as a proposal/u)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText(/changes need a second platform administrator/u)).not.toBeInTheDocument();
+    });
+  });
+
   it("explains on a hidden page that only the menu hides it", async () => {
     renderApp("/admin/data-paths", {
       session: ADMIN,

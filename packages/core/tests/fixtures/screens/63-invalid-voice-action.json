@@ -1,0 +1,105 @@
+{
+  "description": "The set of voice actions is closed: none of them writes.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      },
+      "sales": {
+        "kind": "view",
+        "view": "sales-by-month"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "label": "Customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "type": "choice",
+            "options": [
+              "North",
+              "South"
+            ]
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "urgent",
+            "type": "boolean"
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "created",
+            "type": "datetime"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": []
+      }
+    ],
+    "voice": {
+      "language": "fr",
+      "commands": [
+        {
+          "id": "a",
+          "phrases": [
+            "save it"
+          ],
+          "action": {
+            "kind": "submit",
+            "block": "new"
+          }
+        },
+        {
+          "id": "b",
+          "phrases": [],
+          "action": {
+            "kind": "reset"
+          }
+        }
+      ]
+    }
+  },
+  "issues": [
+    {
+      "code": "schema",
+      "path": "/voice/language"
+    },
+    {
+      "code": "schema",
+      "path": "/voice/commands/0/action"
+    },
+    {
+      "code": "schema",
+      "path": "/voice/commands/1/phrases"
+    }
+  ]
+}

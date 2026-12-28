@@ -1,6 +1,6 @@
 /**
  * The appearance switch of the console's frame names the appearance it turns
- * on (kit 0.1.0): "Dunkler Modus"/"Dark mode" while light shows, "Heller
+ * on (kit shell contract 7): "Dunkler Modus"/"Dark mode" while light shows, "Heller
  * Modus"/"Light mode" while dark shows, also when the person follows the
  * system setting. The switch is the kit frame's footer form, rendered by the
  * gateway and kept current by the kit's `js/shell.js` from the vendored wheel;

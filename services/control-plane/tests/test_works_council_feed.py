@@ -454,3 +454,69 @@ async def test_me_counts_feed_items_that_still_hold(flow: Any, ctx: AppContext) 
     me = await flow.api.request("GET", "/api/v1/me", "u-wc", claims=COUNCIL)
     # The case-by-case item still waits for its review.
     assert me.json()["ui_profile"]["works_council_pending"] == 1
+
+
+async def _review(flow: Any, ctx: AppContext, release_id: str) -> Review:
+    async with ctx.db.session() as session:
+        return (
+            await session.execute(select(Review).where(Review.release_id == uuid.UUID(release_id)))
+        ).scalar_one()
+
+
+async def _own_release(flow: Any, app_id: str) -> dict[str, Any]:
+    response = await flow.api.request(
+        "GET", f"/api/v1/apps/{app_id}/releases", flow.AUTHOR, claims=flow.author_claims()
+    )
+    assert response.status_code == 200, response.text
+    return dict(response.json()["items"][0])
+
+
+async def test_a_rejected_version_asks_the_council_for_nothing(flow: Any, ctx: AppContext) -> None:
+    await _setup(flow, ctx)
+    app_id, release = await _release(flow, "absences", "absence_statistics_aggregated")
+    [item] = await _feed(flow, status="open")
+    # Silence is not enough here: the review needs the council's own approval.
+    review = await _review(flow, ctx, release["id"])
+    assert (item["release_status"], item["review_waiting"]) == ("pending_review", str(review.id))
+    dpo = {"roles": ("dpo",), "person": "p-dpo"}
+    await flow.touch("u-dpo", **dpo)
+    rejected = await flow.api.request(
+        "POST",
+        f"/api/v1/reviews/{review.id}:reject",
+        "u-dpo",
+        claims=dpo,
+        json={"role": "dpo", "reason": "The purpose is not clear"},
+    )
+    assert rejected.status_code == 200, rejected.text
+    assert await _feed(flow, status="open") == []
+    [ended] = await _feed(flow)
+    assert (ended["release_status"], ended["can_object"]) == ("rejected", False)
+    assert ended["review_waiting"] is None
+    # Its deadline passes without becoming a consent that the next version would inherit.
+    ctx.clock.now = ctx.clock.now + timedelta(days=30)  # type: ignore[attr-defined]
+    assert await _run(ctx) == 0
+    _, again = await _release(flow, "absences", "absence_statistics_aggregated", app_id=app_id)
+    [fresh] = await _feed(flow, status="open")
+    assert fresh["carried_from"] is None and again["status"] == "pending_review"
+
+
+async def test_the_author_learns_that_the_council_holds_a_version_and_why(
+    flow: Any, ctx: AppContext
+) -> None:
+    await _setup(flow, ctx)
+    app_id, release = await _release(flow, "absences", "absence_statistics_aggregated")
+    waiting = (await _own_release(flow, app_id))["works_council"]
+    assert (waiting["status"], waiting["holds"], waiting["reasons"]) == ("open", True, [])
+    assert waiting["objection_deadline"] is not None
+    [item] = await _feed(flow)
+    await _act(flow, item["id"], "object", {"reason": "Teams of three are too small"})
+    await _approve(ctx, release["id"])
+    held = await _own_release(flow, app_id)
+    assert held["status"] == "approved" and held["promoted_at"] is None
+    assert held["works_council"]["holds"] is True
+    assert held["works_council"]["reasons"] == ["Teams of three are too small"]
+    assert "u-wc" not in str(held)
+    # An agreement settles the item, not the review.
+    await _act(flow, item["id"], "record-agreement", {"agreement_ref": "BV 12/2026"})
+    settled = await _own_release(flow, app_id)
+    assert (settled["works_council"]["holds"], settled["works_council"]["reasons"]) == (False, [])

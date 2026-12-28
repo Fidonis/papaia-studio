@@ -1,0 +1,176 @@
+{
+  "id": "23-de-rundgang-mit-sprache",
+  "locale": "de",
+  "description": "Rundgang durch die Halle mit Handschuhen: Maschine und Zustand erfassen, die Bemerkung will ich diktieren und mit Sprache nach Störungen filtern.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "rundgang": {
+          "kind": "table",
+          "table": "rundgang"
+        }
+      },
+      "tables": [
+        {
+          "name": "rundgang",
+          "label": "Rundgang",
+          "columns": [
+            {
+              "name": "maschine",
+              "label": "Maschine",
+              "type": "choice",
+              "options": [
+                "Presse",
+                "Fräse",
+                "Säge"
+              ],
+              "required": true
+            },
+            {
+              "name": "zustand",
+              "label": "Zustand",
+              "type": "choice",
+              "options": [
+                "In Ordnung",
+                "Störung"
+              ]
+            },
+            {
+              "name": "bemerkung",
+              "label": "Bemerkung",
+              "type": "longtext"
+            },
+            {
+              "name": "datum",
+              "label": "Datum",
+              "type": "date"
+            }
+          ]
+        }
+      ],
+      "screens": [
+        {
+          "id": "rundgang",
+          "title": "Rundgang",
+          "mode": "floor",
+          "blocks": [
+            {
+              "id": "auswahl",
+              "type": "filter",
+              "fields": [
+                {
+                  "field": "maschine",
+                  "control": "select"
+                },
+                {
+                  "field": "zustand",
+                  "control": "select"
+                }
+              ]
+            },
+            {
+              "id": "anzahl",
+              "type": "kpi",
+              "width": "half",
+              "source": "rundgang",
+              "label": "Einträge"
+            },
+            {
+              "id": "eintrag",
+              "type": "form",
+              "table": "rundgang",
+              "fields": [
+                {
+                  "column": "maschine"
+                },
+                {
+                  "column": "zustand"
+                },
+                {
+                  "column": "bemerkung"
+                },
+                {
+                  "column": "datum"
+                }
+              ]
+            },
+            {
+              "id": "liste",
+              "type": "table",
+              "source": "rundgang"
+            }
+          ]
+        }
+      ],
+      "voice": {
+        "language": "de",
+        "dictation": true,
+        "commands": [
+          {
+            "id": "stoerungen",
+            "phrases": [
+              "nur Störungen",
+              "zeige Störungen"
+            ],
+            "action": {
+              "kind": "filter",
+              "filter": "auswahl",
+              "field": "zustand",
+              "value": "Störung"
+            }
+          },
+          {
+            "id": "alles",
+            "phrases": [
+              "alles anzeigen"
+            ],
+            "action": {
+              "kind": "reset"
+            }
+          },
+          {
+            "id": "anzahl",
+            "phrases": [
+              "wie viele Einträge"
+            ],
+            "action": {
+              "kind": "read",
+              "block": "anzahl"
+            }
+          },
+          {
+            "id": "bemerkung",
+            "phrases": [
+              "Bemerkung",
+              "notiere"
+            ],
+            "action": {
+              "kind": "fill",
+              "block": "eintrag",
+              "column": "bemerkung"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "views": [],
+    "tables": [
+      "rundgang"
+    ],
+    "block_types": [
+      "filter",
+      "form",
+      "kpi",
+      "table"
+    ],
+    "permissions": [
+      "media",
+      "store"
+    ],
+    "notes": 0,
+    "summary_contains": "getippten Befehlen"
+  }
+}

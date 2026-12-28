@@ -63,3 +63,16 @@ condition = "AND"
 regexTarget = "line"
 paths = ['''^deploy/compose/rights-proof/mediawiki/Dockerfile$''']
 regexes = ['''ARG (OAUTH_REF|EXTENSION_OAUTH_COMMIT)=[0-9a-f]{40}\s*$''']
+
+[[allowlists]]
+description = "Made-up keys of the tests on setting up models: each must be refused or never come back"
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''^apps/console/test/admin/models\.test\.tsx$''',
+  '''^services/gateway/tests/test_model_test\.py$''',
+]
+regexes = [
+  '''"a1b2c3d4e5f6a7b8c9d0e1f2"''',
+  '''KEY = "canary-key-9f31"''',
+]

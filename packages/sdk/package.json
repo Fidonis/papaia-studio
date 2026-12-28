@@ -1,6 +1,6 @@
 {
   "name": "@papaia-studio/sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "In-app client for papaia Studio apps: postMessage RPC to the shell bridge, plus typings.",
   "license": "MIT",
   "author": "Fidonis GmbH and contributors",

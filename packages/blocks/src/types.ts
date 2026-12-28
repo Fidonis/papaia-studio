@@ -88,11 +88,22 @@ export interface Column {
   personal?: boolean;
 }
 
+/** One thing the person an entry is assigned to confirms (ADR-0104). */
+export interface AssignmentStepDef {
+  label: string;
+  /** Column of type `datetime` that takes the time. */
+  column: string;
+  /** Column of type `photo`; the person may add one. */
+  photo?: string;
+}
+
 export interface Table {
   name: string;
   label?: string;
   class?: DataClass;
   columns: Column[];
+  /** Entries are given to a person who confirms them step by step (ADR-0104). */
+  assignment?: { steps: AssignmentStepDef[] };
 }
 
 export type ScreenMode = "normal" | "floor";
@@ -116,6 +127,23 @@ export interface TextBlock {
 export type KpiAggregate = "count" | "sum" | "avg" | "min" | "max";
 export type KpiFormat = "number" | "currency" | "percent";
 
+/** A calendar period. */
+export type Period = "day" | "week" | "month" | "quarter" | "year";
+
+/** Current calendar period against the previous one, up to the same point in time. */
+export interface KpiCompare {
+  /** Date field of the rows. */
+  field: string;
+  period: Period;
+}
+
+/** Small trend line, one point per period. */
+export interface KpiSpark {
+  /** Date field of the rows. */
+  field: string;
+  period: Period;
+}
+
 export interface KpiBlock {
   id: string;
   type: "kpi";
@@ -127,9 +155,14 @@ export interface KpiBlock {
   field?: string;
   format?: KpiFormat;
   unit?: string;
+  target?: number;
+  /** Direction that counts as an improvement; default `up`. */
+  better?: "up" | "down";
+  compare?: KpiCompare;
+  spark?: KpiSpark;
 }
 
-export type ChartKind = "bar" | "line" | "pie";
+export type ChartKind = "bar" | "line" | "pie" | "area" | "donut" | "stacked_bar" | "horizontal_bar";
 export type ChartAggregate = "count" | "sum" | "avg";
 
 export interface ChartBlock {
@@ -142,6 +175,14 @@ export interface ChartBlock {
   x: string;
   y?: string;
   aggregate?: ChartAggregate;
+  /** Field that splits the values into at most 6 data sets, the rest is "other"; not for pie and donut. */
+  series?: string;
+  /** Groups `x` by calendar period; only when `x` is a date. */
+  dateGroup?: Period;
+  /** Most categories shown (3 to 50), default 12. */
+  limit?: number;
+  /** Choosing a category sets the screen's filter for `x`. */
+  drill?: boolean;
 }
 
 export interface TableColumnRef {
@@ -199,6 +240,24 @@ export interface FormBlock {
   submitLabel?: string;
   successMessage?: string;
   clearAfterSubmit?: boolean;
+  /** Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). */
+  process?: FormProcess;
+  /** Keep new entries on the device while there is no connection; left out: as the manifest says. */
+  offline?: boolean;
+}
+
+export interface FormProcess {
+  /** Name of a flow egress target; it fixes the process. */
+  target: string;
+  fields: FormProcessField[];
+  /** Text field of the process that gets the address of the entry in this app. */
+  link?: string;
+}
+
+/** A field of the process and the column it gets. */
+export interface FormProcessField {
+  name: string;
+  column: string;
 }
 
 export type ChecklistPeriod = "day" | "shift" | "none";
@@ -264,13 +323,15 @@ export interface AskBlock {
   citationsField?: string;
 }
 
-export type WorkflowFieldType = "text" | "longtext" | "number" | "date";
+export type WorkflowFieldType = "text" | "longtext" | "number" | "date" | "boolean" | "choice";
 
 export interface WorkflowField {
   name: string;
   label?: string;
   type: WorkflowFieldType;
   required?: boolean;
+  /** Allowed values of a `choice` field. */
+  options?: string[];
 }
 
 /** Starts a papaia Flow run through a flow egress target (ADR-0071). */
@@ -286,7 +347,183 @@ export interface WorkflowBlock {
   successMessage?: string;
 }
 
-export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock;
+/** The person's own requests to a papaia Flow workflow, with date and state (ADR-0095). */
+export interface RequestsBlock {
+  id: string;
+  type: "requests";
+  width?: Width;
+  /** Name of the flow egress target the requests were sent through. */
+  target: string;
+  title?: string;
+  /** Lists the entries of this app table with the state of their hand-over (ADR-0104). */
+  table?: string;
+  /** Column that names an entry; default the first one. */
+  labelColumn?: string;
+  /** Columns shown with an entry; default all. */
+  columns?: string[];
+}
+
+/** Entries of a table with `assignment`: the person's own to confirm, or all of them to assign (ADR-0104). */
+export interface AssignmentsBlock {
+  id: string;
+  type: "assignments";
+  width?: Width;
+  table: string;
+  view: "mine" | "all";
+  title?: string;
+  /** Column that names an entry; default the first one. */
+  labelColumn?: string;
+  /** Columns shown with an entry; default all. */
+  columns?: string[];
+  /** Date the entry is due; the person's list then starts with today and what is still open. */
+  dateColumn?: string;
+}
+
+/** A field read from a document; type, options and required come from the column. */
+export interface DocumentField {
+  column: string;
+  label?: string;
+  /** Where the value usually stands or what it looks like; for the person and the model. */
+  hint?: string;
+  /** Another field of the block that holds the unit of this number. */
+  unitColumn?: string;
+}
+
+/** The customer's own list: articles and their UN numbers. */
+export interface DocumentArticles {
+  table: string;
+  articleColumn: string;
+  unColumn: string;
+}
+
+export type DocumentCheckKind = "dangerous_goods" | "hazardous_waste";
+
+/** A check of the read document by fixed rules, separate from the model. */
+export interface DocumentCheck {
+  kind: DocumentCheckKind;
+  /** A choice column with every state of the check as an option, or a text column. */
+  resultColumn?: string;
+  /** Longtext column that gets what was found and where. */
+  signsColumn?: string;
+  /** Only for `dangerous_goods`. */
+  articles?: DocumentArticles;
+}
+
+export type LimitTone = "good" | "warn" | "bad";
+
+/** A limit of the customer. The first rule that matches decides. */
+export interface LimitRule {
+  /** Column of a field of the block. */
+  field: string;
+  op: StatusRule["op"];
+  value: StatusRule["value"];
+  /** Unit of `value`; needed as soon as the field has a `unitColumn`. */
+  unit?: string;
+  tone: LimitTone;
+  /** The reason, always shown with the result. */
+  text: string;
+}
+
+/** A traffic light from the customer's own limits; none are delivered. */
+export interface DocumentLimits {
+  title?: string;
+  /** Without a rule every result is undecided. */
+  rules: LimitRule[];
+  /** A choice column with good, warn, bad and undecided as options, or a text column. */
+  resultColumn?: string;
+  /** Longtext column that gets the reasons. */
+  reasonColumn?: string;
+}
+
+/** What the block reads: pages, a dictated or typed text, or either. */
+export type DocumentInput = "document" | "text" | "both";
+
+/** Reads a photographed document or a PDF into fields; the person confirms before saving (ADR-0103). */
+export interface DocumentBlock {
+  id: string;
+  type: "document";
+  width?: Width;
+  title?: string;
+  /** Alias of a model of the catalog; it has to read images unless `input` is `text`. */
+  model: string;
+  table: string;
+  fields: DocumentField[];
+  /** Default `document`. */
+  input?: DocumentInput;
+  /** 1 to 8, default 4. A longer document is refused, never shortened. */
+  maxPages?: number;
+  /** Photo column that gets the first page. */
+  pageColumn?: string;
+  /** Photo columns for the second page and the following ones; needs `pageColumn`. */
+  morePageColumns?: string[];
+  /** Longtext column that gets the copied text. */
+  textColumn?: string;
+  /** Each kind once. */
+  checks?: DocumentCheck[];
+  limits?: DocumentLimits;
+  submitLabel?: string;
+  successMessage?: string;
+  /** Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). */
+  process?: FormProcess;
+}
+
+export type FilterControl = "select" | "multi" | "daterange" | "search";
+
+/** Named ranges of a `daterange` filter; they move with the calendar. */
+export type DateRangeName = "today" | "last_7_days" | "last_30_days" | "this_month" | "this_quarter" | "this_year";
+
+/** Fixed range of a `daterange` filter: ISO dates, both ends included, at least one of them. */
+export interface DateRange {
+  from?: string;
+  to?: string;
+}
+
+/** Start value: one value (select), a list (multi), a text (search), a named or fixed range (daterange). */
+export type FilterDefault = DataScalar | DataScalar[] | DateRange;
+
+export interface FilterField {
+  field: string;
+  label?: string;
+  control: FilterControl;
+  default?: FilterDefault;
+}
+
+/** Filters the rows of the blocks on the same screen; the choice is kept in memory only. */
+export interface FilterBlock {
+  id: string;
+  type: "filter";
+  width?: Width;
+  title?: string;
+  fields: FilterField[];
+}
+
+export type StatusOp = "eq" | "gte" | "lte" | "gt" | "lt";
+export type StatusTone = "good" | "warn" | "bad" | "neutral";
+
+export interface StatusRule {
+  op: StatusOp;
+  /** Every operator but `eq` needs a number. */
+  value: DataScalar;
+  tone: StatusTone;
+  /** Always shown with the tone. */
+  text: string;
+}
+
+/** A list of entries with a state each; the first rule that matches decides. */
+export interface StatusBlock {
+  id: string;
+  type: "status";
+  width?: Width;
+  source: string;
+  title?: string;
+  labelField: string;
+  valueField: string;
+  rules: StatusRule[];
+  /** Most entries shown (1 to 100), default 20. */
+  limit?: number;
+}
+
+export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock | RequestsBlock | DocumentBlock | AssignmentsBlock;
 
 export type BlockType = Block["type"];
 
@@ -294,7 +531,67 @@ export interface Screen {
   id: string;
   title: string;
   mode?: ScreenMode;
+  /** Leaves the screen out for people without this right. A convenience, not a protection. */
+  onlyFor?: { table: string; right: TableRight };
   blocks: Block[];
+}
+
+/** What a person may do in a table of the app; `assign`: say whom an entry is given to (ADR-0104). */
+export type TableRight = "read" | "insert" | "update" | "delete" | "assign";
+
+export type DisplayTheme = "auto" | "light" | "dark";
+
+/** Marks a display app: it only shows data (ADR-0089). */
+export interface Display {
+  /** 30 to 3600, default 300. */
+  refreshSeconds?: number;
+  /** Seconds per screen, 10 to 600; omitted means no rotation. */
+  rotateSeconds?: number;
+  /** Default true. */
+  clock?: boolean;
+  theme?: DisplayTheme;
+}
+
+export type VoiceLanguage = "de" | "en";
+
+/** What a voice command does: a closed set, and no action writes data (ADR-0090). */
+export type VoiceAction =
+  | { kind: "screen"; screen: string }
+  /** Without `value`, the words after the phrase are matched against the values of the field. */
+  | { kind: "filter"; filter: string; field: string; value?: DataScalar }
+  | { kind: "reset" }
+  | { kind: "refresh" }
+  /** `block` is a key figure or a status block. */
+  | { kind: "read"; block: string }
+  /** Puts the words after the phrase into a form field; the person still saves. */
+  | { kind: "fill"; block: string; column: string };
+
+export interface VoiceCommand {
+  id: string;
+  phrases: string[];
+  action: VoiceAction;
+}
+
+/** Operating the app by voice or typed command (ADR-0090). */
+export interface Voice {
+  /** How sensitive the spoken words are; default `internal`. */
+  class?: DataClass;
+  /** Omitted means the language of the app. */
+  language?: VoiceLanguage;
+  commands?: VoiceCommand[];
+  /** Offer dictation at the text fields of forms; default false. */
+  dictation?: boolean;
+}
+
+/** How the numbers of a field are written (ADR-0097). */
+export type FieldFormatKind = "number" | "integer" | "currency" | "percent" | "text";
+
+export interface FieldFormat {
+  kind: FieldFormatKind;
+  /** Behind a number or a whole number; for `currency` an ISO code, default `EUR`. */
+  unit?: string;
+  /** Places after the decimal sign, 0 to 6; not for `integer` and `text`. */
+  decimals?: number;
 }
 
 /** The whole of `app.screens.json`. */
@@ -303,6 +600,12 @@ export interface ScreensV1 {
   sources?: Record<string, Source>;
   tables?: Table[];
   screens: Screen[];
+  /** What people read instead of a stored value, by field: `{status: {paid: "Paid"}}`. */
+  labels?: Record<string, Record<string, string>>;
+  /** How numbers are written, by field name like `labels`: `{amount: {kind: "currency"}}`. */
+  formats?: Record<string, FieldFormat>;
+  display?: Display;
+  voice?: Voice;
 }
 
 /** Every data class in order of sensitivity. */
@@ -319,6 +622,18 @@ export const DATA_CLASSES: readonly DataClass[] = [
 
 export const COLUMN_TYPES: readonly ColumnType[] = ["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice", "photo"];
 
-export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow"];
+export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests", "document", "assignments"];
+
+/** Results of a check of a document as they are stored (ADR-0103). */
+export const CHECK_STATES = ["found", "possible", "none", "unreadable"] as const;
+
+/** Results of the customer's limits as they are stored (ADR-0103). */
+export const LIMIT_STATES = ["good", "warn", "bad", "undecided"] as const;
+
+export const PERIODS: readonly Period[] = ["day", "week", "month", "quarter", "year"];
+
+export const DATE_RANGE_NAMES: readonly DateRangeName[] = ["today", "last_7_days", "last_30_days", "this_month", "this_quarter", "this_year"];
+
+export const FIELD_FORMAT_KINDS: readonly FieldFormatKind[] = ["number", "integer", "currency", "percent", "text"];
 
 export const WIDTHS: readonly Width[] = ["full", "half", "third", "quarter"];

@@ -227,6 +227,8 @@ _NO_STEP_UP = {
     "POST policies/{policy_id}:reject",
     "POST config-changes/{change_id}:reject",
     "POST subjects/requests/{request_id}:reject",
+    # A correction: nothing is read, exported or deleted here.
+    "POST subjects/requests/{request_id}:close",
     # Personal housekeeping and reports.
     "POST notifications/{notification_id}:read",
     "POST quiz/{module_id}:submit",

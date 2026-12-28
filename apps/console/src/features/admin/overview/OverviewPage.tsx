@@ -21,10 +21,11 @@ import { Icon, type IconName } from "../../../components/Icon";
 import { PageHeader } from "../../../components/PageHeader";
 import { Stat } from "../../../components/Stat";
 import { useI18n } from "../../../i18n";
-import { leavesConsole, PEOPLE_PATH } from "../../../lib/documentLinks";
+import { leavesConsole, peoplePath } from "../../../lib/documentLinks";
 import { useCan } from "../permissions";
 import { categoryOf, isUrgent } from "../security/events";
 import { ColumnChart, dailyBuckets } from "../shared/charts";
+import { EndAccessCard } from "./EndAccessCard";
 import { classRank } from "../shared/classes";
 import { ReviewCapacityCard } from "../../deputies/Deputies";
 import { RequiredRolesTile } from "../profile/ProfilePanel";
@@ -51,7 +52,8 @@ type AttentionId = (typeof ATTENTION_IDS)[number];
 export interface AttentionItem {
   readonly id: AttentionId;
   readonly count: number;
-  readonly to: string;
+  /** Absent where no page of this installation can help. */
+  readonly to?: string | undefined;
   readonly icon: IconName;
   readonly tone: "danger" | "warning" | "info";
 }
@@ -71,7 +73,7 @@ export function attentionItems(d: Dashboard, flowViolations: number | null): Att
     { id: "pendingConfigChanges", count: d.pending_config_changes, to: "/admin/policies?tab=changes", icon: "file-code", tone: "warning" },
     { id: "driftedTools", count: d.drifted_tools, to: "/admin/integrations/catalog", icon: "plug", tone: "warning" },
     { id: "openProblemReports", count: d.open_problem_reports, to: "/inventory", icon: "flag", tone: "info" },
-    { id: "expiringQualifications", count: d.expiring_qualifications ?? 0, to: PEOPLE_PATH, icon: "graduation-cap", tone: "info" },
+    { id: "expiringQualifications", count: d.expiring_qualifications ?? 0, to: peoplePath(), icon: "graduation-cap", tone: "info" },
     { id: "inactiveApps", count: d.inactive_apps, to: "/inventory?state=inactive", icon: "history", tone: "info" },
   ];
   return items.filter((i) => i.count > 0);
@@ -94,9 +96,13 @@ function NeedsAttention({ dashboard }: { readonly dashboard: Dashboard }): React
           {items.map((item) => (
             <li key={item.id} className={`attention-list__item attention-list__item--${item.tone}`}>
               <Icon name={item.icon} />
-              <Link to={item.to} reloadDocument={leavesConsole(item.to)} className="attention-list__link">
-                {tp(`adminArea.overview.attention.${item.id}`, item.count)}
-              </Link>
+              {item.to === undefined ? (
+                <span className="attention-list__link">{tp(`adminArea.overview.attention.${item.id}`, item.count)}</span>
+              ) : (
+                <Link to={item.to} reloadDocument={leavesConsole(item.to)} className="attention-list__link">
+                  {tp(`adminArea.overview.attention.${item.id}`, item.count)}
+                </Link>
+              )}
               <Badge tone={item.tone === "info" ? "neutral" : item.tone}>{label("adminArea.overview.tones", item.tone)}</Badge>
             </li>
           ))}
@@ -162,6 +168,7 @@ function Charts({ dashboard }: { readonly dashboard: Dashboard }): ReactNode {
 function Tiles({ dashboard: d }: { readonly dashboard: Dashboard }): ReactNode {
   const { t, number } = useI18n();
   const released = d.apps_by_state["released"] ?? 0;
+  const people = peoplePath();
   // Each figure says what it counts, so it can be compared with other screens
   // (the data flows count released apps only): UX-15.
   const security = [t("adminArea.overview.kpi.unacknowledged"), ...(d.unacknowledged_high > 0 ? [t("adminArea.overview.kpi.high", { count: number(d.unacknowledged_high) })] : [])].join(" · ");
@@ -175,7 +182,7 @@ function Tiles({ dashboard: d }: { readonly dashboard: Dashboard }): ReactNode {
         // for the works council), including none: say so instead of a dash.
         value={d.expiring_qualifications === null ? t("adminArea.overview.kpi.belowK") : number(d.expiring_qualifications)}
         icon="graduation-cap"
-        to={PEOPLE_PATH}
+        {...(people === undefined ? {} : { to: people })}
         hint={d.expiring_qualifications === null ? t("adminArea.overview.kpi.belowKHint") : t("adminArea.overview.kpi.expiringHint")}
       />
       <Stat
@@ -201,6 +208,7 @@ function ProfileRolesTile(): ReactNode {
 
 function Overview(): ReactNode {
   const { t, dateTime } = useI18n();
+  const can = useCan();
   const dashboard = useRead("adminDashboard", []);
   return (
     <>
@@ -219,6 +227,7 @@ function Overview(): ReactNode {
           <Charts dashboard={dashboard.data} />
           <ReviewCapacityCard />
           <ProfileRolesTile />
+          {can("platformWrite") ? <EndAccessCard /> : null}
         </div>
       ) : null}
     </>

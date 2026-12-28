@@ -7,6 +7,11 @@ gateway exchanges the viewer's session token for the audience ``papaia-data``
 the selection the release binds. Every viewer is one query with their own
 subject; Data decides the rows by that person's rights (STU-17-A2/A3).
 
+The binding keeps the words of Studio's screens (``gte``, ``between``,
+``viewer_changeable``); Data's query takes exactly ``{field, op, value}`` with
+``eq``, ``in``, ``ge`` and ``le``. :meth:`DataMetricRequest.body` translates,
+the binding's key never changes.
+
 Nothing of an answer is kept: no cache across calls or persons, no value in a
 log line (STU-17-A4). The answer is read strictly and passed on from known
 fields only; anything that does not match the binding is treated as Data being
@@ -22,6 +27,8 @@ Refusals keep their meaning for the block (module codes, oberflaeche S-27):
     Data gives this person no values (403/404).
 ``STUDIO-DATA-004`` (``forbidden_or_not_found``)
     Export of figures above Data's export limit (``export.create``).
+``STUDIO-DATA-005`` (``invalid_params``)
+    Data does not take this selection (422): asking again changes nothing.
 """
 
 from __future__ import annotations
@@ -34,16 +41,19 @@ from typing import Annotated, Any, Final, Literal
 from urllib.parse import quote
 
 import httpx
+from papaia_kit.correlation import correlation_headers
 from pydantic import BaseModel, ConfigDict, Field
 
 from papaia_studio_core.classes import DataClass
 from papaia_studio_core.observability import REQUEST_ID_HEADER, current_request_id
 from papaia_studio_gateway.controlplane import TokenExchangeConfig
+from papaia_studio_gateway.correlation import current_correlation_id
 from papaia_studio_gateway.errors import ErrorCode, RpcError
 
 __all__ = [
     "EXPORT_REFUSED",
     "REFUSED",
+    "SELECTION",
     "UNAVAILABLE",
     "WITHDRAWN",
     "DataMetricRequest",
@@ -60,6 +70,10 @@ UNAVAILABLE: Final = "STUDIO-DATA-001"
 WITHDRAWN: Final = "STUDIO-DATA-002"
 REFUSED: Final = "STUDIO-DATA-003"
 EXPORT_REFUSED: Final = "STUDIO-DATA-004"
+SELECTION: Final = "STUDIO-DATA-005"
+#: Data's words for the comparisons of a binding (Data's own handover uses the same pairs).
+_OPERATORS: Final = {"eq": "eq", "in": "in", "gte": "ge", "lte": "le"}
+_BETWEEN_VALUES: Final = 2
 #: Rows a dashboard block works with at most (the block runtime's limit).
 ROW_LIMIT: Final = 2000
 _TIMEOUT: Final = 10.0
@@ -90,6 +104,18 @@ class _Filter(_Strict):
     value: _Scalar | Annotated[list[_Scalar], Field(max_length=100)] | None = None
     viewer_changeable: bool
 
+    def query(self) -> list[dict[str, Any]]:
+        """This filter in Data's words; ``between`` is two of them."""
+        if self.op == "between":
+            if not isinstance(self.value, list) or len(self.value) != _BETWEEN_VALUES:
+                raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "between needs two values")
+            low, high = self.value
+            return [
+                {"field": self.field, "op": "ge", "value": low},
+                {"field": self.field, "op": "le", "value": high},
+            ]
+        return [{"field": self.field, "op": _OPERATORS[self.op], "value": self.value}]
+
 
 class DataMetricRequest(_Strict):
     """Parameters of ``data.metric``: the selection of one bound block source."""
@@ -108,10 +134,13 @@ class DataMetricRequest(_Strict):
         return json.dumps(document, sort_keys=True, separators=(",", ":"))
 
     def body(self) -> dict[str, Any]:
-        """The query body Data reads (``dimensions``, ``filters``, ``limit``)."""
+        """The query body Data reads (``dimensions``, ``filters``, ``limit``).
+
+        Raises ``invalid_params`` for a range without exactly two values.
+        """
         return {
             "dimensions": list(self.dimensions),
-            "filters": [f.model_dump(exclude_unset=True) for f in self.filters],
+            "filters": [part for f in self.filters for part in f.query()],
             "limit": ROW_LIMIT,
         }
 
@@ -145,6 +174,7 @@ class DataMetrics:
             "Authorization": f"Bearer {bearer}",
             "Accept": "application/json",
             REQUEST_ID_HEADER: current_request_id(),
+            **correlation_headers(current_correlation_id()),
         }
 
 
@@ -179,7 +209,7 @@ def refusal_for_status(status: int) -> RpcError:
         return _error(ErrorCode.CONFLICT, "data_withdrawn", WITHDRAWN)
     if status == 422:  # noqa: PLR2004
         # The selection does not fit the metric (or has more groups than the limit).
-        return RpcError.gateway(ErrorCode.INVALID_PARAMS, "data refused the selection")
+        return _error(ErrorCode.INVALID_PARAMS, "data_selection", SELECTION)
     return unavailable()
 
 

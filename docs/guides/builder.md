@@ -22,11 +22,14 @@ right**; the request goes to the administration.
 You can build an app **for yourself** right away — no course, no ticket, no review:
 
 1. Open **Build** in the menu.
-2. Choose a template: *Form with approval*, *Metrics dashboard*, *Calculator*, *Document search*,
-   *Checklist*, *Summary assistant*.
-3. Describe in the chat panel what you need, e.g. "Add a field for the cost centre and show the
-   total per month". The build helper changes the app; the preview shows the result with **sample
-   data**.
+2. Describe in one sentence what the app should do, or choose a start point: *Dashboard*, *Display*,
+   *Voice app*, *Form / capture*, *Checklist*, *List / table*. *Request with approval* appears when
+   papaia Flow offers a process that apps may start ([below](#request-with-approval)). Ready-made
+   templates with example content are further down the page; the templates that contain code, among
+   them *Form with approval*, are under **For developers**. *Dashboard* and *Display* first ask
+   [where the figures come from](#where-the-figures-come-from).
+3. Change the app with building blocks, or tell the build helper what you need, e.g. "Add a field
+   for the cost centre". The preview shows the result with **sample data**.
 4. Use it. Private apps are listed in the inventory automatically so they do not get lost.
 
 The build helper never shares anything and never gives an app more rights. Only you can do that,
@@ -119,6 +122,297 @@ The photo is stored with the class of the `media` permission **and** of everythi
 read before, whichever is higher. The app gets an attachment id; `studio.media.read(id)` returns
 the picture, and `export.create({format: "pdf", layout: "form", ...})` puts it into the PDF.
 Everything in the dialog works with the keyboard and in German and English.
+
+## Where the figures come from
+
+After **Dashboard** or **Display** the builder asks for the source. Nothing is created until you choose
+**Create app**.
+
+| Source | What you choose |
+|---|---|
+| **Function of a connected system** | A function that reads, for example a list of invoices. When its answer holds several lists, choose one. Required inputs, for example a year, are asked as fixed values. The app asks for as many entries as the function gives in one answer, mostly 100; you can change the number on the **Data** tab. Has the system more, counts, sums and charts cover only these and are marked as incomplete: narrow the entries down or use a data view. |
+| **Company data source** | A data view your administration provides. A required filter takes a fixed value or an attribute from your sign-in, for example your department. |
+| **Own table with a form** | What is recorded, separated by commas. You and others enter the figures in the app. Below it you read which fields were recognised as numbers, for example "Revenue" or "Hours"; only those can be added up. You can change the type of a field later on the **Data** tab. |
+
+- An entry you may not use is in the list with the reason and cannot be chosen, for example "needs
+  qualification Q3". A function that requires a more complex input cannot be used here.
+- Without an enabled integration you can request one here, and your own table still works.
+- **The first page uses the fields of the source**: the number of entries, a sum of the first number, a chart by the
+  first choice or short text, the entries per month and a list with up to six fields; a dashboard also gets
+  a filter. Change everything afterwards with building blocks.
+- **When the source does not say which fields it returns**, the app starts with the number of entries and the list.
+  Further building blocks then ask for the name of the field.
+- You can change the list, the inputs and the filter values later on the **Data** tab.
+
+## Number formats
+
+Under **Number formats** on the **Data** tab you say how the numbers of a field look: number, whole number,
+amount with currency, percent or unchanged, with decimal places and a unit where they fit. The same choice, without
+places and unit, stands next to the field in the settings of key figures, charts, tables and states. A format
+applies wherever the app shows the field; the data itself stays as it is.
+
+- **Suggestions** come from the type and the name of a field, for example an amount for `grand_total`. They show an
+  example and only apply after **Use suggestion**. Numbers that name something, such as a postcode, a customer
+  number or a year, get none; choose **Unchanged** when they should look exactly as stored.
+- **Percent** expects shares: 0.25 becomes 25%. When your data hold 25 for 25 percent, choose **Number** with
+  the unit %. For whole numbers and fields of own tables the builder suggests exactly that.
+- A key figure with a **Display** of its own keeps it; with "As set for the field" the format of the field applies.
+  A **Unit** of its own takes precedence over the format of the field as well.
+- When you remove a data source, the formats of its fields go too, unless another source has them.
+
+## Building a dashboard
+
+Everything here works without code, with building blocks in the builder. Start with **Dashboard** on
+the new-app page and [choose the source](#where-the-figures-come-from), or start with the dashboard template. In the repository the templates are called
+`management-dashboard`, `wall-display` and `voice-app` (`templates/README.md`).
+
+![Dashboard with filters, key figures and charts](../screenshots/en/app-dashboard-light-desktop.png)
+
+| Building block | What it does | Good to know |
+|---|---|---|
+| **Key figure** | Count, sum, average, smallest or largest value | Optional: a target, a comparison with the period before, a small trend line |
+| **Chart** | Bars (upright, horizontal, stacked), lines, areas, pie, ring | Optional: combine dates by day to year, split into up to 6 data sets (the rest is "Other"), select by clicking a group |
+| **Filter** | One choice for everything on the page: a value, several values, a period, a search | Kept only while the app is open. A building block without the field says "Not filtered by" |
+| **States** | One entry per line with a state such as "Check" or "Fine" | The first rule that matches decides; every state has a text and a shape, never only a colour |
+
+- **Comparisons are fair.** On 10 March, "month" compares 1 to 10 March with 1 to 10 February, not
+  with the whole of February. Data that name only the month are compared with the whole month before,
+  and the app says so. Without earlier values it says "no comparison". Comparing by day needs a time in
+  the date column: without one the app shows today and the whole of yesterday next to each other and
+  gives no verdict.
+- **The large figure counts everything**, not only the period of the comparison. Comparison and trend
+  line name their periods; a filter on their own date column does not change them, other filters do.
+- **Periods show the latest.** A chart over time shows the latest periods up to its limit and says how
+  many there are; months without entries count as 0. Other charts add up the smallest groups as
+  "Other", pie and ring from the seventh group on.
+- **Functions** of a connected system bring their field names along when the connection describes its
+  answer; otherwise you type them. When the answer holds several lists, choose the one with the entries
+  on the **Data** tab.
+- **Codes of other systems** such as `paid` get readable names on the **Data** tab under **Names for
+  values**.
+- **Large preview** shows the page at the width of a real screen; the desktop preview is scaled to fit.
+- **Figures of papaia Data** are calculated by Data, one figure per group. Sums and counts of groups
+  add up, the smallest and the largest value are picked from them. An average or a number of
+  different values cannot be calculated from groups: the building block then shows "This figure
+  cannot be calculated from groups. Query it in Data without this split." instead of a wrong number.
+  Pie, ring and stacked bars need figures that add up; the table below them always shows each group.
+- **Lists show at most the latest 2000 entries** of an app table. Key figures, charts and counts cover
+  all entries. If that is not possible, or a source reports that its answer is incomplete, the
+  building block says so. For large sources outside the app, ask the data owner for a view that already
+  adds up, or use a metric of papaia Data.
+- **A filter is not a protection.** The browser has already received all entries, and an export
+  contains all of them. What someone must not see has to be kept back by the view, the table's
+  rights or the integration.
+
+## Request with approval
+
+Someone fills in a form, someone else decides, and the person who asked sees the answer. Two **building blocks**
+do that together with papaia Flow, without code:
+
+- **Start workflow** shows the fields of a workflow and sends them. After that it shows the state of
+  the request while the page is open: in progress, waiting for a decision, approved, rejected,
+  completed or ended without a result.
+- **My requests** lists the person's own requests from this app with date, run number and state, newest
+  first, for 90 days. Nobody sees the requests of others.
+
+How to build it:
+
+1. Choose the start point **Request with approval**, or add **Start workflow** in any app and then
+   **My requests**.
+2. Choose the **workflow** in the settings of the building block. The list holds the workflows of
+   papaia Flow that you may start. Its fields are taken over: text, number, date, yes/no, choice.
+   You can change labels, the title, the text of the button and the confirmation.
+3. If the workflow is marked "not enabled yet", choose **Request enabling**. The administration gets a
+   task; two administrators enable the workflow. You can go on building meanwhile, but requests can
+   only be sent once it is enabled. If the administration declines, the building block shows when and why.
+
+Good to know:
+
+- **To submit the app** you need the level *Build with data*, because it sends entries to another system,
+  and the app is reviewed. Building and trying it out needs no level.
+- **Who decides is set in papaia Flow**, not in the app. The workflow runs in the name of the person who
+  sends the request; whoever decides gets the task in papaia Flow and in the task lists of papaia.
+- **The workflow changes?** The building block says so and offers **Take over again**. Your labels stay.
+- **A workflow that does not fit**, for example because it asks for a file, is named together with the
+  details a building block cannot ask for. It can be used once the workflow no longer needs them.
+- **Without papaia Flow** both building blocks stay in the palette, and one sentence says why they cannot
+  be used. Apps that already have them stay as they are and say "State not available right now".
+- **An entry the workflow does not accept** is marked in the form with the reason. The entries stay.
+- When the app has read data above the class the target allows, nothing is sent.
+
+## Entries that go on to a workflow
+
+Use this when entries should stay in the app **and** somebody else has to act on them, for example drivers who
+record orders. The template **Driver orders** shows it ready to use: key figures, the recorded orders with
+their state, and a form with customer, pick-up, delivery, date, goods, dangerous goods and a photo. Two more pages
+show each driver their orders for today and let the dispatcher assign them.
+
+In the settings of a **form**, under **After saving**:
+
+- **Hand over to a workflow**: every saved entry starts a workflow of papaia Flow. Choose for each field of
+  the workflow the column it gets; columns with the same name are matched for you.
+- **A photo cannot be handed over.** Give a text field of the workflow **Link to the entry** instead. Whoever
+  decides opens the link, signs in and sees entry and photo, if they may see the entry in the app.
+- **Record without a connection too**: new entries wait, encrypted, on the device. This works up to the
+  level "Internal" and without columns about people. Photos need a connection.
+
+**My requests** can list the entries of the table instead of the sent requests alone. Every entry then says
+where it stands:
+
+| State | Meaning | What the person can do |
+|---|---|---|
+| Saved, not handed over yet | Nothing was started: the workflow is not enabled yet, papaia Flow could not be reached, or it refused the entry. Or somebody changed the entry before it was sent once more; Studio then shows what goes out and asks | **Hand over now** |
+| Hand-over not confirmed yet | papaia Flow did not answer. The workflow may run already | **Check again**; it never starts a second one |
+| In progress, waiting, approved, rejected, ... | The state in papaia Flow | nothing |
+| Handed over | Somebody else's entry. What became of it is shown in papaia Flow to those who may see it | nothing |
+
+**Before the workflow exists** you can use the app already. Entries are saved and wait in the list; once two
+administrators have enabled the workflow, everyone hands over their own.
+
+**Two example workflows** go with the templates:
+[driver order](examples/flow-driver-order.yaml) for *Driver orders* and
+[delivery note](examples/flow-delivery-note.yaml) for *Check a delivery note*. The administration of papaia Flow
+puts in its own folder, service account and groups and releases the workflow there. Fields and link match the
+templates, so nothing has to be assigned. In the task the link stands next to the values
+(`details` of the approval step):
+
+```yaml
+details:
+  Auftrag: "${trigger.data.order_link}"
+```
+
+Whoever decides needs the right to see the entries of the app, otherwise the link opens nothing.
+
+**Who sees what:** when you share the app, choose "everyone adds entries and sees only their own". For
+dispatchers, who see all of them, switch to **Code** at the top, open `papaia-studio.yaml` and there **Settings ›
+Storage**. Choose their group under **Another group** if you do not belong to it, and tick it under *Who may read*. When
+you submit, choose to keep the rights you set. Only the person who recorded an entry can hand it over.
+
+### Entries for a particular person
+
+Work also comes the other way: somebody plans it and gives it to a person, for example an order to a driver. Add
+the building block **Assigned entries** twice:
+
+- **What is assigned to the person, to confirm.** With a date column the list starts with today and with what is
+  still open from before. Each step is one button, for example **Accepted** and **Done**; the time is recorded, and
+  you can allow a photo per step.
+- **All entries, to assign them.** Choose a person and press **Assign**. The list offers people who can open the app
+  and may see and edit entries in it. **Take back** makes the entry free again. If you give an entry that is
+  already confirmed to somebody else, the confirmation is removed; the history keeps it. People with the same name
+  have a short code behind it, the same one in the list and in the question before assigning. After an entry
+  has been assigned and taken back 500 times in all, it has to be entered anew.
+
+A person finds a newly assigned entry in **My tasks** as well, also in the other modules of the platform, until the first
+step is confirmed. The task names the app and nothing of the entry; there is no mail.
+
+While an entry is assigned, the person can only confirm it. Its content is changed by those who may edit all
+entries. **History** shows who assigned, changed and confirmed it and when; names are shown only to people who
+assign.
+
+**Who may assign:** when you share the app and choose "everyone adds entries and sees their own and those
+assigned to them", the people responsible for the app assign. For another group, such as dispatchers, open
+**Storage** the same way and tick it under **Who may assign entries to a person**. That group sees all entries.
+
+**A page only for some people.** In the settings of a page, **Show this page to** leaves it out for everybody who may
+not assign (or add) entries. The template does this with "Assign orders". This keeps the app tidy and is no protection:
+who may read and write is decided by the rights of the table, also when the page is hidden.
+
+The app needs a retention period, because it now records who did what. Confirming needs a connection.
+
+After an answer of a model in the app, Studio shows what is about to be saved and sent, and asks
+first.
+
+## Building a display app
+
+A display app hangs on a screen and only shows data. Start with **Display** on the new-app page, or
+turn an app into one with **Show only**; the builder first says what will be removed. It cannot
+contain forms, checklists, workflows, own requests, assigned entries, question boxes, filters, own code, editable tables, row
+buttons, exports or voice; the builder and the check refuse them.
+
+**A display needs company data as its source**: a data view or a function of a connected system. The
+start point asks for it. A table of the display app itself would stay empty: nobody can enter anything in
+a display, and no other app writes into it. When you choose **Own table with a form**, or start from the template
+or a description, you therefore get an ordinary app with a page for entries. After the approval, put it on the
+screen with **Show on screen**; its buttons stay usable there. When you turn an app with its own table into a
+display yourself, the builder says that the display stays empty.
+
+You choose how often the data is read again, whether pages take turns, whether a clock is shown,
+and light or dark. **Everyone in front of the screen sees the data with the rights of the person
+who signed in there.** Choose data that suits the place. Setting up the screen:
+[display.md](display.md).
+
+## Building a voice app
+
+People can operate an app by voice or by typing the same words. Start with **Voice app** on the
+new-app page, or switch on **Operate by voice** in an app you have; the builder can suggest matching
+commands. You need three decisions:
+
+1. **How sensitive are the spoken words?** This is the class of the voice section. If people will
+   talk about persons, choose at least `personal`. The recording may only go to a speech model
+   approved for this class, and it can raise the review tier of the app.
+2. **Which commands?** At most 40, each with 1 to 8 phrases. A command can open a page, set a
+   filter, reset the filters, load the data again, read out a key figure or a status, or put words
+   into a form field. Page titles, "Refresh", "Reset filters" and "Help" work without
+   configuration.
+3. **Dictation?** If you allow it, people can dictate into the text fields of forms.
+
+**No command saves, sends or deletes anything.** After dictating, the person reads the text and
+presses save. Commands are compared word for word (case, umlauts and punctuation do not matter);
+the longest phrase wins, and nothing is guessed. When a question for a figure holds more than the
+phrase, for example a town, the app gives no figure and says which words it did not understand. Choose phrases that sound different from each
+other, and try them by typing.
+
+Speech recognition needs a model that your administration sets up ([voice.md](voice.md)). Without
+it the app still works: it says that speech recognition is not set up, and people type. With
+**Try out** you can type the commands in the preview; it uses sample data and never records.
+
+## Apps for the phone
+
+- **Preview:** choose **Phone** above the preview. Screens move into a bar at the lower edge, and the rows
+  of a table become cards. This happens by itself; you set nothing.
+- Keep the titles of the screens short, and put the most used ones first: five fit into the bar. With six
+  or more, four stay there and **More** lists the others.
+- **Name, symbol and colour** for the start screen are under **Settings**, **On the phone**. They apply from
+  the next published version. Without a choice the app has its own name and a plain symbol.
+- **Open on the phone** above the preview shows a QR code once the app has a published version.
+- Apps published before 0.3.0 get the new navigation and tables with their next version.
+
+These are web apps: people add them from the browser, not from an app store.
+
+## Reading documents and checking them for dangerous goods
+
+The building block **Read document** lets people photograph a paper or choose a PDF. A model copies the
+text and fills in your fields; the people compare every value with the page next to it, correct it
+and only then save. The quickest start is the template **Check a delivery note**.
+
+1. **Model.** You see the models that read images. If there is none, your administration has to set one
+   up ([documents.md](documents.md)). You can build on; until then people fill in the fields themselves.
+2. **Table and fields.** Every checked document becomes one new entry. Choose the columns to read. A hint
+   such as "top right, starts with LS" helps the model and the people.
+3. **Most pages.** One to eight. A longer document is refused, so that nobody takes a part for the whole.
+4. **Keep picture and text**, if somebody may want to look something up later. Both can hold names: set
+   the class of the table accordingly, because it decides which model may read the pages.
+5. **Check for dangerous goods.** Fixed rules look for UN numbers, classes, packing groups, tunnel codes,
+   limited quantities and other signs, in the text and in the fields. With a table of your own articles
+   and their UN numbers the app also points out goods whose papers say nothing.
+6. **Check for hazardous waste.** Looks for waste codes with an asterisk ("17 06 05*") and words such as
+   asbestos or tar. When a code always has an asterisk and none was read, the app says so. This is another
+   question than dangerous goods; switch on both if you need both answers.
+7. **Traffic light from your own limits.** Enter rules, for example "Lead is greater than 700: Bad, too much
+   lead". The first rule that fits decides, so order them from strict to loose, and end with a rule that means
+   "Good". Name the field that holds the unit: units are compared exactly and never converted. A missing value
+   or another unit gives *not decidable*, never a good result. So does a yes/no, or a choice that is not in the text
+   word for word, until somebody has pressed **Value is right** or changed it. The limits are yours; papaia Studio delivers none. The template
+   **Check laboratory values** has the fields ready and waits for your rules.
+8. **What is read.** Instead of a page, people can type a sentence such as "rubble for the north site, number
+   plate …" and get a draft of the fields. They can dictate it when dictation is switched on in the voice settings.
+
+Each check has four results: *signs found*, *possible*, *no indication found* and *not readable*. **It never
+says that a consignment is free of dangerous goods or that waste is harmless.** A model can overlook a line, and the rules only see
+what it copied. A qualified person decides; do not build a process that skips this person.
+
+An app with this building block uses a model. After reading its tables, changing entries, ticking off a checklist
+and sending wait for a confirmation. Put such parts into an app of their own when that gets in the way.
 
 ## Sharing
 

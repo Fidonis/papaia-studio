@@ -61,7 +61,7 @@ docker compose exec papaia-studio-postgres psql -U papaia_studio -d papaia_studi
 
 The services read certificates at start. The PKI renews leaves at two thirds of their lifetime (at
 most 90 days), replaces the files atomically and restarts the add-on. Manually, after replacing the
-files yourself: `papaia-ctl addon restart papaia-studio` (Helm: `kubectl rollout restart` of the
+files yourself: `papaia-ctl addon stop papaia-studio`, then `papaia-ctl addon start papaia-studio` (Helm: `kubectl rollout restart` of the
 deployments). A renewed leaf of one service does not affect its peers, because the control plane
 checks CA and CN, not fingerprints. Changing the CA needs two restarts: first the bundle with old
 and new CA, then the leaves from the new CA.

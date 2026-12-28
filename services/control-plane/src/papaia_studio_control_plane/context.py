@@ -27,6 +27,7 @@ from papaia_studio_control_plane.auth import (
     PrincipalVerifier,
     build_principal,
     check_internal_caller,
+    claim_evidence,
 )
 from papaia_studio_control_plane.bundlestore import BundleStore
 from papaia_studio_control_plane.crypto import AttributeSigner, Sealer
@@ -39,8 +40,8 @@ from papaia_studio_control_plane.models import PrincipalRecord
 from papaia_studio_control_plane.ratelimit import SlidingWindowLimiter
 from papaia_studio_control_plane.services.group_directory import GroupDirectory
 from papaia_studio_control_plane.settings import Settings
-from papaia_studio_core.channels import channel_allows, needs_step_up
-from papaia_studio_core.qualification import Evidence
+from papaia_studio_core.channels import caller_query_allowed, channel_allows, needs_step_up
+from papaia_studio_core.qualification import Evidence, EvidenceSource, QualificationLevel
 
 if TYPE_CHECKING:
     from papaia_studio_control_plane.services.trail_export import TrailExportStats
@@ -160,10 +161,11 @@ async def get_actor(request: Request, ctx: ContextDep, session: SessionDep, now:
     leaver) are rejected even with a valid assertion, so an IdP that is slow
     to revoke sessions cannot keep a leaver acting.
 
-    Calls of the personal area (channel ``me``) never write the principal
-    record: the token the personal area exchanges for Studio's audience may
-    carry fewer roles, groups or attributes than the console's sign-in, and
-    must not overwrite what ``notify_role``, the deputy pickers and the
+    Calls of other modules (channels ``me`` and ``tasks``, or a builder call
+    with ``ty_caller``) never write the principal record: the token another
+    module exchanges for Studio's audience may carry fewer roles, groups or
+    attributes than the console's sign-in, and must not overwrite what
+    ``notify_role``, the deputy pickers and the
     access rules read. The deactivation check applies to them as well.
     """
     from papaia_studio_control_plane.services.qualifications import (  # noqa: PLC0415 - cycle
@@ -171,28 +173,53 @@ async def get_actor(request: Request, ctx: ContextDep, session: SessionDep, now:
     )
 
     claims = await ctx.verifier.verify(request.headers.get(PRINCIPAL_HEADER))
-    enforce_channel(claims, request.method, request.scope.get("path", ""), now, ctx.settings)
-    record = (
-        await session.execute(
-            select(PrincipalRecord).where(
-                PrincipalRecord.tenant_id == claims.tenant, PrincipalRecord.sub == claims.sub
+    enforce_channel(
+        claims,
+        request.method,
+        request.scope.get("path", ""),
+        now,
+        ctx.settings,
+        query=request.url.query,
+    )
+    from_console = claims.channel not in {"me", "tasks"} and claims.caller is None
+    # A transaction of its own, finished before the request's begins: within the
+    # request's, the row would stay locked until a slow request ends, and every other
+    # request of the same page would wait for it and fail (first sign-in, new groups).
+    async with ctx.db.session() as own:
+        record = (
+            await own.execute(
+                select(PrincipalRecord).where(
+                    PrincipalRecord.tenant_id == claims.tenant, PrincipalRecord.sub == claims.sub
+                )
             )
-        )
-    ).scalar_one_or_none()
-    if record is not None and not record.active:
-        raise ProblemError(403, "principal_deactivated", "This account is deactivated.")
-    if claims.channel != "me":
-        await _record_principal(session, record, claims, now)
+        ).scalar_one_or_none()
+        if record is not None and not record.active:
+            raise ProblemError(403, "principal_deactivated", "This account is deactivated.")
+        if from_console:
+            await _record_principal(own, record, claims, now)
     evidence: tuple[Evidence, ...] = await load_valid_evidence(
         session, ctx.signer, claims.tenant, claims.sub
     )
+    if not from_console and record is not None and not claim_evidence(claims):
+        # The exchange of another module names no level: a reviewer would see no
+        # review there. The level of the last console sign-in counts, as its groups do.
+        evidence += recorded_evidence(record)
     return Actor(principal=ctx.groups.enrich(build_principal(claims, evidence)), claims=claims)
+
+
+def recorded_evidence(record: PrincipalRecord) -> tuple[Evidence, ...]:
+    """The level the identity provider named at the last console sign-in, if any."""
+    if record.qualification is None or record.last_seen_at is None:
+        return ()
+    level = QualificationLevel(record.qualification)
+    return (Evidence(level, EvidenceSource.IDP_CLAIM, record.last_seen_at),)
 
 
 async def _record_principal(
     session: AsyncSession, record: PrincipalRecord | None, claims: PrincipalClaims, now: datetime
 ) -> None:
     """Create or refresh the principal record from the claims of a console-side sign-in."""
+    level = max((int(e.level) for e in claim_evidence(claims)), default=None)
     if record is None:
         await session.execute(
             insert(PrincipalRecord)
@@ -205,6 +232,7 @@ async def _record_principal(
                 account_type=claims.account_type.value,
                 groups=list(claims.groups),
                 roles=list(claims.roles),
+                qualification=level,
                 active=True,
                 last_seen_at=now,
             )
@@ -216,6 +244,7 @@ async def _record_principal(
         or sorted(record.groups) != sorted(claims.groups)
         or sorted(record.roles) != sorted(claims.roles)
         or (claims.department is not None and claims.department != record.department)
+        or record.qualification != level
     ):
         await session.execute(
             update(PrincipalRecord)
@@ -227,6 +256,7 @@ async def _record_principal(
                 account_type=claims.account_type.value,
                 groups=list(claims.groups),
                 roles=list(claims.roles),
+                qualification=level,
                 last_seen_at=now,
             )
         )
@@ -235,8 +265,14 @@ async def _record_principal(
 _API_PREFIX = "/api/v1/"
 
 
-def enforce_channel(
-    claims: PrincipalClaims, method: str, path: str, now: datetime, settings: Settings
+def enforce_channel(  # noqa: PLR0913 - the parts of a request the table judges
+    claims: PrincipalClaims,
+    method: str,
+    path: str,
+    now: datetime,
+    settings: Settings,
+    *,
+    query: str = "",
 ) -> None:
     """Second check of the gateway's channel and step-up rules (SR-06).
 
@@ -248,7 +284,9 @@ def enforce_channel(
     if not path.startswith(_API_PREFIX):
         return
     relative = path[len(_API_PREFIX) :]
-    if not channel_allows(claims.channel, method, relative):
+    if not channel_allows(
+        claims.channel, method, relative, caller=claims.caller
+    ) or not caller_query_allowed(claims.channel, relative, query):
         raise ProblemError(403, "channel_forbidden", "This sign-in channel may not do this.")
     if claims.channel == "shell" and needs_step_up(method, relative):
         signed_in = claims.auth_time

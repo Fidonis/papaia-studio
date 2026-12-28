@@ -285,3 +285,14 @@ def test_check_copied_after_the_install_is_refused() -> None:
     lines = GOOD.splitlines()
     dockerfile = "\n".join([lines[0], lines[1], *lines[3:], lines[2]]) + "\n"
     assert "the binding check is not copied before npm ci" in install_problems(dockerfile)
+
+
+def test_the_console_is_built_on_the_building_machine_and_nothing_else_is() -> None:
+    """Node crashes now and then under emulation; the image itself must keep its own platform."""
+    native = "FROM --platform=$BUILDPLATFORM "
+    for path in DOCKERFILES:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        stages = [line for line in lines if line.startswith("FROM ")]
+        for stage in stages:
+            assert stage.startswith(native) == ("${NODE_IMAGE}" in stage), f"{path}: {stage}"
+        assert not stages[-1].startswith(native), path

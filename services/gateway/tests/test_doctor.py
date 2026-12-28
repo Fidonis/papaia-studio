@@ -183,12 +183,18 @@ def test_main_prints_json_and_exits_by_status(
         return doctor.Check(doctor.CONSOLE_CHECK, CheckStatus.OK, "c", None)
 
     monkeypatch.setattr(doctor, "studio_app_domain", failing)
+
+    async def links_ok(*_args: object, **_kwargs: object) -> list[doctor.Check]:
+        return [doctor.Check("studio_flow", CheckStatus.OK, "f", None)]
+
     monkeypatch.setattr(doctor, "studio_console_manifest", console_ok)
+    monkeypatch.setattr(doctor, "studio_links", links_ok)
     # Without a name every check runs; one failing check fails the run.
     assert doctor.main([], env=_env()) == 1
     lines = capsys.readouterr().out.splitlines()
     assert lines[0].startswith("studio_app_domain: fail")
     assert "studio_console_manifest: ok - c" in lines
+    assert "studio_flow: ok - f" in lines
 
 
 def test_main_refuses_an_unknown_check(capsys: pytest.CaptureFixture[str]) -> None:
@@ -199,3 +205,62 @@ def test_main_refuses_an_unknown_check(capsys: pytest.CaptureFixture[str]) -> No
 def test_main_refuses_an_invalid_edge_origin(capsys: pytest.CaptureFixture[str]) -> None:
     assert doctor.main([], env=_env(PAPAIA_STUDIO_DOCTOR_EDGE_ORIGIN="https://x/path")) == 2
     assert "PAPAIA_STUDIO_DOCTOR_EDGE_ORIGIN" in capsys.readouterr().err
+
+
+async def _links(answer: httpx.Response | None) -> dict[str, doctor.Check]:
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == doctor.GATEWAY_STATE
+        assert "authorization" not in request.headers
+        if answer is None:
+            raise httpx.ConnectError("down")
+        return answer
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        results = await doctor.studio_links(client, checks=list(doctor.LINK_CHECKS))
+    assert [r.name for r in results] == ["studio_flow", "studio_data", "studio_task_source"]
+    return {r.name: r for r in results}
+
+
+@pytest.mark.parametrize(
+    ("state", "status", "text"),
+    [
+        ("reachable", CheckStatus.OK, "Flow: erreichbar."),
+        ("off", CheckStatus.OK, "Flow: ausgeschaltet."),
+        ("absent", CheckStatus.OK, "Flow: nicht verbunden (nicht installiert)."),
+        ("stopped", CheckStatus.OK, "Flow: nicht verbunden (installiert, aber gestoppt)."),
+        ("unreachable", CheckStatus.WARN, "Flow: nicht verbunden (installiert, keine Antwort)."),
+        ("refused", CheckStatus.WARN, "Flow: abgelehnt"),
+        ("insecure", CheckStatus.WARN, "Flow: nicht verbunden (Adresse ohne TLS)."),
+        ("something", CheckStatus.WARN, "Flow: unbekannt"),
+    ],
+)
+async def test_each_link_has_one_line(state: str, status: CheckStatus, text: str) -> None:
+    body = {"flow": state, "data": "absent", "task_source": "reachable"}
+    results = await _links(httpx.Response(200, json=body))
+    flow = results["studio_flow"]
+    assert flow.status is status
+    assert flow.message.startswith(text)
+    assert (flow.hint is None) is (status is CheckStatus.OK)
+    assert results["studio_data"].status is CheckStatus.OK
+    assert results["studio_task_source"].message == "Aufgabenquelle: erreichbar."
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [None, httpx.Response(404, text="not found"), httpx.Response(200, text="x"),
+     httpx.Response(200, json=["flow"]), httpx.Response(200, json={"flow": 1})],
+)  # fmt: skip
+async def test_a_silent_gateway_warns_and_never_fails(answer: httpx.Response | None) -> None:
+    results = await _links(answer)
+    assert {r.status for r in results.values()} == {CheckStatus.WARN}
+
+
+def test_the_link_checks_can_be_chosen(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    async def fake(_client: object, *, checks: list[str]) -> list[doctor.Check]:
+        return [doctor.Check(name, CheckStatus.OK, "m", None) for name in checks]
+
+    monkeypatch.setattr(doctor, "studio_links", fake)
+    assert doctor.main(["studio_data"], env=_env()) == 0
+    assert capsys.readouterr().out == "studio_data: ok - m\n"

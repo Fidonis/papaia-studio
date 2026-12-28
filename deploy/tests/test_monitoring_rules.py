@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 import yaml
-from deploy_helpers import DEPLOY_DIR
+from deploy_helpers import ADDON_DIR, COMPOSE_DIR, DEPLOY_DIR, load_yaml
 
 REPO = DEPLOY_DIR.parent
 RULES = DEPLOY_DIR / "monitoring" / "prometheus-rules.yaml"
@@ -59,3 +59,27 @@ def test_rules_use_exposed_metrics_and_skip_probes() -> None:
         assert used <= EXPOSED, (rule.get("alert") or rule.get("record"), used - EXPOSED)
         if "papaia_studio_http_requests_total" in rule["expr"]:
             assert 'route!~"/healthz|/readyz|/metrics"' in rule["expr"]
+
+
+def test_the_metrics_token_reaches_every_service_that_serves_metrics() -> None:
+    """Without it the gateway answers 404 and no availability alert can ever fire."""
+    prefixes = {COMPOSE_DIR: "", ADDON_DIR: "papaia-studio-"}
+    for folder, prefix in prefixes.items():
+        services = load_yaml(folder / "docker-compose.yml")["services"]
+        for name in ("gateway", "app-host", "builder-mcp", "control-plane"):
+            variable = f"PAPAIA_STUDIO_{'CP_' if name == 'control-plane' else ''}METRICS_TOKEN"
+            environment = services[prefix + name]["environment"]
+            assert environment[variable] == "${PAPAIA_STUDIO_METRICS_TOKEN:-}", (folder, name)
+        example = (folder / ".env.example").read_text(encoding="utf-8")
+        assert "\nPAPAIA_STUDIO_METRICS_TOKEN=\n" in example, folder
+
+
+def test_guides_name_only_metrics_that_exist() -> None:
+    sources = "".join(
+        path.read_text(encoding="utf-8")
+        for folder in ("services", "packages")
+        for path in (REPO / folder).glob("*/src/**/*.py")
+    )
+    for guide in (REPO / "docs" / "operations").rglob("*.md"):
+        for name in re.findall(r"`(papaia_studio_[a-z_]+)`", guide.read_text(encoding="utf-8")):
+            assert name in sources, (guide.name, name)

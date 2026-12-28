@@ -3,7 +3,7 @@
 ``POST /presets:validate`` gives the console's editor the same verdict the
 proposal would get (floors included) without proposing anything.
 ``GET /policies/{id}/diff`` shows a proposal against the active preset with
-the changes that *weaken* protection marked, so the second person sees what
+the changes that *weaken* protection marked, so whoever approves sees what
 they are asked to accept. ``POST /presets:diff`` gives the proposer the same
 view before proposing, so nobody proposes a weakening by accident. Proposal
 and approval stay on ``/policies``.

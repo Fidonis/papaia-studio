@@ -1,0 +1,30 @@
+# Starter block app: a management dashboard over the demo connector (ADR-0088).
+#
+# It reads invoices and customer companies (class internal, no contacts) and
+# stores nothing.
+#
+# The permissions below are derived from app.screens.json (deriveManifestSpec
+# in @papaia-studio/blocks) and must not be edited by hand: change the screens
+# instead. Every template starts with private reach.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: management-dashboard
+  name: Management dashboard
+  description: Block app with key figures, trends, filters and overdue invoices on two pages.
+  team: example-team
+  purpose: See revenue, invoices and customers at a glance
+  criticality: low
+  report_relevant: false
+  labels: [template, blocks, dashboard]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.2"
+  visibility:
+    reach: private
+  # Derived from app.screens.json: do not edit by hand.
+  permissions:
+    - kind: tool
+      connector: demo
+      tools: [list_invoices, search_customers]

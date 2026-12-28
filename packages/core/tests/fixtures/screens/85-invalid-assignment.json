@@ -1,0 +1,126 @@
+{
+  "description": "Steps without a fitting column or with the column of another step, a list of a table nobody is assigned to, and a form that fills a confirmation.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "orders",
+        "class": "internal",
+        "columns": [
+          {
+            "name": "customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "due_on",
+            "type": "date"
+          },
+          {
+            "name": "accepted_at",
+            "type": "datetime"
+          },
+          {
+            "name": "done_at",
+            "type": "datetime"
+          },
+          {
+            "name": "proof",
+            "type": "photo"
+          }
+        ],
+        "assignment": {
+          "steps": [
+            {
+              "label": "Accepted",
+              "column": "customer"
+            },
+            {
+              "label": "Done",
+              "column": "done_at",
+              "photo": "gone"
+            },
+            {
+              "label": "Again",
+              "column": "done_at"
+            }
+          ]
+        }
+      },
+      {
+        "name": "notes",
+        "columns": [
+          {
+            "name": "body",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "all",
+        "title": "All",
+        "blocks": [
+          {
+            "id": "a",
+            "type": "assignments",
+            "table": "orders",
+            "view": "all",
+            "labelColumn": "nobody",
+            "dateColumn": "customer"
+          },
+          {
+            "id": "b",
+            "type": "assignments",
+            "table": "notes",
+            "view": "mine"
+          },
+          {
+            "id": "f",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "customer"
+              },
+              {
+                "column": "done_at"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "assignment_step_column",
+      "path": "/tables/0/assignment/steps/0/column"
+    },
+    {
+      "code": "assignment_step_column",
+      "path": "/tables/0/assignment/steps/1/photo"
+    },
+    {
+      "code": "duplicate_column",
+      "path": "/tables/0/assignment/steps/2/column"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/0/labelColumn"
+    },
+    {
+      "code": "assignment_date",
+      "path": "/screens/0/blocks/0/dateColumn"
+    },
+    {
+      "code": "table_without_assignment",
+      "path": "/screens/0/blocks/1/table"
+    },
+    {
+      "code": "confirmation_in_form",
+      "path": "/screens/0/blocks/2/fields/1/column"
+    }
+  ]
+}

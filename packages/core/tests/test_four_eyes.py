@@ -17,6 +17,7 @@ from papaia_studio_core.four_eyes import (
     FourEyesSetting,
     read_four_eyes,
     self_approval_detail,
+    standalone_four_eyes,
     waivable,
 )
 from papaia_studio_core.messages import message
@@ -167,3 +168,9 @@ def test_the_services_reader_accepts_the_setting() -> None:
     assert load_catalogue(data).services == ()
     with pytest.raises(ValueError, match="approvals"):
         load_catalogue(_catalogue(approvals={"single_admin_exception": True}))
+
+
+@pytest.mark.parametrize("value", ["on", "off"])
+def test_without_the_platform_the_operator_decides_except_under_kritis(value: Any) -> None:
+    assert standalone_four_eyes(value, STANDARD) == FourEyesSetting(value, "standalone")
+    assert standalone_four_eyes(value, KRITIS) == FourEyesSetting("on", "kritis")

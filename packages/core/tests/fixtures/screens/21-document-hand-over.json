@@ -1,0 +1,173 @@
+{
+  "description": "A document whose entries go on to a process and keep every page, and a screen only for people who may assign.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "notes",
+        "columns": [
+          {
+            "name": "number",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "result",
+            "type": "choice",
+            "options": [
+              "found",
+              "possible",
+              "none",
+              "unreadable"
+            ]
+          },
+          {
+            "name": "page",
+            "type": "photo"
+          },
+          {
+            "name": "page_2",
+            "type": "photo"
+          },
+          {
+            "name": "done_at",
+            "type": "datetime"
+          }
+        ],
+        "assignment": {
+          "steps": [
+            {
+              "label": "Done",
+              "column": "done_at"
+            }
+          ]
+        }
+      }
+    ],
+    "screens": [
+      {
+        "id": "read",
+        "title": "Read",
+        "blocks": [
+          {
+            "id": "read",
+            "type": "document",
+            "model": "vision",
+            "table": "notes",
+            "fields": [
+              {
+                "column": "number"
+              }
+            ],
+            "pageColumn": "page",
+            "morePageColumns": [
+              "page_2"
+            ],
+            "checks": [
+              {
+                "kind": "dangerous_goods",
+                "resultColumn": "result"
+              }
+            ],
+            "process": {
+              "target": "delivery-note",
+              "fields": [
+                {
+                  "name": "number",
+                  "column": "number"
+                },
+                {
+                  "name": "dangerous",
+                  "column": "result"
+                }
+              ],
+              "link": "note"
+            }
+          }
+        ]
+      },
+      {
+        "id": "assign",
+        "title": "Assign",
+        "onlyFor": {
+          "table": "notes",
+          "right": "assign"
+        },
+        "blocks": [
+          {
+            "id": "assign",
+            "type": "assignments",
+            "table": "notes",
+            "view": "all"
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "egress",
+        "channel": "flow",
+        "targets": [
+          "delivery-note"
+        ]
+      },
+      {
+        "kind": "store",
+        "tables": [
+          "notes"
+        ]
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "photo"
+        ],
+        "class": "internal"
+      },
+      {
+        "kind": "llm",
+        "models": [
+          "vision"
+        ],
+        "with_data": true
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "notes",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "number",
+              "type": "text"
+            },
+            {
+              "name": "result",
+              "type": "text"
+            },
+            {
+              "name": "page",
+              "type": "attachment"
+            },
+            {
+              "name": "page_2",
+              "type": "attachment"
+            },
+            {
+              "name": "done_at",
+              "type": "datetime"
+            }
+          ],
+          "assignment": {
+            "confirm": [
+              "done_at"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

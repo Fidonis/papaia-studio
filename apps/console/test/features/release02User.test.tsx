@@ -319,6 +319,33 @@ describe("deputies", () => {
     expect("input" in ok && ok.input.deputy_sub).toBe("u-anna");
   });
 
+  it("offers approvals by name to people without a review role, when somebody could stand in", async () => {
+    const routes = {
+      "GET /api/v1/me/deputies": [],
+      "GET /api/v1/me/deputies/candidates": [{ sub: "u-pia", display_name: "Pia Person", roles: ["named"] }],
+      "POST /api/v1/me/deputies": { id: "d-1", deputy: { sub: "u-pia", display_name: "Pia Person" }, roles: ["named"], valid_from: "2026-12-01T00:00:00Z", valid_until: "2026-12-10T00:00:00Z" },
+    };
+    const { calls } = renderWithProviders(<DeputiesSection roles={["employee"]} reviewer />, { routes });
+    const choice = await screen.findByRole("checkbox", { name: "By name or through a group" });
+    expect(choice).toBeChecked();
+    await userEvent.click(screen.getByRole("combobox", { name: /Deputy/u }));
+    await userEvent.click(await screen.findByRole("option", { name: /Pia Person/u }));
+    const [from, until] = document.querySelectorAll<HTMLInputElement>('input[type="date"]');
+    if (from === undefined || until === undefined) throw new Error("date fields");
+    await userEvent.type(from, "2026-12-01");
+    await userEvent.type(until, "2026-12-10");
+    await userEvent.click(screen.getByRole("button", { name: "Record deputy" }));
+    await waitFor(() => {
+      expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ deputy_sub: "u-pia", roles: ["named"] });
+    });
+    // Nobody named with them: nothing to offer.
+    const alone = renderWithProviders(<DeputiesSection roles={["employee"]} reviewer />, { routes: { "GET /api/v1/me/deputies/candidates": [] } });
+    await waitFor(() => {
+      expect(alone.calls.some((c) => c.url.includes("/me/deputies/candidates"))).toBe(true);
+    });
+    expect(within(alone.container).queryByRole("heading", { name: "Deputies" })).toBeNull();
+  });
+
   it("lists deputies and adds one", async () => {
     const { calls, container } = renderWithProviders(<DeputiesSection roles={["team_reviewer"]} />, {
       session: sessionWith(["team_reviewer"]),

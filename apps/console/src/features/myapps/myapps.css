@@ -17,3 +17,5 @@
 .myapps-filter__item { border: 0; padding: var(--space-1) var(--space-3); min-height: 2rem; font: inherit; font-size: var(--text-sm); color: var(--color-text); background: none; border-radius: var(--radius-sm); cursor: pointer; }
 .myapps-filter__item[aria-pressed="true"] { background: var(--color-surface-raised); box-shadow: var(--shadow-sm); font-weight: var(--weight-semibold); }
 .myapps-filter__item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* Why a version was refused or is held, below its state. */
+.release-reason { display: block; max-width: 40rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-sm); }

@@ -10,17 +10,21 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from papaia_studio_control_plane.api.schemas import (
+    ApprovalEntryOut,
     ReviewApproveIn,
     ReviewChangesIn,
     ReviewDecisionOut,
     ReviewDelegateIn,
     ReviewOut,
+    ReviewReassignIn,
     ReviewRejectIn,
     ReviewRoleIn,
 )
 from papaia_studio_control_plane.api.schemas_console import (
     CapabilityChangeOut,
     CheckFindingOut,
+    FileDiffOut,
+    ReviewCodeDiffOut,
     ReviewDiffOut,
 )
 from papaia_studio_control_plane.auth import Actor
@@ -34,8 +38,10 @@ from papaia_studio_control_plane.models import (
     ReviewDecision,
 )
 from papaia_studio_control_plane.pagination import Page, PageDep, paginate
-from papaia_studio_control_plane.roles import COMPLIANCE_READERS
+from papaia_studio_control_plane.roles import COMPLIANCE_READERS, Role
+from papaia_studio_control_plane.services import builder
 from papaia_studio_control_plane.services import reviews as service
+from papaia_studio_control_plane.services.approval_rules import entries_of, entries_out
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.qualifications import status_for
 from papaia_studio_core.qualification import QualificationLevel
@@ -125,9 +131,12 @@ async def _outs(
         (
             await session.execute(
                 select(ReviewDecision)
+                .join(Review, Review.id == ReviewDecision.review_id)
                 .where(
                     ReviewDecision.tenant_id == actor.tenant,
                     ReviewDecision.review_id.in_({r.id for r in reviews}),
+                    # Approvals from before a reassignment do not count.
+                    ReviewDecision.round == Review.round,
                 )
                 .order_by(ReviewDecision.created_at)
             )
@@ -148,6 +157,8 @@ async def _outs(
                 decision=row.decision,
                 created_at=row.created_at,
                 decided_by_name=names.get(row.approver_sub),
+                reason=row.reason,
+                self_approval=row.self_approval,
             )
         )
     out: list[ReviewOut] = []
@@ -163,6 +174,9 @@ async def _outs(
         out.append(
             ReviewOut(
                 **{field: getattr(review, field) for field in _ROW_FIELDS},
+                entries=[
+                    ApprovalEntryOut.model_validate(e) for e in entries_out(entries_of(review))
+                ],
                 app_name=app.name if app else None,
                 app_slug=app.slug if app else None,
                 claimed_by_me=review.claimed_by == actor.sub,
@@ -174,6 +188,9 @@ async def _outs(
                 purpose=purpose,
                 reach=reach,
                 my_roles=my_roles,
+                waits_for_owner=app is not None
+                and release is not None
+                and service.waits_for_owner(app, release, review),
             )
         )
     return out
@@ -212,7 +229,8 @@ async def _visible(
     ctx: ContextDep, session: SessionDep, actor: ActorDep, review_id: uuid.UUID
 ) -> Review:
     review = await service.get_review(session, actor.tenant, review_id)
-    if actor.has_role(*COMPLIANCE_READERS) or review.claimed_by == actor.sub:
+    # Administrators open a review to move it to other approvers; the code stays closed to them.
+    if actor.has_role(*COMPLIANCE_READERS, Role.PLATFORM_ADMIN) or review.claimed_by == actor.sub:
         return review
     preset = await active_preset(ctx, session, actor.tenant)
     level = status_for(actor, preset, ctx.clock()).level
@@ -255,6 +273,36 @@ async def get_diff(
             CheckFindingOut.model_validate(f) for f in release.check_report.get("findings") or []
         ],
         approved_scopes=[str(s) for s in release.approved_scopes],
+    )
+
+
+@router.get("/{review_id}/code-diff", response_model=ReviewCodeDiffOut)
+async def get_code_diff(
+    review_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> ReviewCodeDiffOut:
+    """All files that changed since the last version a reviewer approved.
+
+    Without one, every file of the version. Changes that reached the live app
+    without a review since then are part of it.
+    """
+    review = await _visible(ctx, session, actor, review_id)
+    app = await session.get(App, review.app_id)
+    release = await session.get(Release, review.release_id)
+    if app is None or release is None:  # pragma: no cover - foreign keys
+        raise not_found("review")
+    # The queue lists more reviews than a person may decide; the code is for those who may.
+    if not actor.has_role(*COMPLIANCE_READERS) and not (
+        await service.may_read_release_under_review(ctx, session, actor, app, release)
+    ):
+        raise not_found("review")
+    base = await service.last_approved_release(session, release)
+    files = await builder.changed_files(
+        ctx, app, release.commit_sha, base.commit_sha if base is not None else None
+    )
+    return ReviewCodeDiffOut(
+        release_number=release.number,
+        base_release_number=base.number if base is not None else None,
+        files=[FileDiffOut.model_validate(f) for f in files],
     )
 
 
@@ -303,6 +351,23 @@ async def request_changes(
 ) -> ReviewOut:
     """Send a review before release back to the author with a comment."""
     review = await service.request_changes(ctx, session, actor, review_id, body.role, body.comment)
+    return await _out(ctx, session, actor, review)
+
+
+@router.post("/{review_id}:reassign", response_model=ReviewOut)
+async def reassign(
+    review_id: uuid.UUID,
+    body: ReviewReassignIn,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+) -> ReviewOut:
+    """Move an open review to the approvers of the rule in force (administrators, with a reason).
+
+    Decides nothing: the review stays open and approvals given so far no longer
+    count. ``409 approvers_unchanged`` when the rule names the same approvers.
+    """
+    review = await service.reassign(ctx, session, actor, review_id, body.reason)
     return await _out(ctx, session, actor, review)
 
 

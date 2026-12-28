@@ -47,7 +47,7 @@ from papaia_studio_core.trail import GENESIS_HASH, compute_event_hash
 __all__ = ["TrailEventType", "TrailService", "TrailVerification", "lock_tenant_state"]
 
 ANCHOR_LOGGER = logging.getLogger("papaia_studio.trail.anchor")
-_MAPPING_PURPOSE = "trail-actor"
+MAPPING_PURPOSE = "trail-actor"
 _BATCH = 1000
 
 
@@ -88,6 +88,10 @@ class TrailEventType(StrEnum):
     REVIEW_REJECTED = "review.rejected"
     REVIEW_CHANGES_REQUESTED = "review.changes_requested"
     REVIEW_SOD_DENIED = "review.sod_denied"
+    #: A live version took over the open review of the version it replaced.
+    REVIEW_PASSED_ON = "review.passed_on"
+    #: An administrator moved an open review to the approvers of the rule in force.
+    REVIEW_REASSIGNED = "review.reassigned"
     OWNER_CHANGED = "owner.changed"
     HANDOVER_CREATED = "handover.created"
     HANDOVER_COMPLETED = "handover.completed"
@@ -98,6 +102,9 @@ class TrailEventType(StrEnum):
     BUILD_REQUEST_CREATED = "build_request.created"
     BUILD_REQUEST_CLOSED = "build_request.closed"
     INTEGRATION_REQUEST_CREATED = "integration_request.created"
+    FLOW_ENABLE_REQUESTED = "flow_enable_request.created"
+    FLOW_ENABLE_DECLINED = "flow_enable_request.declined"
+    FLOW_ENABLE_FULFILLED = "flow_enable_request.fulfilled"
     RECERT_CONFIRMED = "recertification.confirmed"
     KILL_TRIGGERED = "kill.triggered"
     KILL_CONFIRMED = "kill.confirmed"
@@ -118,6 +125,8 @@ class TrailEventType(StrEnum):
     VIEW_CHANGED = "view.changed"
     DATA_SOURCE_CHANGED = "data_source.changed"
     LLM_MODEL_CHANGED = "llm_model.changed"
+    #: An administrator had the gateway send a test request to a model in force (ADR-0110).
+    LLM_MODEL_TESTED = "llm_model.tested"
     LEGACY_TOOL_CHANGED = "legacy_tool.changed"
     PRINCIPAL_DEACTIVATED = "principal.deactivated"
     PRINCIPAL_MOVED = "principal.moved"
@@ -164,6 +173,8 @@ class TrailEventType(StrEnum):
     KIOSK_ENROLMENT_ISSUED = "kiosk.enrolment_code_issued"
     KIOSK_DEVICE_ENROLLED = "kiosk.device_enrolled"
     SUBJECT_SELF_REQUESTED = "subject.self_requested"
+    #: A correction request (Art. 16) closed as done.
+    SUBJECT_RECTIFIED = "subject.rectified"
     # Studio in the personal area (S-23): the changed keys or the category, never values.
     ME_SETTINGS_CHANGED = "me.settings_changed"
     ME_DATA_ERASED = "me.data_erased"
@@ -194,6 +205,7 @@ POLICY_EVENTS = frozenset(
         TrailEventType.APP_ERASED,
         TrailEventType.RELEASE_PROMOTED,
         TrailEventType.RELEASE_ROLLED_BACK,
+        TrailEventType.RELEASE_POST_REVIEW_REVERTED,
         TrailEventType.OWNER_CHANGED,
         # A share that takes effect or ends changes who may open an app; the
         # gateway drops its cached releases at the next poll (S-13 no. 5).
@@ -273,6 +285,11 @@ class TrailService:
         self._pseudonym_key = pseudonym_key
         self._sealer = mapping_sealer
 
+    @property
+    def mapping_sealer(self) -> Sealer:
+        """Seals the mapping of pseudonyms to people (the start check compares its key)."""
+        return self._sealer
+
     def pseudonym(self, tenant: str, sub: str) -> str:
         """Pseudonym of ``sub`` (stable per tenant and key)."""
         return pseudonymize(self._pseudonym_key, tenant, sub)
@@ -281,7 +298,7 @@ class TrailService:
         """Pseudonym of ``sub``; stores the encrypted mapping on first use."""
         pseudonym = self.pseudonym(tenant, sub)
         nonce, ciphertext = self._sealer.seal(
-            sub.encode("utf-8"), tenant=tenant, purpose=_MAPPING_PURPOSE
+            sub.encode("utf-8"), tenant=tenant, purpose=MAPPING_PURPOSE
         )
         await session.execute(
             insert(TrailActorMapping)
@@ -457,7 +474,7 @@ class TrailService:
         for row in rows:
             try:
                 result[row.pseudonym] = self._sealer.open(
-                    row.nonce, row.ciphertext, tenant=tenant, purpose=_MAPPING_PURPOSE
+                    row.nonce, row.ciphertext, tenant=tenant, purpose=MAPPING_PURPOSE
                 ).decode("utf-8")
             except DecryptionError:
                 result[row.pseudonym] = None

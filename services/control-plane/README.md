@@ -79,7 +79,7 @@ ES256 JWT signed by the gateway and verified against `PAPAIA_STUDIO_CP_PRINCIPAL
 | Catalog | `/connectors`, `/connectors/{name}/tools`, `/connectors/{name}/drift`, `/data-sources`, `/views`, `/llm-models` |
 | Governance | `/killswitches`, `/presets`, `/policies` (four eyes), `/trail`, `/trail:verify`, `/trail/export`, `/trail:reidentify` |
 | Compliance | `/exports/inventory`, `/exports/vvt`, `/reports/metrics` (k ≥ 5), `/subjects/search`, `/subjects/erase`, `/subjects/requests` (`:approve`, `:reject`), `/compliance/works-council`, `/trail/verify` |
-| Operations | `/quotas`, `/killswitches:preview`, `/connectors/{c}/tools/{t}:pin` |
+| Operations | `/quotas`, `/killswitches:preview`, `/killswitches:targets` (names and ids for the role `killswitch`), `/connectors/{c}/tools/{t}:pin` |
 | Administration | `/admin/dashboard`, `/admin/rbac`, `/admin/access-simulations`, `/admin/data-flows`, `/apps/{id}/data-flows`, `/admin/security-events`, `/admin/anomalies`, `/admin/settings`, `/admin/users` |
 | Configuration | `PUT /config/{collection}/{name}?dry_run=`, `GET /config/{collection}`, `/config-changes` (four eyes) |
 

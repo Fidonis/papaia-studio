@@ -18,7 +18,12 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 import papaia_studio_builder_mcp.service as service_module
 from papaia_studio_builder_mcp import __main__ as entry
-from papaia_studio_builder_mcp.auth import CEILING_CLAIM, CHANNEL_CLAIM, BuilderIdentity
+from papaia_studio_builder_mcp.auth import (
+    BUILDER_CLIENTS_CLAIM,
+    CEILING_CLAIM,
+    CHANNEL_CLAIM,
+    BuilderIdentity,
+)
 from papaia_studio_builder_mcp.server import build_server, create_app
 from papaia_studio_builder_mcp.service import BuilderError, BuilderService
 from papaia_studio_builder_mcp.settings import BuilderSettings
@@ -40,6 +45,9 @@ TOOLS = {
     # The standard operations of the kit's exposes contract (entry studio.builder).
     "describe_access",
     "check_access",
+    # The person's own lists for the workplace (ADR-0094).
+    "list_my_apps",
+    "list_my_tasks",
 }
 PUBLISH_PATH = re.compile(r"/(releases|reviews|promote)|:promote|:publish|/publish")
 
@@ -300,7 +308,7 @@ def _authenticated(ceiling: str = "internal") -> Any:
         client_id="chat-client",
         scopes=[],
         subject="user-1",
-        claims={CEILING_CLAIM: ceiling},
+        claims={CEILING_CLAIM: ceiling, BUILDER_CLIENTS_CLAIM: "on"},
     )
     return auth_context_var.set(AuthenticatedUser(token))
 
@@ -436,6 +444,7 @@ async def test_http_app_requires_valid_token(http: httpx.AsyncClient, control_pl
                     "exp": 4_102_444_800,
                     CEILING_CLAIM: "internal",
                     CHANNEL_CLAIM: "builder",
+                    BUILDER_CLIENTS_CLAIM: "on",
                 },
             )
 
