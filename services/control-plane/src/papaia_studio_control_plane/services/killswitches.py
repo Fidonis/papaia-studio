@@ -1,10 +1,13 @@
 """Kill switches (spec 6.5, docs/governance/lifecycle.md).
 
-Triggering needs only the ``killswitch`` role (speed matters); a second,
-different person must confirm within 48 hours, otherwise the switch is
-escalated. Lifting needs two people (spec S-06 no. 1, KE-15): one requests it
-with a reason, a different person completes it; until then the switch stays
-active. Every change increments the
+Triggering needs only the ``killswitch`` role (speed matters); it must be
+confirmed within 48 hours, otherwise the switch is escalated. Lifting takes
+two steps (spec S-06 no. 1, KE-15): one call requests it with a reason, a
+second call completes it; until then the switch stays active. Whether the
+person who triggered the switch or asked for lifting may confirm or complete
+it herself follows the platform four-eyes setting (Fidonis/papaia#808): on,
+a different person must; off, she may, flagged ``selbstfreigabe: true``.
+Every change increments the
 tenant's version counter in ``kill_switch_state`` with an upsert whose row
 lock is held until commit, so versions become visible in commit order.
 
@@ -28,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import AppContext
-from papaia_studio_control_plane.errors import conflict, forbidden, not_found, unprocessable
+from papaia_studio_control_plane.errors import ProblemError, conflict, not_found, unprocessable
 from papaia_studio_control_plane.governance_trail import TrailEventType, lock_tenant_state
 from papaia_studio_control_plane.models import (
     App,
@@ -40,6 +43,7 @@ from papaia_studio_control_plane.models import (
     Release,
 )
 from papaia_studio_control_plane.roles import Role
+from papaia_studio_control_plane.services import four_eyes
 from papaia_studio_control_plane.services.notifications import notify, notify_role
 from papaia_studio_control_plane.services.principals import identity_links
 from papaia_studio_core.platform_services import is_source_target, origin_matches
@@ -336,16 +340,16 @@ async def _get(session: AsyncSession, actor: Actor, switch_id: uuid.UUID) -> Kil
 async def confirm(
     ctx: AppContext, session: AsyncSession, actor: Actor, switch_id: uuid.UUID
 ) -> KillSwitch:
-    """Second-person confirmation."""
+    """Confirmation (second person; the one who set it while four eyes are off)."""
     actor.require_role(Role.KILLSWITCH)
     row = await _get(session, actor, switch_id)
     if row.confirmed_at is not None:
         raise conflict("already_confirmed", "The kill switch is already confirmed.")
-    links = await identity_links(session, actor.tenant, [row.created_by])
-    creator = links.get(row.created_by)
-    creator_key = f"person:{creator}" if creator else f"sub:{row.created_by}"
-    if row.created_by == actor.sub or creator_key == actor.principal.identity_key:
-        raise forbidden("four_eyes_required", "A second person must confirm the kill switch.")
+    flag = four_eyes.decide_own(
+        ctx.settings,
+        own=await _same_person(session, actor, row.created_by),
+        detail="A second person must confirm the kill switch.",
+    )
     now = ctx.clock()
     row.confirmed_by = actor.sub
     row.confirmed_at = now
@@ -356,6 +360,7 @@ async def confirm(
         actor_sub=actor.sub,
         now=now,
         subject={"killswitch_id": str(row.id)},
+        data=dict(flag),
     )
     return row
 
@@ -375,12 +380,12 @@ async def lift(
     """Request or complete lifting an active kill switch (reason required, KE-15).
 
     Setting a switch needs nobody else (speed matters in an incident), lifting
-    it needs two people: the first call records the request and leaves the
-    switch active, the call of a different person completes it. Whoever asked
-    cannot complete it, and the person who set the switch never completes it,
-    under any of her accounts; this holds whatever the platform four-eyes
-    setting says (E-18, S-06 Nr. 1). Every refusal is on the record
-    (``kill.lift_denied``).
+    it takes two calls: the first records the request and leaves the switch
+    active, the second completes it. While the platform four-eyes setting is
+    on, neither the person who asked nor the person who set the switch
+    completes it, under any of her accounts (S-06 Nr. 1), and every refusal is
+    on the record (``kill.lift_denied``). While it is off, she may complete it
+    herself, flagged ``selbstfreigabe: true`` (Fidonis/papaia#808).
     """
     actor.require_role(Role.KILLSWITCH)
     row = await _get(session, actor, switch_id)
@@ -407,10 +412,14 @@ async def lift(
             data={"killswitch_id": str(row.id)},
         )
         return row
-    if await _same_person(session, actor, row.lift_requested_by) or await _same_person(
+    own = await _same_person(session, actor, row.lift_requested_by) or await _same_person(
         session, actor, row.created_by
-    ):
-        error = forbidden("four_eyes_required", "A second person must complete lifting the switch.")
+    )
+    try:
+        flag = four_eyes.decide_own(
+            ctx.settings, own=own, detail="A second person must complete lifting the switch."
+        )
+    except ProblemError as error:
         error.audit.append(
             {
                 "tenant": actor.tenant,
@@ -421,7 +430,7 @@ async def lift(
                 "data": {"reason": "same_person"},
             }
         )
-        raise error
+        raise
     row.active = False
     row.lifted_by = actor.sub
     row.lifted_at = now
@@ -454,7 +463,7 @@ async def lift(
         actor_sub=actor.sub,
         now=now,
         subject={"killswitch_id": str(row.id)},
-        data={"version": version},
+        data={"version": version, **flag},
     )
     return row
 

@@ -61,7 +61,9 @@ never carry a rejection's reason, and a group's member list must never be stored
 - Good: no member list and no reason is stored; the trail shows that and how a notice went out.
 - Bad: mail needs the person's IdP-verified address, which the gateway knows only from the
   person's own sessions since it started (in memory, like assist-api); without one the fallback
-  channel is used. A durable address source is a plan decision.
+  channel is used. A durable address source is a plan decision. Amended for several gateways: an
+  address not in memory is read from the person's running session in the database, where it is
+  already kept. Nothing further is stored, and it is gone when the session ends.
 - Bad: the kit vendored at the time had no mail renderer; the text follows the kit template's structure and moves to
   `papaia_kit.ui.mail` with the kit adoption.
 - Neutral: the "fallback after N minutes unless opened" step of the assistant is not repeated;

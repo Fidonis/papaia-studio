@@ -1,0 +1,88 @@
+{
+  "description": "Display settings outside their ranges.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      },
+      "sales": {
+        "kind": "view",
+        "view": "sales-by-month"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "label": "Customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "type": "choice",
+            "options": [
+              "North",
+              "South"
+            ]
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "urgent",
+            "type": "boolean"
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "created",
+            "type": "datetime"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": []
+      }
+    ],
+    "display": {
+      "refreshSeconds": 10,
+      "rotateSeconds": 5,
+      "theme": "blue"
+    }
+  },
+  "issues": [
+    {
+      "code": "schema",
+      "path": "/display/refreshSeconds"
+    },
+    {
+      "code": "schema",
+      "path": "/display/rotateSeconds"
+    },
+    {
+      "code": "schema",
+      "path": "/display/theme"
+    }
+  ]
+}

@@ -26,9 +26,13 @@ import type {
   GatewayPage,
   GatewaySimulationInput,
   GatewaySimulationResult,
+  ModelTestResult,
   HandoverLanding,
+  FlowEnableRequest,
+  FlowProcessList,
   Items,
   LogoutResult,
+  OpenApp,
   PlatformHalt,
   SecurityEventReport,
   Session,
@@ -66,11 +70,12 @@ import type {
 import { type ApiClient, path } from "./http";
 import { type ApiPath, type BodyOf, ControlPlane, type MethodOf, type QueryOf, type ResponseOf } from "./schema";
 import type {
-  ApproverRole,
+  EntryKey,
   CatalogFilters,
   ConfigCollection,
   ConnectPlatformSource,
   ExportFormat,
+  KillListedLevel,
   KillTarget,
   ReviewDetail,
   ReviewStatusFilter,
@@ -102,8 +107,8 @@ export type { SecurityEventReport } from "./gateway";
 export interface Api {
   // Session and sign-ins (gateway)
   session(): Promise<Session>;
-  /** Platform-wide emergency halt (spec S-06 no. 3): the fixed notice on every page. */
-  platformHalt(): Promise<PlatformHalt>;
+  /** Platform-wide emergency halt (spec S-06 no. 3): the fixed notice on every page; with an open app also whether that one was stopped. */
+  platformHalt(app?: OpenApp): Promise<PlatformHalt>;
   logout(): Promise<LogoutResult>;
   /** Same-origin URL that starts a fresh interactive sign-in and returns to `returnTo`. */
   stepUpUrl(stepUpPath: string, returnTo: string): string;
@@ -183,6 +188,8 @@ export interface Api {
   /** S-14 Nr. 2: remove a co-author (owners); earlier commits keep naming them. */
   removeCoAuthor(appId: string, sub: string): R<"/api/v1/apps/{app_id}/co-authors/{sub}", "delete">;
   commits(appId: string, pageToken?: string, order?: PageOrder): R<"/api/v1/apps/{app_id}/commits", "get">;
+  /** Every change since the last version a review approved. */
+  reviewCodeDiff(reviewId: string): R<"/api/v1/reviews/{review_id}/code-diff", "get">;
   commitDiff(appId: string, sha: string): R<"/api/v1/apps/{app_id}/commits/{sha}/diff", "get">;
   restoreCommit(appId: string, sha: string, note: string): R<"/api/v1/apps/{app_id}/commits/{sha}:restore", "post">;
   releases(appId: string, pageToken?: string, order?: PageOrder): R<"/api/v1/apps/{app_id}/releases", "get">;
@@ -229,6 +236,16 @@ export interface Api {
   managerRoles(): R<"/api/v1/build-requests/manager", "get">;
   /** "Freischaltung anfragen" in the builder: one request per day for the administration (STU-31-A8). */
   requestIntegration(): R<"/api/v1/integration-requests", "post">;
+  /** Processes of papaia Flow the person may start, with their fields (ADR-0092); a missing Flow is a state. */
+  flowProcesses(): Promise<FlowProcessList>;
+  /** Asks the administration to enable a process for apps; one open request per process. */
+  requestFlowEnabling(workflow: string): Promise<{ readonly state: "requested" }>;
+  /** Open enabling requests (administrators). */
+  flowEnableRequests(): Promise<Items<FlowEnableRequest>>;
+  /** Closes an enabling request without enabling the process (administrators). */
+  declineFlowEnabling(requestId: string, reason: string): Promise<unknown>;
+  /** Where the person grants papaia Flow the delegation; `null` when the platform lists no address. */
+  flowDelegation(): Promise<{ readonly url: string | null }>;
   /** The private draft of a checked handover, with the reserved id (once; again answers the same app). */
   createHandoverDraft(handoverId: string, input: BodyOf<"/api/v1/handovers/{handover_id}:draft", "post">): R<"/api/v1/handovers/{handover_id}:draft", "post">;
   /** Where an owner's draft came from in papaia Data (404 for other apps). */
@@ -238,7 +255,13 @@ export interface Api {
   reviews(status: ReviewStatusFilter, pageToken?: string): R<"/api/v1/reviews", "get">;
   /** Review plus its capability diff and findings. */
   review(reviewId: string): Promise<ReviewDetail>;
-  claimReview(reviewId: string, role: ApproverRole): R<"/api/v1/reviews/{review_id}:claim", "post">;
+  /** The approval rules with their effect, warnings and running versions below them (ADR-0109). */
+  approvalRules(): R<"/api/v1/approval-rules", "get">;
+  /** Roles, groups, connections, data sources, targets and teams an approval rule can name. */
+  approvalRuleOptions(): R<"/api/v1/approval-rules/options", "get">;
+  /** Administrators: move an open review to the approvers of the rule in force, with a reason. */
+  reassignReview(reviewId: string, reason: string): R<"/api/v1/reviews/{review_id}:reassign", "post">;
+  claimReview(reviewId: string, role: EntryKey): R<"/api/v1/reviews/{review_id}:claim", "post">;
   /** Needs a recent sign-in; answers `step_up_required` otherwise. */
   approveReview(reviewId: string, input: BodyOf<"/api/v1/reviews/{review_id}:approve", "post">): R<"/api/v1/reviews/{review_id}:approve", "post">;
   rejectReview(reviewId: string, input: BodyOf<"/api/v1/reviews/{review_id}:reject", "post">): R<"/api/v1/reviews/{review_id}:reject", "post">;
@@ -297,6 +320,8 @@ export interface Api {
 
   // Kill switches
   killSwitches(active?: boolean, pageToken?: string, order?: PageOrder): R<"/api/v1/killswitches", "get">;
+  /** What a switch of one level can stop, by name (role `killswitch`). */
+  killTargets(level: KillListedLevel, q: string): R<"/api/v1/killswitches:targets", "get">;
   killImpact(target: KillTarget): R<"/api/v1/killswitches:preview", "post">;
   createKillSwitch(input: BodyOf<"/api/v1/killswitches", "post">): R<"/api/v1/killswitches", "post">;
   confirmKillSwitch(id: string): R<"/api/v1/killswitches/{switch_id}:confirm", "post">;
@@ -315,6 +340,8 @@ export interface Api {
    */
   approveSubjectRequest(request: Pick<SubjectRequest, "id">): R<"/api/v1/subjects/requests/{request_id}:approve", "post">;
   rejectSubjectRequest(id: string, reason?: string): R<"/api/v1/subjects/requests/{request_id}:reject", "post">;
+  /** Closes a correction (Art. 16) as done, or rejects it with a reason. */
+  closeCorrection(id: string, input: BodyOf<"/api/v1/subjects/requests/{request_id}:close", "post">): R<"/api/v1/subjects/requests/{request_id}:close", "post">;
   trail(filters: TrailFilters): R<"/api/v1/trail", "get">;
   verifyTrail(): R<"/api/v1/trail/verify", "get">;
   trailExportUrl(afterSeq?: number): string;
@@ -351,6 +378,8 @@ export interface Api {
   // Administration: gateway decision log, simulator, freezes (ADR-0020)
   decisions(filters: DecisionFilters): Promise<GatewayPage<DecisionRecord>>;
   simulateGateway(input: GatewaySimulationInput): Promise<GatewaySimulationResult>;
+  /** Sends a fixed question, and a made-up picture where the entry says so, to one address in force; needs a recent sign-in. */
+  testModel(alias: string, backend: string): Promise<ModelTestResult>;
   freezes(): Promise<Items<AppFreeze>>;
   /** Needs a recent sign-in; answers `step_up_required` otherwise. */
   liftFreeze(appId: string): Promise<void>;
@@ -393,7 +422,7 @@ export interface Api {
   /** S10: what the platform holds about the caller. */
   myData(): Promise<MyData>;
   myDataRequests(): Promise<readonly MyRequest[]>;
-  requestMyData(kind: "access" | "erasure", note: string): Promise<MyRequest>;
+  requestMyData(kind: MyRequest["kind"], note: string): Promise<MyRequest>;
   /** S11: forced audit-relevant flag; needs a recent sign-in. */
   setAuditRelevant(appId: string, value: boolean, reason: string): Promise<unknown>;
   /** S9: kiosk devices. */
@@ -459,7 +488,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
 
   return {
     session: () => gateway.get("v1/session"),
-    platformHalt: () => gateway.get("v1/halt"),
+    platformHalt: (app) => gateway.get("v1/halt", app === undefined ? {} : { query: { ...app } }),
     logout: () => gateway.post("v1/auth/logout"),
     stepUpUrl: (stepUpPath, returnTo) => {
       const safeReturn = returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/";
@@ -532,6 +561,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     removeCoAuthor: (appId, sub) => cp.call("delete", "/api/v1/apps/{app_id}/co-authors/{sub}", { path: { app_id: appId, sub } }),
     commits: (appId, pageToken, order) =>
       cp.call("get", "/api/v1/apps/{app_id}/commits", { path: { app_id: appId }, query: { ...token(pageToken), ...ordered(order) } }),
+    reviewCodeDiff: (reviewId) => cp.call("get", "/api/v1/reviews/{review_id}/code-diff", { path: { review_id: reviewId } }),
     commitDiff: (appId, sha) => cp.call("get", "/api/v1/apps/{app_id}/commits/{sha}/diff", { path: { app_id: appId, sha } }),
     restoreCommit: (appId, sha, note) =>
       cp.call("post", "/api/v1/apps/{app_id}/commits/{sha}:restore", { path: { app_id: appId, sha }, body: { note } }),
@@ -585,6 +615,11 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     requestBuildRight: () => gateway.post("v1/build-requests"),
     managerRoles: () => cp.call("get", "/api/v1/build-requests/manager", {}),
     requestIntegration: () => cp.call("post", "/api/v1/integration-requests", { body: {} }),
+    flowProcesses: () => gateway.get("v1/flow/processes"),
+    requestFlowEnabling: (workflow) => gateway.post("v1/flow/enable-requests", { body: { workflow } }),
+    flowEnableRequests: () => gateway.get("v1/flow/enable-requests"),
+    declineFlowEnabling: (requestId, reason) => gateway.post(path`v1/flow/enable-requests/${requestId}/decline`, { body: { reason } }),
+    flowDelegation: () => gateway.get("v1/flow/delegation"),
     createHandoverDraft: (handoverId, input) =>
       cp.call("post", "/api/v1/handovers/{handover_id}:draft", { path: { handover_id: handoverId }, body: input }),
     handoverOrigin: (appId) => cp.call("get", "/api/v1/apps/{app_id}/handover", { path: { app_id: appId } }),
@@ -598,6 +633,9 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
       ]);
       return { review, diff };
     },
+    approvalRules: () => cp.call("get", "/api/v1/approval-rules", {}),
+    approvalRuleOptions: () => cp.call("get", "/api/v1/approval-rules/options", {}),
+    reassignReview: (reviewId, reason) => cp.call("post", "/api/v1/reviews/{review_id}:reassign", { path: { review_id: reviewId }, body: { reason } }),
     claimReview: (reviewId, role) => cp.call("post", "/api/v1/reviews/{review_id}:claim", { path: { review_id: reviewId }, body: { role } }),
     approveReview: (reviewId, input) => cp.call("post", "/api/v1/reviews/{review_id}:approve", { path: { review_id: reviewId }, body: input }),
     rejectReview: (reviewId, input) => cp.call("post", "/api/v1/reviews/{review_id}:reject", { path: { review_id: reviewId }, body: input }),
@@ -663,6 +701,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
 
     killSwitches: (active, pageToken, order) =>
       cp.call("get", "/api/v1/killswitches", { query: { ...(active === undefined ? {} : { active }), ...token(pageToken), ...ordered(order) } }),
+    killTargets: (level, q) => cp.call("get", "/api/v1/killswitches:targets", { query: { level, ...(q === "" ? {} : { q }) } }),
     killImpact: (target) => cp.call("post", "/api/v1/killswitches:preview", { body: target }),
     createKillSwitch: (input) => cp.call("post", "/api/v1/killswitches", { body: input }),
     confirmKillSwitch: (id) => cp.call("post", "/api/v1/killswitches/{switch_id}:confirm", { path: { switch_id: id } }),
@@ -680,6 +719,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
         path: { request_id: id },
         ...(reason === undefined ? {} : { body: { reason } }),
       }),
+    closeCorrection: (id, input) => cp.call("post", "/api/v1/subjects/requests/{request_id}:close", { path: { request_id: id }, body: input }),
     trail: (filters) => cp.call("get", "/api/v1/trail", { query: filters }),
     verifyTrail: () => cp.call("get", "/api/v1/trail/verify", {}),
     trailExportUrl: (afterSeq) => cp.url("/api/v1/trail/export", { query: { after_seq: afterSeq } }),
@@ -724,6 +764,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
 
     decisions: (filters) => gateway.get("v1/admin/decisions", { query: { ...filters } }),
     simulateGateway: (input) => gateway.post("v1/admin/simulate", { body: input }),
+    testModel: (alias, backend) => gateway.post("v1/admin/models/test", { body: { alias, backend } }),
     freezes: () => gateway.get("v1/admin/freezes"),
     liftFreeze: (appId) => gateway.post(`${path`v1/admin/freezes/${appId}`}:lift`),
 

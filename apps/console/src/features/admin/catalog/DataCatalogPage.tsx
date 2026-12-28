@@ -8,6 +8,8 @@
  *   gateway uses for information-flow checks).
  * - Data sources (credentials are shown as references only; the secret
  *   itself never reaches the browser).
+ * - Outgoing targets: processes of papaia Flow that apps may start, with the
+ *   open requests to enable one (ADR-0095).
  * - LLM models with their location (local, EU, third country), which the
  *   per-class LLM routing rules refer to.
  */
@@ -21,8 +23,11 @@ import { Alert, Badge } from "../../../components/Feedback";
 import { PageHeader } from "../../../components/PageHeader";
 import { Tabs } from "../../../components/Tabs";
 import { useI18n } from "../../../i18n";
-import { ConnectorsPanel, LlmPanel, ViewsPanel } from "../AdminPanels";
+import { ConnectorsPanel, ViewsPanel } from "../AdminPanels";
+import { ModelsPanel } from "../models/ModelsPanel";
 import { QueryView, RequireCapability } from "../shared/ui";
+import { useCan } from "../permissions";
+import { TargetsPanel } from "./targets/TargetsPanel";
 import { mutableUserClaimOf, PendingCreationBadge } from "../shared/pending";
 
 /** Sources that hand the person to row-level security by a changeable name (RT-11). */
@@ -88,12 +93,15 @@ function DataSources(): ReactNode {
 
 function DataCatalog(): ReactNode {
   const { t } = useI18n();
+  const can = useCan();
   const [params, setParams] = useSearchParams();
   const tabs = [
     { id: "connectors", label: t("adminArea.catalog.tabs.connectors"), icon: "plug" as const, content: <ConnectorsPanel /> },
     { id: "views", label: t("adminArea.catalog.tabs.views"), icon: "table-2" as const, content: <ViewsPanel /> },
     { id: "sources", label: t("adminArea.catalog.tabs.sources"), icon: "database" as const, content: <DataSources /> },
-    { id: "llm", label: t("adminArea.catalog.tabs.llm"), icon: "cpu" as const, content: <LlmPanel /> },
+    // Requests to enable a process are for those who act on them; everyone else would meet a refusal.
+    ...(can("catalogWrite") ? [{ id: "targets", label: t("adminArea.catalog.tabs.targets"), icon: "send" as const, content: <TargetsPanel /> }] : []),
+    { id: "llm", label: t("adminArea.catalog.tabs.llm"), icon: "cpu" as const, content: <ModelsPanel /> },
   ];
   const requested = params.get("tab");
   const selected = tabs.some((x) => x.id === requested) ? (requested ?? "") : "connectors";

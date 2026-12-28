@@ -1,0 +1,33 @@
+[
+  {
+    "field": "lead",
+    "op": "gt",
+    "value": 1000,
+    "unit": "mg/kg",
+    "tone": "bad",
+    "text": "Lead"
+  },
+  {
+    "field": "pah",
+    "op": "gt",
+    "value": 100,
+    "unit": "mg/kg",
+    "tone": "bad",
+    "text": "PAH"
+  },
+  {
+    "field": "hydrocarbons",
+    "op": "gt",
+    "value": 2000,
+    "unit": "mg/kg",
+    "tone": "warn",
+    "text": "Hydrocarbons"
+  },
+  {
+    "field": "ph",
+    "op": "gte",
+    "value": 1,
+    "tone": "good",
+    "text": "Within the made-up limits"
+  }
+]

@@ -1,0 +1,136 @@
+{
+  "description": "An empty voice section: built-in commands only, class internal.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      },
+      "sales": {
+        "kind": "view",
+        "view": "sales-by-month"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "label": "Customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "type": "choice",
+            "options": [
+              "North",
+              "South"
+            ]
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "urgent",
+            "type": "boolean"
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "created",
+            "type": "datetime"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "count",
+            "type": "kpi",
+            "source": "orders",
+            "label": "Orders"
+          }
+        ]
+      }
+    ],
+    "voice": {}
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "store",
+        "tables": [
+          "orders"
+        ]
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "speech"
+        ],
+        "class": "internal"
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "orders",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "customer",
+              "type": "text"
+            },
+            {
+              "name": "region",
+              "type": "text"
+            },
+            {
+              "name": "kind",
+              "type": "text"
+            },
+            {
+              "name": "amount",
+              "type": "decimal"
+            },
+            {
+              "name": "urgent",
+              "type": "boolean"
+            },
+            {
+              "name": "due",
+              "type": "date"
+            },
+            {
+              "name": "created",
+              "type": "datetime"
+            },
+            {
+              "name": "photo",
+              "type": "attachment"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

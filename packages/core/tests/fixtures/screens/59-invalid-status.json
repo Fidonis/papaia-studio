@@ -1,0 +1,128 @@
+{
+  "description": "Status rules: fields must exist; comparing sizes needs numbers.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      },
+      "sales": {
+        "kind": "view",
+        "view": "sales-by-month"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "label": "Customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "type": "choice",
+            "options": [
+              "North",
+              "South"
+            ]
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "urgent",
+            "type": "boolean"
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "created",
+            "type": "datetime"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "a",
+            "type": "status",
+            "source": "orders",
+            "labelField": "gone",
+            "valueField": "region",
+            "rules": [
+              {
+                "op": "eq",
+                "value": "North",
+                "tone": "good",
+                "text": "North"
+              },
+              {
+                "op": "gt",
+                "value": "10",
+                "tone": "bad",
+                "text": "High"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "type": "status",
+            "source": "nope",
+            "labelField": "x",
+            "valueField": "y",
+            "rules": [
+              {
+                "op": "lt",
+                "value": true,
+                "tone": "warn",
+                "text": "Low"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/0/labelField"
+    },
+    {
+      "code": "status_rule_needs_number",
+      "path": "/screens/0/blocks/0/rules/1/value"
+    },
+    {
+      "code": "field_not_numeric",
+      "path": "/screens/0/blocks/0/valueField"
+    },
+    {
+      "code": "unknown_source",
+      "path": "/screens/0/blocks/1/source"
+    },
+    {
+      "code": "status_rule_needs_number",
+      "path": "/screens/0/blocks/1/rules/0/value"
+    }
+  ]
+}

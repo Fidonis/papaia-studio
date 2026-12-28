@@ -17,6 +17,7 @@ import { Illustration } from "../../components/Illustration";
 import { useI18n } from "../../i18n";
 import { focusFrameHeading, useFrameTitle } from "../../lib/frameHeader";
 import { whyPath } from "../explainer/reasons";
+import { WayBackButton } from "./wayBack";
 
 export function LaunchFailure({ error, onRetry }: { readonly error: unknown; readonly onRetry: () => void }): ReactNode {
   const { t } = useI18n();
@@ -57,9 +58,7 @@ export function LaunchFailure({ error, onRetry }: { readonly error: unknown; rea
         <ErrorState error={error} onRetry={onRetry} />
       )}
       <div className="btn-row">
-        <LinkButton to="/catalog" variant="primary" icon="layout-grid">
-          {t("runner.backToCatalog")}
-        </LinkButton>
+        <WayBackButton icon="layout-grid" />
         <LinkButton to={whyPath("app_unavailable")} icon="circle-help">
           {t("frameUi.whyLink")}
         </LinkButton>

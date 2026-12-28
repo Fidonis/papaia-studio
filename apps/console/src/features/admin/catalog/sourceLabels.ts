@@ -6,12 +6,13 @@
 
 /** A parsed `ConnectorOut.origin`; `null` when the entry was registered by hand. */
 export interface PlatformOrigin {
+  /** Name of the add-on, or `core:<profile>` for a source the core itself offers. */
   readonly addon: string;
   readonly id: string;
   readonly version: string | null;
 }
 
-const ORIGIN = /^platform:([a-z0-9][a-z0-9_-]{0,63})\/([a-z0-9][a-z0-9._-]{0,127})(?:@([A-Za-z0-9._+-]{1,40}))?$/;
+const ORIGIN = /^platform:((?:core:)?[a-z0-9][a-z0-9_-]{0,63})\/([a-z0-9][a-z0-9._-]{0,127})(?:@([A-Za-z0-9._+-]{1,40}))?$/;
 
 export function parseOrigin(origin: string | null | undefined): PlatformOrigin | null {
   if (typeof origin !== "string") return null;

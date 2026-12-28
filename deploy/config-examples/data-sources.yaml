@@ -1,0 +1,14 @@
+# Data sources (config-as-code): where the data views of views.yaml run.
+#
+# Only references to secrets, never credentials: `env:PAPAIA_STUDIO_SECRET_<NAME>`
+# (an environment variable of the gateway) or `file:<path below
+# PAPAIA_STUDIO_SECRETS_DIR>`. Use a database login that may only read.
+apiVersion: papaia-studio/v1
+kind: DataSource
+metadata:
+  name: erp
+spec:
+  kind: postgres
+  # postgresql://<read-only login>:<password>@erp-replica.internal.example.com:5432/erp
+  dsn_ref: env:PAPAIA_STUDIO_SECRET_ERP_DSN
+  statement_timeout_ms: 15000

@@ -34,7 +34,7 @@ const TEMPLATES = [
   "summary-assistant",
 ];
 /** Templates rendered by the block runtime from app.screens.json. */
-const BLOCK_TEMPLATES = ["block-app"];
+const BLOCK_TEMPLATES = ["block-app", "management-dashboard", "voice-app", "wall-display"];
 const BLOCK_REQUIRED_FILES = ["papaia-studio.yaml", "app.screens.json", "index.html", "app.js", "app.css", "README.md", "fixtures/gateway.json"];
 const REQUIRED_FILES = ["papaia-studio.yaml", "index.html", "app.js", "app.css", "base.css", "i18n.js", "ui.js", "README.md", "fixtures/gateway.json"];
 

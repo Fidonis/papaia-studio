@@ -1,0 +1,20 @@
+# An app that serves the approval step of an order (ADR-0077). It holds nothing
+# itself: the step comes from papaia Flow, the decision goes back there.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: suite-approval
+  name: Bestellungen entscheiden
+  description: Shows an order and takes the decision.
+  team: purchasing
+  purpose: Decide on orders
+  criticality: low
+  report_relevant: false
+  labels: []
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.2"
+  visibility:
+    reach: private
+  permissions: []

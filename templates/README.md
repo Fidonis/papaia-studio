@@ -17,6 +17,9 @@ publish it through the normal review.
 | [shift-checklist](shift-checklist/) | Shift handover for kiosk terminals and offline phones, no names, form clears after each handover (0.2) | `store`, `offline` | G (T when shared) |
 | [christmas-bingo](christmas-bingo/) | Two roles in one app (host on the projector, players on phones), shared state polled from four app store tables, fair draws with `crypto.getRandomValues`, game rules unit tested in `bingo.js`, nicknames only, 30-day retention | `store` | G (T when shared) |
 | [block-app](block-app/) | Defect report built from blocks (`app.screens.json`) instead of code, rendered by the vetted block runtime; permissions derived from the screens (0.2) | `store`, `media` | G |
+| [management-dashboard](management-dashboard/) | Block app: key figures with comparison and target, trends, filters and drill-down, states of overdue invoices | `tool` (read) | G with internal tools |
+| [wall-display](wall-display/) | Block app that only shows: large figures for a screen, two pages in turn, refresh every five minutes | `tool` (read) | G with internal tools |
+| [voice-app](voice-app/) | Block app operated by voice or typed commands, with dictated notes | `tool` (read), `store`, `media` | G with internal tools |
 
 Next to the templates:
 
@@ -33,7 +36,7 @@ is a deliberate change that the check pipeline and the reviewer see.
 - **Only `@papaia-studio/sdk`.** No `fetch`, no storage, no external URLs, no CDN.
   The sandbox would block them anyway (spec §3); the templates do not even
   try, so they run unchanged in every engine.
-- **German and English.** All text comes from the `MESSAGES` catalog in
+- **German and English.** In hand-written templates all text comes from the `MESSAGES` catalog in
   `app.js` (plus common texts in `i18n.js`). The language follows
   `studio.user.me().locale`; numbers and dates use the full locale.
 - **WCAG 2.1 AA.** Native controls with labels, visible focus, live regions
@@ -98,7 +101,8 @@ template must be self-contained when copied. The canonical copies live in
 every template and `--check` fails on drift (also enforced by the e2e unit
 tests).
 Block apps (a template with `app.screens.json`) have no hand-written code and
-are skipped.
+are skipped. Their texts are part of `app.screens.json`; `management-dashboard`,
+`wall-display` and `voice-app` carry the English version as `app.screens.en.json`.
 
 ### Block runtime
 
@@ -145,7 +149,7 @@ npm run e2e -w @papaia-studio/e2e -- templates
 examples, twice: without a catalog
 (every connector tool and view counts as the highest data class, the worst
 case) and with the reference catalog the templates are written against
-(`paperless` tools and the `invoice-kpis` view at class `internal`, the
+(`paperless` and `demo` tools and the `invoice-kpis` view at class `internal`, the
 file-backed `datev-deadlines` view at class `confidential`, a local `default`
 model).
 

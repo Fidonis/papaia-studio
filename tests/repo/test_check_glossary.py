@@ -60,6 +60,7 @@ _PRESET_INVALID = ("This rule set is invalid.", "Dieses Regelwerk ist ungültig.
 _CHECK = {}
 _CONFIG = {}
 _REVIEW = {}
+_BUILDER_CLIENTS = {}
 _PRESET_FLOORS = {}
 _PRESET_HELP = {}
 _FALLBACK = {"en": "It failed.", "de": "Es ging nicht."}

@@ -34,8 +34,9 @@ for a private channel; do not include details in the first message.
 | Version | Supported |
 |---|---|
 | `main` (unreleased) | Yes, best effort |
-| 0.1.x (pre-release) | Yes, fixes land in the next pre-release |
-| < 0.1 | No |
+| 0.3.x | Yes |
+| 0.2.x | Yes, fixes land in 0.3.x |
+| < 0.2 | No |
 
 Once 1.0 is released, the latest minor release and the previous minor release receive security
 fixes. This table is updated with every release.
@@ -67,7 +68,8 @@ papaia Studio into their own products can rely on it:
 - **Single point of contact** for vulnerability reports (private advisories above).
 - **Documented process** (this file) with defined response and remediation targets.
 - **Software bill of materials** (CycloneDX) published with every release and every container image.
-- **Signed artefacts**: container images are signed (keyless, Sigstore) and carry provenance.
+- **Signed artefacts**: container images are signed with the release key (cosign, no public transparency log) and
+  carry provenance; [release.md](docs/operations/release.md#signature-and-sbom) shows how to check both.
 - **Security updates without delay**, separated from feature releases where possible, and free of charge.
 - **Public advisories** describing the vulnerability, affected versions, impact and remediation.
 - **Actively exploited vulnerabilities** and severe incidents are communicated so that integrators

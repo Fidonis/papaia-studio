@@ -26,6 +26,7 @@ import { inFrame } from "../../lib/frame";
 import { useMediaQuery } from "../../lib/hooks";
 import { OfflineStatus } from "../offline/OfflineStatus";
 import { summarizeDataAccess, usedClasses } from "./dataAccess";
+import { useWayBack, wayBackLabel, wayBackPath } from "./wayBack";
 import "./runner.css";
 
 export interface FrameBarProps {
@@ -46,6 +47,10 @@ export interface FrameBarProps {
    * or with its label in the phone sheet; absent: no star (kiosk).
    */
   readonly renderFavourite?: (withLabel: boolean) => ReactNode;
+  /** How the app gets onto a home screen (ADR-0105); absent when it already runs from there, and on shared terminals. */
+  readonly onHomeScreen?: () => void;
+  /** Opens the display view (ADR-0089); absent where it makes no sense (kiosk, Flow task). */
+  readonly onShowOnScreen?: () => void;
 }
 
 /** Whether the frame bar must show the automated-system notice (LLM-06). */
@@ -72,8 +77,10 @@ export function distinctPageTitle(appName: string, pageTitle: string | undefined
 /** Width up to which the bar collapses into one line with a details button (phones, ADR-0063). */
 export const COMPACT_QUERY = "(max-width: 40rem)";
 
-export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitchPerson, renderFavourite }: FrameBarProps): ReactNode {
-  const { t } = useI18n();
+export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitchPerson, renderFavourite, onShowOnScreen, onHomeScreen }: FrameBarProps): ReactNode {
+  const tr = useI18n();
+  const { t, tp } = tr;
+  const wayBack = useWayBack();
   const [sheetOpen, setSheetOpen] = useState(false);
   const classLabel = useDataClassLabel();
   const id = useId();
@@ -83,14 +90,25 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
   const denied = app.data_access.filter((item) => !item.granted).length;
   const subtitle = distinctPageTitle(app.name, pageTitle);
 
-  const back = (
-    <Link to="/catalog" className="frame-bar__back">
+  const backContent = (
+    <>
       <Icon name="chevron-left" />
-      <span className={compact ? kitClasses.srOnly : undefined}>{t("runner.backToCatalog")}</span>
-    </Link>
+      <span className={compact ? kitClasses.srOnly : undefined}>{wayBackLabel(tr, wayBack)}</span>
+    </>
   );
+  const back =
+    wayBack.kind === "module" ? (
+      <a href={wayBack.url} className="frame-bar__back">
+        {backContent}
+      </a>
+    ) : (
+      <Link to={wayBackPath(wayBack)} className="frame-bar__back">
+        {backContent}
+      </Link>
+    );
   // Inside the kit frame the frame owns the page's one h1 (UXB-P11); the bar names the app without a heading.
-  const Title = inFrame() ? "p" : "h1";
+  // On phones the frame's header makes room for the app (ADR-0105), so the heading is the bar's.
+  const Title = inFrame() && !compact ? "p" : "h1";
   const title = (
     <Title className="frame-bar__title" id={`${id}-name`}>
       {app.name}
@@ -142,7 +160,7 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
       ) : (
         <details>
           <summary>
-            {t("runner.access.summary", { count: summary.lines.length, highest: classLabel(summary.highest) })}
+            {tp("runner.access.summary", summary.lines.length, { highest: classLabel(summary.highest) })}
             {usesPlatformIdentity(app) ? (
               <>
                 {" "}
@@ -175,6 +193,27 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
       <span>{t("runner.reportProblem")}</span>
     </button>
   );
+  const showOnScreen =
+    onShowOnScreen === undefined ? null : (
+      <button type="button" className={compact ? "btn" : "btn btn--small"} onClick={onShowOnScreen}>
+        <Icon name="monitor" />
+        <span>{t("device.display.show")}</span>
+      </button>
+    );
+  const homeScreen = (after?: () => void): ReactNode =>
+    onHomeScreen === undefined ? null : (
+      <button
+        type="button"
+        className={compact ? "btn" : "btn btn--small"}
+        onClick={() => {
+          after?.();
+          onHomeScreen();
+        }}
+      >
+        <Icon name="smartphone" />
+        <span>{t(compact ? "device.homeScreen.add" : "device.homeScreen.action")}</span>
+      </button>
+    );
   const switchPerson =
     onSwitchPerson === undefined ? null : (
       <button type="button" className="btn btn--kiosk btn--primary" onClick={onSwitchPerson}>
@@ -240,7 +279,9 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
             {classList}
             {access}
             <div className="frame-bar__actions">
+              {homeScreen(close)}
               {renderFavourite?.(true)}
+              {showOnScreen}
               {info === null ? null : (
                 <button
                   type="button"
@@ -286,6 +327,8 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
       <div className="frame-bar__actions">
         <OfflineStatus />
         {renderFavourite?.(false)}
+        {showOnScreen}
+        {homeScreen()}
         {info}
         {report}
         {switchPerson}

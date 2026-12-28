@@ -32,15 +32,23 @@ export const GATEWAY_METHODS = [
   "data.metric",
   "llm.chat",
   "store.query",
+  "store.aggregate",
   "store.insert",
   "store.update",
   "store.delete",
+  "store.assign",
+  "store.assignees",
+  "store.assignments",
   "export.create",
   "user.me",
   "app.info",
   "media.read",
+  "document.read",
   "egress.send",
   "flow.run",
+  "flow.runs",
+  "flow.submit",
+  "flow.entries",
   "task.context",
   "task.complete",
 ] as const;
@@ -52,7 +60,10 @@ export const SHELL_METHODS = [
   "ui.setTitle",
   "ui.navigate",
   "ui.openLink",
+  "ui.speak",
   "media.capture",
+  "media.document",
+  "media.listen",
 ] as const;
 
 /** A method the gateway answers. */
@@ -95,7 +106,7 @@ export const ERROR_CODES = {
   sessionExpired: "session_expired",
   /** The shell's double-submit token did not match (the shell reloads its session). */
   csrfFailed: "csrf_failed",
-  /** A write into a connection was not confirmed in the shell's dialog; nothing was sent. */
+  /** An effect was not confirmed in the shell's dialog; nothing was written or sent. */
   confirmationRequired: "confirmation_required",
   /** The platform is temporarily unable to decide (fail closed); retry after `retry_after`. */
   unavailable: "unavailable",
@@ -105,7 +116,7 @@ export const ERROR_CODES = {
   unsupported: "unsupported",
   timeout: "timeout",
   cancelled: "cancelled",
-  /** The person closed the shell's capture dialog without taking a photo (`media.capture`). */
+  /** The person closed the shell's dialog without a photo or a spoken text (`media.capture`, `media.document`, `media.listen`). */
   mediaCancelled: "media_cancelled",
   notEmbedded: "not_embedded",
   protocolError: "protocol_error",
@@ -113,8 +124,34 @@ export const ERROR_CODES = {
   internal: "internal",
 } as const;
 
+/**
+ * Message key of the `unsupported` answer to `media.listen` when the platform has
+ * no speech recognition set up. Apps then offer typing instead of the microphone.
+ */
+export const SPEECH_NOT_SET_UP_KEY = "error.speech_not_set_up";
+
+/** Message key of the refusal of `document.read` when no backend of the model reads images (ADR-0103). */
+export const NO_IMAGE_MODEL_KEY = "gateway.document_no_image_model";
+
 /** Any error code defined by protocol v1. Receivers must tolerate unknown codes. */
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
+
+/**
+ * A rule an entry of the call broke, as papaia Flow found it. `field` is a name
+ * the app sent or the form of its task has; it is empty for a rule about the
+ * whole input or about a field the app did not send.
+ */
+export interface FieldError {
+  readonly field: string;
+  /** One of `required`, `type`, `range`, `length`, `date`, `choice`, `unknown`, `invalid`. */
+  readonly rule: string;
+  readonly min?: number;
+  readonly max?: number;
+}
+
+/** Field errors carried by one answer at most. */
+const MAX_FIELD_ERRORS = 50;
+const FIELD_RULES: ReadonlySet<string> = new Set(["required", "type", "range", "length", "date", "choice", "unknown", "invalid"]);
 
 /** Error payload carried in a failed response. */
 export interface RpcErrorPayload {
@@ -124,6 +161,8 @@ export interface RpcErrorPayload {
   readonly message_key: string;
   /** Seconds after which a retry may succeed (rate limits, quotas). */
   readonly retry_after?: number;
+  /** Entries that broke a rule (additive; absent from older gateways and shells). */
+  readonly fields?: readonly FieldError[];
 }
 
 /** Response envelope used both by the gateway and on the port. */
@@ -436,6 +475,24 @@ export function isRpcErrorPayload(value: unknown): value is RpcErrorPayload {
   );
 }
 
+/** The well-formed field errors of a payload; anything else is dropped. */
+export function fieldErrors(value: unknown): readonly FieldError[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const found: FieldError[] = [];
+  for (const item of value.slice(0, MAX_FIELD_ERRORS) as unknown[]) {
+    if (!isPlainObject(item)) continue;
+    const { field, rule, min, max } = item;
+    if (typeof field !== "string" || field.length > 128 || typeof rule !== "string" || !FIELD_RULES.has(rule)) continue;
+    found.push({
+      field,
+      rule,
+      ...(typeof min === "number" && Number.isFinite(min) ? { min } : {}),
+      ...(typeof max === "number" && Number.isFinite(max) ? { max } : {}),
+    });
+  }
+  return found.length === 0 ? undefined : found;
+}
+
 /** Validates a `{ok, result}` / `{ok:false, error}` envelope. */
 export function parseRpcResponse(value: unknown): RpcResponse | undefined {
   if (!isPlainObject(value)) {
@@ -446,12 +503,15 @@ export function parseRpcResponse(value: unknown): RpcResponse | undefined {
   }
   if (value["ok"] === false && isRpcErrorPayload(value["error"])) {
     const e = value["error"];
+    const fields = fieldErrors(e.fields);
     return {
       ok: false,
-      error:
-        e.retry_after === undefined
-          ? { code: e.code, message_key: e.message_key }
-          : { code: e.code, message_key: e.message_key, retry_after: e.retry_after },
+      error: {
+        code: e.code,
+        message_key: e.message_key,
+        ...(e.retry_after === undefined ? {} : { retry_after: e.retry_after }),
+        ...(fields === undefined ? {} : { fields }),
+      },
     };
   }
   return undefined;

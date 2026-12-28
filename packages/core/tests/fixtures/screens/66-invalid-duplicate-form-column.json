@@ -1,0 +1,52 @@
+{
+  "description": "A form shows a column once.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "orders",
+        "columns": [
+          {
+            "name": "region",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "note",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "f",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "region"
+              },
+              {
+                "column": "region"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "duplicate_form_column",
+      "path": "/screens/0/blocks/0/fields/1/column"
+    }
+  ]
+}

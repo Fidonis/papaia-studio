@@ -1,6 +1,6 @@
 [project]
 name = "papaia-studio-context-verifier"
-version = "0.2.0"
+version = "0.3.0"
 description = "Verifier for the papaia Studio app context assertion (X-Papaia-Studio-Context) for MCP servers behind the gateway."
 readme = "README.md"
 requires-python = ">=3.12"

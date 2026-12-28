@@ -134,24 +134,35 @@ Parameters and results use snake_case. Unless stated otherwise, results are JSON
 | `data.view` | `view: Identifier`, `params: object` | view-defined | gateway |
 | `data.metric` | `metric: {id: string(1..200), version: int ≥1}`, `dimensions: string[≤16]`, `filters: DataFilter[≤32]`; exactly a selection the release's `app.screens.json` binds | `{metric: {id, version, title, status}, dataset: {id, version}, data_class, as_of, columns[], rows[][], evidence_url, latest_version, notices[], export}` | gateway, read from papaia Data as the viewer (S-16) |
 | `llm.chat` | `model: Identifier`, `messages: ChatMessage[1..256]`, `opts?: ChatOpts`, `stream?: boolean` | `ChatResult` | gateway |
-| `store.query` | `table`, `where?: Where`, `order_by?: OrderBy[≤8]`, `limit?: 1..1000` (default 100), `page_token?: string(≤1024)` | `{rows, next_page_token: string \| null}` | gateway |
-| `store.insert` | `table`, `rows: object[1..1000]` | `{ids: string[]}`; `{ids: [], queued: true}` when the shell queued it offline (4.7) | gateway (shell queue, 4.7) |
+| `store.query` | `table`, `where?: Where`, `order_by?: OrderBy[≤8]`, `newest_first?: true` (not with `order_by`), `limit?: 1..1000` (default 100), `page_token?: string(≤1024)` | `{rows, next_page_token: string \| null}` | gateway (4.11) |
+| `store.aggregate` | `table`, `time_zone?: string(1..64)` (IANA name, default `UTC`), `queries: AggregateQuery[1..8]` | `{results: AggregateResult[]}` in the order of `queries` | gateway (4.11) |
+| `store.insert` | `table`, `rows: object[1..1000]` | `{ids: string[]}`; `{ids: [], queued: true}` when the shell queued it offline (4.7). With `process: Process & {key: uuid}` exactly one row and `process: SubmitResult` in the answer (4.13) | gateway (shell queue, 4.7) |
 | `store.update` | `table`, `where: Where` (non-empty), `set: object` (non-empty) | `{count}` | gateway |
 | `store.delete` | `table`, `where: Where` (non-empty) | `{count}` | gateway |
+| `store.assign` | `table`, `id: uuid`, `assignee: uuid \| null` (a `ref`) | `{count}` | gateway |
+| `store.assignees` | `table`, `search?` (100 characters) | `{people: [{ref, name}], more}` | gateway |
+| `store.assignments` | `table`, `ids: uuid[1..50]` | `{items: [{id, assignee, created_by, steps}]}`, rows the person may not read left out | gateway |
 | `export.create` | `format: "xlsx"\|"csv"\|"pdf"`, exactly one of `rows: object[]` or `table`, `where?` (with `table`), `columns?: Identifier[]`, `filename?: string(≤200, no / or \)`, `meta?: {title?, description?, fields?}`, `attach?: boolean`; or the PDF form layout (4.3) | see 4.3 | gateway, delivered by shell |
 | `user.me` | `{}` | `{display_name, locale}` | gateway |
-| `app.info` | `{}` | `{slug, name, version, status: "draft"\|"team"\|"reviewed"}` | gateway |
+| `app.info` | `{}` | `{slug, name, version, status: "draft"\|"team"\|"reviewed", speech: boolean, image_models: Identifier[], tables: {name: ("read"\|"insert"\|"update"\|"delete"\|"assign")[]}}` (`image_models`: declared models that read images; `tables`: what the person may do in each table, a hint for the interface and never the decision) | gateway |
 | `media.read` | `attachment_id: uuid` | `{attachment_id, mime: "image/jpeg", width, height, bytes, data: base64}` | gateway (4.6) |
+| `document.read` | `model: Identifier`, either `attachments: uuid[1..8]` or `text: string(1..12000)`, `fields: DocumentField[1..40]`, `checks?: ("dangerous_goods"\|"hazardous_waste")[]`, each once | `{pages: string[], complete: boolean, fields, opinions, model}` | gateway (4.12, ADR-0103) |
 | `egress.send` | `channel: "mail"\|"workflow"`, `target: string(^[a-z0-9][a-z0-9:_.-]{0,127}$)`, `payload: object`; for mail exactly `{subject: string(1..200), text: string(≤20000, plain text), attachments?: string[≤20]}` (export ids of this session or photo ids of this app) | mail `{delivered, recipients}`; workflow `{delivered, status}` | gateway (S12, ADR-0043) |
-| `flow.run` | `target: string(^[a-z0-9][a-z0-9:_.-]{0,127}$)` (a declared `flow` start target), `run_id: string(^[0-9]{1,18}$)` (Flow's integer run id) | `{run_id, state, status: "running"\|"waiting"\|"approved"\|"rejected"\|"completed"\|"ended"}`; runs of other people `not_found` | gateway (4.8) |
+| `flow.run` | `target: string(^[a-z0-9][a-z0-9:_.-]{0,127}$)` (a declared `flow` start target), `run_id: string(^[0-9]{1,18}$)` (Flow's integer run id) | `{run_id, state, status: "running"\|"waiting"\|"approved"\|"rejected"\|"completed"\|"ended", decision?}`; runs of other people `not_found` | gateway (4.8) |
+| `flow.runs` | `target` as above | `{items: [{run_id, started_at, status, decision: string \| null}]}`, the person's own runs of this app and target, newest first, at most 20; `status` as above or `"unknown"` | gateway (4.8) |
+| `flow.submit` | `table`, `id: uuid`, `target`, `fields: {name: Identifier}` (at most 50), `link?: {field, screen}` | `SubmitResult`; `not_found` for a row the person did not enter | gateway (4.13) |
+| `flow.entries` | `table`, `ids: uuid[1..50]`, `target` | `{items: [{id, own, status, repeatable?, run_id?, at?, decision?}]}`, rows the person may not read left out | gateway (4.13) |
 | `task.context` | `task_id?: string(^[0-9]{1,18}$)` (only the frame's own task) | `{task_id, run_id, workflow, kind: "approval"\|"form", state, title, outcomes: string[], form: object \| null, input, due_at}` | gateway (4.8) |
-| `task.complete` | `decision?: string(^[A-Za-z0-9_.:-]{1,64}$)`, `fields?: object`, at least one; `task_id?` as above | `{completed: true, task_id}`; a second attempt `conflict` (`flow_task_done`) | gateway (4.8) |
+| `task.complete` | `decision?: string(^[A-Za-z0-9_.:-]{1,64}$)`, `fields?: object`, at least one; `task_id?` as above | `{completed: true, task_id}`, or `{completed: false, task_id, counted: true, votes?, quorum?}` while others still have to decide; a second attempt `conflict` (`flow_task_done`, `flow_task_voted`) | gateway (4.8) |
 | `ui.copy` | `text: string` | `null` | shell |
 | `ui.notify` | `message: string(1..500)`, `level?: "info"\|"success"\|"warning"\|"error"` | `null` | shell |
 | `ui.setTitle` | `title: string(≤200)` | `null` | shell |
 | `ui.navigate` | `path: InnerPath` | `null` | shell |
 | `ui.openLink` | `url: string(≤2048, https)`, `reason?: string(≤200)` | `{opened: boolean}` | shell (ADR-0010) |
+| `ui.speak` | `text: string(1..500)`, `language?: "de"\|"en"` | `{spoken: boolean}` | shell, voice of the device (4.10) |
+| `media.listen` | `language?: "de"\|"en"`, `max_seconds?: int 1..60` (default 15) | `{text, language}` | shell dialog, recognition through the gateway (4.10) |
 | `media.capture` | `max_edge?: int 640..4096` (default 2048) | `{attachment_id, width, height, bytes, mime: "image/jpeg"}` | shell dialog, upload to the gateway (4.6) |
+| `media.document` | `max_edge?: int 640..4096` (default 2048), `max_pages?: int 1..8` (default 4) | `{pages: [{attachment_id, width, height, bytes, mime: "image/jpeg"}]}`, at least one | shell dialog, one upload per page (4.12) |
 
 Any other method MUST be answered with `method_not_allowed`. A shell MAY restrict the set
 further by policy (for example disable `ui.copy`), never extend it.
@@ -179,7 +190,8 @@ the whole content as a single chunk. Streaming requests are never retried automa
 ### 4.2 Store filters (`Where`)
 
 An object mapping column identifiers (at most 32) to a condition; all conditions must hold
-(AND). A condition is either a JSON scalar (equality) or an object with exactly one operator:
+(AND). A condition is a JSON scalar (equality), an object with exactly one operator, or a range:
+one lower and one upper bound (`{gte|gt: x, lte|lt: y}`), which both have to hold.
 
 | Operator | Operand | Semantics |
 |---|---|---|
@@ -252,8 +264,10 @@ closes the dialog, the policy codes (`undeclared`, `killed`, ...) when the uploa
 `unsupported` when the shell offers no dialog.
 
 `media.read` returns one of the app's photos (base64 JPEG). It raises the frame's label to the
-attachment's class. Store columns of type `attachment` accept only ids of the same app; a row's
-label joins the labels of the photos it references.
+attachment's class. A photo belongs to the person who took it; everybody else reads it only when they
+may read a row that holds it, and an unknown id and a foreign one get the same answer. Store columns
+of type `attachment` accept only ids of the same app that the person may read; a row's label joins
+the labels of the photos it references.
 
 ### 4.7 Offline inserts
 
@@ -272,7 +286,9 @@ chooses the entry id before the first attempt and sends it with the online call 
 the receipt (tenant, app, id; kept seven days) in the same transaction as the rows and answers a
 second delivery with the first one's ids and `duplicate: true`; the same id with other rows, or an
 `idempotency_key` that differs from `offline.entry_id`, is `invalid_params`. The bridge refuses
-`store.insert` params other than `table` and `rows`, so neither field can come from the app.
+`store.insert` params other than `table`, `rows` and `process`, so neither field can come from the app.
+A `process` brings an id of its own (`key`): the shell then uses that one, and queues the process with the
+row (4.13).
 
 ### 4.8 Flow runs and steps (S-17, S-18)
 
@@ -281,7 +297,15 @@ target (`egress:flow/<target>`). The gateway asks Flow with the person's token (
 `flow`) and answers only when Flow names the person as `started_by` and the run belongs to the
 target's workflow; anything else is `not_found` without data. `status` is the plain state:
 `waiting` (for example for an approval), `approved` or `rejected` (the last decision of a
-finished run), `completed`, `ended` (failed, cancelled or timed out) or `running`.
+finished run), `completed`, `ended` (failed, cancelled or timed out) or `running`. `decision` is
+the word of the last decision (an outcome the workflow names, `^[A-Za-z0-9_.:-]{1,64}$`), present
+once it is made and never while the run waits; who decided and any comment stay in Flow.
+
+`flow.runs` lists the runs the person started from this app and target in the last 90 days. The
+platform keeps only which runs those are; `status` and `decision` are read from Flow with the
+person's token at the time of the call. A run Flow does not name to the person, or gives no answer
+for, has the status `unknown`. The rights are those of `flow.run`; an app without the `flow` target
+in its manifest (every display app) and a shared terminal are refused.
 
 `task.context` and `task.complete` work only in a frame the shell opened for a Flow task
 (`POST /gw/v1/frames` with `task_id`, after Flow confirmed that the person is an assignee and
@@ -289,21 +313,24 @@ the task names the app and a release number it meets). Without such a frame they
 `method_not_allowed` (`flow_task_unbound`). A `task_id` other than the frame's is refused
 (`user_forbidden`, `flow_task_foreign`) and recorded as a security event. `task.context`
 raises the frame's label to `personal`. `task.complete` sends the decision (approval step, one
-of `outcomes`) or the form fields (form step) to Flow once, with `Idempotency-Key:
-studio-task-<task_id>`; a step that is already decided answers `conflict` (`flow_task_done`).
-Fields are sent only when the frame's label flows to `personal`. After model output in the frame (`llm.chat`, ADR-0082)
-`task.complete` is refused with `confirmation_required` (`model_output_effect`) and nothing
-reaches Flow: a decision taken from a model answer needs the person (breaking for step apps that
-call `llm.chat` before completing).
+of `outcomes`) or the form fields (form step) to Flow once; a step that is already decided answers
+`conflict` (`flow_task_done`). A step that needs several votes is not complete after the first one:
+the answer is `completed: false` with `counted: true`, and a second vote of the same person answers
+`conflict` (`flow_task_voted`).
+Fields are sent only when the frame's label flows to `personal`. After model output in the frame
+`task.complete` waits for the person like every other effect (4.9).
 
-### 4.9 Writes into connections (S-04, ADR-0079)
+### 4.9 Effects that wait for the person (S-04, ADR-0079, ADR-0104)
 
 A `data.call` of a writing function (pinned with `write` or `delete` access, or declared as a
 write action of its connector) is sent to the connection only after the person confirmed the
 shell's own dialog. The gateway's first answer is `confirmation_required` with a
 `confirmation` member beside the error (`connection`, `function`, `object`, `class` of
-`reversible`, `final` or `affects_others`, `affects`, `token`, `expires_in`). The bridge keeps
-it, asks `host.confirmWrite` and, only when the person confirmed, repeats the call with the
+`reversible`, `final` or `affects_others`, `affects`, `details`, `details_more`, `token`,
+`expires_in`). `details` are the arguments that are sent, at most 20 entries `{name, value}`;
+`details_more` counts the ones left out. A value longer than 300 characters ends with `…`, and `more` of the entry counts
+the characters it leaves out. Lengths are counted in code points on both sides, so an emoji is one.
+The bridge keeps it, asks `host.confirmWrite` and, only when the person confirmed, repeats the call with the
 token in the envelope field `confirm`. A confirmed write answers with a `receipt` member beside
 `result` (`executed_at`, `id` and, for a reversible action, `undo` with the reversing `tool`, a
 token and `expires_in`). Neither `confirmation`, `receipt` nor any token reaches the app: the
@@ -311,6 +338,150 @@ app sees the result, or `confirmation_required` when the person cancelled. A ref
 connection is `downstream_denied` (module code `STUDIO-RIGHT-001`). Functions the
 administration did not release for apps are refused with `user_forbidden`
 (`write_not_enabled`).
+
+After model output in the frame (ADR-0082) the same holds for every other effect: `store.update`,
+`store.delete`, `store.assign`, `egress.send` on every channel, `flow.submit`, `store.insert` with a `process`, and
+`task.complete`. The first answer carries the reason `model_output_effect` (module code
+`STUDIO-SAFE-001`), and its `confirmation` has besides the members above `kind`, `operation` (for example
+`egress.mail`, `store.update/<table>`), `target`, `details` and `details_more` as above for what is
+written or sent, `object_more` and `connection_more` (conditions and recipients left out). `object_title` is what the stored entry
+calls itself, read by the gateway as this person; a detail may have `label` and `text` from the app's screens and a
+`kind` the shell words itself (`assignee`, `unassigned`, `link`, `yes`, `no`, `date`, `datetime`, `photo`).
+A receiver MUST show `name` beside `label`, because a label alone could mislead. The conditions of a filter name
+columns, never labels, and a text that could be taken for another condition stands in quotation marks. Characters
+nobody would see are shown as `U+FFFD` in a value and are left out of a title.
+A `flow.submit` also waits, in an app without a model too, when the stored entry was no longer what its creator typed
+as they sent it once more: reason `entry_changed`, and `reason: "changed"` in the `confirmation`.
+Labels come from the reviewed release and the title from the stored row, everything else from the call. The token fits exactly that call of that session, frame and release, lives 60
+seconds and works once. When the person took longer, the bridge asks again and uses the new token only for
+the same content. The time in the dialog does not count towards the limit of a request.
+
+### 4.10 Speech (`media.listen`, `ui.speak`, ADR-0090)
+
+The app frame never gets the microphone: its iframe and the app-host keep `microphone 'none'`.
+`media.listen` is answered by the shell, which opens its own dialog on the shell origin, shows
+that it records, stops at `max_seconds` at the latest and sends the recording to
+`POST /gw/v1/speech`. The gateway checks the `media:speech` scope, has the recording turned into
+text and drops it; neither the recording nor the text is logged. It raises the frame's label to
+the class of the `media` permission before it returns the text. The app receives only
+`{text, language}`.
+
+Errors: `media_cancelled` when the person closes the dialog, the policy codes (`undeclared`,
+`killed`, ...) when the request is refused, `unsupported` when the shell offers no dialog, and
+`unsupported` with the message key `error.speech_not_set_up` when the platform has no speech
+recognition. An app SHOULD then offer typing instead.
+
+`ui.speak` has a text read aloud. The shell MUST use only voices of the device (`localService`),
+so the text goes to no speech service. The bridge MUST answer `{spoken: false}` without calling
+the shell unless the same frame received a text from `media.listen` within the last 60 seconds,
+and after a kill switch. `spoken: false` is not an error; apps show the text in any case.
+
+### 4.11 Figures and the order of entry (`store.aggregate`, `newest_first`, ADR-0096)
+
+```ts
+AggregateQuery  = { where?: Where, column?: Identifier, group_by?: GroupBy[≤2], limit?: int 1..1000 }  // default 200
+GroupBy         = { column: Identifier, period?: "day" | "week" | "month" | "quarter" | "year" }
+AggregateResult = { groups: Group[], truncated: boolean, total: Figures }
+Group           = Figures & { keys: (string | number | boolean | null)[] }
+Figures         = { rows: int, n: int, sum: string | number | null, min: ..., max: ... }
+```
+
+The gateway calculates over every entry the person may read, also beyond the rows an app would load.
+Rights, row filter and data label are those of `store.query`: whoever may not read the table gets the
+same refusal, entries the person may not see are not counted, and the frame takes the label of
+every visible entry, also when nothing matches.
+
+- `rows` counts entries, `n` those with a number in `column`. Without `column`, `n` is 0 and `sum`,
+  `min` and `max` are `null`. An average is `sum / n`. Decimals travel as text, as in `store.query`;
+  so does a whole number beyond 2^53 - 1.
+- `column` MUST be of type `integer` or `decimal`. `group_by` takes every column of the manifest
+  except types `json` and `attachment`. `period` needs `date` or `datetime`; the key is the first day
+  of the period as `YYYY-MM-DD`, weeks start on Monday, and a `datetime` is cut in `time_zone`. Entries
+  without a value form a group with the key `null`.
+- Order: when the first grouping has a `period`, newest first, otherwise most entries first; ties by
+  key, `null` last. Without `group_by`, `groups` is empty. `total` covers every matching entry;
+  `truncated` says that groups beyond `limit` are missing.
+- All queries of a call read the same state of the table. Together they have 10 seconds; a longer
+  calculation answers `unavailable` with `retry_after`. A gateway process calculates 3 calls at a time, 2 of
+  one person; the others wait up to 10 seconds for their turn, then they answer `unavailable`, too. Every group counts as one row against the
+  volume budget, and figures without `group_by` as one.
+- The set of keys is closed: the bridge refuses unknown ones at every level (`invalid_params`).
+
+`store.query` with `newest_first: true` starts with the entry added last. Its page token names the last
+entries of the page (at most 8), never a time: an app learns which entry came later, not when. Entries
+added meanwhile neither repeat nor hide another one. The next page starts behind the last of these
+entries that still exists. When all of them were deleted, paging starts again at the newest entry:
+entries may then come twice, none is left out. An app that collects pages tells them apart by `id`.
+
+### 4.12 Documents (`media.document`, `document.read`, ADR-0103)
+
+`media.document` opens the shell's dialog like `media.capture` (4.6), for one or more photos or a
+PDF. The shell turns the pages of a PDF into JPEGs and uploads every page like a photo, so the
+gateway stores JPEG only. A document with more than `max_pages` pages is refused in the dialog;
+nothing is left out silently.
+
+`document.read` has a model copy the pages and fill in declared fields. The pages must be photos of
+this app and of the calling person; anything else is `not_found`. `DocumentField` is
+`{name: ^[a-z][a-z0-9_]{0,62}$, label: string(1..120), type: "text"|"longtext"|"integer"|"decimal"|"boolean"|"date"|"datetime"|"choice", options?: string[1..50] (choice only), hint?: string(≤300)}`.
+The gateway writes the request itself; no parameter is a prompt. It needs `media:photo` and
+`llm:<model>:data`. The labels of the pages raise the frame **before** the backend is chosen, and
+only backends the model catalog marks with `images` are asked.
+
+The answer is checked strictly against the fields. `fields` maps every declared name to
+`{status: "read"|"not_read"|"unusable", value, in_text: boolean | null}`; `value` is `null` unless
+the status is `read`, and `in_text` is `false` when the copied text does not hold the value and `null` when the
+text proves nothing about it: always for a yes/no, and for a choice that names it in other words. An app that
+decides something on a value SHOULD have a person confirm it unless `in_text` is `true`.
+`complete` is `false` when a page was not copied in full. `opinions` holds the model's own view per
+requested check (`yes`, `no`, `unclear`), a signal and never a result.
+
+The result is model output (ADR-0082): foreign addresses are removed and the frame is marked, so
+changes, deletions and sends wait for the person; `store.insert` stays allowed. Errors besides the
+policy codes: `method_not_allowed` with `gateway.document_no_image_model`, `unavailable` with
+`gateway.document_failed`, `payload_too_large` with `gateway.document_too_long` or
+`gateway.document_too_large`, `rate_limited` when two documents of the session are being read.
+
+### 4.13 Entries handed over to a process (ADR-0104)
+
+`store.insert` with `process` stores one row and starts a papaia Flow process with it in the same call;
+`flow.submit` does the second half later or once more. `Process` is `{target, fields, link?}`: a declared
+`flow` start target, names of the process mapped to columns of the table, and optionally the field that
+gets the address of the row (`<console>/a/<slug>/<screen>/<row id>`). The gateway reads the input from the
+stored row; the app sends no values. Attachment columns are `invalid_params`.
+
+`SubmitResult` is one of
+
+- `{status: "started", run_id}`;
+- `{status: "open", code, message_key, fields?}`: the row is stored, nothing was started. `flow.submit`
+  answers this case with the error itself;
+- `{status: "unclear", repeatable}`: the row is stored, Flow's answer never came. With `repeatable: true` a
+  further `flow.submit` finds out; with `false` only Flow can tell. A receiver MUST treat a status it does not
+  know like `unclear` without `repeatable`.
+
+One row starts at most one process: the key sent to Flow is derived from tenant, app, table, row and target,
+an unanswered start is repeated with the same input for 23 hours (Flow keeps a key for 24), and only the
+person who entered the row may hand it over. `key` of `store.insert` makes the whole step repeatable: the
+same key with the same row answers with the stored row (`duplicate: true`) and goes on with its hand-over.
+
+`flow.entries` answers for rows the person may read: `open`, `unclear`, for own rows the state of the run as in
+`flow.run` (`unknown` without an answer of Flow), for rows of others `submitted`, because what became of
+their run is Flow's to say.
+
+### Assigned rows
+
+A table with `assignment` in the manifest gives rows to people (ADR-0104). `store.assign` needs a grant with
+`assign`; `assignee` is a `ref` of `store.assignees`, which is valid in this app only, or `null` to take the row
+back. A person who cannot open the app or could not confirm the row is refused with `assignee_unknown`. When
+another person gets the row, its confirmation columns are emptied. A row that has been assigned and taken back 500 times in all
+is refused with `assignment_limit` (`conflict`); it can still be taken back. When several people who can take the row
+have one name, `name` ends with the first six characters of their `ref` in brackets.
+
+In `store.assignments` a person is `{me, ref?, name?}`; `ref` and `name` are present only for holders of the right to
+assign, and `name` is empty for somebody the directory no longer knows. `steps` are `{kind, at, by, to?, columns?}` with `kind`
+`assigned`, `withdrawn`, `changed` or `confirmed`, oldest first. A receiver MUST ignore a kind it does not know.
+
+`where` of the `store` methods and of `export.create` takes the key `_assigned` for such a table: `"me"`, `"nobody"` or
+`"somebody"`.
 
 ## 5. Gateway binding (`POST /gw/v1/rpc`)
 
@@ -335,7 +506,7 @@ The fetch uses `credentials: same-origin`, `mode: same-origin`, `cache: no-store
 `redirect: error` (a redirect is a login page or a proxy fault, never an answer).
 
 Response body (any status): `{"ok": true, "result": ...}` or
-`{"ok": false, "error": {"code", "message_key", "retry_after"?}}`. Without a valid envelope the
+`{"ok": false, "error": {"code", "message_key", "retry_after"?, "fields"?}}`. Without a valid envelope the
 shell maps `401` to `session_expired`, `403` to `csrf_failed`, `413` to `payload_too_large`,
 `429` to `rate_limited` (`Retry-After` seconds or HTTP date, default 1), `503` to `unavailable`
 (`Retry-After` if present), a non-JSON `2xx` to `protocol_error` and everything else to
@@ -345,6 +516,12 @@ shell maps `401` to `session_expired`, `403` to `csrf_failed`, `413` to `payload
 
 `message_key` is an i18n key for a plain-language message that never names resources the user
 cannot see. `retry_after` is in seconds. Receivers MUST treat unknown codes as a generic failure.
+
+`fields` (additive, at most 50 entries) names the entries papaia Flow did not accept:
+`{field, rule, min?, max?}` with `rule` one of `required`, `type`, `range`, `length`, `date`,
+`choice`, `unknown`, `invalid`. `field` is a name the app sent or the form of its task has; it is
+empty for a rule about the whole input or about a field the app did not send. Entries never carry a
+value or a text of Flow. The SDK exposes them as `PapaiaStudioError.fields` and drops malformed ones.
 
 | Code | Origin | SDK class | Meaning |
 |---|---|---|---|
@@ -364,7 +541,7 @@ cannot see. `retry_after` is in seconds. Receivers MUST treat unknown codes as a
 | `conflict` | gateway | `PapaiaStudioError` | concurrent modification |
 | `session_expired` | transport | `PapaiaStudioError` | the shell session ended; the shell re-authenticates |
 | `csrf_failed` | gateway, transport | `PapaiaStudioError` | the shell's double-submit token or origin check failed (HTTP 403); the shell reloads its session |
-| `confirmation_required` | gateway | `PapaiaStudioError` | a write into a connection was not confirmed in the shell's dialog (cancelled, or the confirmation expired or was used); nothing was sent (section 4.9). When the app instance received model output (`llm.chat`, ADR-0082) the write still goes through that dialog and the first answer also carries reason `model_output_effect` (module code `STUDIO-SAFE-001`); `store.update`, `store.delete`, `egress.send` and `task.complete` after model output are refused with reason `model_output_effect`, and the envelope's `confirmation` carries `kind`, `operation` and `target` built by the gateway from the call (no token: protocol v1 has no confirmation for these) |
+| `confirmation_required` | gateway | `PapaiaStudioError` | the person did not confirm a write into a connection, or another effect after a model answer, in the shell's dialog (cancelled, or the confirmation expired or was used); nothing was written or sent (section 4.9) |
 | `unavailable` | gateway, transport | `PapaiaStudioError` | the platform cannot decide right now and fails closed (HTTP 503, for example stale kill switches); retry after `retry_after` if present |
 | `method_not_allowed` | bridge | `BridgeError` | method unknown or disabled |
 | `payload_too_large` | bridge, gateway | `BridgeError` | params above the size limit |

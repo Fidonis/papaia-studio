@@ -29,12 +29,13 @@ from papaia_kit.exchange import ExchangedToken, ExchangeError
 from papaia_studio_gateway.controlplane import TokenExchangeConfig
 from papaia_studio_gateway.crypto import token_digest
 from papaia_studio_gateway.flow_steps import FlowTasksConfig
-from papaia_studio_gateway.my_tasks import TASK_AUDIENCES, SessionExchanger, shown_item
+from papaia_studio_gateway.my_tasks import HostCheck, MyTasks, SessionExchanger, shown_item
 from papaia_studio_gateway.sessions import KioskInfo
 
 TOKEN_ENDPOINT = "https://idp.example.com/token"
 FLOW_API = "http://flow-api:8000"
 DATA_API = "http://papaia-data:8080"
+NOTES_API = "http://notes:9000"
 FLOW_UI = "https://flow.corp.example"
 URL = "/gw/v1/me/tasks"
 HINT_FLOW = "Flow ist gerade nicht erreichbar. Aufgaben aus Flow sind gerade nicht abrufbar."
@@ -86,6 +87,32 @@ def _summary(items: list[dict[str, Any]]) -> dict[str, Any]:
     return {"open": len(items), "overdue": 0, "revision": f"r{len(items)}"}
 
 
+def _notes() -> Entry:
+    """An add-on of a third party that declares the task routes."""
+    return Entry(
+        "notes.tasks",
+        "rest",
+        "notes",
+        "1.0.0",
+        State.RUNNING,
+        "sha256:" + "5" * 64,
+        {
+            "audience": "papaia-notes",
+            "address": NOTES_API,
+            "title": {"de": "Notizen", "en": "Notes"},
+            "operations": [
+                {
+                    "name": "list_tasks",
+                    "via": "rest",
+                    "method": "GET",
+                    "path": "/api/v1/me/tasks",
+                    "effect": "read",
+                }
+            ],
+        },
+    )
+
+
 def _catalog(*, flow: State | None = State.RUNNING, flow_ui: bool = True) -> Catalog:
     entries: dict[str, Entry] = {
         "data-api": Entry(
@@ -103,7 +130,7 @@ def _catalog(*, flow: State | None = State.RUNNING, flow_ui: bool = True) -> Cat
         entries["flow-api"] = Entry(
             "flow-api",
             "rest",
-            "flow",
+            "papaia-flow",
             "1.0.0",
             flow,
             "sha256:" + "0" * 64,
@@ -111,7 +138,7 @@ def _catalog(*, flow: State | None = State.RUNNING, flow_ui: bool = True) -> Cat
         )
         if flow_ui:
             entries["flow-ui"] = Entry(
-                "flow-ui", "ui", "flow", "1.0.0", flow, "sha256:" + "2" * 64, {}
+                "flow-ui", "ui", "papaia-flow", "1.0.0", flow, "sha256:" + "2" * 64, {}
             )
             surfaces.append(
                 Surface(
@@ -333,6 +360,46 @@ async def test_without_flow_there_is_no_hint(control_plane: Any) -> None:
     assert flow.bearers == []
 
 
+async def test_a_module_without_a_confirmed_pairing_is_left_out_quietly(control_plane: Any) -> None:
+    """Nobody who reads the list can confirm a pairing: no hint, unlike an outage."""
+    harness = await _harness(control_plane)
+    flow = Module(FLOW_TASKS, "flow")
+    for status, unavailable in ((403, []), (503, ["flow"])):
+        with respx.mock(assert_all_called=False) as router:
+            issuer = IssuerDouble()
+
+            def token(
+                request: httpx.Request, status: int = status, issuer: IssuerDouble = issuer
+            ) -> httpx.Response:
+                if b"audience=flow" in request.content:
+                    return httpx.Response(status, json={"error": "access_denied"})
+                return issuer(request)
+
+            _mock(router, flow, Module({}, "papaia-data"), issuer)
+            router.post(TOKEN_ENDPOINT).mock(side_effect=token)
+            body = (await harness.client.get(URL)).json()
+        assert [t["id"] for t in body["tasks"]] == ["studio:task:4"]
+        assert body["unavailable"] == unavailable
+        assert len(body["hints"]["de"]) == len(unavailable)
+    assert flow.bearers == []
+
+
+async def test_only_admitted_modules_are_asked_and_kritis_needs_tls(control_plane: Any) -> None:
+    harness = await _harness(control_plane)
+    flow = Module(FLOW_TASKS, "flow")
+    mine = harness.gateway.my_tasks
+    assert mine is not None
+    mine._admits = lambda entry: entry.provider != "papaia-flow"  # noqa: SLF001
+    body = (await _open(harness, flow)).json()
+    assert (body["count"], body["unavailable"]) == (1, [])
+    mine._admits = lambda _entry: True  # noqa: SLF001
+    mine._require_https = True  # noqa: SLF001
+    body = (await _open(harness, flow)).json()
+    assert body["count"] == 1
+    # Neither the token nor a request reached a plain address.
+    assert flow.bearers == []
+
+
 async def test_completion_shows_on_the_next_read(control_plane: Any) -> None:
     tasks = {"u-anna": list(FLOW_TASKS["u-anna"])}
     flow = Module(tasks, "flow")
@@ -408,15 +475,22 @@ def test_the_exchanger_asks_only_for_task_sources() -> None:
     async def run() -> None:
         loop = asyncio.get_running_loop()
         exchanger = SessionExchanger(
-            loop, exchange, subject_token="anna", sub="u-anna", timeout=2.0
+            loop,
+            exchange,
+            subject_token="anna",
+            sub="u-anna",
+            audiences=["flow", "papaia-notes"],
+            timeout=2.0,
         )
 
         def in_thread() -> None:
             token = exchanger.exchange("anna", "flow")
             assert token.headers()["Authorization"] == "Bearer token-for-flow"
-            with pytest.raises(ExchangeError) as refused:
-                exchanger.exchange("anna", "papaia-studio")
-            assert refused.value.error_class is ErrorClass.FORBIDDEN_OR_NOT_FOUND
+            # Studio's own audience, and a built-in source this catalog does not have.
+            for audience in ("papaia-studio", "papaia-data"):
+                with pytest.raises(ExchangeError) as refused:
+                    exchanger.exchange("anna", audience)
+                assert refused.value.error_class is ErrorClass.FORBIDDEN_OR_NOT_FOUND
             with pytest.raises(ExchangeError) as foreign:
                 exchanger.exchange("ben", "flow")
             assert foreign.value.error_class is ErrorClass.UNAUTHENTICATED
@@ -425,7 +499,6 @@ def test_the_exchanger_asks_only_for_task_sources() -> None:
 
     asyncio.run(run())
     assert calls == ["flow"]
-    assert frozenset({"flow", "papaia-data"}) == TASK_AUDIENCES
     assert "anna" not in repr(SessionExchanger)
 
 
@@ -445,3 +518,78 @@ def test_shown_items_never_link_outside_https() -> None:
         "kind": "module",
         "url": f"{FLOW_UI}/tasks/approvals/6",
     }
+
+
+async def test_a_module_of_the_catalog_is_a_source_under_its_own_name(control_plane: Any) -> None:
+    catalog = _catalog()
+    catalog = dataclasses.replace(catalog, entries={**catalog.entries, "notes.tasks": _notes()})
+    notes = Module({"u-anna": [_item("notes", 5, kind="note")]}, "papaia-notes")
+    harness = await _harness(control_plane, catalog=catalog)
+    issuer = IssuerDouble()
+    with respx.mock(assert_all_called=False) as router:
+        _mock(router, Module({}, "flow"), Module({}, "papaia-data"), issuer)
+        router.get(url__regex=rf"^{NOTES_API}/api/v1/me/tasks(/summary)?$").mock(side_effect=notes)
+        body = (await harness.client.get(URL)).json()
+    item = next(t for t in body["tasks"] if t["source"] == "notes")
+    assert item["source_label"] == "Notizen"
+    assert item["source_labels"] == {"de": "Notizen", "en": "Notes"}
+    assert item["link"] is None
+    # One token per source, each with exactly one audience.
+    audiences = [f["audience"] for f in issuer.forms]
+    assert sorted(audiences) == [["flow"], ["papaia-data"], ["papaia-notes"]]
+
+
+@pytest.mark.parametrize("resolves", [False, True])
+async def test_data_without_a_network_path_is_left_out_quietly(
+    control_plane: Any, *, resolves: bool
+) -> None:
+    harness = await _harness(control_plane)
+    config = _flow_config()
+    asked: list[str] = []
+
+    def lookup(host: str) -> bool:
+        asked.append(host)
+        return resolves
+
+    harness.gateway.my_tasks = MyTasks(
+        harness.gateway.rpc._http,  # noqa: SLF001
+        catalog=_catalog,
+        exchange=lambda: config.exchange,
+        resolves=lookup,
+    )
+    flow, data = Module(FLOW_TASKS, "flow"), Module({}, "papaia-data")
+    flow.down = data.down = True
+    body = (await _open(harness, flow, data)).json()
+    # Flow always gets its hint; Data only once a path to it exists.
+    assert body["unavailable"] == (["flow", "data"] if resolves else ["flow"])
+    assert asked == ["papaia-data"]
+
+
+def test_a_host_name_is_looked_up_once_a_minute() -> None:
+    now = [0.0]
+    asked: list[str] = []
+    found = [False]
+
+    def resolve(host: str) -> None:
+        asked.append(host)
+        if not found[0]:
+            raise OSError("unknown host")
+
+    check = HostCheck(resolve, clock=lambda: now[0])
+    assert [check("data"), check("data")] == [False, False]
+    found[0] = True
+    now[0] = 59.0
+    assert not check("data")
+    now[0] = 60.0
+    assert check("data")
+    assert asked == ["data", "data"]
+
+
+def test_a_deputy_opens_the_step_as_deputy() -> None:
+    step = {"open_in": {"module": "studio", "target": "task", "id": "flow:task:7"}}
+    own = _item("flow", 7, **step)
+    deputy = _item("flow", 7, **step, ref={"task": "7", "on_behalf_of": "u-ben"})
+    assert shown_item(own, _catalog())["link"] == {"kind": "studio", "path": "/tasks/7"}
+    shown = shown_item(deputy, _catalog())
+    assert shown["link"] == {"kind": "studio", "path": "/tasks/7?deputy=1"}
+    assert "u-ben" not in str(shown)

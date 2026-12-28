@@ -204,6 +204,10 @@ class SessionStore(Protocol):
         """End every session of a person; returns their id digests."""
         ...
 
+    async def address_of(self, tenant: str, sub: str, now: datetime) -> str | None:
+        """Mail address the IdP verified, from the person's newest running session."""
+        ...
+
     async def delete_by_device(self, tenant: str, device_id: str) -> list[bytes]:
         """End every session on one kiosk device; returns their id digests."""
         ...
@@ -282,6 +286,19 @@ class MemorySessionStore:
         return self._delete_where(
             lambda v: not (v.identity.tenant == tenant and v.identity.sub == sub)
         )
+
+    async def address_of(self, tenant: str, sub: str, now: datetime) -> str | None:
+        """Address in the newest running session of a person (never one of a kiosk)."""
+        found = [
+            v
+            for v in self._rows.values()
+            if v.identity.tenant == tenant
+            and v.identity.sub == sub
+            and v.identity.email
+            and not v.is_kiosk
+            and v.expires_at > now
+        ]
+        return max(found, key=lambda v: v.created_at).identity.email if found else None
 
     async def delete_by_device(self, tenant: str, device_id: str) -> list[bytes]:
         """End every session on one kiosk device."""
@@ -476,6 +493,21 @@ class PostgresSessionStore:
     async def delete_subject(self, tenant: str, sub: str) -> list[bytes]:
         """End every session of a person."""
         return await self._delete_returning("tenant_id = %s AND sub = %s", (tenant, sub))
+
+    async def address_of(self, tenant: str, sub: str, now: datetime) -> str | None:
+        """Address in the newest running session of a person (never one of a kiosk)."""
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                """
+                SELECT identity ->> 'email' FROM gateway.sessions
+                WHERE tenant_id = %s AND sub = %s AND expires_at > %s
+                  AND kind IS DISTINCT FROM 'kiosk' AND identity ->> 'email' IS NOT NULL
+                ORDER BY created_at DESC LIMIT 1
+                """,
+                (tenant, sub, now),
+            )
+            row = await result.fetchone()
+        return None if row is None else str(row[0])
 
     async def delete_by_device(self, tenant: str, device_id: str) -> list[bytes]:
         """End every session on one kiosk device."""

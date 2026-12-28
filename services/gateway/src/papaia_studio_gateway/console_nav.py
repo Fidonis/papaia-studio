@@ -21,6 +21,10 @@ The former page "Personen" is gone: people and every role, Studio's build
 levels included, are managed only in the manager (PLT-77). Its old addresses
 answer ``308`` to the manager's user page, or ``404`` without a manager.
 
+Every row names a symbol of the kit's sprite (kit shell contract 15): the open
+sidebar shows the row symbols only when every row has one, and the narrow rail
+shows nothing else.
+
 Addresses are the console paths of S-25; the old ones move with ``308``
 (:mod:`papaia_studio_gateway.console_paths`).
 """
@@ -44,6 +48,7 @@ __all__ = [
     "MANAGER",
     "NAV_TEXTS",
     "PAGES",
+    "REVIEWER",
     "REMOVED_PAGES",
     "NavPage",
     "PageRule",
@@ -70,13 +75,20 @@ _CATALOG_READERS: Final = (
 _TOOL_CHANGE_READERS: Final = _CATALOG_READERS | {"data_owner"}
 _POLICY_READERS: Final = frozenset({"platform_admin"}) | _COMPLIANCE_READERS
 _PLATFORM_WRITERS: Final = frozenset({"platform_admin"})
+#: Legacy name of a review role; it also stands for a person who may approve
+#: without any review role (``routes_console.page_roles``).
+REVIEWER: Final = "reviewer"
 #: Every approver role and compliance reader (``GET /reviews``); ``reviewer``
 #: stays for realms that still map the legacy role name.
 _REVIEWERS: Final = (
-    frozenset({"reviewer", "team_reviewer", "data_owner", "iso", "dpo", "works_council"})
+    frozenset({REVIEWER, "team_reviewer", "data_owner", "iso", "dpo", "works_council"})
     | _COMPLIANCE_READERS
 )
 _TRAIL_READERS: Final = _COMPLIANCE_READERS | {"platform_admin", "iso_breakglass"}
+#: ``GET /works-council/feed``.
+_COUNCIL_READERS: Final = frozenset({"works_council", "works_council_reader"})
+#: ``GET /subjects/requests`` and ``GET /exports/vvt``: the page shows each what they may use.
+_PRIVACY_READERS: Final = _ADMIN_READERS | {"privacy_coordinator", "dpo"}
 #: Qualification level of a team reviewer ("champion") who reviews without a role.
 _REVIEW_LEVEL: Final = 4
 #: Building starts at Q1 (private builder).
@@ -105,14 +117,16 @@ class PageRule:
 
 @dataclass(frozen=True)
 class NavPage:
-    """One entry of the navigation: catalogue key, group, address and rule.
+    """One entry of the navigation: catalogue key, group, symbol, address and rule.
 
     ``path`` is an own console path; ``target`` names a manager target instead
-    (``users``, ``audit``), resolved from the catalog per request.
+    (``users``, ``audit``), resolved from the catalog per request. ``symbol``
+    is a symbol of the kit's sprite, without the prefix ``pk-icon-``.
     """
 
     key: str
     group: str
+    symbol: str
     rule: PageRule
     path: str | None = None
     target: str | None = None
@@ -123,38 +137,92 @@ GROUPS: Final = ("studio.nav.group.main", "studio.nav.group.review", "studio.nav
 
 #: Every entry of the navigation in display order (S-24 Nr. 3).
 PAGES: Final[tuple[NavPage, ...]] = (
-    NavPage("studio.nav.search", GROUPS[0], PageRule(), path="/search"),
-    NavPage("studio.nav.catalog", GROUPS[0], PageRule(), path="/catalog"),
-    NavPage("studio.nav.my_apps", GROUPS[0], PageRule(min_level=_BUILD_LEVEL), path="/apps"),
-    NavPage("studio.nav.new_app", GROUPS[0], PageRule(min_level=_BUILD_LEVEL), path="/build/new"),
+    NavPage("studio.nav.search", GROUPS[0], "search", PageRule(), path="/search"),
+    NavPage("studio.nav.catalog", GROUPS[0], "layout-grid", PageRule(), path="/catalog"),
+    NavPage(
+        "studio.nav.my_apps",
+        GROUPS[0],
+        "layout-dashboard",
+        PageRule(min_level=_BUILD_LEVEL),
+        path="/apps",
+    ),
+    NavPage(
+        "studio.nav.new_app",
+        GROUPS[0],
+        "plus",
+        PageRule(min_level=_BUILD_LEVEL),
+        path="/build/new",
+    ),
     # Open to everyone: tasks of Flow, Data and Studio arrive for every person (PLT-81).
-    NavPage("studio.nav.my_tasks", GROUPS[0], PageRule(), path="/tasks"),
+    NavPage("studio.nav.my_tasks", GROUPS[0], "inbox", PageRule(), path="/tasks"),
     NavPage(
         "studio.nav.reviews",
         GROUPS[1],
+        "eye",
         PageRule(_REVIEWERS, unlock_level=_REVIEW_LEVEL),
         path="/reviews",
     ),
     NavPage(
+        "studio.nav.works_council",
+        GROUPS[1],
+        "clock",
+        PageRule(_COUNCIL_READERS),
+        path="/compliance/works-council",
+    ),
+    NavPage(
+        "studio.nav.privacy",
+        GROUPS[1],
+        "lock",
+        PageRule(_PRIVACY_READERS),
+        path="/compliance/privacy",
+    ),
+    NavPage(
         "studio.nav.emergency_stop",
         GROUPS[2],
+        "octagon-alert",
         PageRule(_KILL_READERS),
         path="/admin/emergency-stop",
     ),
     NavPage(
-        "studio.nav.integrations", GROUPS[2], PageRule(_CATALOG_READERS), path="/admin/integrations"
+        "studio.nav.integrations",
+        GROUPS[2],
+        "plug-zap",
+        PageRule(_CATALOG_READERS),
+        path="/admin/integrations",
     ),
     NavPage(
         "studio.nav.tool_changes",
         GROUPS[2],
+        "refresh-cw",
         PageRule(_TOOL_CHANGE_READERS),
         path="/admin/tool-changes",
     ),
-    NavPage("studio.nav.data_paths", GROUPS[2], PageRule(_ADMIN_READERS), path="/admin/data-paths"),
-    NavPage("studio.nav.policies", GROUPS[2], PageRule(_POLICY_READERS), path="/admin/policies"),
-    NavPage("studio.nav.setup", GROUPS[2], PageRule(_PLATFORM_WRITERS), path="/admin/setup"),
-    NavPage("studio.nav.roles", GROUPS[2], PageRule(_PLATFORM_WRITERS), target="users"),
-    NavPage("studio.nav.audit_log", GROUPS[2], PageRule(_TRAIL_READERS), target="audit"),
+    NavPage(
+        "studio.nav.data_paths",
+        GROUPS[2],
+        "arrow-right",
+        PageRule(_ADMIN_READERS),
+        path="/admin/data-paths",
+    ),
+    NavPage(
+        "studio.nav.approvals",
+        GROUPS[2],
+        "circle-check",
+        PageRule(_POLICY_READERS),
+        path="/admin/approvals",
+    ),
+    NavPage(
+        "studio.nav.policies",
+        GROUPS[2],
+        "shield-check",
+        PageRule(_POLICY_READERS),
+        path="/admin/policies",
+    ),
+    NavPage(
+        "studio.nav.setup", GROUPS[2], "settings", PageRule(_PLATFORM_WRITERS), path="/admin/setup"
+    ),
+    NavPage("studio.nav.roles", GROUPS[2], "user", PageRule(_PLATFORM_WRITERS), target="users"),
+    NavPage("studio.nav.audit_log", GROUPS[2], "history", PageRule(_TRAIL_READERS), target="audit"),
 )
 
 #: Rules of addresses without an entry of their own: building (``/build/new``,
@@ -174,8 +242,11 @@ _OWN_TEXTS: Final[Mapping[str, Mapping[str, str]]] = {
     "studio.nav.my_apps": {"de": "Meine Apps", "en": "My apps"},
     "studio.nav.new_app": {"de": "Neue App", "en": "New app"},
     "studio.nav.my_tasks": {"de": "Meine Aufgaben", "en": "My tasks"},
+    "studio.nav.works_council": {"de": "Betriebsrat", "en": "Works council"},
+    "studio.nav.privacy": {"de": "Datenschutz", "en": "Data protection"},
     "studio.nav.tool_changes": {"de": "Werkzeugänderungen", "en": "Function changes"},
     "studio.nav.data_paths": {"de": "Datenwege", "en": "Data paths"},
+    "studio.nav.approvals": {"de": "Freigaben", "en": "Approvals"},
     "studio.nav.policies": {"de": "Richtlinien", "en": "Policies"},
     "studio.nav.setup": {"de": "Einrichtung", "en": "Setup"},
 }
@@ -300,7 +371,7 @@ def navigation(
     for page in PAGES:
         if not page.rule.allows(held, level):
             continue
-        item: dict[str, str] = {"label": texts[page.key][lang]}
+        item: dict[str, str] = {"label": texts[page.key][lang], "symbol": page.symbol}
         if page.target is not None:
             href = manager_link(catalog, page.target)
             if href is None:

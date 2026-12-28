@@ -3,6 +3,8 @@
  * reading probe results from inside the frame, and querying the servers'
  * request logs.
  */
+import { randomBytes } from "node:crypto";
+
 import { expect, type APIRequestContext, type FrameLocator, type Page, type TestInfo } from "@playwright/test";
 
 import { SHELL_ORIGIN, SINK_ORIGIN, type SandboxVariant } from "./config.ts";
@@ -51,7 +53,7 @@ export async function openApp(page: Page, options: OpenOptions): Promise<FrameLo
  */
 export function uniqueToken(testInfo: TestInfo): string {
   const raw = `${testInfo.project.name}-${testInfo.title}-${String(testInfo.retry)}-${String(Date.now())}`;
-  return raw.toLowerCase().replace(/[^a-z0-9]+/gu, "-").slice(-80) + Math.random().toString(36).slice(2, 8);
+  return raw.toLowerCase().replace(/[^a-z0-9]+/gu, "-").slice(-80) + randomBytes(3).toString("hex");
 }
 
 export interface Hit {

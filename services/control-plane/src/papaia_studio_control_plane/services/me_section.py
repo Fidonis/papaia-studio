@@ -19,7 +19,8 @@ Rules of the contract this module keeps (D-08, kit ``contract/me-contract.md``):
   changed keys or the category and the number deleted, the operation id and
   the correlation id; never a value.
 * **Journal.** A deletion is recorded with its receipt and the list entries
-  it removed (``me_erasures``), so it is applied again after a restore.
+  it removed (``me_erasures``), so it is applied again after a restore. For
+  started processes it names none: the time of the deletion says which are gone.
 """
 
 from __future__ import annotations
@@ -49,7 +50,7 @@ from papaia_studio_control_plane.models import (
     PersonalApp,
 )
 from papaia_studio_control_plane.roles import Role
-from papaia_studio_control_plane.services import personal_apps
+from papaia_studio_control_plane.services import flow_requests, personal_apps
 from papaia_studio_control_plane.services import works_council_digest as digest
 from papaia_studio_control_plane.services.me_declaration import DECLARATION
 from papaia_studio_control_plane.services.subjects import ME_ERASURE_KINDS
@@ -61,11 +62,13 @@ __all__ = [
     "Stored",
     "checked_key",
     "erase_list",
+    "erase_started_processes",
     "group_spec",
     "new_operation_id",
     "read_groups",
     "recall",
     "remember",
+    "stored_digest_choice",
     "request_digest",
     "require_fresh_sign_in",
     "validate_settings",
@@ -135,8 +138,15 @@ def require_fresh_sign_in(actor: Actor, now: datetime) -> None:
 # ----------------------------------------------------------------- settings
 
 
-def _may_use(actor: Actor, group_id: str) -> bool:
-    return group_id != _DIGEST_GROUP or actor.has_role(*_DIGEST_READERS)
+def _may_use(ctx: AppContext, actor: Actor, group_id: str) -> bool:
+    """Whether the person gets the group; the digest also needs the operator's switch.
+
+    A switch for mails nobody sends would promise something the platform does
+    not do, so the group is left out while the digest is off.
+    """
+    if group_id != _DIGEST_GROUP:
+        return True
+    return ctx.settings.wc_digest_enabled and actor.has_role(*_DIGEST_READERS)
 
 
 def _digest_etag(values: Mapping[str, Any]) -> str:
@@ -177,9 +187,18 @@ async def read_groups(
 ) -> dict[str, GroupState]:
     """Every group the person may use, with values and ETag (others are left out)."""
     groups = {"apps": await _apps_state(session, actor)}
-    if _may_use(actor, _DIGEST_GROUP):
+    if _may_use(ctx, actor, _DIGEST_GROUP):
         groups[_DIGEST_GROUP] = await _digest_state(ctx, session, actor)
     return groups
+
+
+async def stored_digest_choice(
+    ctx: AppContext, session: AsyncSession, actor: Actor
+) -> dict[str, Any] | None:
+    """The stored digest choice for the export, also while the digest is off."""
+    if await digest.my_data_record(ctx, session, actor) is None:
+        return None
+    return (await _digest_state(ctx, session, actor)).values
 
 
 def _field_error(  # noqa: PLR0911 - one answer per rule of the field type
@@ -411,6 +430,55 @@ async def erase_list(  # noqa: PLR0913 - one deletion with its references
         .scalars()
         .all()
     )
+    return await _erased(
+        ctx,
+        session,
+        actor,
+        category,
+        len(removed),
+        app_ids=sorted(str(a) for a in removed),
+        operation_id=operation_id,
+        correlation_id=correlation_id,
+    )
+
+
+async def erase_started_processes(
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    *,
+    operation_id: str,
+    correlation_id: str | None,
+) -> dict[str, Any]:
+    """Forget which Flow processes the person started from apps; answer the receipt.
+
+    The processes themselves belong to Flow and go on there.
+    """
+    deleted = await flow_requests.erase_runs(session, actor.tenant, actor.sub)
+    return await _erased(
+        ctx,
+        session,
+        actor,
+        "started_processes",
+        deleted,
+        app_ids=[],
+        operation_id=operation_id,
+        correlation_id=correlation_id,
+    )
+
+
+async def _erased(  # noqa: PLR0913 - one deletion with its references
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    category: str,
+    deleted: int,
+    *,
+    app_ids: list[str],
+    operation_id: str,
+    correlation_id: str | None,
+) -> dict[str, Any]:
+    """Journal a deletion, write its trail event and answer the receipt."""
     now = ctx.clock()
     receipt_id = f"rcpt-{uuid.uuid4().hex}"
     session.add(
@@ -420,14 +488,14 @@ async def erase_list(  # noqa: PLR0913 - one deletion with its references
             category=category,
             receipt_id=receipt_id,
             operation_id=operation_id,
-            deleted=len(removed),
-            app_ids=sorted(str(a) for a in removed),
+            deleted=deleted,
+            app_ids=app_ids,
             executed_at=now,
         )
     )
     data: dict[str, Any] = {
         "category": category,
-        "deleted": len(removed),
+        "deleted": deleted,
         "receipt_id": receipt_id,
         "operation_id": operation_id,
     }
@@ -446,5 +514,5 @@ async def erase_list(  # noqa: PLR0913 - one deletion with its references
         "operation_id": operation_id,
         "mode": "self",
         "state": "done",
-        "deleted": len(removed),
+        "deleted": deleted,
     }

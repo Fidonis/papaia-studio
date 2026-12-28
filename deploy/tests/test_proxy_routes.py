@@ -60,3 +60,13 @@ def test_scim_goes_through_the_gateway() -> None:
     console = (NGINX.parent / "console.conf.template").read_text(encoding="utf-8")
     assert "set $papaia_studio_gateway http://${PAPAIA_STUDIO_GATEWAY_UPSTREAM};" in console
     assert "include /etc/papaia-studio/proxy-headers.conf;" in block
+
+
+def test_the_shell_fallback_policy_names_only_the_shell_for_its_dialogs() -> None:
+    """Photo and recording dialogs run in the shell only (ADR-0042, ADR-0090)."""
+    text = CADDYFILE.read_text(encoding="utf-8")
+    (policy,) = re.findall(r'\?Permissions-Policy "([^"]+)"', text)
+    features = dict(item.strip().split("=", 1) for item in policy.split(","))
+    assert features.pop("camera") == "(self)"
+    assert features.pop("microphone") == "(self)"
+    assert set(features.values()) == {"()"}

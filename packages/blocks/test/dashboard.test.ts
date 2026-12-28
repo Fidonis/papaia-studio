@@ -102,7 +102,7 @@ describe("dashboard on Data metrics", () => {
     expect(asked).toContainEqual({ metric: { id: "auftragswert", version: 3 }, dimensions: [], filters: [] });
     // Chart and table share one binding: one query per binding and load.
     expect(metric).toHaveBeenCalledTimes(2);
-    expect(block("k").querySelector(".pb-kpi-value")?.textContent).toBe("200");
+    expect(block("k").querySelector(".pb-kpi-value")?.textContent).toBe("200\u00a0EUR");
     expect([...block("c").querySelectorAll("tbody th")].map((th) => th.textContent)).toEqual(["Süd", "West"]);
     expect([...block("c").querySelectorAll("tbody td")].map((td) => td.textContent)).toEqual(["120,5", "79,5"]);
   });
@@ -133,7 +133,7 @@ describe("dashboard on Data metrics", () => {
     button(root, "Aktualisieren").click();
     await flush();
     expect(metric).toHaveBeenCalledTimes(4);
-    expect(block("k").querySelector(".pb-kpi-value")?.textContent).toBe("300");
+    expect(block("k").querySelector(".pb-kpi-value")?.textContent).toBe("300\u00a0EUR");
     expect(block("c").querySelector(".pb-data-meta")?.textContent).toContain("24.11.2026");
   });
 
@@ -162,7 +162,7 @@ describe("dashboard on Data metrics", () => {
     const { client } = await mount(() => Promise.resolve(result({ latestVersion: 4, notices: ["neue_version"] })));
     expect(block("k").textContent).toContain("Neue Version verfügbar");
     // The figures stay on the bound version.
-    expect(block("k").querySelector(".pb-kpi-value")?.textContent).toBe("200");
+    expect(block("k").querySelector(".pb-kpi-value")?.textContent).toBe("200\u00a0EUR");
     const open = vi.spyOn(client.ui, "openLink").mockResolvedValue(true);
     button(block("k"), "Ansehen").click();
     expect(open).toHaveBeenCalledWith("https://data.example.com/metrics/auftragswert/versions/4");
@@ -186,7 +186,7 @@ describe("dashboard on Data metrics", () => {
   it("Data not reachable: a state per block with retry and no old values", async () => {
     let down = false;
     const { metric } = await mount(() => (down ? Promise.reject(refusal("unavailable", "gateway.data_unavailable")) : Promise.resolve(result())));
-    expect(block("k").querySelector(".pb-kpi-value")?.textContent).toBe("200");
+    expect(block("k").querySelector(".pb-kpi-value")?.textContent).toBe("200\u00a0EUR");
     down = true;
     button(root, "Aktualisieren").click();
     await flush();
@@ -198,8 +198,21 @@ describe("dashboard on Data metrics", () => {
     down = false;
     button(block("k"), "Erneut versuchen").click();
     await flush();
-    expect(block("k").querySelector(".pb-kpi-value")?.textContent).toBe("200");
+    expect(block("k").querySelector(".pb-kpi-value")?.textContent).toBe("200\u00a0EUR");
     expect(metric.mock.calls.length).toBeGreaterThan(4);
+  });
+
+  it("a selection Data cannot deliver has its own state, without another try", async () => {
+    for (const error of [refusal("invalid_params", "gateway.data_selection"), refusal("invalid_params", "gateway.invalid_params")]) {
+      await mount(() => Promise.reject(error));
+      for (const id of ["c", "k", "t"]) {
+        const alert = block(id).querySelector("[role=alert]");
+        expect(alert?.textContent.trim()).toBe("Data kann diese Auswertung so nicht liefern, zum Beispiel weil sie zu viele Gruppen hat. Bitte die verantwortliche Person der App informieren.");
+        expect(alert?.querySelector("button")).toBeNull();
+        expect(block(id).textContent).not.toContain("erreichbar");
+      }
+      handle?.destroy();
+    }
   });
 
   it("a transport failure also counts as Data not reachable", async () => {

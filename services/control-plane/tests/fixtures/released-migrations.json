@@ -1,6 +1,6 @@
 {
   "0.2.0": {
-    "commit": "47ccf85",
+    "commit": "3fb717e",
     "files": {
       "0001_initial_schema.py": "c55a9fc9a6e9fa9f92a0aefa3d65408c907a037a12e8b7ce070b62fc5d08c5a4",
       "0002_freeze_reasons.py": "18aff4c71c7b0beff91d08a57f4ab005705edeec9f25a148099da8a88c3e9f59",
@@ -14,8 +14,27 @@
       "0010_subject_request_origin.py": "032825b703cf9fd72ca95ad92d4491e8e0bf4c078469adb4c8a79ecf6cd30739",
       "0011_bundle_imports.py": "72eb348c11249dd7fa32d226fb5b81b36003cfcd8a2f8a06109d81b22206a6aa",
       "0012_git_write_locks.py": "ea8482831e80ca6669d72856897bea77dfe70673ed83e5d8da480b1d35ac1a5f",
-      "0013_wc_digest.py": "5a3fb6dac619064f8847257642509cb975ea8b4c62c1956dac5b816397704a7f"
+      "0013_wc_digest.py": "5a3fb6dac619064f8847257642509cb975ea8b4c62c1956dac5b816397704a7f",
+      "0014_tenant_branding.py": "db1ecfda4bc947c92924fb0d7e6b3b36d02ed992fd30b75df31abdad8e7c2a4e",
+      "0015_branding_pending_logo.py": "e133fbe8a34a81c7eaae18a28f3fe7cbc37571f8c426d918748b4ba9a0846eba",
+      "0016_personal_apps.py": "fa0fc5d7282e6defa73d55468876767735903e57f7d6d3e311f204b01c46c9f1",
+      "0017_deputy_period_90_days.py": "410cb2d2adc46268442bd119a8f0d11b21c1bd6f7236e90f69c51dc30ee6f57e",
+      "0018_trail_export_positions.py": "d08c86865b13a7383aa7df581f03649196d09fadc3d3620f1f409e7aefcae723",
+      "0019_connector_origin_and_data_owner.py": "ef6b0a0b2804b0abcbcaf8e353f7065f6f354a078ecd9acc09713dc8e2ea2798",
+      "0020_offered_sources.py": "7cf9e8d61a698cf16df1b34101403e101f7a170e0b81be3f278ba7bbc1e21ad0",
+      "0021_deputy_period_configurable.py": "96dde8117f23e287e42bcc166dc2c3a6752b94f4e78fde821ecc6b3c0c75598e",
+      "0022_offered_sources_from_kit_catalog.py": "caacec6c8a6be5ce5c2938ff81e15d86535a331429b23470f594e6cc3d49b629",
+      "0023_release_restored_from.py": "57ddec0f6178b35af8bc9f3e94ca2157ce790f84de7bbfd773580ee7986fc2ac",
+      "0024_data_handovers.py": "419cc471fc01392c785cb98ccd1609b9d273b71af0e4a04cd948b1ce7a27cb4d",
+      "0025_erasure_applied.py": "692d2c9af84d058247714d512124856bb542eed1b95a84356854edc18b7d3e28",
+      "0026_app_shares.py": "85f8a7d123cb637b917854ee16bfd4b4906422b6257d5c1bca13bfe7a5b1a289",
+      "0027_me_section.py": "5dedab1a5955ef72b8f61d6ee8cf4a44353fcfa741946ac44aa080b61d28bcc0",
+      "0028_app_co_authors.py": "564ab788652f5f209c19acdab3b8cde5100e7c809a3da87c5d4b04858d037eb2",
+      "0029_kill_switch_lift_request.py": "4ed18e9adf411d24fb7c590ee5f8a546118bbdb36bbf98068a4efbd7f11e5780",
+      "0030_studio_notices.py": "bb835516ddf4871eb55b0f0c57b62bf535083232700d8376d3b334e132ed37f6",
+      "0031_build_requests.py": "177e76beddeae0cbeb98ef9057035d1d6a54815d0fbbc5e0e76b32dd2f5d7faf",
+      "0032_integration_requests.py": "403d453a12382f7e76ef86f7a126922014217dd3b4727b2c1d71f3f3171b97c8"
     },
-    "head": "0013"
+    "head": "0032"
   }
 }

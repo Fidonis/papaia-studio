@@ -153,7 +153,7 @@ export function QualificationPage(): ReactNode {
       {query.isSuccess ? (
         <div className="stack">
           <Reminder q={query.data} />
-          <DeputiesSection roles={session.user.roles} />
+          <DeputiesSection roles={session.user.roles} reviewer={session.user.reviewer === true} />
           <div className="q-grid">
             <Card title={t("qualification.myLevel")} icon="graduation-cap" landmark>
               <p className="q-level">

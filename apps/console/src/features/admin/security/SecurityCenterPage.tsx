@@ -37,7 +37,6 @@ import { PageHeader } from "../../../components/PageHeader";
 import { Stat } from "../../../components/Stat";
 import { Tabs } from "../../../components/Tabs";
 import { useToast } from "../../../components/Toasts";
-import { describeError } from "../../../api/errors";
 import { useI18n } from "../../../i18n";
 import { usePageTokens } from "../../../lib/pageTokens";
 import { useCan } from "../permissions";
@@ -226,7 +225,6 @@ function BulkAcknowledge({ ids, onClose }: { readonly ids: readonly string[]; re
       onClose();
     },
   });
-  const tr = useI18n();
   return (
     <ConfirmDialog
       open={ids.length > 0}
@@ -235,7 +233,7 @@ function BulkAcknowledge({ ids, onClose }: { readonly ids: readonly string[]; re
       confirmLabel={t("adminArea.security.acknowledge")}
       tone="primary"
       busy={ack.isPending}
-      {...(invalid ? { error: t("adminArea.security.bulkNoteRequired") } : ack.isError ? { error: describeError(tr, ack.error).text } : {})}
+      {...(invalid ? { error: t("adminArea.security.bulkNoteRequired") } : ack.isError ? { failure: ack.error } : {})}
       onCancel={onClose}
       onConfirm={() => {
         if (note.trim().length < 3) {
@@ -561,7 +559,7 @@ function Freezes(): ReactNode {
             confirmLabel={t("adminArea.security.liftFreeze")}
             tone="primary"
             busy={lift.isPending}
-            {...(lift.isError ? { error: describeError(tr, lift.error).text } : {})}
+            {...(lift.isError ? { failure: lift.error } : {})}
             onCancel={() => { setLifting(null); lift.reset(); }}
             onConfirm={() => { if (lifting !== null) lift.mutate([lifting.app_id]); }}
           />

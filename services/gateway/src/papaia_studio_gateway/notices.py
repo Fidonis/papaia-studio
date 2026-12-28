@@ -17,7 +17,7 @@ import logging
 from dataclasses import dataclass
 
 from papaia_studio_gateway.controlplane import ControlPlaneClient, ControlPlaneError
-from papaia_studio_gateway.halt import HaltGuard
+from papaia_studio_gateway.halt import Effect, HaltGuard
 from papaia_studio_gateway.mail import MailDeliveryError, Mailer
 
 __all__ = ["NOTICE_KIND", "NoticeMailRelay"]
@@ -57,9 +57,9 @@ class NoticeMailRelay:
         """Claim one batch, deliver it and report every outcome."""
         if not self._mailer.configured:
             return RelayResult()
-        if self._halt.halted():
-            # Nothing is claimed during a platform halt: the notices stay queued
-            # in the control plane and go out once after the halt is lifted.
+        if self._halt.stops(Effect.DELIVERY) is not None:
+            # Nothing is claimed during a halt or an update of the platform: the
+            # notices stay queued in the control plane and go out once afterwards.
             return RelayResult()
         try:
             mails = await self._control_plane.claim_notice_mails(self._batch)
@@ -68,7 +68,7 @@ class NoticeMailRelay:
             return RelayResult()
         delivered = failed = 0
         for mail in mails:
-            if self._halt.halted():
+            if self._halt.stops(Effect.DELIVERY) is not None:
                 # Set while this batch went out: the rest is not reported, so
                 # its lease runs out and the control plane hands it out again.
                 break

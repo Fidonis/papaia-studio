@@ -1,16 +1,20 @@
 /**
  * Data protection: records-of-processing export (Art. 30) and data-subject
- * requests (Art. 15 access, Art. 17 erasure) with four-eyes: a second person
- * must approve before an export is released or data is erased (spec §8).
+ * requests (Art. 15 access, Art. 17 erasure) with an approval
+ * before an export is released or data is erased (spec §8), by a second person
+ * while four eyes are on.
+ * Corrections (Art. 16) have a card of their own (`CorrectionCard`).
  *
  * Each part shows only to roles the server lets use it (F14): the export to
  * report readers, the requests to privacy coordinators and DPO readers, and the
  * form for a new request to privacy coordinators only.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, type ReactNode, useState } from "react";
 
 import { useApi } from "../../api/context";
+import { useFourEyesOn } from "../../api/fourEyes";
+import { useRead } from "../../api/queries";
 import type { SubjectRequest, SubjectSearchInput } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Alert, Badge, EmptyState, ErrorState, Loading } from "../../components/Feedback";
@@ -20,6 +24,11 @@ import { useToast } from "../../components/Toasts";
 import { useI18n } from "../../i18n";
 import { useCan } from "../admin/permissions";
 import { RequireCapability } from "../admin/shared/ui";
+import { CorrectionCard } from "./CorrectionCard";
+import { CORRECTION } from "./corrections";
+import { DueLine } from "./DueLine";
+import { listEntries, OwnLists } from "./OwnLists";
+import { RejectWithReason } from "./RejectWithReason";
 
 function SearchForm(): ReactNode {
   const { t } = useI18n();
@@ -37,7 +46,7 @@ function SearchForm(): ReactNode {
       toast.show(t("privacy.searchStarted"), "success");
       setIdentifier("");
       setJustification("");
-      await client.invalidateQueries({ queryKey: ["subject-requests"] });
+      await client.invalidateQueries({ queryKey: ["subjectRequests"] });
     },
   });
   const submit = (event: SubmitEvent): void => {
@@ -87,10 +96,10 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
   const api = useApi();
   const client = useQueryClient();
   const refresh = async (): Promise<void> => {
-    await client.invalidateQueries({ queryKey: ["subject-requests"] });
+    await client.invalidateQueries({ queryKey: ["subjectRequests"] });
   };
   const approve = useMutation({ mutationFn: () => api.approveSubjectRequest(request), onSuccess: refresh });
-  const reject = useMutation({ mutationFn: () => api.rejectSubjectRequest(request.id), onSuccess: refresh });
+  const reject = useMutation({ mutationFn: (reason: string) => api.rejectSubjectRequest(request.id, reason), onSuccess: refresh });
   const download = useMutation({
     mutationFn: () => api.subjectExport(request.id),
     onSuccess: (tables) => {
@@ -99,21 +108,52 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
   });
   // Approvals and exports are for privacy coordinators; DPO readers only read.
   const writer = useCan()("subjectsWrite");
+  // The requester decides herself only while four eyes are off (Fidonis/papaia#808).
+  const fourEyes = useFourEyesOn();
+  const locked = request.is_own && fourEyes;
   const exportReady = writer && request.kind === "access" && (request.state === "approved" || request.state === "completed");
-  const total = request.matches.reduce((n, m) => n + m.rows, 0);
+  const waiting = request.state === "awaiting_second_person";
+  // What the platform itself keeps for the person: read before deciding, so nobody
+  // approves a copy or an erasure without having seen how much it covers.
+  // A closed request is the record for the file: what was covered, when, and who confirmed it.
+  const detail = useRead("subjectRequest", [request.id], { enabled: writer });
+  const read = detail.isSuccess ? detail.data : undefined;
+  const erased = request.kind === "erasure" && request.state === "completed";
+  const lists = read === undefined ? [] : listEntries(read);
+  // "No data" is said only where the platform's own lists were looked at as well.
+  const nothing = (read?.matched_accounts ?? 0) > 0 ? "privacy.noMatches" : "privacy.noAppMatches";
+  const named = request.matches.filter((m) => m.written !== true);
+  const written = request.matches.filter((m) => m.written === true);
+  const total = named.reduce((n, m) => n + m.rows, 0);
+  const note = read?.note ?? "";
+  const self = request.reference.startsWith("self-");
   return (
     <article className="card">
       <h4>
         {label("privacy.kinds", request.kind)} <Badge tone={request.state === "awaiting_second_person" ? "warning" : "neutral"}>{label("privacy.states", request.state)}</Badge>
       </h4>
       <p className="meta">{t("privacy.referenceLine", { reference: request.reference, date: dateTime(request.created_at) })}</p>
-      {request.matches.length === 0 ? (
-        <p>{t("privacy.noMatches")}</p>
+      {request.state === "awaiting_second_person" || request.state === "searching" ? <DueLine request={request} /> : null}
+      {request.completed_at === null || waiting ? null : (
+        <p>
+          {t("privacy.completedLine", { date: dateTime(request.completed_at) })}
+          {read?.approved_by_name == null ? null : ` ${t("privacy.approvedLine", { name: read.approved_by_name })}`}
+        </p>
+      )}
+      {self && read !== undefined ? <p>{read.person_name == null ? t("privacy.fromPersonUnknown") : t("privacy.fromPerson", { name: read.person_name })}</p> : null}
+      {note === "" ? null : (
+        <>
+          <p className="meta">{t("privacy.noteLabel")}</p>
+          <blockquote style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{note}</blockquote>
+        </>
+      )}
+      {named.length === 0 ? (
+        lists.length === 0 && written.length === 0 ? <p>{t(erased ? "privacy.erasedNothing" : nothing)}</p> : null
       ) : (
         <>
-          <p>{t("privacy.matches", { rows: total, apps: request.matches.length })}</p>
+          <p>{t(erased ? "privacy.erasedMatches" : "privacy.matches", { rows: total, apps: new Set(named.map((m) => m.app_id)).size })}</p>
           <ul>
-            {request.matches.map((m) => (
+            {named.map((m) => (
               <li key={`${m.app_id}-${m.table}`}>
                 {m.app} / <code>{m.table}</code>: {m.rows}
               </li>
@@ -121,19 +161,37 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
           </ul>
         </>
       )}
-      {request.state === "awaiting_second_person" ? (
+      {written.length === 0 ? null : (
+        <>
+          <ul>
+            {written.map((m) => (
+              <li key={`${m.app_id}-${m.table}`}>{t("privacy.written", { app: m.app, table: m.table, rows: m.rows })}</li>
+            ))}
+          </ul>
+          {request.kind === "erasure" ? <p className="meta">{t("privacy.writtenErasure")}</p> : null}
+        </>
+      )}
+      {read !== undefined && (waiting || erased) ? <OwnLists detail={read} erasure={request.kind === "erasure"} done={erased} /> : null}
+      {waiting && detail.isError ? <ErrorState error={detail.error} onRetry={() => void detail.refetch()} /> : null}
+      {waiting ? (
         <>
           {request.kind === "erasure" ? (
             <Alert tone="warning">
               <p>{t("privacy.erasureWarning")}</p>
             </Alert>
           ) : null}
-          {request.is_own ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
+          {locked ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
           {writer ? (
-            <div className="btn-row">
+            <RejectWithReason
+              disabled={locked}
+              busy={reject.isPending}
+              onReject={(reason) => {
+                reject.mutate(reason);
+              }}
+            >
               <Button
                 variant={request.kind === "erasure" ? "danger" : "primary"}
-                disabled={request.is_own}
+                disabled={locked || !detail.isSuccess}
                 busy={approve.isPending}
                 onClick={() => {
                   if (request.kind !== "erasure" || window.confirm(t("privacy.erasureConfirm"))) approve.mutate();
@@ -141,12 +199,7 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
               >
                 {request.kind === "erasure" ? t("privacy.approveErasure") : t("privacy.approveExport")}
               </Button>
-              <Button busy={reject.isPending} onClick={() => {
-                reject.mutate();
-              }}>
-                {t("fourEyes.reject")}
-              </Button>
-            </div>
+            </RejectWithReason>
           ) : null}
         </>
       ) : null}
@@ -168,9 +221,8 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
 
 function Requests(): ReactNode {
   const { t } = useI18n();
-  const api = useApi();
   const can = useCan();
-  const requests = useQuery({ queryKey: ["subject-requests"], queryFn: () => api.subjectRequests() });
+  const requests = useRead("subjectRequests", []);
   return (
     <section aria-labelledby="subjects" className="stack">
       <h2 id="subjects">{t("privacy.subjectsTitle")}</h2>
@@ -181,7 +233,7 @@ function Requests(): ReactNode {
       {requests.isPending ? <Loading /> : null}
       {requests.isError ? <ErrorState error={requests.error} onRetry={() => void requests.refetch()} /> : null}
       {requests.isSuccess && requests.data.length === 0 ? <EmptyState>{t("privacy.noRequests")}</EmptyState> : null}
-      {requests.isSuccess ? requests.data.map((r) => <RequestCard key={r.id} request={r} />) : null}
+      {requests.isSuccess ? requests.data.map((r) => (r.kind === CORRECTION ? <CorrectionCard key={r.id} request={r} /> : <RequestCard key={r.id} request={r} />)) : null}
     </section>
   );
 }
@@ -193,7 +245,7 @@ function Privacy(): ReactNode {
   return (
     <>
       <PageHeader title={t("privacy.title")} intro={t("privacy.intro")} />
-      {can("reportsRead") ? (
+      {can("vvtRead") ? (
         <section className="card" aria-labelledby="vvt">
           <h2 id="vvt">{t("privacy.vvtTitle")}</h2>
           <p>{t("privacy.vvtIntro")}</p>
@@ -214,7 +266,7 @@ function Privacy(): ReactNode {
 export function PrivacyPage(): ReactNode {
   const { t } = useI18n();
   return (
-    <RequireCapability capability={["subjectsRead", "reportsRead"]} title={t("privacy.title")}>
+    <RequireCapability capability={["subjectsRead", "vvtRead"]} title={t("privacy.title")}>
       <Privacy />
     </RequireCapability>
   );

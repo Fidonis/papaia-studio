@@ -6,6 +6,7 @@ import asyncio
 import base64
 import binascii
 import uuid
+from collections.abc import Sequence
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Response, status
@@ -43,7 +44,6 @@ from papaia_studio_control_plane.context import ActorDep, ContextDep, SessionDep
 from papaia_studio_control_plane.errors import (
     ProblemError,
     conflict,
-    forbidden,
     not_found,
     unprocessable,
 )
@@ -53,7 +53,15 @@ from papaia_studio_control_plane.models import App, AppOwner, Commit, Draft, Rel
 from papaia_studio_control_plane.pagination import Page, PageDep, paginate
 from papaia_studio_control_plane.roles import COMPLIANCE_READERS, Role
 from papaia_studio_control_plane.services import apps as service
-from papaia_studio_control_plane.services import deputy_picker, lifecycle, reviews, runner
+from papaia_studio_control_plane.services import (
+    configdocs,
+    deputy_picker,
+    four_eyes,
+    lifecycle,
+    release_status,
+    reviews,
+    runner,
+)
 from papaia_studio_control_plane.services.common import get_app, owner_subs
 from papaia_studio_control_plane.services.works_council import FREEZE_REASON as WC_FREEZE_REASON
 from papaia_studio_core.manifest import SLUG_PATTERN
@@ -327,6 +335,17 @@ async def read_file(
     return FileOut(path=path, content_base64=base64.b64encode(files[path]).decode("ascii"))
 
 
+async def _progress(
+    session: SessionDep, tenant: str, releases: Sequence[Release]
+) -> dict[uuid.UUID, dict[str, object]]:
+    """Review and works-council state per release, for owners and internal readers only."""
+    reviewed = await release_status.review_states(session, tenant, releases)
+    council = await release_status.works_council_states(session, tenant, releases)
+    return {
+        r.id: {"review": reviewed.get(r.id), "works_council": council.get(r.id)} for r in releases
+    }
+
+
 @router.get("/{app_id}/releases", response_model=Page[ReleaseOut])
 async def list_releases(
     app_id: uuid.UUID,
@@ -338,9 +357,11 @@ async def list_releases(
     app = await _readable_app(session, actor, app_id)
     query = select(Release).where(Release.tenant_id == actor.tenant, Release.app_id == app.id)
     rows, token = await paginate(session, query, Release.created_at, Release.id, page)
-    return Page[ReleaseOut](
-        items=[ReleaseOut.model_validate(r) for r in rows], next_page_token=token
-    )
+    items = [ReleaseOut.model_validate(r) for r in rows]
+    if await _may_read_internals(session, actor, app):
+        progress = await _progress(session, actor.tenant, rows)
+        items = [item.model_copy(update=progress[item.id]) for item in items]
+    return Page[ReleaseOut](items=items, next_page_token=token)
 
 
 @router.post("/{app_id}/releases", response_model=ReleaseOut, status_code=status.HTTP_201_CREATED)
@@ -373,9 +394,11 @@ async def get_release(
     # the release under review and nothing else (ADR-0060). Everyone else gets
     # the 404 of an unknown app, whether or not the release exists.
     app = await get_app(session, actor.tenant, app_id)
-    if await _may_read_internals(session, actor, app) or (
-        await service.visible_release(session, actor, app) is not None
-    ):
+    if await _may_read_internals(session, actor, app):
+        release = await service.get_release(session, app, release_id)
+        progress = await _progress(session, actor.tenant, [release])
+        return ReleaseDetailOut.model_validate(release).model_copy(update=progress[release.id])
+    if await service.visible_release(session, actor, app) is not None:
         return ReleaseDetailOut.model_validate(await service.get_release(session, app, release_id))
     try:
         release = await service.get_release(session, app, release_id)
@@ -394,7 +417,7 @@ async def promote(
     session: SessionDep,
     actor: ActorDep,
 ) -> ReleaseOut:
-    """Make an approved release current."""
+    """Make an approved release current, or `pending_review` if today's rules ask for more."""
     return ReleaseOut.model_validate(
         await service.promote_release(ctx, session, actor, app_id, release_id)
     )
@@ -408,7 +431,7 @@ async def rollback(
     session: SessionDep,
     actor: ActorDep,
 ) -> ReleaseOut:
-    """Roll the current release back; returns the release that is now current."""
+    """Roll back; returns the earlier release, live or `pending_review` under today's rules."""
     return ReleaseOut.model_validate(
         await service.rollback_release(ctx, session, actor, app_id, release_id)
     )
@@ -642,15 +665,22 @@ async def set_audit_relevant(
 ) -> AppOut:
     """Force review of every change of an app (platform administrators, ISO).
 
-    Clearing the forced flag weakens protection, so a different person than
-    the one who set it must do it (``403 four_eyes_required``).
+    Clearing the forced flag weakens protection, so it follows the platform
+    four-eyes setting (Fidonis/papaia#808): while it is on, a different person
+    than the one who set it must do it (``403 four_eyes_required``); while it
+    is off, she may clear it herself, flagged ``selbstfreigabe: true``.
     """
     actor.require_role(Role.PLATFORM_ADMIN, Role.ISO)
     app = await get_app(session, actor.tenant, app_id, for_update=True)
     if app.audit_relevant_forced == body.value:
         return AppOut.model_validate(app)
-    if not body.value and app.audit_relevant_forced_by == actor.sub:
-        raise forbidden("four_eyes_required", "Another person must clear the flag you set.")
+    flag = four_eyes.decide_own(
+        ctx.settings,
+        own=not body.value
+        and app.audit_relevant_forced_by is not None
+        and await configdocs.is_same_person(session, actor, app.audit_relevant_forced_by),
+        detail="Another person must clear the flag you set.",
+    )
     app.audit_relevant_forced = body.value
     app.audit_relevant_forced_by = actor.sub if body.value else None
     app.updated_at = ctx.clock()
@@ -661,6 +691,6 @@ async def set_audit_relevant(
         actor_sub=actor.sub,
         now=ctx.clock(),
         subject={"app_id": str(app.id)},
-        data={"value": body.value, "reason": body.reason},
+        data={"value": body.value, "reason": body.reason, **flag},
     )
     return AppOut.model_validate(app)

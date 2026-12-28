@@ -20,6 +20,9 @@
   Calls to the Studio URL connect there with path and ``Host`` unchanged, so
   the server needs no route off the host (STU-13). Unset: the Studio URL is
   called directly.
+* ``PAPAIA_STUDIO_BUILDER_PLATFORM_ISSUER`` (optional): issuer of the platform's
+  identity provider. In the papaia stack the server names it to modules that call
+  it by its service name (ADR-0094). Unset: such a call gets the public metadata.
 
 Secrets may be given as ``<NAME>_FILE`` (Docker/Kubernetes secrets), like
 every other papaia Studio component.
@@ -92,6 +95,8 @@ class BuilderSettings:
     metrics_token: str | None = field(default=None, repr=False)
     #: Internal origin of the gateway for calls to ``public_url`` (STU-13).
     gateway_origin: str | None = None
+    #: Issuer named to modules that call the server by its service name (ADR-0094).
+    platform_issuer: str | None = None
 
     @classmethod
     def from_env(
@@ -111,6 +116,7 @@ class BuilderSettings:
         raw_port = source.get("PAPAIA_STUDIO_BUILDER_PORT", str(_DEFAULT_PORT))
         if not raw_port.isdigit() or not 0 < int(raw_port) <= _MAX_PORT:
             raise SettingsError("PAPAIA_STUDIO_BUILDER_PORT must be a TCP port number")
+        issuer = source.get("PAPAIA_STUDIO_BUILDER_PLATFORM_ISSUER")
         return cls(
             public_url=public_url,
             resource_url=_url(
@@ -127,4 +133,7 @@ class BuilderSettings:
             port=int(raw_port),
             metrics_token=_secret(source, "PAPAIA_STUDIO_METRICS_TOKEN", read) or None,
             gateway_origin=_origin(source.get("PAPAIA_STUDIO_BUILDER_GATEWAY_ORIGIN")),
+            platform_issuer=(
+                _url(issuer, "PAPAIA_STUDIO_BUILDER_PLATFORM_ISSUER") if issuer else None
+            ),
         )

@@ -29,6 +29,7 @@ from typing import Any, Final
 import yaml
 from pydantic import ValidationError
 
+from papaia_studio_core.approvals import ApprovalRules
 from papaia_studio_core.catalog import (
     KNOWLEDGE_SOURCE_PATTERN,
     AuthMode,
@@ -43,6 +44,7 @@ from papaia_studio_core.catalog import (
     check_connector_spec,
 )
 from papaia_studio_core.catalog import ConfigError as CoreConfigError
+from papaia_studio_core.channels import RESERVED_BUILDER_CLIENTS
 from papaia_studio_core.classes import DataClass, parse_data_class, strict_data_class
 from papaia_studio_core.manifest import API_VERSION, Access
 from papaia_studio_core.presets import Preset, PresetError
@@ -67,6 +69,8 @@ MAX_CONFIG_BYTES: Final = 1024 * 1024
 #: environment variable (the add-on's ``.env``). Same rule as the seed loader.
 ISSUER_PLACEHOLDER: Final = "${OIDC_ISSUER}"
 _NAME: Final = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+_CLIENT_ID: Final = re.compile(r"^[a-z0-9][a-z0-9._-]{0,127}$")
+_CLIENT_NAME_MAX: Final = 120
 
 
 class ConfigKind(StrEnum):
@@ -77,8 +81,10 @@ class ConfigKind(StrEnum):
     ``LlmModelIn``, ``DataSourceIn``; the schema wins where documentation
     examples differ). ``LlmBackend`` is the older per-backend form; the CLI
     converts it to ``LlmModel`` aliases. ``RoleMapping`` and ``BuilderClient``
-    are validated offline but configured in the gateway settings, not
-    through the API (ADR-0022).
+    are validated offline but not applied (ADR-0022): the role mapping is a
+    gateway setting, a chat client is registered in the console or with
+    ``PUT /config/builder-clients/<client id>`` (ADR-0099). ``ApprovalRules``
+    has the single name ``default`` (ADR-0109).
     """
 
     PRESET = "Preset"
@@ -89,6 +95,7 @@ class ConfigKind(StrEnum):
     LLM_BACKEND = "LlmBackend"
     ROLE_MAPPING = "RoleMapping"
     BUILDER_CLIENT = "BuilderClient"
+    APPROVAL_RULES = "ApprovalRules"
 
     @property
     def collection(self) -> str | None:
@@ -105,6 +112,7 @@ _COLLECTIONS: Final[dict[ConfigKind, str | None]] = {
     ConfigKind.LLM_BACKEND: "llm-models",
     ConfigKind.ROLE_MAPPING: None,
     ConfigKind.BUILDER_CLIENT: None,
+    ConfigKind.APPROVAL_RULES: "approval-rules",
 }
 
 #: Apply order: what others refer to goes first (views reference data
@@ -118,6 +126,8 @@ APPLY_ORDER: Final = (
     ConfigKind.LLM_MODEL,
     ConfigKind.LLM_BACKEND,
     ConfigKind.BUILDER_CLIENT,
+    # After the connections and sources its additional rules name.
+    ConfigKind.APPROVAL_RULES,
 )
 
 #: Kinds ``admin export`` can read back from the API.
@@ -127,6 +137,7 @@ EXPORTABLE: Final = (
     ConfigKind.CONNECTOR,
     ConfigKind.VIEW,
     ConfigKind.LLM_MODEL,
+    ConfigKind.APPROVAL_RULES,
 )
 
 
@@ -240,6 +251,30 @@ def _check_llm_model(spec: Mapping[str, Any], source: str) -> None:
         if backend.get("location") not in {loc.value for loc in LlmLocation}:
             raise ConfigError(source, f"{where}.location must be local, eu or third_country")
         _check_class(backend.get("max_class"), source, f"{where}.max_class")
+        if not isinstance(backend.get("images", False), bool):
+            raise ConfigError(source, f"{where}.images must be true or false")
+
+
+def _check_builder_client(name: str, spec: Mapping[str, Any], source: str) -> None:
+    """The control plane's schema of a registered chat client (``BuilderClientSpec``, ADR-0099)."""
+    if not _CLIENT_ID.fullmatch(name):
+        raise ConfigError(source, "metadata.name must be a client id in lower case")
+    if name in RESERVED_BUILDER_CLIENTS:
+        raise ConfigError(source, f"{name} belongs to a program of the platform itself")
+    unknown = sorted(set(spec) - {"name", "class_ceiling", "enabled"})
+    if unknown:
+        raise ConfigError(source, f"unknown fields in spec: {', '.join(unknown)}")
+    label = spec.get("name")
+    if not isinstance(label, str) or not 1 <= len(label) <= _CLIENT_NAME_MAX:
+        raise ConfigError(source, "spec.name must name the program (1 to 120 characters)")
+    if not isinstance(spec.get("enabled", True), bool):
+        raise ConfigError(source, "spec.enabled must be true or false")
+    ceiling = spec.get("class_ceiling", DataClass.INTERNAL.value)
+    _check_class(ceiling, source, "spec.class_ceiling")
+    if DataClass(ceiling) > DataClass.INTERNAL:
+        raise ConfigError(
+            source, "spec.class_ceiling may be at most internal for external builder clients"
+        )
 
 
 def _validate(  # noqa: PLR0912 - one branch per kind
@@ -271,13 +306,17 @@ def _validate(  # noqa: PLR0912 - one branch per kind
         _check_class(spec.get("max_class"), source, "spec.max_class")
         if not isinstance(spec.get("models"), dict) or not spec["models"]:
             raise ConfigError(source, "spec.models must map at least one alias to a model")
+        if not isinstance(spec.get("images", False), bool):
+            raise ConfigError(source, "spec.images must be true or false")
+    elif kind is ConfigKind.APPROVAL_RULES:
+        if name != "default":
+            raise ConfigError(source, "metadata.name of ApprovalRules must be default")
+        try:
+            ApprovalRules.model_validate(spec)
+        except ValidationError as exc:
+            raise ConfigError(source, f"invalid approval rules: {_first_error(exc)}") from exc
     elif kind is ConfigKind.BUILDER_CLIENT:
-        ceiling = spec.get("class_ceiling", DataClass.INTERNAL.value)
-        _check_class(ceiling, source, "spec.class_ceiling")
-        if DataClass(ceiling) > DataClass.INTERNAL:
-            raise ConfigError(
-                source, "spec.class_ceiling may be at most internal for external builder clients"
-            )
+        _check_builder_client(name, spec, source)
 
 
 def _first_error(exc: Exception) -> str:

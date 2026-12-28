@@ -111,7 +111,7 @@ _CODES: dict[str, tuple[str, str]] = {
         "Dieser Name ist bereits vergeben. Wählen Sie einen anderen.",
     ),
     "four_eyes_required": (
-        "A second administrator has to confirm this change.",
+        "A second person has to confirm this change.",
         "Eine zweite Administratorin oder ein zweiter Administrator muss diese Änderung "
         "bestätigen.",
     ),

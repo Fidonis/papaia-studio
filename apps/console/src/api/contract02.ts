@@ -24,7 +24,7 @@ import type { CheckReport, DataAccessItem, DataClass, RiskTier } from "./types";
 // --- B-BADGE: release status (contract §3) ---------------------------------------
 
 /** `CatalogAppOut.status` / `LaunchOut.status` from release 0.2 on. */
-export const RELEASE_STATUSES = ["private", "testgroup", "post_review_pending", "reviewed", "preview"] as const;
+export const RELEASE_STATUSES = ["private", "testgroup", "post_review_pending", "reviewed", "self_approved", "no_approval_needed", "rejected", "preview"] as const;
 export type ReleaseStatus = (typeof RELEASE_STATUSES)[number];
 
 /**
@@ -140,6 +140,10 @@ export interface WcFeedItem {
   readonly decided_at: string | null;
   readonly agreement_ref: string | null;
   readonly can_object: boolean;
+  /** Status of the version; a rejected, returned or withdrawn one asks for nothing any more. */
+  readonly release_status?: string;
+  /** The open review that still needs the works council's own approval. */
+  readonly review_waiting?: string | null;
   readonly objections?: readonly WcObjection[];
 }
 
@@ -178,6 +182,10 @@ export interface WcDigestInput {
 export interface ReleaseWorksCouncil {
   readonly status: WcFeedStatus;
   readonly objection_deadline: string | null;
+  /** The version cannot go live now, whatever the review says. */
+  readonly holds: boolean;
+  /** Why the works council objected; it never says who. */
+  readonly reasons: readonly string[];
 }
 
 // --- M9: size profiles (contract §4 M9) --------------------------------------------
@@ -224,7 +232,7 @@ export interface Profile {
 export interface ProfileInput {
   readonly size_profile: SizeProfile;
   readonly works_council_present: boolean;
-  /** First activation by the only administrator, without a second person (ADR-0055). */
+  /** First activation by the only administrator, without an approval (ADR-0055). */
   readonly activate_now?: boolean;
 }
 
@@ -350,9 +358,13 @@ export type NotHeld = "access_log_identity" | "content" | "keystrokes" | "screen
 
 export interface MyRequest {
   readonly id: string;
-  readonly kind: "access" | "erasure";
+  readonly kind: "access" | "erasure" | "rectification";
   readonly status: string;
   readonly created_at: string;
+  /** One calendar month after it came in; absent on an older control plane. */
+  readonly due_at?: string;
+  /** What the coordinators wrote with their decision (ADR-0100); absent on an older control plane. */
+  readonly answer?: string | null;
 }
 
 export interface MyData {
@@ -368,6 +380,9 @@ export interface MyData {
   /** Starred apps and "recently used" entries (ADR-0063); counts only. */
   readonly favourite_apps?: number;
   readonly recent_apps?: number;
+  /** Workflows started from apps in the last 90 days, and own requests to enable one (ADR-0092). */
+  readonly started_workflows?: number;
+  readonly workflow_requests?: number;
 }
 
 /** The person's works-council mail digest subscription as "My data" shows it (M8, ADR-0056). */
@@ -440,6 +455,8 @@ export interface TaskListItem {
   readonly source: string;
   /** Name of the module the task comes from ("Studio", "Flow", "Data"). */
   readonly source_label: string;
+  /** The same name in both languages; an older gateway sends only `source_label`. */
+  readonly source_labels?: { readonly de: string; readonly en: string };
   readonly kind: string;
   readonly title: { readonly de?: string; readonly en?: string };
   readonly subject: string | null;
@@ -577,7 +594,7 @@ export function releaseWorksCouncilOf(release: unknown): ReleaseWorksCouncil | n
   const status = field(raw, "status");
   if (!(WC_FEED_STATUSES as readonly unknown[]).includes(status)) return null;
   const deadline = field(raw, "objection_deadline");
-  return { status: status as WcFeedStatus, objection_deadline: typeof deadline === "string" ? deadline : null };
+  return { status: status as WcFeedStatus, objection_deadline: typeof deadline === "string" ? deadline : null, holds: field(raw, "holds") === true, reasons: strings(field(raw, "reasons")) };
 }
 
 /** `GET /gw/v1/session` → `kiosk` (S9). */

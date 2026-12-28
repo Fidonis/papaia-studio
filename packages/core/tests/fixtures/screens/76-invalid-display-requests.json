@@ -1,0 +1,26 @@
+{
+  "description": "A display shows nobody's own requests: everyone in front of it would see them.",
+  "screens": {
+    "version": 1,
+    "display": {},
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "mine",
+            "type": "requests",
+            "target": "leave-request"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/0/type"
+    }
+  ]
+}

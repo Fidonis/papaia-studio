@@ -35,10 +35,15 @@ decision stays "allow" because the gateway allowed it), per-document classes
 of tool results (S4), the person's identity for ``user_context`` and
 ``user_token`` data sources (S5), photos and form PDFs (S6), kiosk session
 restrictions (S9), outbound mail (S12) and idempotent offline inserts (C2).
+
+An insert can hand its row over to a papaia Flow process in the same call, and
+``flow.submit`` does it later (ADR-0104, :mod:`.submissions`). An effect after a
+model answer waits for the shell's dialog, whichever method it is.
 """
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -46,7 +51,8 @@ import logging
 import re
 import time
 import uuid
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections import Counter
+from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Final, Literal
@@ -54,7 +60,7 @@ from typing import Annotated, Any, Final, Literal
 import httpx
 import jwt
 from papaia_kit.correlation import correlation_headers, mcp_meta
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from papaia_studio_core.catalog import AuthMode, CatalogView
 from papaia_studio_core.checks.manifest_lint import ASSISTANT_SUMMARY_MAX_CLASS
@@ -63,16 +69,20 @@ from papaia_studio_core.decision import Decision, ObligationKind, ReasonCode
 from papaia_studio_core.manifest import (
     Access,
     AssistantQuery,
+    ColumnType,
     EgressChannel,
     ExportFormat,
     LlmPermission,
     Manifest,
+    MediaCapture,
     MediaPermission,
     Reach,
     RowScope,
     StoreTable,
     TableOperation,
     ViewPermission,
+    may_assign,
+    person_ref,
     table_access,
 )
 from papaia_studio_core.model_routes import PlatformRoutes
@@ -86,7 +96,7 @@ from papaia_studio_core.policy import (
     evaluate,
 )
 from papaia_studio_core.presets import Preset
-from papaia_studio_core.principal import Principal
+from papaia_studio_core.principal import AccountType, Principal
 from papaia_studio_core.scopes import Scope, ScopeError, ScopeKind, format_scope, parse_scope
 from papaia_studio_core.write_actions import WriteAction
 from papaia_studio_gateway.allowlist import (
@@ -104,8 +114,13 @@ from papaia_studio_gateway.attachments import (
 from papaia_studio_gateway.audit import AccessLog, AccessRecord, SecurityEvents
 from papaia_studio_gateway.claims import subject_in_token
 from papaia_studio_gateway.controlplane import (
+    AppPeople,
+    AppPerson,
     ControlPlaneClient,
+    ControlPlaneError,
     DriftReport,
+    EgressTargetConfig,
+    FlowRunRecord,
     LlmBackendConfig,
     LlmModelConfig,
     PolicyBundle,
@@ -130,7 +145,32 @@ from papaia_studio_gateway.decisions import (
     MemoryDecisionLog,
     new_decision_id,
 )
+from papaia_studio_gateway.dialog_text import (
+    TITLE_LIMIT,
+    DialogWords,
+    Kind,
+    entry_title,
+    plain,
+    readable,
+)
 from papaia_studio_gateway.docclass import apply_document_classes
+from papaia_studio_gateway.documents import (
+    MAX_DOCUMENT_BYTES,
+    MAX_DOCUMENT_FIELDS,
+    MAX_DOCUMENT_PAGES,
+    MAX_DOCUMENT_TEXT,
+    DocumentAnswerError,
+    DocumentCheck,
+    DocumentField,
+    DocumentSettings,
+    DocumentSlots,
+    Page,
+    answer_schema,
+    document_messages,
+    image_tokens,
+    parse_answer,
+    text_messages,
+)
 from papaia_studio_gateway.downloads import Download, DownloadStore, expiry
 from papaia_studio_gateway.egress import (
     EgressDeliveryError,
@@ -145,12 +185,15 @@ from papaia_studio_gateway.errors import (
     MODEL_OUTPUT_MODULE_CODE,
     ErrorCode,
     RpcError,
+    entry_changed_error,
     error_for_reason,
+    flow_error,
     halt_error,
     ifc_error,
     model_effect_error,
     reason_error,
     store_grant_error,
+    update_error,
 )
 from papaia_studio_gateway.exporter import (
     ExportMeta,
@@ -164,6 +207,8 @@ from papaia_studio_gateway.exporter import (
 from papaia_studio_gateway.flow_steps import (
     RUN_ID_PATTERN,
     TASK_ID_PATTERN,
+    FlowProcess,
+    FlowRun,
     FlowStepError,
     FlowSteps,
     FlowTask,
@@ -171,8 +216,8 @@ from papaia_studio_gateway.flow_steps import (
 )
 from papaia_studio_gateway.foreign import scrub_addresses
 from papaia_studio_gateway.frames import Frame, FrameStore, MemoryFrameStore, implicit_frame_key
+from papaia_studio_gateway.halt import UPDATE_REASON, HaltGuard
 from papaia_studio_gateway.halt import Effect as HaltEffect
-from papaia_studio_gateway.halt import HaltGuard
 from papaia_studio_gateway.ifc import (
     BOTTOM,
     MODEL_OUTPUT,
@@ -213,6 +258,7 @@ from papaia_studio_gateway.mcp_client import (
     SchemaDriftError,
 )
 from papaia_studio_gateway.model_routes import ModelRoutes
+from papaia_studio_gateway.model_test import ModelTester
 from papaia_studio_gateway.offline import MAX_QUEUE_AGE, MemoryOfflineReceipts, OfflineReceipts
 from papaia_studio_gateway.platform_audit import (
     AuditRecorder,
@@ -229,18 +275,49 @@ from papaia_studio_gateway.platform_audit import (
 from papaia_studio_gateway.ratelimit import BucketSpec, RateLimiter
 from papaia_studio_gateway.secrets import SecretResolutionError, SecretResolver
 from papaia_studio_gateway.sessions import Session, SessionStore
+from papaia_studio_gateway.speech import (
+    RecordingError,
+    RecordingTooLongError,
+    SpeechBusyError,
+    SpeechLanguage,
+    SpeechSettings,
+    SpeechSlots,
+    Transcript,
+    inspect_recording,
+    speech_language,
+)
 from papaia_studio_gateway.sql import UserContext
 from papaia_studio_gateway.state import PolicyState
 from papaia_studio_gateway.store import (
+    ASSIGNED,
+    MAX_FIGURE_QUERIES,
+    MAX_GROUPINGS,
+    MAX_GROUPS,
     AppStore,
+    AssignedTo,
+    FigureQuery,
+    Grouping,
     RowAccess,
+    RowClaim,
+    StoreBusyError,
     StoreConflictError,
+    StoreLimitError,
     StoreParamError,
     StoreWriteDownError,
+    TrailStep,
     WriteResult,
+    same_values,
 )
 from papaia_studio_gateway.sts import CONTEXT_HEADER, TokenService
+from papaia_studio_gateway.submissions import (
+    FlowMark,
+    SubmissionInputError,
+    entry_link,
+    flow_input,
+    submission_key,
+)
 from papaia_studio_gateway.token_exchange import (
+    ExchangeNotAllowedError,
     IdentityRevokedError,
     SubjectTokenExpiredError,
     TokenEndpointRefusedError,
@@ -275,7 +352,9 @@ __all__ = ["GroupMember", "IfcSettings", "RpcEnvelope", "RpcService", "RpcSettin
 
 _LOG = logging.getLogger("papaia_studio.gateway.rpc")
 #: Methods that serve data to the app and therefore count against volume budgets.
-_READ_METHODS = frozenset({"data.call", "data.view", "data.metric", "store.query", "export.create"})
+_READ_METHODS = frozenset(
+    {"data.call", "data.view", "data.metric", "store.query", "store.aggregate", "export.create"}
+)
 #: A frame token: 43 URL-safe characters from :func:`papaia_studio_gateway.crypto.new_token`.
 _FRAME = r"^[A-Za-z0-9_-]{20,128}$"
 
@@ -283,6 +362,9 @@ _ID = r"^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127}$"
 Identifier = Annotated[str, Field(pattern=_ID)]
 _SLUG = r"^[a-z0-9-]{3,40}$"
 _DEFAULT_QUERY_LIMIT = 100
+_DEFAULT_GROUP_LIMIT = 200
+#: Seconds until figures that took too long are worth another try.
+_FIGURES_RETRY: Final = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -375,6 +457,26 @@ class _StoreQuery(_Strict):
     order_by: list[dict[str, Any]] | None = None
     limit: Annotated[int, Field(ge=1, le=1000)] = _DEFAULT_QUERY_LIMIT
     page_token: Annotated[str, Field(max_length=1024)] | None = None
+    #: Order of entry, latest first; not together with ``order_by`` (ADR-0096).
+    newest_first: Literal[True] | None = None
+
+
+class _GroupBy(_Strict):
+    column: Identifier
+    period: Literal["day", "week", "month", "quarter", "year"] | None = None
+
+
+class _AggregateQuery(_Strict):
+    where: dict[str, Any] | None = None
+    column: Identifier | None = None
+    group_by: Annotated[list[_GroupBy], Field(max_length=MAX_GROUPINGS)] | None = None
+    limit: Annotated[int, Field(ge=1, le=MAX_GROUPS)] = _DEFAULT_GROUP_LIMIT
+
+
+class _StoreAggregate(_Strict):
+    table: Identifier
+    time_zone: Annotated[str, Field(min_length=1, max_length=64)] = "UTC"
+    queries: Annotated[list[_AggregateQuery], Field(min_length=1, max_length=MAX_FIGURE_QUERIES)]
 
 
 class _Offline(_Strict):
@@ -391,9 +493,36 @@ class _Offline(_Strict):
     label: Annotated[str, Field(min_length=1, max_length=40)] | None = None
 
 
+class _EntryLink(_Strict):
+    """Which entry of the process gets the address of the saved row, and the screen it opens."""
+
+    field: Annotated[str, Field(min_length=1, max_length=64)]
+    screen: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,40}$")]
+
+
+class _Process(_Strict):
+    """The process a row is handed over to: a declared target, names mapped to columns."""
+
+    target: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9:_.-]{0,127}$")]
+    fields: Annotated[
+        dict[Annotated[str, Field(min_length=1, max_length=64)], Identifier], Field(max_length=50)
+    ]
+    link: _EntryLink | None = None
+
+
+class _InsertProcess(_Process):
+    #: Chosen by the form for one entry and kept until it knows the outcome: a
+    #: second attempt finds the saved row instead of entering it again.
+    key: Annotated[
+        str, Field(pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+    ]
+
+
 class _StoreInsert(_Strict):
     table: Identifier
     rows: Annotated[list[dict[str, Any]], Field(min_length=1, max_length=1000)]
+    #: Hands the one row over to a process after it is stored (ADR-0104).
+    process: _InsertProcess | None = None
     offline: _Offline | None = None
     #: Set by the shell (never by the app) for inserts into offline tables:
     #: the id the entry gets if the shell queues it after a lost answer, so
@@ -487,6 +616,44 @@ class _FlowRun(_Strict):
     run_id: Annotated[str, Field(pattern=RUN_ID_PATTERN)]
 
 
+class _FlowRuns(_Strict):
+    target: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9:_.-]{0,127}$")]
+
+
+class _FlowSubmit(_Process):
+    """Hands a stored row of the calling person over to a process, again if need be."""
+
+    table: Identifier
+    id: Annotated[str, Field(pattern=_UUID)]
+
+
+class _FlowEntries(_Strict):
+    target: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9:_.-]{0,127}$")]
+    table: Identifier
+    ids: Annotated[list[Annotated[str, Field(pattern=_UUID)]], Field(min_length=1, max_length=50)]
+
+
+class _StoreAssign(_Strict):
+    table: Identifier
+    id: Annotated[str, Field(pattern=_UUID)]
+    #: Reference from ``store.assignees``; ``None`` takes the entry back.
+    assignee: Annotated[str, Field(pattern=_UUID)] | None
+
+
+#: Longest part of a name the directory searches for.
+_SEARCH_LIMIT: Final = 100
+
+
+class _StoreAssignees(_Strict):
+    table: Identifier
+    search: Annotated[str, Field(max_length=_SEARCH_LIMIT)] | None = None
+
+
+class _StoreAssignments(_Strict):
+    table: Identifier
+    ids: Annotated[list[Annotated[str, Field(pattern=_UUID)]], Field(min_length=1, max_length=50)]
+
+
 class _TaskContext(_Strict):
     #: The app may name its task; any other than the frame's is refused (STU-21-A2).
     task_id: Annotated[str, Field(pattern=TASK_ID_PATTERN)] | None = None
@@ -494,7 +661,7 @@ class _TaskContext(_Strict):
 
 class _TaskComplete(_Strict):
     task_id: Annotated[str, Field(pattern=TASK_ID_PATTERN)] | None = None
-    #: Approval steps: one of the task's outcomes.
+    #: One of the task's outcomes; without it a form step goes on with its first one.
     decision: Annotated[str, Field(pattern=r"^[A-Za-z0-9_.:-]{1,64}$")] | None = None
     #: Form steps (and optional form data of an approval); Flow checks the schema.
     fields: dict[str, Any] | None = None
@@ -505,10 +672,41 @@ class _TaskComplete(_Strict):
 TASK_DATA_CLASS = DataClass.PERSONAL
 #: Largest serialised ``fields`` object of one completion.
 _MAX_TASK_FIELDS = 64 * 1024
+#: What the shell's dialog calls the module a process runs in.
+FLOW_NAME: Final = "papaia Flow"
+#: ``flow.runs``: runs answered at most, states read from Flow at the same time
+#: and seconds for all of them; what is missing then has the status ``unknown``.
+_MAX_RUNS: Final = 20
+_RUN_READS: Final = 4
+_RUN_READS_SECONDS: Final = 10.0
+#: Seconds the start of a run waits for its entry in the person's list.
+_RUN_RECORD_SECONDS: Final = 3.0
 
 
 class _MediaRead(_Strict):
     attachment_id: Annotated[str, Field(pattern=_UUID)]
+
+
+class _DocumentRead(_Strict):
+    model: Identifier
+    attachments: (
+        Annotated[
+            list[Annotated[str, Field(pattern=_UUID)]],
+            Field(min_length=1, max_length=MAX_DOCUMENT_PAGES),
+        ]
+        | None
+    ) = None
+    text: Annotated[str, Field(min_length=1, max_length=MAX_DOCUMENT_TEXT)] | None = None
+    fields: Annotated[list[DocumentField], Field(min_length=1, max_length=MAX_DOCUMENT_FIELDS)]
+    checks: Annotated[list[DocumentCheck], Field(max_length=2)] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _one_source(self) -> _DocumentRead:
+        if (self.attachments is None) == (self.text is None):
+            raise ValueError("either pages or a text")
+        if len(set(self.checks)) != len(self.checks):
+            raise ValueError("a check appears twice")
+        return self
 
 
 class _Empty(_Strict):
@@ -541,8 +739,14 @@ class RpcSettings:
     #: Hosts of the installation: addresses on them (and their subdomains) stay
     #: in model answers; every other address is removed (PLT-60 (3)).
     own_hosts: tuple[str, ...] = ()
+    #: Address of the console (``PAPAIA_STUDIO_PUBLIC_URL``) for links to an entry.
+    public_url: str = ""
     #: Claim of the session's IdP token that names the person (``PAPAIA_STUDIO_CLAIM_SUBJECT``).
     subject_claim: str = "sub"
+    #: Speech recognition (ADR-0090); the default has none.
+    speech: SpeechSettings = field(default_factory=SpeechSettings)
+    #: Reading documents (ADR-0103).
+    documents: DocumentSettings = field(default_factory=DocumentSettings)
 
 
 @dataclass(slots=True)
@@ -593,29 +797,128 @@ class _Call:
     def release_key(self) -> str:
         return f"{self.release.app_id}@{self.release.release_id}"
 
-    def table_access(self, table: StoreTable | None, operation: TableOperation) -> RowAccess:
+    def table_access(
+        self, table: StoreTable | None, operation: TableOperation, columns: Collection[str] = ()
+    ) -> RowAccess:
         """Row visibility for ``operation`` on ``table`` per its grants (spec S-10).
 
         Refuses with ``forbidden_or_not_found`` when no grant of the table
         allows the operation to the caller; with ``rows: own`` the access is
-        limited to the caller's rows.
+        limited to the caller's rows, with ``rows: involved`` to those and the
+        rows assigned to them. ``columns`` are the columns an update writes.
         """
         if table is None:  # pragma: no cover - undeclared tables are denied by policy
             raise error_for_reason(ReasonCode.UNDECLARED)
         principal = self.principal
-        rows = _table_rows(table, self.release, principal, operation)
+        rows = _table_rows(
+            table,
+            self.release,
+            principal,
+            operation,
+            audience=_is_person(principal, kiosk=self.session.is_kiosk),
+        )
         if rows is None:
             raise store_grant_error()
-        owner = principal.sub if rows is RowScope.OWN else None
-        return RowAccess(self.clearance, principal.groups, owner)
+        if rows is RowScope.ALL:
+            return RowAccess(self.clearance, principal.groups)
+        involved = rows is RowScope.INVOLVED
+        if table.assignment is None or operation is TableOperation.READ:
+            return RowAccess(self.clearance, principal.groups, principal.sub, assigned=involved)
+        # Whoever works on an assigned entry confirms it; what it says stays as
+        # it was assigned, also for the person who once wrote it (ADR-0104).
+        confirms = (
+            involved
+            and operation is TableOperation.UPDATE
+            and bool(columns)
+            and set(columns) <= set(table.assignment.confirm)
+        )
+        return RowAccess(
+            self.clearance,
+            principal.groups,
+            principal.sub,
+            assigned=confirms,
+            created="unassigned",
+        )
+
+    def require_assigner(self, table: StoreTable | None) -> RowAccess:
+        """Access of a person who may assign entries of ``table`` (they see all rows)."""
+        access = self.table_access(table, TableOperation.READ)
+        principal = self.principal
+        if table is None or not may_assign(
+            table,
+            is_owner=_is_owner(principal, self.release),
+            groups=principal.groups,
+            audience=_is_person(principal, kiosk=self.session.is_kiosk),
+        ):
+            raise store_grant_error()
+        return access
+
+
+def _is_person(principal: Principal, *, kiosk: bool) -> bool:
+    """Whether the caller counts for a grant to everyone the app is shared with.
+
+    Such a grant is made for people: not for a shared terminal and not for a
+    shared, functional or service account.
+    """
+    return not kiosk and principal.account_type is AccountType.PERSONAL
 
 
 def _table_rows(
-    table: StoreTable, release: ReleaseDocument, principal: Principal, operation: TableOperation
+    table: StoreTable,
+    release: ReleaseDocument,
+    principal: Principal,
+    operation: TableOperation,
+    *,
+    audience: bool,
 ) -> RowScope | None:
     """The rows ``principal`` reaches with ``operation`` on ``table``; ``None``: not allowed."""
-    is_owner = principal.sub in release.owners or principal.sub == release.author.sub
-    return table_access(table, is_owner=is_owner, groups=principal.groups).get(operation)
+    return table_access(
+        table,
+        is_owner=_is_owner(principal, release),
+        groups=principal.groups,
+        audience=audience,
+    ).get(operation)
+
+
+def _is_owner(principal: Principal, release: ReleaseDocument) -> bool:
+    return principal.sub in release.owners or principal.sub == release.author.sub
+
+
+def _may_take(table: StoreTable, release: ReleaseDocument, person: AppPerson) -> bool:
+    """Whether ``person`` would see and could confirm an entry of ``table``."""
+    if not person.may_open:
+        return False
+    rights = table_access(
+        table,
+        is_owner=person.sub in release.owners or person.sub == release.author.sub,
+        groups=frozenset(person.groups),
+        audience=True,
+    )
+    return all(
+        rights.get(operation) in {RowScope.INVOLVED, RowScope.ALL}
+        for operation in (TableOperation.READ, TableOperation.UPDATE)
+    )
+
+
+def _person_ref(call: _Call, sub: str) -> str:
+    return person_ref(call.principal.tenant, call.release.app_id, sub)
+
+
+def _told_apart(call: _Call, people: Sequence[AppPerson]) -> dict[str, str]:
+    """``{sub: name}``; people with one name get a part of their reference behind it.
+
+    Whoever may assign gets the reference and the name of a person and nothing else
+    (ADR-0104), so department or account are no way to tell two of them apart. The
+    reference says nothing about them, but it is the same in the list and in the dialog.
+    """
+    names = {p.sub: plain(p.name) for p in people}
+    shared = Counter(name.casefold() for name in names.values())
+    return {
+        sub: f"{plain(name, TITLE_LIMIT - 9)} ({_person_ref(call, sub)[:6]})"
+        if name and shared[name.casefold()] > 1
+        else name
+        for sub, name in names.items()
+    }
 
 
 _LANGUAGE_TAG = re.compile(r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8}){0,3}$")
@@ -683,17 +986,40 @@ def _app_killed(switches: KillSwitchSet, release: ReleaseDocument) -> bool:
 #: RPC methods that act (security spec 4.11): refused while the platform halt
 #: is active. ``data.call`` is decided per tool (write and delete tools only);
 #: reading, exporting for the person and ``task.context`` stay possible.
+#: Methods that may answer ``confirmation_required``. The bridge of the shell has
+#: the same list (``bridge.ts``): without it an app could never finish the call.
+EFFECT_METHODS: Final = frozenset(
+    {
+        "data.call",
+        "store.insert",
+        "store.update",
+        "store.delete",
+        "store.assign",
+        "egress.send",
+        "flow.submit",
+        "task.complete",
+    }
+)
+
 _HALTED_METHODS: Final[Mapping[str, HaltEffect]] = {
     "store.insert": HaltEffect.WRITE,
     "store.update": HaltEffect.WRITE,
     "store.delete": HaltEffect.DELETE,
+    "store.assign": HaltEffect.WRITE,
     "media.capture": HaltEffect.WRITE,
     "egress.send": HaltEffect.SEND,
     "flow.run": HaltEffect.FLOW_START,
+    "flow.submit": HaltEffect.FLOW_START,
     "task.complete": HaltEffect.WRITE,
     "llm.chat": HaltEffect.MODEL,
+    "document.read": HaltEffect.MODEL,
+    "media.listen": HaltEffect.MODEL,
 }
 
+#: Recordings of one session: a sentence every two seconds, ten in a row.
+_SPEECH_BUCKET: Final = BucketSpec(rate=0.5, burst=10)
+#: Seconds until another recording is worth a try when too many are under way.
+_SPEECH_RETRY: Final = 3
 #: Scopes that read or write through a connection (connector tools, views).
 _CONNECTION_SCOPES: Final = frozenset({ScopeKind.TOOL, ScopeKind.VIEW})
 #: Module code of a call refused by a switch on its connection (spec S-06 no. 1).
@@ -743,7 +1069,7 @@ class RpcService:
         mailer: Mailer | None = None,
         egress_counters: EgressCounters | None = None,
         flow_steps: FlowSteps | None = None,
-        data: DataMetrics | None = None,
+        data: DataMetrics | None | Callable[[], DataMetrics | None] = None,
         confirmations: WriteConfirmations | None = None,
         audit: AuditRecorder | None = None,
         audit_client: str,
@@ -760,6 +1086,8 @@ class RpcService:
         self._log = access_log
         self._security = security
         self._limiter = rate_limiter
+        self._speech_slots = SpeechSlots(settings.speech)
+        self._document_slots = DocumentSlots()
         self._mcp = mcp
         self._exchange_cache = exchange_cache
         self._http = http
@@ -787,7 +1115,7 @@ class RpcService:
         )
         self._flow_steps = flow_steps if flow_steps is not None else FlowSteps(http, None)
         #: Dashboard figures from papaia Data (S-16); ``None`` answers ``STUDIO-DATA-001``.
-        self.data = data
+        self._data = data
         #: Platform halt (spec S-06 no. 3): checked before every effect.
         self._halt = halt if halt is not None else HaltGuard()
         #: Class of each model route in the platform catalog (STU-04-A3);
@@ -808,17 +1136,25 @@ class RpcService:
             "data.metric": self._data_metric,
             "llm.chat": self._llm_chat,
             "store.query": self._store_query,
+            "store.aggregate": self._store_aggregate,
             "store.insert": self._store_insert,
             "store.update": self._store_update,
             "store.delete": self._store_delete,
+            "store.assign": self._store_assign,
+            "store.assignees": self._store_assignees,
+            "store.assignments": self._store_assignments,
             "export.create": self._export_create,
             "egress.send": self._egress_send,
             "flow.run": self._flow_run,
+            "flow.runs": self._flow_runs,
+            "flow.submit": self._flow_submit,
+            "flow.entries": self._flow_entries,
             "task.context": self._task_context,
             "task.complete": self._task_complete,
             "user.me": self._user_me,
             "app.info": self._app_info,
             "media.read": self._media_read,
+            "document.read": self._document_read,
         }
 
     @property
@@ -852,6 +1188,11 @@ class RpcService:
         return self._attachments
 
     @property
+    def speech_available(self) -> bool:
+        """Whether the operator named a model for speech recognition (ADR-0090)."""
+        return self._settings.speech.model is not None
+
+    @property
     def offline(self) -> OfflineReceipts | None:
         """Receipts of offline-queued inserts (purged by the maintenance job)."""
         return self._offline
@@ -860,6 +1201,20 @@ class RpcService:
     def outbound(self) -> OutboundHostPolicy:
         """Outbound host policy (``PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS``)."""
         return self._outbound
+
+    @property
+    def flow_connected(self) -> bool:
+        """Whether the platform's Flow has an address and an exchange right now."""
+        return self._flow_steps.enabled
+
+    @property
+    def data(self) -> DataMetrics | None:
+        """papaia Data as configured right now (a callable is asked on every use)."""
+        return self._data() if callable(self._data) else self._data
+
+    @data.setter
+    def data(self, value: DataMetrics | None | Callable[[], DataMetrics | None]) -> None:
+        self._data = value
 
     # ------------------------------------------------------------------ entry
     async def resolve(
@@ -903,7 +1258,7 @@ class RpcService:
             raise _app_stopped()
         if task_id is not None:
             task = await self.open_task(session, task_id)
-            if task.app is None or task.app.slug != release.slug:
+            if task.app is None or not task.app.names(app_id=release.app_id, slug=release.slug):
                 raise reason_error("flow_task_app_mismatch", ErrorCode.USER_FORBIDDEN)
             low = task.app.min_release
             if low is not None and (release.number is None or release.number < low):
@@ -923,11 +1278,44 @@ class RpcService:
         await self._frames.create(frame)
         return replace(frame, key=token.encode("ascii"))
 
+    async def app_stopped(
+        self, session: Session, *, app_id: str, slug: str, release_id: str
+    ) -> bool | None:
+        """Whether an emergency stop covers the whole app; ``None``: not known right now.
+
+        Asked every few seconds by every open app, so it is answered from the
+        set the gateway keeps in memory. Only an active switch on a person
+        needs the release, which names the owners; it comes from the release
+        cache. A hint for the screen: every call is still decided on its own.
+        """
+        tenant = session.identity.tenant
+        try:
+            switches = self._state.killswitches()
+        except RpcError:
+            return None
+        named = {
+            (KillLevel.TENANT, tenant),
+            (KillLevel.APP, app_id),
+            (KillLevel.RELEASE, release_id),
+        }
+        mine = [s for s in switches.switches if s.tenant == tenant]
+        if any((s.level, s.target) in named for s in mine):
+            return True
+        if not any(s.level is KillLevel.OWNER for s in mine):
+            return False
+        try:
+            release, _, _ = await self.resolve(session, slug=slug, release_id=release_id)
+        except RpcError as exc:
+            return True if exc.code is ErrorCode.KILLED else None
+        return _app_killed(switches, release)
+
     async def open_task(self, session: Session, task_id: str) -> FlowTask:
         """The Flow task as the session's person sees it (Flow checks the assignment)."""
-        if not self._flow_steps.enabled:
-            raise RpcError.gateway(ErrorCode.NOT_FOUND, "flow not configured")
-        token = await self.exchange_for_session(session, "flow:tasks", self._flow_steps.exchange)
+        config = self._flow_steps.config
+        if config is None:
+            # Not "not yours": Flow is missing, stopped or not connected right now.
+            raise reason_error("flow_not_connected", ErrorCode.UNAVAILABLE)
+        token = await self._session_flow_token(session, config.exchange)
         try:
             return await self._flow_steps.task(
                 task_id, token=token, request_id=current_request_id()
@@ -947,16 +1335,7 @@ class RpcService:
         handler = self._handlers.get(envelope.method)
         if handler is None:
             raise RpcError.gateway(ErrorCode.METHOD_NOT_ALLOWED, "unknown method")
-        # Resolving a release asks the control plane; a per-session bucket in
-        # front of it keeps random slugs or a killed app from turning into a
-        # flood of control-plane lookups (SR-09). Generous: four times the
-        # per-app user bucket, because one session may run several apps.
-        spec = self._settings.user_bucket
-        taken = await self._limiter.take(
-            f"s:{session.id_hash.hex()}", BucketSpec(rate=spec.rate * 4, burst=spec.burst * 4)
-        )
-        if not taken.allowed:
-            raise RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after)
+        await self._take_session_rate(session)
         call = await self._new_call(
             session,
             slug=envelope.app_slug,
@@ -972,6 +1351,21 @@ class RpcService:
             call, envelope.frame, lambda c: handler(c, envelope.params), started
         )
         return RpcResult(result, call.receipt)
+
+    async def _take_session_rate(self, session: Session) -> None:
+        """The bucket of one session, taken before its release is resolved.
+
+        Resolving a release asks the control plane; a per-session bucket in
+        front of it keeps random slugs or a killed app from turning into a
+        flood of control-plane lookups (SR-09). Generous: four times the
+        per-app user bucket, because one session may run several apps.
+        """
+        spec = self._settings.user_bucket
+        taken = await self._limiter.take(
+            f"s:{session.id_hash.hex()}", BucketSpec(rate=spec.rate * 4, burst=spec.burst * 4)
+        )
+        if not taken.allowed:
+            raise RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after)
 
     async def _new_call(
         self, session: Session, *, slug: str, version: str, app_id: str | None, method: str
@@ -1057,14 +1451,20 @@ class RpcService:
             await self._record(call, error, started)
 
     def _require_no_halt(self, call: _Call, effect: HaltEffect) -> None:
-        """Refuse ``effect`` while the platform halt is active (``STUDIO-HALT-002``).
+        """Refuse ``effect`` during a platform halt or a platform update.
 
-        The decision log records the refusal with reason ``platform_halt`` and
-        the method; ``effect`` names what was stopped for the log line.
+        The halt stops every effect (``STUDIO-HALT-002``), an update everything
+        but model calls (``STUDIO-HALT-003``). The decision log records the
+        refusal with its reason and the method; ``effect`` names what was
+        stopped for the log line.
         """
-        if self._halt.halted():
-            _LOG.info("effect refused by the platform halt", extra={"effect": effect.value})
-            raise halt_error()
+        stopped = self._halt.stops(effect)
+        if stopped is None:
+            return
+        _LOG.info(
+            "effect refused by the platform", extra={"effect": effect.value, "reason": stopped}
+        )
+        raise update_error() if stopped == UPDATE_REASON else halt_error()
 
     @staticmethod
     def _call_frame(call: _Call) -> Frame:
@@ -1210,7 +1610,13 @@ class RpcService:
             # With ``rows: own`` the caller's rows are theirs alone (spec S-10).
             person_bound = (
                 table is None
-                or _table_rows(table, call.release, call.principal, TableOperation.READ)
+                or _table_rows(
+                    table,
+                    call.release,
+                    call.principal,
+                    TableOperation.READ,
+                    audience=_is_person(call.principal, kiosk=call.session.is_kiosk),
+                )
                 is not RowScope.ALL
             )
         scopes: list[tuple[Scope, dict[str, Any]]] = [(Scope.assistant(spec.name), {})]
@@ -1225,7 +1631,13 @@ class RpcService:
                 if table is not None:
                     # The table's grants, as store.query would apply them to this member:
                     # no read grant, or only their own rows, means not the same answer.
-                    rows = _table_rows(table, call.release, principal, TableOperation.READ)
+                    rows = _table_rows(
+                        table,
+                        call.release,
+                        principal,
+                        TableOperation.READ,
+                        audience=_is_person(principal, kiosk=False),
+                    )
                     allowed &= rows is RowScope.ALL
                 for scope, arguments in scopes:
                     decision = evaluate(
@@ -1337,9 +1749,7 @@ class RpcService:
             raise RpcError.gateway(ErrorCode.METHOD_NOT_ALLOWED, "attachments not configured")
         call.detail = True
         await self._decide(call, Scope.media("photo"))
-        media = next(iter(call.manifest.permissions_of(MediaPermission)), None)
-        if media is None or media.class_ is None:  # pragma: no cover - the manifest lint refuses it
-            raise error_for_reason(ReasonCode.UNDECLARED)
+        media_class = self._media_class(call, MediaCapture.PHOTO)
         try:
             clean, width, height = inspect_jpeg(data)
         except AttachmentError as exc:
@@ -1360,7 +1770,7 @@ class RpcService:
             height=height,
             # The photo carries the frame's label as well as the media class
             # (S6): what the frame already read stays attached to what it stores.
-            label=call.label.join(Label(media.class_)),
+            label=call.label.join(Label(media_class)),
             data=clean,
             created_at=call.now,
             expires_at=expires,
@@ -1368,6 +1778,145 @@ class RpcService:
         await self._attachments.put(record)
         call.result_size = len(clean)
         return record
+
+    @staticmethod
+    def _media_class(call: _Call, capture: MediaCapture) -> DataClass:
+        """The declared class of what is captured (the highest of several entries).
+
+        Photos and speech are separate entries, because both can differ in class.
+        """
+        classes = [
+            p.class_ for p in call.manifest.permissions_of(MediaPermission) if capture in p.capture
+        ]
+        known = [c for c in classes if c is not None]
+        if not known or len(known) != len(classes):
+            # The manifest lint refuses an entry without a class.
+            raise error_for_reason(ReasonCode.UNDECLARED)  # pragma: no cover
+        return max(known)
+
+    async def transcribe(  # noqa: PLR0913 - the parts of one recording
+        self,
+        session: Session,
+        *,
+        slug: str,
+        version: str,
+        frame: str | None,
+        read: Callable[[], Awaitable[bytes]],
+        content_type: str,
+        language: SpeechLanguage | None = None,
+        browser: str | None = None,
+    ) -> Transcript:
+        """Turn a recording of the shell into text (ADR-0090, ``POST /gw/v1/speech``).
+
+        Decided like an SDK call (scope ``media:speech``, kill switches, halt,
+        kiosk, rate limits, budgets, frame) and recorded in the decision log as
+        method ``media.listen``. Neither the recording nor the text is stored,
+        logged or part of any record. ``read`` fetches the recording; it is
+        called once the call is allowed and there is room for it, because the
+        bytes stay in memory until the model has answered.
+        """
+        await self._take_session_rate(session)
+        holder = session.id_hash.hex()
+        taken = await self._limiter.take(f"speech:{holder}", _SPEECH_BUCKET)
+        if not taken.allowed:
+            raise RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after)
+        try:
+            with self._speech_slots.take(holder):
+                call = await self._new_call(
+                    session, slug=slug, version=version, app_id=None, method="media.listen"
+                )
+                call.language = browser
+
+                async def body(call: _Call) -> Transcript:
+                    return await self._transcribe(call, read, content_type, language)
+
+                found: Transcript = await self._run(call, frame, body, time.monotonic())
+                return found
+        except SpeechBusyError:
+            raise RpcError.gateway(
+                ErrorCode.RATE_LIMITED, "recordings in flight", retry_after=_SPEECH_RETRY
+            ) from None
+
+    async def _transcribe(
+        self,
+        call: _Call,
+        read: Callable[[], Awaitable[bytes]],
+        content_type: str,
+        language: SpeechLanguage | None,
+    ) -> Transcript:
+        call.detail = True
+        await self._decide(call, Scope.media(MediaCapture.SPEECH.value))
+        label = Label(self._media_class(call, MediaCapture.SPEECH))
+        speech = self._settings.speech
+        model = call.bundle.llm_model(speech.model) if speech.model is not None else None
+        if model is None:
+            raise reason_error("speech_not_set_up", ErrorCode.METHOD_NOT_ALLOWED)
+        self._require_model_right(call, model)
+        try:
+            recording = inspect_recording(await read(), content_type)
+        except RecordingTooLongError as exc:
+            raise reason_error("speech_too_long", ErrorCode.PAYLOAD_TOO_LARGE, str(exc)) from exc
+        except RecordingError as exc:
+            raise reason_error("speech_invalid", ErrorCode.INVALID_PARAMS, str(exc)) from exc
+        # What the frame has seen may be spoken about, so the recording is at
+        # least as sensitive as the frame's label and as the declared class.
+        data_class = call.label.join(label).data_class
+        routes = self._model_routes.current()
+        backend = choose_backend(model, data_class, call.preset, routes)
+        if backend is None:
+            if routes is not None:
+                await self._audit_route_refusal(
+                    call, model, routes, data_class, operation="transcribe"
+                )
+            error = error_for_reason(ReasonCode.CLASS_POLICY)
+            error.extra_reasons = (IfcReason.LLM_LABEL.value,)
+            raise error
+        spoken = language or speech_language(call.session.identity.locale, call.language)
+        try:
+            text = await self._ask_model(
+                call,
+                backend,
+                alias=model.alias,
+                data_class=data_class,
+                operation="transcribe",
+                send=lambda: self._llm.transcribe(
+                    backend,
+                    data_class=data_class,
+                    recording=recording,
+                    language=spoken,
+                    max_seconds=speech.timeout,
+                ),
+            )
+        except RpcError as exc:
+            if exc.code is ErrorCode.UNAVAILABLE:
+                exc.message_key = "gateway.speech_failed"
+            raise
+        # The person's own words are input, not model output: they do not set
+        # the mark ``model`` (ADR-0090). Their class reaches the frame first.
+        await self._raise(call, label)
+        return Transcript(text, spoken)
+
+    def _require_model_right(self, call: _Call, model: LlmModelConfig) -> None:
+        """The catalog's limits of a model the app does not name itself.
+
+        ``llm.chat`` gets them from its ``llm:`` scope. Speech has the scope
+        ``media:speech``, so the groups of the model and the switches on its
+        scopes are checked here.
+        """
+        for with_data in (False, True):
+            if call.switches.match(
+                tenant=call.release.tenant,
+                app_id=call.release.app_id,
+                release_id=call.release.release_id,
+                owners=call.release.owners,
+                scope=Scope.llm(model.alias, with_data=with_data),
+            ):
+                raise error_for_reason(ReasonCode.KILLED)
+        needed = frozenset(model.required_groups)
+        if needed and needed.isdisjoint(call.principal.groups):
+            raise error_for_reason(ReasonCode.USER_FORBIDDEN)
+        if needed and not call.context.reviewed and needed.isdisjoint(call.context.author.groups):
+            raise error_for_reason(ReasonCode.AUTHOR_CEILING)
 
     async def read_attachment(
         self, session: Session, *, slug: str, version: str, frame: str | None, attachment_id: str
@@ -1402,9 +1951,33 @@ class RpcService:
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
         if call.method == "export.create" and not kiosk.allow_export:
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
-        if call.method in {"egress.send", "flow.run", "task.context", "task.complete"}:
-            # Shared terminals neither send to Flow nor show a person's runs or tasks.
+        if call.method in {
+            "egress.send",
+            "flow.run",
+            "flow.runs",
+            "flow.submit",
+            "flow.entries",
+            "store.assign",
+            "store.assignees",
+            "store.assignments",
+            "task.context",
+            "task.complete",
+        }:
+            # Shared terminals neither send to Flow nor show a person's runs, tasks or orders.
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
+
+    def model_tester(self) -> ModelTester:
+        """The administrators' test of a model, with this service's rules (ADR-0110)."""
+        return ModelTester(
+            self._llm,
+            self._outbound,
+            documents=self._settings.documents,
+            speech=self._settings.speech,
+        )
+
+    def platform_routes(self) -> PlatformRoutes | None:
+        """The route classes of the platform catalog in force now; ``None`` stand-alone."""
+        return self._model_routes.current()
 
     async def simulate(  # noqa: PLR0913 - the simulator's inputs
         self,
@@ -1774,8 +2347,8 @@ class RpcService:
         """
         if method == "data.call":
             return self._connection_target(call, params)
-        if method == "egress.send":
-            channel = params.get("channel")
+        if method in {"egress.send", "flow.submit"}:
+            channel = "flow" if method == "flow.submit" else params.get("channel")
             catalog = safe_catalog_id(f"egress.{channel}") if isinstance(channel, str) else None
             if catalog is None:
                 return None
@@ -1816,7 +2389,13 @@ class RpcService:
         return AuditTarget(catalog, safe_operation(tool_name), effect, azp, None, data_class)
 
     async def _audit_route_refusal(
-        self, call: _Call, model: LlmModelConfig, routes: PlatformRoutes, data_class: DataClass
+        self,
+        call: _Call,
+        model: LlmModelConfig,
+        routes: PlatformRoutes,
+        data_class: DataClass,
+        *,
+        operation: str = "chat",
     ) -> None:
         """The ``papaia.audit/1`` row of a model call refused for its data class.
 
@@ -1832,7 +2411,7 @@ class RpcService:
             operation_event(
                 target=AuditTarget(
                     "studio.llm",
-                    "chat",
+                    operation,
                     "send",
                     self._audit_client,
                     {"type": "model_alias", "id": model.alias},
@@ -1848,20 +2427,20 @@ class RpcService:
         )
 
     async def _audit_gateway_refusal(
-        self, call: _Call, alias: str, data_class: DataClass, code: str
+        self, call: _Call, alias: str, data_class: DataClass, code: str, *, operation: str
     ) -> None:
         """The ``papaia.audit/1`` row of a model call the platform's model gateway refused.
 
         Same row as a refusal by Studio's own check (``studio.llm``, ``chat``,
-        ``send``, the alias, the request class), with the gateway's code as
-        ``error_code``. Never content.
+        ``read_document`` or ``transcribe``, ``send``, the alias, the request
+        class), with the gateway's code as ``error_code``. Never content.
         """
         await record_quietly(
             self.audit,
             operation_event(
                 target=AuditTarget(
                     "studio.llm",
-                    "chat",
+                    operation,
                     "send",
                     self._audit_client,
                     {"type": "model_alias", "id": alias},
@@ -1975,18 +2554,147 @@ class RpcService:
             raise error
         return decision
 
-    def _require_person_after_model(
-        self, call: _Call, kind: str, operation: str, target: str
+    async def _require_person_after_model(  # noqa: PLR0913 - the parts of one dialog
+        self,
+        call: _Call,
+        kind: str,
+        operation: str,
+        target: str | Mapping[str, Any],
+        *,
+        request: Mapping[str, Any],
+        connection: str | Sequence[str],
+        content: Mapping[str, Any] | None = None,
+        stored: bool = False,
+        words: DialogWords | None = None,
+        title: str | None = None,
+        changed: bool = False,
     ) -> None:
         """Model output is data, never an instruction (PLT-60 (1), L-10).
 
         Once the frame holds an answer of a language model, the app cannot
         write, send or delete on its own: arguments and targets may come from
-        that answer. The effect waits for the person's confirmation; the
-        refusal carries what it would do, taken from the call, not the model.
+        that answer. The effect waits for the person in the shell's dialog
+        (ADR-0104): the refusal carries what it would do, taken from the call,
+        and a token bound to exactly this ``request``. ``stored`` says that the
+        effect sends stored rows, which may hold an answer from another frame.
+        ``target`` is a name or the conditions of a filter, ``connection`` a
+        name or the recipients; what does not fit is counted, never dropped silently.
+        ``words`` are the labels of the content and ``title`` what the stored entry
+        calls itself. The token covers the title: another entry behind the same
+        id needs another "yes". ``changed``: the stored entry is no longer what this
+        person typed, which needs a look without any model too.
         """
-        if call.label.model:
-            raise model_effect_error(kind, operation, target)
+        if call.method not in EFFECT_METHODS:  # pragma: no cover - a mistake in this file
+            raise RuntimeError(f"{call.method} has no dialog in the shell")
+        by_model = call.label.model or stored
+        if not by_model and not changed:
+            return
+        shown = dict(request) if title is None else {**request, "dialog_title": title}
+        binding = self._confirm_binding(call, "papaia-studio", operation, shown)
+        if call.confirm is not None:
+            await self._redeem_confirmation(call, binding)
+            call.receipt = {"executed_at": call.now.isoformat(), "id": call.decision_id}
+            return
+        text, text_more = (_cut(target, 200), 0) if isinstance(target, str) else _conditions(target)
+        whom, whom_more = (
+            (_cut(connection, 128), 0) if isinstance(connection, str) else _listed(connection, 128)
+        )
+        if call.channel != "shell":
+            raise model_effect_error(kind, operation, text) if by_model else entry_changed_error()
+        details, more = _shown_content(content or {}, words or DialogWords())
+        dialog = {
+            "connection": readable(whom) or operation,
+            "connection_more": whom_more,
+            "function": operation[:120],
+            "object": readable(text) or None,
+            "object_more": text_more,
+            "object_title": title,
+            "class": "final" if kind == "delete" else "affects_others",
+            "affects": [],
+            "details": details,
+            "details_more": more,
+            "token": self._confirmations.issue(binding),
+            "expires_in": CONFIRM_TTL,
+        }
+        if by_model:
+            raise model_effect_error(kind, operation, text, dialog)
+        raise entry_changed_error(
+            {"kind": kind, "operation": operation, "target": text[:256], **dialog}
+        )
+
+    async def _entry_title(self, call: _Call, table: StoreTable | None, row_id: str) -> str | None:
+        """What a stored entry calls itself, read as this person (never from the call).
+
+        Only the shell shows it, the app never gets it, so the frame's label
+        stays. Whoever may not read the entry, or none of its text columns,
+        sees the id alone.
+        """
+        if not call.label.model or self._store is None or table is None:
+            return None
+        try:
+            access = call.table_access(table, TableOperation.READ)
+        except RpcError:
+            return None
+        store, table = await self._store_ready(call, table)
+        try:
+            found = await store.query(
+                tenant=call.principal.tenant,
+                app_id=call.release.app_id,
+                table=table,
+                where={"id": row_id},
+                order_by=None,
+                limit=1,
+                page_token=None,
+                access=access,
+            )
+        except StoreParamError:
+            return None
+        return entry_title(table, found.rows[0], call.clearance) if found.rows else None
+
+    @staticmethod
+    def _words(
+        call: _Call,
+        table: StoreTable | None,
+        columns: Mapping[str, str] | None = None,
+        kinds: Mapping[str, Kind] | None = None,
+    ) -> DialogWords:
+        """The labels of ``columns``: name in the dialog -> column."""
+        return DialogWords(columns or {}, kinds or {}, table, call.release.labels)
+
+    @staticmethod
+    def _table_label(call: _Call, name: str) -> str:
+        return plain(call.release.labels.table(name)) or name
+
+    @staticmethod
+    def _new_entry_title(call: _Call, name: str) -> str | None:
+        """What stands for an entry that is not stored yet: its table, with the name beside it."""
+        label = plain(call.release.labels.table(name), TITLE_LIMIT - len(name) - 3)
+        return f"{label} ({name})" if label else None
+
+    async def _entries(
+        self, call: _Call, table: StoreTable | None, where: Mapping[str, Any]
+    ) -> tuple[str | Mapping[str, Any], str | None]:
+        """What an update or a delete reaches: one entry with its title, or the conditions."""
+        if set(where) == {"id"} and isinstance(where["id"], str):
+            return where["id"], await self._entry_title(call, table, where["id"])
+        # By the names of the columns: a label could imitate another condition.
+        return where, None
+
+    async def _redeem_confirmation(self, call: _Call, binding: ConfirmBinding) -> str:
+        """Accept the shell's token once for exactly this call; returns its kind."""
+        try:
+            return (await self._confirmations.redeem(call.confirm or "", binding)).kind
+        except ConfirmationError as exc:
+            self._security.emit(
+                "write_confirmation_refused",
+                tenant=call.principal.tenant,
+                user=call.pseudonym,
+                app=call.release.app_id,
+                reason=str(exc),
+            )
+            raise reason_error(
+                "confirmation_invalid", ErrorCode.CONFIRMATION_REQUIRED, str(exc)
+            ) from exc
 
     def _require_argument_flow(self, call: _Call, destination: Label, *, sends_data: bool) -> None:
         """Refuse when the frame's data would reach a less protected source (RT-4, SR-01).
@@ -2316,6 +3024,7 @@ class RpcService:
                 pinned_hash=pin,
                 max_rows=int(max_rows_ob.value) if max_rows_ob and max_rows_ob.value else None,
                 meta=mcp_meta(call.correlation_id),
+                origin=connector.origin,
             )
         except SchemaDriftError as exc:
             self._security.emit(
@@ -2381,6 +3090,7 @@ class RpcService:
     ) -> ConfirmBinding:
         return ConfirmBinding(
             session_hash=call.session.id_hash.hex(),
+            frame="" if call.frame is None else call.frame.key.hex(),
             app_id=call.release.app_id,
             release_id=call.release.release_id,
             request=request_hash(connector, tool, args),
@@ -2402,20 +3112,7 @@ class RpcService:
         """
         binding = self._confirm_binding(call, connector, params.tool, params.args)
         if call.confirm is not None:
-            try:
-                redeemed = await self._confirmations.redeem(call.confirm, binding)
-            except ConfirmationError as exc:
-                self._security.emit(
-                    "write_confirmation_refused",
-                    tenant=call.principal.tenant,
-                    user=call.pseudonym,
-                    app=call.release.app_id,
-                    reason=str(exc),
-                )
-                raise reason_error(
-                    "confirmation_invalid", ErrorCode.CONFIRMATION_REQUIRED, str(exc)
-                ) from exc
-            return redeemed.kind == "undo"
+            return await self._redeem_confirmation(call, binding) == "undo"
         error = RpcError.gateway(ErrorCode.CONFIRMATION_REQUIRED, "write needs confirmation")
         if call.label.model:
             # The frame holds a model answer (PLT-60 (1), ADR-0082): the
@@ -2428,14 +3125,18 @@ class RpcService:
         language = call.language or call.session.identity.locale
         resource = action.resource if action is not None else None
         target = params.args.get(resource) if resource is not None else None
+        # Every argument, not only the object: an amount or an account may stand in any.
+        details, more = _shown_content(params.args, DialogWords())
         error.confirmation = {
             "connection": connector,
             "function": action.display_title(language, params.tool)
             if action is not None
             else params.tool,
-            "object": None if target is None else str(target)[:200],
+            "object": None if target is None else _cut(readable(_value_text(target)), 200),
             "class": (action.write_class.value if action is not None else _default_class(access)),
             "affects": list(action.affects) if action is not None else [],
+            "details": details,
+            "details_more": more,
             "token": self._confirmations.issue(binding),
             "expires_in": CONFIRM_TTL,
         }
@@ -2603,11 +3304,17 @@ class RpcService:
         )
         await self._raise(call, Label.of_source(label_class, view.required_groups))
         payload: dict[str, Any] = {"columns": columns, "rows": rows, "truncated": result.truncated}
+        meta: dict[str, Any] = {}
         if result.as_of is not None:
             # Freshness of file-backed views (C3): the app shows "data as of".
-            meta: dict[str, Any] = {"as_of": result.as_of.isoformat()}
+            meta["as_of"] = result.as_of.isoformat()
             if view.stale_after_hours is not None:
                 meta["stale_after_hours"] = view.stale_after_hours
+        if k_min is not None:
+            # Said for every such view, whether or not a group was left out:
+            # the answer must not tell that a small group exists.
+            meta["small_groups_hidden"] = True
+        if meta:
             payload["meta"] = meta
         if masked:
             call.notes.append(IfcReason.FIELDS_MASKED.value)
@@ -2642,6 +3349,8 @@ class RpcService:
         call.arguments = {"metric": request.metric.id, "version": request.metric.version}
         if request.key() not in {b.key() for b in call.release.data_metrics}:
             raise reason_error("data_metric_unbound", ErrorCode.UNDECLARED)
+        # Before the token exchange: a range without two values is no query at all.
+        query = request.body()
         data = self.data
         if data is None:
             raise unavailable()
@@ -2663,7 +3372,7 @@ class RpcService:
         try:
             response = await self._http.post(
                 data.query_url(request),
-                json=request.body(),
+                json=query,
                 headers=data.headers(bearer),
                 timeout=self._settings.connector_timeout,
                 follow_redirects=False,
@@ -2691,12 +3400,53 @@ class RpcService:
 
     async def _llm_chat(self, call: _Call, raw: dict[str, Any]) -> Any:
         params: _LlmChat = self._parse(_LlmChat, raw)
+        data_class, backend = await self._model_backend(call, params.model)
+        # The class sent to the model gateway is the frame label computed
+        # above, never a value of the app (the parameters have no such field).
+        result = await self._ask_model(
+            call,
+            backend,
+            alias=params.model,
+            data_class=data_class,
+            operation="chat",
+            send=lambda: self._llm.chat(
+                backend,
+                alias=params.model,
+                data_class=data_class,
+                system_prompts=call.release.system_prompts,
+                messages=[m.model_dump() for m in params.messages],
+                opts=params.opts.model_dump(exclude_none=True) if params.opts else {},
+            ),
+        )
+        # Model output is data (PLT-60): the frame remembers that it holds an
+        # answer, so no write, send or delete follows from it without the
+        # person; and no address outside the installation reaches the app.
+        await self._raise(call, MODEL_OUTPUT)
+        result["message"]["content"] = self._scrub(call, result["message"]["content"])
+        return result
+
+    def _scrub(self, call: _Call, text: str) -> str:
+        """Model output without addresses outside the installation (PLT-60 (3))."""
+        content, removed = scrub_addresses(
+            text,
+            self._settings.own_hosts,
+            language=call.session.identity.locale or call.language,
+        )
+        if removed:
+            if MODEL_ADDRESSES_REMOVED not in call.notes:
+                call.notes.append(MODEL_ADDRESSES_REMOVED)
+            call.details["addresses_removed"] = call.details.get("addresses_removed", 0) + removed
+        return content
+
+    async def _model_backend(
+        self, call: _Call, alias: str, *, images: bool = False, operation: str = "chat"
+    ) -> tuple[DataClass, LlmBackendConfig]:
+        """Decide the ``llm:`` scope of ``alias`` for the frame label and choose its backend."""
         with_data = any(
-            params.model in p.models and p.with_data
-            for p in call.manifest.permissions_of(LlmPermission)
+            alias in p.models and p.with_data for p in call.manifest.permissions_of(LlmPermission)
         )
         try:
-            scope = Scope.llm(params.model, with_data=with_data)
+            scope = Scope.llm(alias, with_data=with_data)
         except ScopeError as exc:
             raise error_for_reason(ReasonCode.UNDECLARED) from exc
         # The frame label is what the app may have put into the prompt. It
@@ -2704,16 +3454,16 @@ class RpcService:
         # for "internal" never receives a prompt from a frame that saw
         # personal data, however the app transformed it.
         data_class = call.label.data_class
-        model = call.bundle.llm_model(params.model)
+        model = call.bundle.llm_model(alias)
         # Each backend is bounded by the class the platform catalog gives its
         # route (fail closed); the core then decides on the bounded backend.
         routes = self._model_routes.current()
         backend = (
-            choose_backend(model, data_class, call.preset, routes) if model is not None else None
+            choose_backend(model, data_class, call.preset, routes, images=images)
+            if model is not None
+            else None
         )
-        catalog = call.bundle.catalog(
-            {params.model: backend} if backend is not None else None, routes
-        )
+        catalog = call.bundle.catalog({alias: backend} if backend is not None else None, routes)
         try:
             decision = await self._decide(
                 call, scope, data_class=data_class, catalog=catalog, ifc_reason=IfcReason.LLM_LABEL
@@ -2725,7 +3475,9 @@ class RpcService:
                 and call.decision is not None
                 and call.decision.reason_code is ReasonCode.CLASS_POLICY
             ):
-                await self._audit_route_refusal(call, model, routes, data_class)
+                await self._audit_route_refusal(
+                    call, model, routes, data_class, operation=operation
+                )
             raise
         if model is None or backend is None:
             raise error_for_reason(ReasonCode.LLM_ROUTE_UNAVAILABLE)  # pragma: no cover
@@ -2734,6 +3486,147 @@ class RpcService:
             and backend.location.value != "local"
         ):  # pragma: no cover - the core validated this very backend
             raise error_for_reason(ReasonCode.LLM_ROUTE_UNAVAILABLE)
+        return data_class, backend
+
+    async def _document_read(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """Read a document or a dictated text into declared fields (ADR-0103).
+
+        The pages are photos of this app and this person. Their labels raise the
+        frame before the backend is chosen, so the class of the document decides
+        which model may see it. A text has no label of its own: it takes the
+        highest class of the app's tables, because it is meant for one of them,
+        and any model the app declares may read it. The answer is model output like that of
+        ``llm.chat``: checked, scrubbed, and the frame carries the mark.
+        """
+        params: _DocumentRead = self._parse(_DocumentRead, raw)
+        names = [f.name for f in params.fields]
+        attachments = params.attachments or []
+        if len(set(names)) != len(names) or len(set(attachments)) != len(attachments):
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "a field or a page appears twice")
+        call.detail = True
+        call.arguments = {"model": params.model, "pages": len(attachments)}
+        if params.text is None:
+            await self._decide(call, Scope.media("photo"), consume_rate=False)
+            self._require_image_model(call, params.model)
+        elif not params.text.strip():
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "the text is empty")
+        try:
+            with self._document_slots.take(call.session.id_hash.hex()):
+                return await self._read_pages(call, params)
+        except SpeechBusyError:
+            raise RpcError.gateway(
+                ErrorCode.RATE_LIMITED, "documents in flight", retry_after=_SPEECH_RETRY
+            ) from None
+
+    async def _read_pages(self, call: _Call, params: _DocumentRead) -> dict[str, Any]:
+        pages: list[Page] = []
+        size = 0
+        for attachment_id in params.attachments or []:
+            (record,) = await self._load_attachments(call, [attachment_id])
+            if record.owner_sub != call.principal.sub:
+                # The same answer as for an id that does not exist.
+                raise reason_error("attachment_unknown", ErrorCode.NOT_FOUND)
+            size += record.size_bytes
+            if size > MAX_DOCUMENT_BYTES:
+                raise reason_error("document_too_large", ErrorCode.PAYLOAD_TOO_LARGE)
+            await self._raise(call, record.label)
+            pages.append(Page(record.data, record.width, record.height))
+        text = params.text
+        if text is not None:
+            classes = [t.class_ for t in call.manifest.spec.store.tables]
+            if classes:
+                await self._raise(call, Label(max(classes)))
+        data_class, backend = await self._model_backend(
+            call, params.model, images=text is None, operation="read_document"
+        )
+        messages = (
+            document_messages(pages, params.fields, params.checks)
+            if text is None
+            else text_messages(text, params.fields, params.checks)
+        )
+        settings = self._settings.documents
+        try:
+            answer = await self._ask_model(
+                call,
+                backend,
+                alias=params.model,
+                data_class=data_class,
+                operation="read_document",
+                send=lambda: self._llm.read_document(
+                    backend,
+                    data_class=data_class,
+                    messages=messages,
+                    schema=answer_schema(
+                        params.fields,
+                        params.checks,
+                        page_count=len(pages) if text is None else None,
+                    ),
+                    image_tokens=image_tokens(pages) if text is None else len(text) // 4,
+                    max_tokens=settings.max_tokens,
+                    max_seconds=settings.timeout,
+                ),
+            )
+        except RpcError as exc:
+            if exc.code is ErrorCode.UNAVAILABLE and isinstance(exc.__cause__, LlmBackendError):
+                exc.message_key = "gateway.document_failed"
+                _LOG.info("document not read: %s", exc.detail)
+            raise
+        if answer is None:
+            raise reason_error("document_too_long", ErrorCode.PAYLOAD_TOO_LARGE)
+        try:
+            reading = parse_answer(
+                answer,
+                params.fields,
+                page_count=max(1, len(pages)),
+                checks=params.checks,
+                text=text,
+            )
+        except DocumentAnswerError as exc:
+            # Names what is wrong with the form of the answer, never a part of it.
+            _LOG.info("document not read: the answer has another form: %s", exc)
+            raise reason_error("document_failed", ErrorCode.UNAVAILABLE, str(exc)) from None
+        await self._raise(call, MODEL_OUTPUT)
+        fields = {
+            name: {**found.to_json(), "value": self._scrub(call, found.value)}
+            if isinstance(found.value, str)
+            else found.to_json()
+            for name, found in reading.fields.items()
+        }
+        return {
+            "pages": [self._scrub(call, page) for page in reading.pages],
+            "complete": reading.complete,
+            "fields": fields,
+            "opinions": dict(reading.opinions),
+            "model": params.model,
+        }
+
+    def _require_image_model(self, call: _Call, alias: str) -> None:
+        """Say plainly that no backend of ``alias`` reads images, before a page is loaded."""
+        declared = {m for p in call.manifest.permissions_of(LlmPermission) for m in p.models}
+        if alias not in declared:
+            raise error_for_reason(ReasonCode.UNDECLARED)
+        if not self._reads_images(call, alias):
+            raise reason_error("document_no_image_model", ErrorCode.METHOD_NOT_ALLOWED)
+
+    @staticmethod
+    def _reads_images(call: _Call, alias: str) -> bool:
+        model = call.bundle.llm_model(alias)
+        return model is not None and any(b.images for b in model.backends)
+
+    async def _ask_model[T](  # noqa: PLR0913 - the parts of one model request
+        self,
+        call: _Call,
+        backend: LlmBackendConfig,
+        *,
+        alias: str,
+        data_class: DataClass,
+        operation: str,
+        send: Callable[[], Awaitable[tuple[T, int]]],
+    ) -> T:
+        """Outbound check, budget, request, refusals and usage of one model request.
+
+        The one way to a backend for ``llm.chat``, documents and speech recognition.
+        """
         self._check_outbound(call, str(backend.base_url))
         team = call.manifest.metadata.team
         try:
@@ -2743,20 +3636,13 @@ class RpcService:
                 team=team,
                 budgets=call.bundle.budgets,
             )
-            # The class sent to the model gateway is the frame label computed
-            # above, never a value of the app (the parameters have no such field).
-            result, tokens = await self._llm.chat(
-                backend,
-                alias=params.model,
-                data_class=data_class,
-                system_prompts=call.release.system_prompts,
-                messages=[m.model_dump() for m in params.messages],
-                opts=params.opts.model_dump(exclude_none=True) if params.opts else {},
-            )
+            result, tokens = await send()
         except BudgetExceededError as exc:
             raise RpcError.gateway(ErrorCode.QUOTA_EXCEEDED, str(exc)) from exc
         except GatewayRefusalError as exc:
-            await self._audit_gateway_refusal(call, params.model, data_class, exc.code)
+            await self._audit_gateway_refusal(
+                call, alias, data_class, exc.code, operation=operation
+            )
             raise _gateway_refusal(exc.code) from exc
         except (LlmBackendError, SecretResolutionError) as exc:
             raise RpcError.gateway(ErrorCode.UNAVAILABLE, str(exc), retry_after=5) from exc
@@ -2764,20 +3650,6 @@ class RpcService:
             tenant=call.principal.tenant, app_id=call.release.app_id, team=team, tokens=tokens
         )
         call.result_size = tokens
-        # Model output is data (PLT-60): the frame remembers that it holds an
-        # answer, so no write, send or delete follows from it without the
-        # person; and no address outside the installation reaches the app.
-        await self._raise(call, MODEL_OUTPUT)
-        identity = call.session.identity
-        content, removed = scrub_addresses(
-            result["message"]["content"],
-            self._settings.own_hosts,
-            language=identity.locale or call.language,
-        )
-        if removed:
-            call.notes.append(MODEL_ADDRESSES_REMOVED)
-            call.details["addresses_removed"] = removed
-        result["message"]["content"] = content
         return result
 
     # ---------------------------------------------------------------- store
@@ -2812,8 +3684,191 @@ class RpcService:
             call.notes.append(IfcReason.ROWS_WITHHELD.value)
             call.details["withheld"] = withheld
 
+    async def _store_assign(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """Give an entry to a person, or take it back (ADR-0104)."""
+        params: _StoreAssign = self._parse(_StoreAssign, raw)
+        scope, table = self._store_table(call, params.table)
+        call.detail = True
+        await self._decide(call, scope)
+        access = call.require_assigner(table)
+        if table is None:  # pragma: no cover - refused above
+            raise error_for_reason(ReasonCode.UNDECLARED)
+        person: AppPerson | None = None
+        if params.assignee is not None:
+            # The reference names nobody by itself: the person must be in the
+            # directory now and still be able to do the work.
+            for candidate in (await self._people(call, ref=params.assignee)).people:
+                if _person_ref(call, candidate.sub) == params.assignee:
+                    person = candidate
+            if person is None or not _may_take(table, call.release, person):
+                raise reason_error("assignee_unknown", ErrorCode.INVALID_PARAMS)
+        await self._require_person_after_model(
+            call,
+            "write",
+            f"store.assign/{params.table}",
+            params.id,
+            request=raw,
+            connection=self._table_label(call, params.table),
+            content={
+                "assignee": "" if person is None else await self._assignee_name(call, table, person)
+            },
+            words=self._words(
+                call, table, kinds={"assignee": "unassigned" if person is None else "assignee"}
+            ),
+            title=await self._entry_title(call, table, params.id),
+        )
+        store, table = await self._store_ready(call, table)
+        try:
+            found = await store.assign(
+                tenant=call.principal.tenant,
+                app_id=call.release.app_id,
+                table=table,
+                row_id=params.id,
+                access=access,
+                assignee=None if person is None else person.sub,
+                label=call.label,
+                by=call.principal.sub,
+                now=call.now,
+            )
+        except StoreParamError as exc:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
+        except StoreLimitError as exc:
+            raise reason_error("assignment_limit", ErrorCode.CONFLICT) from exc
+        except StoreWriteDownError as exc:
+            await self._raise(call, exc.label)
+            raise ifc_error(IfcReason.STORE_WRITE_DOWN.value) from exc
+        call.result_size = int(found)
+        return {"count": int(found)}
+
+    async def _assignee_name(self, call: _Call, table: StoreTable, person: AppPerson) -> str:
+        """The name for the dialog, told apart from others who could take the entry."""
+        if not call.label.model or call.confirm is not None:
+            return person.name  # nobody is asked, or has been already
+        found = (await self._people(call, search=person.name[:_SEARCH_LIMIT])).people
+        others = [p for p in found if p.sub != person.sub and _may_take(table, call.release, p)]
+        return _told_apart(call, [person, *others])[person.sub]
+
+    async def _store_assignees(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """The people an entry can be assigned to, for whoever may assign."""
+        params: _StoreAssignees = self._parse(_StoreAssignees, raw)
+        scope, table = self._store_table(call, params.table)
+        await self._decide(call, scope)
+        call.require_assigner(table)
+        if table is None:  # pragma: no cover - refused above
+            raise error_for_reason(ReasonCode.UNDECLARED)
+        found = await self._people(call, search=params.search)
+        await self._raise(call, Label(DataClass.INTERNAL))
+        able = [person for person in found.people if _may_take(table, call.release, person)]
+        people = [
+            {"ref": _person_ref(call, sub), "name": name}
+            for sub, name in _told_apart(call, able).items()
+        ]
+        call.rows = call.result_size = len(people)
+        return {"people": people, "more": found.more}
+
+    async def _store_assignments(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """Whom the named entries are assigned to, and who did what when.
+
+        Whoever may assign sees the names. Everybody else sees the steps with
+        their times and which of them were their own, but nobody's name.
+        """
+        params: _StoreAssignments = self._parse(_StoreAssignments, raw)
+        scope, table = self._store_table(call, params.table)
+        await self._decide(call, scope)
+        access = call.table_access(table, TableOperation.READ)
+        try:
+            call.require_assigner(table)
+            named = True
+        except RpcError:
+            named = False
+        store, table = await self._store_ready(call, table)
+        if table.assignment is None:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "entries are not assigned")
+        found, label = await store.assignments(
+            tenant=call.principal.tenant,
+            app_id=call.release.app_id,
+            table=table,
+            ids=params.ids,
+            access=access,
+        )
+        await self._raise(call, label)
+        names: dict[str, str] = {}
+        if named:
+            subs = {
+                sub
+                for entry in found.values()
+                for sub in (
+                    entry.assignee_sub,
+                    entry.owner_sub,
+                    *(x for step in entry.trail for x in (step.by, step.to)),
+                )
+                if sub is not None
+            }
+            if subs:
+                await self._raise(call, Label(DataClass.INTERNAL))
+                names = _told_apart(call, (await self._people(call, subs=sorted(subs))).people)
+        me = call.principal.sub
+
+        def person(sub: str | None) -> dict[str, Any] | None:
+            if sub is None:
+                return None
+            if not named:
+                return {"me": sub == me}
+            return {"me": sub == me, "ref": _person_ref(call, sub), "name": names.get(sub, "")}
+
+        items = [
+            {
+                "id": row_id,
+                "assignee": person(entry.assignee_sub),
+                "created_by": person(entry.owner_sub),
+                "steps": [
+                    {
+                        "kind": step.kind,
+                        "at": step.at.isoformat(),
+                        "by": person(step.by),
+                        **({} if step.to is None else {"to": person(step.to)}),
+                        **({"columns": list(step.columns)} if step.columns else {}),
+                    }
+                    for step in entry.trail
+                ],
+            }
+            for row_id in dict.fromkeys(params.ids)
+            if (entry := found.get(row_id)) is not None
+        ]
+        call.rows = call.result_size = len(items)
+        return {"items": items}
+
+    async def _people(
+        self,
+        call: _Call,
+        *,
+        search: str | None = None,
+        ref: str | None = None,
+        subs: Sequence[str] | None = None,
+    ) -> AppPeople:
+        try:
+            return await self._control_plane.app_people(
+                tenant=call.principal.tenant,
+                assertion=self._assertion(call),
+                app_id=call.release.app_id,
+                search=search,
+                ref=ref,
+                subs=subs,
+            )
+        except ControlPlaneError as exc:
+            raise RpcError.gateway(ErrorCode.UNAVAILABLE, "directory unavailable") from exc
+
+    @staticmethod
+    def _filter(call: _Call, where: dict[str, Any] | None) -> dict[str, Any] | None:
+        """The filter with ``me`` of the assignment replaced by the calling person."""
+        if where is None or where.get(ASSIGNED) != "me":
+            return where
+        return {**where, ASSIGNED: AssignedTo(call.principal.sub)}
+
     async def _store_query(self, call: _Call, raw: dict[str, Any]) -> Any:
         params: _StoreQuery = self._parse(_StoreQuery, raw)
+        if params.newest_first and params.order_by is not None:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "newest_first excludes order_by")
         scope, table = self._store_table(call, params.table)
         await self._decide(call, scope)
         access = call.table_access(table, TableOperation.READ)
@@ -2823,16 +3878,27 @@ class RpcService:
             await self._raise(call, MODEL_OUTPUT)
         store, table = await self._store_ready(call, table)
         try:
-            result = await store.query(
-                tenant=call.principal.tenant,
-                app_id=call.release.app_id,
-                table=table,
-                where=params.where,
-                order_by=params.order_by,
-                limit=params.limit,
-                page_token=params.page_token,
-                access=access,
-            )
+            if params.newest_first:
+                result = await store.newest(
+                    tenant=call.principal.tenant,
+                    app_id=call.release.app_id,
+                    table=table,
+                    where=self._filter(call, params.where),
+                    limit=params.limit,
+                    page_token=params.page_token,
+                    access=access,
+                )
+            else:
+                result = await store.query(
+                    tenant=call.principal.tenant,
+                    app_id=call.release.app_id,
+                    table=table,
+                    where=self._filter(call, params.where),
+                    order_by=params.order_by,
+                    limit=params.limit,
+                    page_token=params.page_token,
+                    access=access,
+                )
         except StoreParamError as exc:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
         # ``result.label`` covers every visible row of the table, not only the
@@ -2842,6 +3908,46 @@ class RpcService:
         call.result_size = len(result.rows)
         call.rows = len(result.rows)
         return {"rows": result.rows, "next_page_token": result.next_token}
+
+    async def _store_aggregate(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """Figures over the rows ``store.query`` would return, under its rules (ADR-0096)."""
+        params: _StoreAggregate = self._parse(_StoreAggregate, raw)
+        scope, table = self._store_table(call, params.table)
+        await self._decide(call, scope)
+        access = call.table_access(table, TableOperation.READ)
+        if call.manifest.permissions_of(LlmPermission):
+            # A group key or a sum may come from a stored model answer (as in _store_query).
+            await self._raise(call, MODEL_OUTPUT)
+        store, table = await self._store_ready(call, table)
+        queries = [
+            FigureQuery(
+                where=self._filter(call, q.where),
+                column=q.column,
+                group_by=tuple(Grouping(g.column, g.period) for g in q.group_by or ()),
+                limit=q.limit,
+            )
+            for q in params.queries
+        ]
+        try:
+            figures = await store.aggregate(
+                tenant=call.principal.tenant,
+                app_id=call.release.app_id,
+                table=table,
+                queries=queries,
+                time_zone=params.time_zone,
+                access=access,
+                person=f"{call.principal.tenant}/{call.principal.sub}",
+            )
+        except StoreParamError as exc:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
+        except StoreBusyError as exc:
+            raise RpcError.gateway(
+                ErrorCode.UNAVAILABLE, str(exc), retry_after=_FIGURES_RETRY
+            ) from exc
+        self._note_withheld(call, figures.withheld)
+        await self._raise(call, figures.label)
+        call.result_size = call.rows = figures.groups
+        return {"results": figures.results}
 
     async def _observe_write(self, call: _Call, store: AppStore, table: StoreTable) -> None:
         await store.observe_class(
@@ -2858,10 +3964,34 @@ class RpcService:
         entry: uuid.UUID | None = None
         if params.offline is not None:
             entry = self._offline_entry(call, params.offline)
+        process = params.process
+        if process is not None and len(params.rows) != 1:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "a process takes one row")
         await self._decide(call, scope, offline=entry is not None)
         call.table_access(table, TableOperation.INSERT)
+        if process is not None:
+            # Asked before anything is stored: whoever declines has neither an
+            # entry nor a start. The dialog shows what the process will get, by
+            # its own names, so that a misleading mapping is visible.
+            await self._require_person_after_model(
+                call,
+                "send",
+                "flow.submit",
+                process.target,
+                request={"table": params.table, "rows": params.rows, "process": raw["process"]},
+                connection=FLOW_NAME,
+                content=self._insert_preview(call, table, params.rows[0], process),
+                words=self._flow_words(call, table, process.fields, process.link),
+                # Not stored yet, so it has no title: the dialog says where it will be.
+                title=self._new_entry_title(call, params.table),
+            )
         store, table = await self._store_ready(call, table)
         label = await self._attachment_label(call, table, params.rows)
+        if table.assignment is not None:
+            # Two people write such an entry. Its label starts at the class of
+            # the table, so that a confirmation with a photo of that class is
+            # no write below it.
+            label = label.join(Label(table.effective_class))
         if entry is not None and params.offline is not None and params.offline.label is not None:
             label = label.join(Label(self._offline_label(call, params.offline.label)))
         key = self._insert_key(params, entry)
@@ -2894,24 +4024,75 @@ class RpcService:
                 if duplicate:
                     call.notes.append("insert_duplicate")
                     call.result_size = len(ids)
-                    return {"ids": ids, "duplicate": True}
+                    answer: dict[str, Any] = {"ids": ids, "duplicate": True}
+                    if process is not None and ids:
+                        answer["process"] = await self._hand_over(
+                            call, params, process, ids[0], fresh=False
+                        )
+                    return answer
         except StoreParamError as exc:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
         await self._observe_write(call, store, table)
         call.result_size = len(ids)
-        return {"ids": ids}
+        if process is None:
+            return {"ids": ids}
+        return {
+            "ids": ids,
+            "process": await self._hand_over(call, params, process, ids[0], fresh=True),
+        }
+
+    def _flow_words(
+        self,
+        call: _Call,
+        table: StoreTable | None,
+        fields: Mapping[str, str],
+        link: _EntryLink | None,
+    ) -> DialogWords:
+        """The labels of what a process gets, by the names of the process."""
+        kinds: dict[str, Kind] = {} if link is None else {link.field: "link"}
+        return self._words(call, table, fields, kinds)
+
+    def _insert_preview(
+        self, call: _Call, table: StoreTable | None, row: dict[str, Any], process: _InsertProcess
+    ) -> Mapping[str, Any]:
+        """The input of the process for a row that is not stored yet."""
+        if not call.label.model or call.confirm is not None:
+            return {}  # nobody is asked, or has been already
+        if table is None:  # pragma: no cover - undeclared tables are denied by policy
+            raise error_for_reason(ReasonCode.UNDECLARED)
+        link = process.link
+        entry = (
+            None
+            if link is None
+            else (
+                link.field,
+                entry_link(self._settings.public_url, call.release.slug, link.screen, "…"),
+            )
+        )
+        try:
+            return flow_input(table, row, process.fields, link=entry)
+        except SubmissionInputError as exc:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
 
     @staticmethod
     def _insert_key(params: _StoreInsert, entry: uuid.UUID | None) -> uuid.UUID | None:
-        """The idempotency key of an insert: the queue entry id, online or replayed."""
-        if params.idempotency_key is None:
-            return entry
-        key = uuid.UUID(params.idempotency_key)
-        if entry is not None and entry != key:
+        """The idempotency key of an insert: the queue entry id, online or replayed,
+        and for an entry with a process the key its form chose."""
+        keys = {
+            uuid.UUID(value)
+            for value in (
+                params.idempotency_key,
+                None if params.process is None else params.process.key,
+            )
+            if value is not None
+        }
+        if entry is not None:
+            keys.add(entry)
+        if len(keys) > 1:
             raise RpcError.gateway(
                 ErrorCode.INVALID_PARAMS, "idempotency_key and offline.entry_id differ"
             )
-        return key
+        return next(iter(keys), None)
 
     def _offline_entry(self, call: _Call, offline: _Offline) -> uuid.UUID:
         """The entry id of an offline-queued insert; refuses entries older than 72 hours."""
@@ -2947,12 +4128,44 @@ class RpcService:
         if self._attachments is None:
             raise reason_error("attachment_unknown", ErrorCode.INVALID_PARAMS)
         labels = await self._attachments.labels(call.principal.tenant, call.release.app_id, ids)
-        if len(labels) != len(ids):
+        if len(labels) != len(ids) or not await self._may_use_photos(call, ids):
             raise reason_error("attachment_unknown", ErrorCode.INVALID_PARAMS)
         label = call.label
         for item in labels.values():
             label = label.join(item)
         return label
+
+    async def _may_use_photos(self, call: _Call, ids: Sequence[str]) -> bool:
+        """Whether the person took each photo or may read an entry that holds it (ADR-0104)."""
+        if self._attachments is None:  # pragma: no cover - callers checked
+            return False
+        owners = await self._attachments.owners(
+            call.principal.tenant, call.release.app_id, list(ids)
+        )
+        foreign = [i for i in ids if owners.get(i) != call.principal.sub]
+        for photo in foreign:
+            if photo not in owners or not await self._photo_in_readable_entry(call, photo):
+                return False
+        return True
+
+    async def _photo_in_readable_entry(self, call: _Call, photo: str) -> bool:
+        for table in call.manifest.spec.store.tables:
+            if not any(c.type is ColumnType.ATTACHMENT for c in table.columns):
+                continue
+            try:
+                access = call.table_access(table, TableOperation.READ)
+                store, _ = await self._store_ready(call, table)
+            except RpcError:
+                continue
+            if await store.references(
+                tenant=call.principal.tenant,
+                app_id=call.release.app_id,
+                table=table,
+                attachment_id=photo,
+                access=access,
+            ):
+                return True
+        return False
 
     async def _store_write(self, call: _Call, operation: Any) -> WriteResult:
         """Run an update or delete; the count is data, so the frame takes its label first.
@@ -2977,9 +4190,18 @@ class RpcService:
         scope, table = self._store_table(call, params.table)
         call.detail = True
         await self._decide(call, scope)
-        access = call.table_access(table, TableOperation.UPDATE)
-        self._require_person_after_model(
-            call, "write", f"store.update/{params.table}", _target_text(params.where)
+        access = call.table_access(table, TableOperation.UPDATE, params.set)
+        reached, title = await self._entries(call, table, params.where)
+        await self._require_person_after_model(
+            call,
+            "write",
+            f"store.update/{params.table}",
+            reached,
+            request=raw,
+            connection=self._table_label(call, params.table),
+            content=params.set,
+            words=self._words(call, table, {name: name for name in params.set}),
+            title=title,
         )
         store, table = await self._store_ready(call, table)
         label = await self._attachment_label(call, table, [params.set])
@@ -2989,15 +4211,29 @@ class RpcService:
                 tenant=call.principal.tenant,
                 app_id=call.release.app_id,
                 table=table,
-                where=params.where,
+                where=self._filter(call, params.where),
                 values=params.set,
                 access=access,
                 label=label,
+                step=self._update_step(call, table, params.set),
             ),
         )
         await self._observe_write(call, store, table)
         call.result_size = written.count
         return {"count": written.count}
+
+    @staticmethod
+    def _update_step(call: _Call, table: StoreTable, values: Mapping[str, Any]) -> TrailStep | None:
+        """What the trail of an assignable entry says about this update."""
+        if table.assignment is None:
+            return None
+        confirms = set(values) <= set(table.assignment.confirm)
+        return TrailStep(
+            "confirmed" if confirms else "changed",
+            call.now,
+            call.principal.sub,
+            columns=tuple(sorted(values)),
+        )
 
     async def _store_delete(self, call: _Call, raw: dict[str, Any]) -> Any:
         params: _StoreDelete = self._parse(_StoreDelete, raw)
@@ -3005,8 +4241,15 @@ class RpcService:
         call.detail = True
         await self._decide(call, scope)
         access = call.table_access(table, TableOperation.DELETE)
-        self._require_person_after_model(
-            call, "delete", f"store.delete/{params.table}", _target_text(params.where)
+        reached, title = await self._entries(call, table, params.where)
+        await self._require_person_after_model(
+            call,
+            "delete",
+            f"store.delete/{params.table}",
+            reached,
+            request=raw,
+            connection=self._table_label(call, params.table),
+            title=title,
         )
         store, table = await self._store_ready(call, table)
         written = await self._store_write(
@@ -3015,7 +4258,7 @@ class RpcService:
                 tenant=call.principal.tenant,
                 app_id=call.release.app_id,
                 table=table,
-                where=params.where,
+                where=self._filter(call, params.where),
                 access=access,
                 label=call.label,
             ),
@@ -3051,7 +4294,7 @@ class RpcService:
                     tenant=call.principal.tenant,
                     app_id=call.release.app_id,
                     table=table,
-                    where=params.where,
+                    where=self._filter(call, params.where),
                     max_rows=self._settings.export_max_rows,
                     access=access,
                 )
@@ -3144,9 +4387,10 @@ class RpcService:
         class Data admits for export (``DATA_EXPORT_CLASS_MAX``) nothing leaves
         as a file, also not through rows the app hands over itself.
         """
-        if self.data is None or not call.release.data_metrics:
+        data = self.data
+        if data is None or not call.release.data_metrics:
             return
-        if not self.data.exportable(call.label.join(label).data_class):
+        if not data.exportable(call.label.join(label).data_class):
             raise export_refused()
 
     async def _load_attachments(self, call: _Call, ids: list[str]) -> list[AttachmentRecord]:
@@ -3159,6 +4403,9 @@ class RpcService:
         for attachment_id in ids:
             record = await self._attachments.get(call.principal.tenant, attachment_id)
             if record is None or record.app_id != call.release.app_id:
+                raise reason_error("attachment_unknown", ErrorCode.NOT_FOUND)
+            if not await self._may_use_photos(call, [record.id]):
+                # The same answer as for an id that does not exist.
                 raise reason_error("attachment_unknown", ErrorCode.NOT_FOUND)
             records.append(record)
         return records
@@ -3247,15 +4494,24 @@ class RpcService:
         # rights decision (PLT-60 (1)): an app without the grant gets that refusal.
         operation = f"egress.{params.channel.value}"
         if params.channel.value == "mail":
-            return await self._egress_mail(call, scope, params.payload, operation, params.target)
+            return await self._egress_mail(call, scope, raw, operation, params.target)
+        if params.channel.value == "flow":
+            self._require_flow()
+            return await self._egress_flow(call, scope, raw, operation, params.target)
         if not self._egress.enabled:
             raise RpcError.gateway(ErrorCode.METHOD_NOT_ALLOWED, "egress disabled")
-        if params.channel.value == "flow":
-            return await self._egress_flow(call, scope, params.payload, operation, params.target)
         await self._decide(
             call, scope, data_class=call.label.data_class, ifc_reason=IfcReason.EGRESS_LABEL
         )
-        self._require_person_after_model(call, "send", operation, params.target)
+        await self._require_person_after_model(
+            call,
+            "send",
+            operation,
+            params.target,
+            request=raw,
+            connection=params.target,
+            content=_content_of(params.payload),
+        )
         try:
             target = self._egress.target(call.bundle, scope)
             self._egress.check_label(target, call.label)
@@ -3292,42 +4548,43 @@ class RpcService:
         return {"delivered": True, "status": status}
 
     async def _egress_flow(
-        self, call: _Call, scope: Scope, payload: Any, operation: str, target_name: str
+        self, call: _Call, scope: Scope, raw: Mapping[str, Any], operation: str, target_name: str
     ) -> Any:
         """Start or signal a Flow workflow as the person (ADR-0071).
 
         Same gate as every egress channel (policy, allowlist, label ceiling and
         reader clauses), then the person's token is exchanged for the audience
-        of the target's connector. The app names only the target.
+        of the target's connector, or of the platform's Flow for a target
+        without an address (ADR-0092). The app names only the target.
         """
         await self._decide(
             call, scope, data_class=call.label.data_class, ifc_reason=IfcReason.EGRESS_LABEL
         )
-        self._require_person_after_model(call, "send", operation, target_name)
+        payload = raw["payload"]
+        await self._require_person_after_model(
+            call,
+            "send",
+            operation,
+            target_name,
+            request=raw,
+            connection=FLOW_NAME,
+            content=_content_of(payload),
+        )
         try:
             target = self._egress.target(call.bundle, scope)
             self._egress.check_label(target, call.label)
-            connector = call.bundle.connector(target.connector)
-            if connector is None or connector.token_exchange is None:
-                raise RpcError.gateway(ErrorCode.UNAVAILABLE, "flow connector not configured")
-            if target.url is not None:
-                self._check_outbound(call, str(target.url))
-            idp = call.session.tokens(self._sealed)
-            token = await self._exchange(
-                call, f"connector:{connector.id}", connector.token_exchange, idp.access_token
-            )
+            base_url, token = await self._flow_access(call, target)
             result = await self._egress.deliver_flow(
                 target,
                 token=token,
                 payload=payload,
                 request_id=current_request_id(),
-                idempotency_key=self._idempotency_key(call, scope),
+                idempotency_key=self._idempotency_key(call, format_scope(scope)),
                 origin=origin_label(call.release.name, slug=call.release.slug),
+                base_url=base_url,
             )
         except FlowRefusedError as exc:
-            if exc.kind == "input":
-                raise reason_error("flow_input_invalid", ErrorCode.INVALID_PARAMS) from exc
-            raise RpcError.gateway(ErrorCode.DOWNSTREAM_DENIED, "flow refused") from exc
+            raise _flow_refused(exc) from exc
         except EgressNotAllowedError as exc:
             code = (
                 ErrorCode.USER_FORBIDDEN
@@ -3339,17 +4596,87 @@ class RpcService:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
         except EgressDeliveryError as exc:
             raise RpcError.gateway(ErrorCode.UNAVAILABLE, str(exc), retry_after=30) from exc
+        if target.mode == "start" and result.run_id is not None:
+            await self._record_run(call, target_name, result.run_id)
         return result.to_dict()
 
-    def _idempotency_key(self, call: _Call, scope: Scope) -> str:
-        """Key of one call for Flow: the same call (envelope id) of the same
-        session, app and target repeats it, every other call is new."""
+    def _require_flow(self) -> None:
+        """Flow is reachable for apps: outbound sending is on, or the platform offers Flow."""
+        if not self._egress.flow_allowed:
+            raise reason_error("flow_not_connected", ErrorCode.METHOD_NOT_ALLOWED)
+
+    async def _flow_access(self, call: _Call, target: EgressTargetConfig) -> tuple[str, str]:
+        """``(base address, the person's token)`` of the Flow a target uses.
+
+        A target with address and connector names its own Flow. One without
+        both uses the platform's Flow; its address comes from the platform
+        catalog or the operator's settings, never from a document or an app.
+        """
+        if target.url is None and target.connector is None:
+            config = self._flow_steps.config
+            if config is None:
+                raise reason_error("flow_not_connected", ErrorCode.METHOD_NOT_ALLOWED)
+            return config.api_url, await self._flow_token(call, config.exchange)
+        connector = call.bundle.connector(target.connector)
+        if target.url is None or connector is None or connector.token_exchange is None:
+            raise RpcError.gateway(ErrorCode.UNAVAILABLE, "flow connector not configured")
+        self._check_outbound(call, str(target.url))
+        idp = call.session.tokens(self._sealed)
+        try:
+            token = await self._exchange(
+                call, f"connector:{connector.id}", connector.token_exchange, idp.access_token
+            )
+        except TokenExchangeError as exc:
+            raise _flow_exchange_error(exc) from exc
+        return str(target.url), token
+
+    def _assertion(self, call: _Call) -> str:
+        """The control plane's assertion of the calling person."""
+        identity = call.session.identity
+        return self._tokens.mint_principal_assertion(
+            call.principal,
+            display_name=identity.display_name,
+            qualification_claims=identity.qualification_claims(),
+        )
+
+    async def _record_run(self, call: _Call, target: str, run_id: str) -> None:
+        """Keep the started run for the person's list; the start never fails for it.
+
+        The run exists in Flow by now. An entry that could not be stored is
+        missing in "my requests", nothing else.
+        """
+        try:
+            async with asyncio.timeout(_RUN_RECORD_SECONDS):
+                await self._control_plane.record_flow_run(
+                    tenant=call.principal.tenant,
+                    assertion=self._assertion(call),
+                    app_id=call.release.app_id,
+                    target=target,
+                    run_id=run_id,
+                )
+        except (ControlPlaneError, TimeoutError) as exc:
+            _LOG.warning(
+                "flow run not recorded",
+                extra={"error_type": type(exc).__name__, "app": call.release.app_id},
+            )
+
+    def _idempotency_key(self, call: _Call, scope: str) -> str:
+        """Key of one call for Flow: the same call of the same document repeats
+        it, every other call is new.
+
+        An app numbers its calls from one in every document it is loaded
+        into, so the envelope id alone would repeat after a reload and Flow
+        would answer with the run started before. The frame tells the
+        documents apart; the implicit frame of an old shell cannot.
+        """
+        frame = call.frame.key.hex() if call.frame is not None and call.frame.explicit else ""
         material = "\x1f".join(
             (
                 call.session.id_hash.hex(),
                 call.release.app_id,
                 call.release.release_id,
-                format_scope(scope),
+                scope,
+                frame,
                 call.call_id or call.decision_id,
             )
         )
@@ -3363,48 +4690,522 @@ class RpcService:
         an answer that does not fit) is ``not_found`` without data.
         """
         params: _FlowRun = self._parse(_FlowRun, raw)
+        target = await self._start_target(call, params.target)
+        base_url, token = await self._flow_access(call, target)
         try:
-            scope = Scope.egress(EgressChannel.FLOW, params.target)
+            run = await self._flow_steps.run(
+                base_url, params.run_id, token=token, request_id=current_request_id()
+            )
+        except FlowStepError as exc:
+            if exc.kind == "refused":
+                raise _flow_step_error(exc) from exc
+            if exc.kind == "unavailable":
+                raise RpcError.gateway(ErrorCode.UNAVAILABLE, "flow", retry_after=30) from exc
+            raise reason_error("flow_run_not_found", ErrorCode.NOT_FOUND) from exc
+        if not _own_run(run, call.principal, target):
+            # Runs of other people are not readable from an app (STU-20-A5),
+            # whatever Flow would show the person elsewhere.
+            raise reason_error("flow_run_not_found", ErrorCode.NOT_FOUND)
+        await self._raise(call, _run_label(target))
+        return run.to_dict()
+
+    async def _start_target(self, call: _Call, name: str) -> EgressTargetConfig:
+        """The declared start target ``name``, after the rights decision of the app."""
+        try:
+            scope = Scope.egress(EgressChannel.FLOW, name)
         except ScopeError as exc:
             raise error_for_reason(ReasonCode.UNDECLARED) from exc
-        if not self._egress.enabled:
-            raise RpcError.gateway(ErrorCode.METHOD_NOT_ALLOWED, "egress disabled")
+        self._require_flow()
         await self._decide(call, scope, data_class=DataClass.PUBLIC)
         try:
             target = self._egress.target(call.bundle, scope)
         except EgressNotAllowedError as exc:
             raise ifc_error(exc.reason.value, ErrorCode.USER_FORBIDDEN) from exc
-        connector = call.bundle.connector(target.connector)
-        if (
-            target.mode != "start"
-            or target.url is None
-            or connector is None
-            or connector.token_exchange is None
-        ):
+        if target.mode != "start":
             raise RpcError.gateway(ErrorCode.NOT_FOUND, "no start target")
-        self._check_outbound(call, str(target.url))
-        idp = call.session.tokens(self._sealed)
-        token = await self._exchange(
-            call, f"connector:{connector.id}", connector.token_exchange, idp.access_token
-        )
-        try:
-            run = await self._flow_steps.run(
-                str(target.url), params.run_id, token=token, request_id=current_request_id()
-            )
-        except FlowStepError as exc:
-            if exc.kind == "unavailable":
-                raise RpcError.gateway(ErrorCode.UNAVAILABLE, "flow", retry_after=30) from exc
-            raise reason_error("flow_run_not_found", ErrorCode.NOT_FOUND) from exc
-        if run.started_by != call.principal.sub or run.workflow != target.workflow:
-            # Runs of other people are not readable from an app (STU-20-A5),
-            # whatever Flow would show the person elsewhere.
-            raise reason_error("flow_run_not_found", ErrorCode.NOT_FOUND)
-        return run.to_dict()
+        return target
 
-    async def _flow_token(self, call: _Call) -> str:
-        """The person's token for Flow's audience (the task list's exchange settings)."""
+    async def _flow_runs(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """The person's own runs of one declared start target, newest first (ADR-0092).
+
+        Studio keeps which runs the person started; what became of them is
+        read from Flow as the person, now. A run Flow does not name to them,
+        or cannot answer for, has the status ``unknown``.
+        """
+        params: _FlowRuns = self._parse(_FlowRuns, raw)
+        target = await self._start_target(call, params.target)
+        try:
+            records = await self._control_plane.flow_runs(
+                tenant=call.principal.tenant,
+                assertion=self._assertion(call),
+                app_id=call.release.app_id,
+                target=params.target,
+            )
+        except ControlPlaneError as exc:
+            _LOG.info("flow runs unavailable: %s", exc)
+            raise RpcError.gateway(ErrorCode.UNAVAILABLE, "flow runs", retry_after=30) from exc
+        records = records[:_MAX_RUNS]
+        states = await self._run_states(call, target, records) if records else {}
+        items: list[dict[str, Any]] = []
+        for record in records:
+            run = states.get(record.run_id)
+            items.append(
+                {
+                    "run_id": record.run_id,
+                    "started_at": record.started_at.astimezone(UTC).isoformat(),
+                    "status": "unknown" if run is None else run.status,
+                    "decision": None if run is None else run.decision,
+                }
+            )
+        if items:
+            await self._raise(call, _run_label(target))
+        call.rows = call.result_size = len(items)
+        return {"items": items}
+
+    async def _run_states(
+        self, call: _Call, target: EgressTargetConfig, records: Sequence[FlowRunRecord]
+    ) -> dict[str, FlowRun]:
+        """State per run id, a few at a time; runs without an answer are left out."""
+        try:
+            base_url, token = await self._flow_access(call, target)
+        except RpcError as exc:
+            if exc.code is ErrorCode.SESSION_EXPIRED:
+                raise
+            return {}
+        found: dict[str, FlowRun] = {}
+        slots = asyncio.Semaphore(_RUN_READS)
+        down = asyncio.Event()
+
+        async def read(run_id: str) -> None:
+            async with slots:
+                if down.is_set():
+                    return
+                try:
+                    run = await self._flow_steps.run(
+                        base_url, run_id, token=token, request_id=current_request_id()
+                    )
+                except FlowStepError as exc:
+                    # One run may be gone; no answer at all counts for all of them.
+                    if exc.kind in {"unavailable", "refused"}:
+                        down.set()
+                    return
+            if _own_run(run, call.principal, target):
+                found[run_id] = run
+
+        try:
+            async with asyncio.timeout(_RUN_READS_SECONDS), asyncio.TaskGroup() as group:
+                for record in records:
+                    group.create_task(read(record.run_id))
+        except TimeoutError:
+            _LOG.info("flow answered only a part of the runs in time")
+        return found
+
+    # -------------------------------------------------------------- entries
+    async def _nested(
+        self,
+        call: _Call,
+        method: str,
+        params: Mapping[str, Any],
+        body: Callable[[_Call], Awaitable[Any]],
+    ) -> Any:
+        """A second effect inside a call, with a decision and an audit row of its own.
+
+        What the call may do does not follow from what it did before: the
+        emergency stop and the limits of a shared terminal are asked again.
+        """
+        sub = replace(
+            call,
+            method=method,
+            decision_id=new_decision_id(),
+            scope=None,
+            decision=None,
+            result_size=0,
+            detail=True,
+            arguments={},
+            notes=[],
+            details={},
+            rows=0,
+            confirm=None,
+            receipt=None,
+            audit=self._audit_target(call, method, params),
+        )
+        started = time.monotonic()
+        error: RpcError | None = None
+        try:
+            effect = _HALTED_METHODS.get(method)
+            if effect is not None:
+                self._require_no_halt(sub, effect)
+            if sub.session.is_kiosk:
+                self._check_kiosk(sub)
+            return await body(sub)
+        except RpcError as exc:
+            exc.decision_id = sub.decision_id
+            error = exc
+            raise
+        except BaseException:
+            error = RpcError.gateway(ErrorCode.INTERNAL)
+            raise
+        finally:
+            call.label, call.frame = sub.label, sub.frame
+            await self._audit_row(sub, error)
+            await self._record(sub, error, started)
+
+    async def _hand_over(
+        self,
+        call: _Call,
+        params: _StoreInsert,
+        process: _InsertProcess,
+        row_id: str,
+        *,
+        fresh: bool,
+    ) -> dict[str, Any]:
+        """The second half of an insert with a process. The entry is stored by now, so
+        nothing here fails the call: the answer says what became of the start.
+        ``fresh``: this very call stored the row.
+        """
+        submit = _FlowSubmit(
+            table=params.table,
+            id=row_id,
+            target=process.target,
+            fields=process.fields,
+            link=process.link,
+        )
+        # Values the person just typed into this frame need no dialog: a frame
+        # with a model answer was asked before the insert. An entry that waited on
+        # the device comes in a fresh frame, which cannot know what the first one held,
+        # and the row of an earlier call may have changed since: neither is what the
+        # person has just typed or agreed to.
+        typed = fresh and params.offline is None
+        try:
+            answer: dict[str, Any] = await self._nested(
+                call,
+                "flow.submit",
+                {"target": process.target},
+                lambda sub: self._submit(
+                    sub, submit, confirmed=typed, typed=None if fresh else params.rows[0]
+                ),
+            )
+        except RpcError as exc:
+            answer = {"status": "open", "code": exc.code.value, "message_key": exc.message_key}
+            if exc.fields:
+                answer["fields"] = [dict(f) for f in exc.fields]
+        except Exception:
+            # The row says what is known; a repeat finds it there.
+            _LOG.exception("hand-over of a stored entry failed")
+            answer = {"status": "unclear", "repeatable": True}
+        if answer["status"] != "started":
+            call.receipt = None
+        return answer
+
+    async def _flow_submit(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """Hand an entry over later, or once more after an answer that never came."""
+        params: _FlowSubmit = self._parse(_FlowSubmit, raw)
+        return await self._submit(call, params, confirmed=False)
+
+    async def _own_row(self, call: _Call, params: _FlowSubmit) -> tuple[Scope, _OwnRow]:
+        """The rights of table and channel, and the row as only its creator reaches it."""
+        store_scope, table = self._store_table(call, params.table)
+        call.detail = True
+        await self._decide(call, store_scope, consume_rate=False)
+        call.table_access(table, TableOperation.INSERT)
+        try:
+            scope = Scope.egress(EgressChannel.FLOW, params.target)
+        except ScopeError as exc:
+            raise error_for_reason(ReasonCode.UNDECLARED) from exc
+        self._require_flow()
+        if call.bundle.egress_target(EgressChannel.FLOW.value, params.target) is None:
+            # The app may name a process before the administration enables it (ADR-0095).
+            raise reason_error("flow_target_missing", ErrorCode.UNAVAILABLE)
+        store, table = await self._store_ready(call, table)
+        return scope, _OwnRow(
+            store=store,
+            table=table,
+            tenant=call.principal.tenant,
+            app_id=call.release.app_id,
+            row_id=params.id,
+            access=RowAccess(call.clearance, call.principal.groups, owner_sub=call.principal.sub),
+        )
+
+    @staticmethod
+    def _own_title(call: _Call, table: StoreTable, row: Mapping[str, Any]) -> str | None:
+        """The title of an own entry, if the grants let its creator read it."""
+        try:
+            call.table_access(table, TableOperation.READ)
+        except RpcError:
+            return None
+        return entry_title(table, row, call.clearance)
+
+    async def _changed_since(
+        self, row: _OwnRow, seen: RowClaim, params: _FlowSubmit, typed: Mapping[str, Any] | None
+    ) -> bool:
+        """Whether an open entry says something else than its creator typed; marks it then."""
+        if seen.mark is not None and seen.mark.ask:
+            return True
+        if typed is None or same_values(row.table, typed, seen.row, params.fields.values()):
+            return False
+
+        def ask(claim: RowClaim) -> FlowMark | None:
+            if claim.mark is not None and claim.mark.state != "open":
+                return None
+            return FlowMark("open", params.target, self._clock(), ask=True)
+
+        await row.claim(ask)
+        return True
+
+    async def _submit(
+        self,
+        call: _Call,
+        params: _FlowSubmit,
+        *,
+        confirmed: bool,
+        typed: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Start the process of one stored row, at most once (ADR-0104).
+
+        Only the person who entered the row may hand it over: the run belongs
+        to them, and Flow recognises a repeat per person. The input is read
+        from the row, not taken from the app, so what runs in Flow is what was
+        saved. Everything that can fail without Flow comes before the row is
+        marked; from the mark on, only a definite refusal opens it again.
+        ``typed`` is what the person entered when an earlier call stored the row.
+        If the row says something else by now, they have not seen what would go
+        out: the mark remembers that, so every later attempt asks first.
+        """
+        scope, row = await self._own_row(call, params)
+        table = row.table
+        seen: list[RowClaim] = []
+
+        def look(claim: RowClaim) -> None:
+            seen.append(claim)
+
+        mark = await row.claim(look)
+        if not seen:
+            raise RpcError.gateway(ErrorCode.NOT_FOUND, "no such entry of this person")
+        if mark is not None and mark.state == "started":
+            return _submitted(mark)
+        label = call.label.join(seen[0].label)
+        await self._decide(
+            call, scope, data_class=label.data_class, ifc_reason=IfcReason.EGRESS_LABEL
+        )
+        entry = (
+            None
+            if params.link is None
+            else (
+                params.link.field,
+                entry_link(
+                    self._settings.public_url, call.release.slug, params.link.screen, params.id
+                ),
+            )
+        )
+
+        def build(claim: RowClaim) -> dict[str, Any]:
+            try:
+                return flow_input(table, claim.row, params.fields, link=entry)
+            except SubmissionInputError as exc:
+                raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
+
+        # What goes out: a repeat sends what was sent before, whatever the row says now.
+        sent = mark.input if mark is not None and mark.state == "sent" else None
+        content = build(seen[0]) if sent is None else dict(sent)
+        changed = sent is None and await self._changed_since(row, seen[0], params, typed)
+        # The same input has left before, with the person's yes where one was needed.
+        if not confirmed and sent is None:
+            await self._require_person_after_model(
+                call,
+                "send",
+                "flow.submit",
+                params.target,
+                # With the content: a row changed behind the dialog needs another "yes".
+                request=params.model_dump(mode="json") | {"input": content},
+                connection=FLOW_NAME,
+                content=content,
+                words=self._flow_words(call, table, params.fields, params.link),
+                title=self._own_title(call, table, seen[0].row),
+                # The row may hold a model answer that another frame stored.
+                stored=bool(call.manifest.permissions_of(LlmPermission)),
+                changed=changed,
+            )
+        try:
+            target = self._egress.target(call.bundle, scope)
+            self._egress.check_label(target, label)
+        except EgressNotAllowedError as exc:
+            raise _egress_refused(exc) from exc
+        if target.mode != "start":
+            raise RpcError.gateway(ErrorCode.NOT_FOUND, "no start target")
+        base_url, token = await self._flow_access(call, target)
+        now = self._clock()
+        repeat = False
+
+        def mark_sent(claim: RowClaim) -> FlowMark | None:
+            nonlocal repeat
+            before = claim.mark
+            if not label.join(claim.label).flows_to(label):
+                # Changed to a higher class since it was decided on.
+                raise RpcError.gateway(ErrorCode.CONFLICT, "entry changed, retry")
+            if before is None or before.state == "open":
+                if build(claim) != content:
+                    raise RpcError.gateway(ErrorCode.CONFLICT, "entry changed, retry")
+                return FlowMark(
+                    "sent", params.target, now, first_at=now, input=content, ask=changed
+                )
+            if (
+                before.state == "started"
+                or before.target != params.target
+                or before.under_way(now)
+                or not before.repeatable(now)
+            ):
+                return None
+            repeat = True
+            return replace(before, at=now)
+
+        mark = await row.claim(mark_sent)
+        if mark is None:  # pragma: no cover - deleted between the two looks
+            raise RpcError.gateway(ErrorCode.NOT_FOUND, "no such entry of this person")
+        if mark.state == "started":
+            return _submitted(mark)
+        if mark.at != now or mark.input is None:
+            return _unclear(mark, now, params.target)
+        return await self._send_entry(call, row, mark, target, base_url, token, repeat=repeat)
+
+    async def _send_entry(  # noqa: PLR0913, PLR0917 - the parts of one start
+        self,
+        call: _Call,
+        row: _OwnRow,
+        mark: FlowMark,
+        target: EgressTargetConfig,
+        base_url: str,
+        token: str,
+        *,
+        repeat: bool,
+    ) -> dict[str, Any]:
+        """Send a marked row and write down what is certain about the outcome.
+
+        A refusal of the *first* attempt proves that nothing runs. A refusal of
+        a repeat does not: Flow checks rights and quotas before it looks up the
+        key, so the first start may well have run. Only its check of the input,
+        which comes after the key, tells.
+        """
+        refused = FlowMark("open", mark.target, mark.at, ask=mark.ask)
+        try:
+            result = await self._egress.deliver_flow(
+                target,
+                token=token,
+                payload=dict(mark.input or {}),
+                request_id=current_request_id(),
+                idempotency_key=submission_key(
+                    tenant=row.tenant,
+                    app_id=row.app_id,
+                    table=row.table.name,
+                    row_id=row.row_id,
+                    target=mark.target,
+                ),
+                origin=origin_label(call.release.name, slug=call.release.slug),
+                base_url=base_url,
+            )
+        except FlowRefusedError as exc:
+            error = _flow_refused(exc)
+            certain = not repeat or bool(error.fields) or exc.kind == "input"
+            if not certain:
+                call.notes.append("flow_start_unclear")
+                return _unclear(mark, mark.at, mark.target)
+            await row.settle(refused)
+            raise error from exc
+        except EgressNotAllowedError as exc:
+            await row.settle(refused)
+            raise _egress_refused(exc) from exc
+        except EgressPayloadError as exc:
+            await row.settle(refused)
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
+        except EgressDeliveryError as exc:
+            if exc.sent or repeat:
+                call.notes.append("flow_start_unclear")
+                return _unclear(mark, mark.at, mark.target)
+            await row.settle(refused)
+            raise RpcError.gateway(ErrorCode.UNAVAILABLE, str(exc), retry_after=30) from exc
+        if result.run_id is None:
+            call.notes.append("flow_start_unclear")
+            return _unclear(mark, mark.at, mark.target)
+        started = FlowMark("started", mark.target, mark.at, run_id=result.run_id)
+        await row.settle(started)
+        await self._record_run(call, mark.target, result.run_id)
+        return _submitted(started)
+
+    async def _flow_entries(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """What became of the named entries, for whoever may read them (ADR-0104).
+
+        The person who handed an entry over sees the state Flow gives them now.
+        Everybody else sees that it was handed over, not what became of it:
+        Flow decides who may see a run, and Studio keeps no copy of its state.
+        """
+        params: _FlowEntries = self._parse(_FlowEntries, raw)
+        scope, table = self._store_table(call, params.table)
+        await self._decide(call, scope)
+        access = call.table_access(table, TableOperation.READ)
+        store, table = await self._store_ready(call, table)
+        marks, label = await store.flow_marks(
+            tenant=call.principal.tenant,
+            app_id=call.release.app_id,
+            table=table,
+            ids=params.ids,
+            access=access,
+            owner_sub=call.principal.sub,
+        )
+        await self._raise(call, label)
+        own = [
+            FlowRunRecord(run_id=mark.run_id, started_at=mark.at)
+            for mark, mine in marks.values()
+            if mine
+            and mark is not None
+            and mark.run_id is not None
+            and mark.target == params.target
+        ][:_MAX_RUNS]
+        states: dict[str, FlowRun] = {}
+        if own:
+            try:
+                target = await self._start_target(call, params.target)
+                states = await self._run_states(call, target, own)
+                await self._raise(call, _run_label(target))
+            except RpcError as exc:
+                if exc.code is ErrorCode.SESSION_EXPIRED:
+                    raise
+                # Without Flow the entries stay readable; their state is unknown.
+                call.notes.append("flow_states_unavailable")
+        items = [
+            _entry_item(row_id, *marks[row_id], states, call.now)
+            for row_id in dict.fromkeys(params.ids)
+            if row_id in marks
+        ]
+        call.rows = call.result_size = len(items)
+        return {"items": items}
+
+    async def flow_processes(self, session: Session) -> tuple[FlowProcess, ...]:
+        """The workflows the session's person may start, as Flow lists them (ADR-0092)."""
+        config = self._flow_steps.config
+        if config is None:
+            raise reason_error("flow_not_connected", ErrorCode.METHOD_NOT_ALLOWED)
+        token = await self._session_flow_token(session, config.exchange)
+        try:
+            return await self._flow_steps.processes(token=token, request_id=current_request_id())
+        except FlowStepError as exc:
+            raise _flow_step_error(exc) from exc
+
+    async def _session_flow_token(self, session: Session, exchange: Any) -> str:
+        """The person's token for the platform's Flow, outside an app call."""
+        try:
+            return await self.exchange_for_session(session, "flow:tasks", exchange)
+        except TokenExchangeError as exc:
+            raise _flow_exchange_error(exc) from exc
+
+    async def _flow_token(self, call: _Call, exchange: Any = None) -> str:
+        """The person's token for the audience of the platform's Flow."""
+        config = exchange if exchange is not None else self._flow_steps.exchange
+        if config is None:
+            raise reason_error("flow_not_connected", ErrorCode.METHOD_NOT_ALLOWED)
         idp = call.session.tokens(self._sealed)
-        return await self._exchange(call, "flow:tasks", self._flow_steps.exchange, idp.access_token)
+        try:
+            return await self._exchange(call, "flow:tasks", config, idp.access_token)
+        except TokenExchangeError as exc:
+            raise _flow_exchange_error(exc) from exc
 
     async def _bound_task(self, call: _Call, requested: str | None) -> FlowTask:
         """The frame's task, read fresh from Flow as the person."""
@@ -3447,10 +5248,15 @@ class RpcService:
         ):
             raise RpcError.gateway(ErrorCode.PAYLOAD_TOO_LARGE)
         task = await self._bound_task(call, params.task_id)
-        if task.kind == "approval" and params.decision not in task.outcomes:
+        if params.decision is None:
+            if task.kind != "form":
+                raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "decision")
+            if params.fields is None:
+                raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "fields")
+        elif params.decision not in task.outcomes:
+            # A form step is decided as well: Flow calls every step with a form one,
+            # also an approval that only shows its values.
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "decision")
-        if task.kind == "form" and (params.fields is None or params.decision is not None):
-            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "fields")
         if not task.open:
             raise reason_error("flow_task_done", ErrorCode.CONFLICT)
         if params.fields is not None and not call.label.flows_to(Label.of_source(TASK_DATA_CLASS)):
@@ -3459,15 +5265,18 @@ class RpcService:
         # Deciding a step or filling a form in Flow is a write as the person:
         # after a model answer, a decision taken from it waits for the person
         # (PLT-60). The card names the task and the decision from the call.
-        self._require_person_after_model(
+        await self._require_person_after_model(
             call,
             "write",
             "task.complete",
             f"task {task.task_id}: {params.decision if params.decision is not None else 'form'}",
+            request={**raw, "task_id": task.task_id},
+            connection=FLOW_NAME,
+            content=params.fields,
         )
         token = await self._flow_token(call)
         try:
-            await self._flow_steps.complete(
+            vote = await self._flow_steps.complete(
                 task,
                 token=token,
                 decision=params.decision,
@@ -3479,15 +5288,29 @@ class RpcService:
                     release_id=call.release.release_id,
                 ),
                 request_id=current_request_id(),
+                call_key=self._idempotency_key(call, f"task:{task.task_id}"),
             )
         except FlowStepError as exc:
             raise _flow_step_error(exc) from exc
-        return {"completed": True, "task_id": task.task_id}
+        if vote.decided:
+            return {"completed": True, "task_id": task.task_id}
+        # The vote counts, the step still waits for the votes of others.
+        call.details["flow_vote_open"] = 1
+        answer: dict[str, Any] = {"completed": False, "task_id": task.task_id, "counted": True}
+        if vote.votes is not None and vote.quorum is not None:
+            answer |= {"votes": vote.votes, "quorum": vote.quorum}
+        return answer
 
     async def _egress_mail(
-        self, call: _Call, scope: Scope, raw: Any, operation: str, target_name: str
+        self,
+        call: _Call,
+        scope: Scope,
+        request: Mapping[str, Any],
+        operation: str,
+        target_name: str,
     ) -> Any:
         """Outbound mail to a fixed target (S12, ADR-0043)."""
+        raw = request["payload"]
         if self._mailer is None or not self._mailer.enabled:
             raise reason_error("egress_mail_disabled", ErrorCode.METHOD_NOT_ALLOWED)
         if not isinstance(raw, dict):
@@ -3504,7 +5327,16 @@ class RpcService:
             consume_rate=False,
             ifc_reason=IfcReason.EGRESS_LABEL,
         )
-        self._require_person_after_model(call, "send", operation, target_name)
+        await self._require_person_after_model(
+            call,
+            "send",
+            operation,
+            target_name,
+            request=request,
+            connection=self._mail_recipients(call, scope) or target_name,
+            content={"subject": payload.subject, "text": payload.text}
+            | ({"attachments": len(payload.attachments)} if payload.attachments else {}),
+        )
         files: list[MailAttachment] = []
         label = call.label
         total = 0
@@ -3573,6 +5405,13 @@ class RpcService:
         call.result_size = total + len(payload.text)
         return {"delivered": True, "recipients": len(target.recipients)}
 
+    def _mail_recipients(self, call: _Call, scope: Scope) -> Sequence[str]:
+        """Who gets the mail, from the administrators' target; empty when it is not allowlisted."""
+        try:
+            return tuple(self._egress.target(call.bundle, scope).recipients)
+        except EgressNotAllowedError:
+            return ""
+
     # ---------------------------------------------------------------- media
     async def _media_read(self, call: _Call, raw: dict[str, Any]) -> Any:
         """Read one of the app's photos (S6); the frame takes the photo's label."""
@@ -3611,21 +5450,108 @@ class RpcService:
             "name": call.release.name,
             "version": call.release.release_id,
             "status": call.release.status,
+            # Apps with voice commands hide the microphone where it cannot work.
+            "speech": self.speech_available,
+            # Models of this app that read images (ADR-0103): a document block
+            # says beforehand that it cannot read, not after three photos.
+            "image_models": sorted(
+                alias
+                for p in call.manifest.permissions_of(LlmPermission)
+                for alias in p.models
+                if self._reads_images(call, alias)
+            ),
+            # What the person may do in each table, so that an app can leave out
+            # a screen that is of no use to them. Every call is decided anew.
+            "tables": {
+                table.name: self._table_rights(call, table)
+                for table in call.manifest.spec.store.tables
+            },
         }
+
+    @staticmethod
+    def _table_rights(call: _Call, table: StoreTable) -> list[str]:
+        principal = call.principal
+        person: dict[str, Any] = {
+            "is_owner": _is_owner(principal, call.release),
+            "groups": principal.groups,
+            "audience": _is_person(principal, kiosk=call.session.is_kiosk),
+        }
+        allowed = table_access(table, **person)
+        rights = [operation.value for operation in TableOperation if operation in allowed]
+        return [*rights, "assign"] if may_assign(table, **person) else rights
 
 
 #: Note on an allowed ``llm.chat`` whose answer lost foreign addresses (PLT-60 (3)).
 MODEL_ADDRESSES_REMOVED = "model_addresses_removed"
 
 
-def _target_text(values: Mapping[str, Any]) -> str:
-    """The scalar arguments of an effect as ``name=value`` text for its confirmation."""
-    parts = [
-        f"{name}={value}"
-        for name, value in sorted(values.items())
-        if isinstance(value, str | int | float | bool) or value is None
-    ]
-    return ", ".join(parts)[:256]
+def _value_text(value: Any) -> str:
+    """A value as the person reads it in the dialog; anything but a scalar as JSON."""
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+
+
+def _conditions(values: Mapping[str, Any]) -> tuple[str, int]:
+    """The arguments of an effect as ``name=value`` text for its confirmation.
+
+    Every condition counts, also ``{"ne": ...}`` and lists: a filter that is
+    left out would make "all entries" look like nothing. A text that could be
+    taken for another condition stands in quotation marks.
+    """
+
+    def said(value: Any) -> str:
+        if isinstance(value, str) and re.search(r'[,="]', value):
+            return json.dumps(value, ensure_ascii=False)
+        return _value_text(value)
+
+    return _listed([f"{k}={said(v)}" for k, v in sorted(values.items())], 200)
+
+
+def _listed(parts: Sequence[str], limit: int) -> tuple[str, int]:
+    """As many whole ``parts`` as fit, and how many are left out. One alone is cut visibly."""
+    text = ""
+    for index, part in enumerate(parts):
+        longer = part if index == 0 else f"{text}, {part}"
+        if len(longer) > limit:
+            if index == 0:
+                return _cut(part, limit), len(parts) - 1
+            return text, len(parts) - index
+        text = longer
+    return text, 0
+
+
+def _cut(text: str, limit: int) -> str:
+    """``text`` with a visible sign where it was shortened."""
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+#: Entries and characters per entry the dialog shows of what is written or sent. Characters
+#: are code points here and in the bridge of the shell (``write.ts``), which refuses longer ones.
+_DIALOG_ENTRIES: Final = 20
+_DIALOG_TEXT: Final = 300
+
+
+def _content_of(payload: Any) -> Mapping[str, Any]:
+    return payload if isinstance(payload, dict) else {"payload": payload}
+
+
+def _shown_content(
+    content: Mapping[str, Any], words: DialogWords
+) -> tuple[list[dict[str, Any]], int]:
+    """What the dialog lists of the content, and how many entries it leaves out.
+
+    ``more`` of an entry counts the characters its value leaves out: a value may
+    itself end with "…".
+    """
+    shown: list[dict[str, Any]] = []
+    for name, value in list(content.items())[:_DIALOG_ENTRIES]:
+        text = readable(_value_text(value))
+        cut = _cut(text, _DIALOG_TEXT)
+        left = {} if cut == text else {"more": len(text) - len(cut) + 1}
+        name_text = _cut(readable(str(name)), 64)
+        shown.append({"name": name_text, "value": cut, **left, **words.describe(name, value)})
+    return shown, max(0, len(content) - _DIALOG_ENTRIES)
 
 
 _ACCESS_ORDER = tuple(Access)
@@ -3669,6 +5595,78 @@ def _route_classes(model: LlmModelConfig, routes: PlatformRoutes) -> tuple[str, 
     return catalog_class, "unknown" if own is None else own.value
 
 
+@dataclass(frozen=True, slots=True)
+class _OwnRow:
+    """One stored row of the calling person, for its hand-over."""
+
+    store: AppStore
+    table: StoreTable
+    tenant: str
+    app_id: str
+    row_id: str
+    access: RowAccess
+
+    async def claim(self, decide: Callable[[RowClaim], FlowMark | None]) -> FlowMark | None:
+        return await self.store.claim_flow(
+            tenant=self.tenant,
+            app_id=self.app_id,
+            table=self.table,
+            row_id=self.row_id,
+            access=self.access,
+            decide=decide,
+        )
+
+    async def settle(self, mark: FlowMark) -> None:
+        await self.store.settle_flow(
+            tenant=self.tenant,
+            app_id=self.app_id,
+            table=self.table,
+            row_id=self.row_id,
+            mark=mark,
+        )
+
+
+def _submitted(mark: FlowMark) -> dict[str, Any]:
+    return {"status": "started", "run_id": mark.run_id}
+
+
+def _unclear(mark: FlowMark, now: datetime, target: str) -> dict[str, Any]:
+    """Nobody knows yet whether the process runs; ``repeatable``: asking again is safe."""
+    return {"status": "unclear", "repeatable": mark.target == target and mark.repeatable(now)}
+
+
+def _entry_item(
+    row_id: str,
+    mark: FlowMark | None,
+    mine: bool,
+    states: Mapping[str, FlowRun],
+    now: datetime,
+) -> dict[str, Any]:
+    """The hand-over state of one entry as the app sees it."""
+    item: dict[str, Any] = {"id": row_id, "own": mine}
+    if mark is None or mark.state == "open":
+        return item | {"status": "open"}
+    item["at"] = mark.at.astimezone(UTC).isoformat()
+    if mark.state == "sent":
+        return item | _unclear(mark, now, mark.target)
+    item["run_id"] = mark.run_id
+    if not mine:
+        return item | {"status": "submitted"}
+    run = states.get(mark.run_id or "")
+    return item | {
+        "status": "unknown" if run is None else run.status,
+        "decision": None if run is None else run.decision,
+    }
+
+
+def _egress_refused(exc: EgressNotAllowedError) -> RpcError:
+    """The target is not allowlisted, or the data is above what it may receive."""
+    return ifc_error(
+        exc.reason.value,
+        ErrorCode.USER_FORBIDDEN if exc.reason is IfcReason.EGRESS_TARGET else ErrorCode.DATA_CLASS,
+    )
+
+
 #: Store methods and their effect in the audit row.
 _STORE_EFFECTS: dict[str, Effect] = {
     "store.insert": "write",
@@ -3685,17 +5683,71 @@ def _default_class(access: Access) -> str:
     return "final" if access is Access.DELETE else "affects_others"
 
 
+def _own_run(run: FlowRun, principal: Principal, target: EgressTargetConfig) -> bool:
+    """Whether ``principal`` started ``run`` and it belongs to the target's workflow.
+
+    Flow names people by the claim its operator chose: the person id, where
+    Studio knows one, or the subject.
+    """
+    return (
+        run.started_by in {principal.person_id, principal.sub} and run.workflow == target.workflow
+    )
+
+
+def _run_label(target: EgressTargetConfig) -> Label:
+    """Label of what the person's runs of a start target say: state, time and decision.
+
+    The target's own ceiling is the class administrators approved for what
+    goes into the workflow, and so for what became of it: the frame may still
+    send the next request to this target, but no longer to a lower one. At
+    least ``internal``, because it is about a person, and at most the class of a
+    Flow step, because no content comes back.
+    """
+    ceiling = parse_data_class(target.max_class) if target.max_class else TASK_DATA_CLASS
+    return Label.of_source(max(DataClass.INTERNAL, min(ceiling, TASK_DATA_CLASS)))
+
+
+def _flow_refused(exc: FlowRefusedError) -> RpcError:
+    """The protocol error for a start or signal Flow refused (no text of Flow's)."""
+    if exc.kind == "refused" and exc.refusal.reason is not None:
+        return flow_error(
+            exc.refusal.reason, retry_after=exc.refusal.retry_after, fields=exc.refusal.fields
+        )
+    if exc.kind == "input":
+        return flow_error("flow_input_invalid", fields=exc.refusal.fields)
+    return RpcError.gateway(ErrorCode.DOWNSTREAM_DENIED, "flow refused")
+
+
+def _flow_exchange_error(exc: TokenExchangeError) -> RpcError:
+    """No token for Flow: not connected while the pairing is open, else unavailable."""
+    if isinstance(exc, ExchangeNotAllowedError):
+        return reason_error("flow_not_connected", ErrorCode.UNAVAILABLE)
+    _LOG.info("token exchange for flow failed: %s", type(exc).__name__)
+    return RpcError.gateway(ErrorCode.UNAVAILABLE, "flow token", retry_after=30)
+
+
+#: Reason and code of a failure of Flow that carries no reason of its own.
+_FLOW_FAILURES: Final[Mapping[str, tuple[str, ErrorCode]]] = {
+    "not_assigned": ("flow_task_not_assigned", ErrorCode.USER_FORBIDDEN),
+    "not_found": ("flow_task_not_assigned", ErrorCode.USER_FORBIDDEN),
+    "done": ("flow_task_done", ErrorCode.CONFLICT),
+    "voted": ("flow_task_voted", ErrorCode.CONFLICT),
+    "invalid": ("flow_task_invalid", ErrorCode.INVALID_PARAMS),
+}
+
+
 def _flow_step_error(exc: FlowStepError) -> RpcError:
     """The protocol error for a refusal or failure of Flow (no text of Flow's)."""
-    if exc.kind == "not_assigned":
-        return reason_error("flow_task_not_assigned", ErrorCode.USER_FORBIDDEN)
-    if exc.kind == "done":
-        return reason_error("flow_task_done", ErrorCode.CONFLICT)
-    if exc.kind == "invalid":
-        return reason_error("flow_task_invalid", ErrorCode.INVALID_PARAMS)
-    if exc.kind == "not_found":
-        return reason_error("flow_task_not_assigned", ErrorCode.USER_FORBIDDEN)
-    return RpcError.gateway(ErrorCode.UNAVAILABLE, "flow", retry_after=30)
+    if exc.kind == "refused" and exc.refusal.reason is not None:
+        return flow_error(
+            exc.refusal.reason, retry_after=exc.refusal.retry_after, fields=exc.refusal.fields
+        )
+    known = _FLOW_FAILURES.get(exc.kind)
+    if known is None:
+        return RpcError.gateway(ErrorCode.UNAVAILABLE, "flow", retry_after=30)
+    error = reason_error(*known)
+    error.fields = exc.refusal.fields
+    return error
 
 
 def _origin(url: str | None) -> str | None:

@@ -44,6 +44,7 @@ THIRD_PARTY_IMAGE = re.compile(
 FLOATING_TAGS = frozenset({"latest", "dev", "main", "master", "edge", "stable", "nightly"})
 COMPOSE_DEFAULT = re.compile(r"\$\{(?P<var>[A-Z][A-Z0-9_]*):-(?P<ref>[^}]+)\}")
 MAX_TAG_CHARS = 32
+BUILD_PLATFORM = "--platform=$BUILDPLATFORM"
 
 ADDON_DIR = Path("deploy/papaia-addon")
 RELEASE_ADRS = ("0070", "0071", "0072", "0073", "0074")
@@ -162,9 +163,12 @@ def version_findings(root: Path, version: str) -> list[str]:
     expect("Chart.yaml version", chart.get("version"))
     expect("Chart.yaml appVersion", chart.get("appVersion"))
 
-    standalone = _text(root, "deploy/compose/docker-compose.yml")
-    for found in sorted(set(re.findall(r"\$\{PAPAIA_STUDIO_VERSION:-([^}]+)\}", standalone))):
-        expect("deploy/compose/docker-compose.yml PAPAIA_STUDIO_VERSION", found)
+    # The overlays too: a test stack must not start images of the release before.
+    for path in sorted((root / "deploy" / "compose").glob("docker-compose*.yml")):
+        relative = path.relative_to(root).as_posix()
+        defaults = re.findall(r"\$\{PAPAIA_STUDIO_VERSION:-([^}]+)\}", _text(root, relative))
+        for found in sorted(set(defaults)):
+            expect(f"{relative} PAPAIA_STUDIO_VERSION", found)
     findings.extend(readme_findings(_text(root, "README.md"), version))
     return findings
 
@@ -291,7 +295,9 @@ def _stages(text: str, where: str, findings: list[str]) -> list[list[tuple[str, 
     for keyword, rest in _instructions(text):
         if keyword == "FROM":
             stages.append([])
-            base = rest.split()[0]
+            words = rest.split()
+            # A stage whose output is the same everywhere may run on the building machine.
+            base = words[words[0] == BUILD_PLATFORM]
             var = re.fullmatch(r"\$\{?([A-Z_][A-Z0-9_]*)\}?", base)
             ref = global_args.get(var.group(1), "") if var else base
             if not re.fullmatch(r"[^\s@]+:[^\s@]+@" + DIGEST, ref):

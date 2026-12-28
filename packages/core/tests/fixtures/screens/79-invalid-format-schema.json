@@ -1,0 +1,87 @@
+{
+  "description": "Kinds, places and units outside of what the format knows.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "columns": [
+          {
+            "name": "region",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "note",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "formats": {
+      "a": {
+        "kind": "money"
+      },
+      "b": {
+        "kind": "number",
+        "decimals": 7
+      },
+      "c": {
+        "kind": "number",
+        "decimals": 1.5
+      },
+      "d": {
+        "kind": "number",
+        "unit": "a unit of measurement"
+      },
+      "e": {
+        "kind": "number",
+        "unit": ""
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "t",
+            "type": "table",
+            "source": "orders"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "schema",
+      "path": "/formats/a/kind"
+    },
+    {
+      "code": "schema",
+      "path": "/formats/b/decimals"
+    },
+    {
+      "code": "schema",
+      "path": "/formats/c/decimals"
+    },
+    {
+      "code": "schema",
+      "path": "/formats/d/unit"
+    },
+    {
+      "code": "schema",
+      "path": "/formats/e/unit"
+    }
+  ]
+}

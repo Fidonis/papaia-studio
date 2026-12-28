@@ -128,7 +128,7 @@
         "de": "Wissenssammlungen",
         "en": "Knowledge collections"
       },
-      "address": "http://qdrant-mcp:8000/mcp",
+      "address": "https://qdrant-mcp-tls:8443/mcp",
       "audience": "mcp-qdrant",
       "identity": [
         "person"
@@ -154,7 +154,7 @@
           "rights_check": "server"
         }
       ],
-      "content_hash": "sha256:d9fad5049b22376cf2ed0c19ac0caef561c31b298225deee6c68c0bd05bdf0d3"
+      "content_hash": "sha256:13c8aa9fa39cd60cb03856cb50ade45e65bb94432c96d97b5e1fe31da41d09b8"
     },
     {
       "id": "flow.runs",

@@ -76,3 +76,31 @@ have to get four eyes, pseudonyms and person filters right.
   today; when the control plane writes its own rows it needs the same outbox or a certificate of
   its own. The pseudonymous decision log of the access simulator is forensics, not audit; in
   the stack only its person filter is restricted.
+
+## Amendment 2026-12-02: the core's audit certificate, and rows that wait
+
+In the stack no row left the outbox: the add-on set no ingest, and the files it could have set
+were those of the suite PKI, which `papaia-audit` does not take. It accepts only certificates of
+its own ingest CA and stores a row only when the part of its writer before the first `/` is the
+source of the certificate. The kit's transport also loaded the files when the gateway started,
+so a missing file would have stopped the gateway instead of letting the rows wait (#15).
+
+- **Certificate.** The gateway presents the audit client certificate the core issues for the
+  source `papaia-studio` (`$PAPAIA_CONFIG_DIR/infra/audit/clients/papaia-studio`: `client.crt`,
+  `client.key`, `ca.crt`) and checks the server against `ca.crt` of that folder, https only. Its
+  rows keep the writer `papaia-studio/gateway`. `PAPAIA_STUDIO_AUDIT_CLIENT_DIR` names the
+  folder; `PAPAIA_STUDIO_AUDIT_TLS_CERT`, `_KEY` and `_CA` are gone. With the folder,
+  `PAPAIA_STUDIO_AUDIT_INGEST_URL` defaults to `https://papaia-audit:8443/v1/ingest`.
+- **Rows wait.** The files are read at each delivery and again when one of them changes. Missing
+  or unusable files fail the delivery with `IngestError` `tls` and the detail
+  `audit_client_missing` or `audit_client_unusable`: the kit keeps the rows and logs the detail
+  at every attempt, the gateway logs the missing files at its start and runs on. Only an ingest
+  address that is not https, or that carries user information, stops the start.
+- **Copy for the gateway.** The core writes the folder for root or for the account of its
+  configuration, the key at mode 0600; the gateway runs as 10001. The add-on's one-shot
+  `papaia-studio-audit-init` mounts that folder alone, read-only and created when missing, and
+  copies the three files to the volume `papaia-studio-audit-client` for 10001: all three or none,
+  never through a link, staged and renamed into place. It runs as root with `DAC_OVERRIDE` (to
+  read the key whoever owns it) and `CHOWN` (to hand the copy over), without network, and never
+  stops the start. `DAC_READ_SEARCH` is not used, since it opens `open_by_handle_at`. The volume
+  is never backed up; the manifest attaches `papaia-audit` to the app network.

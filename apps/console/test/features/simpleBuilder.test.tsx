@@ -168,17 +168,17 @@ function commits(calls: readonly Recorded[]): { parent: string; message: string;
 }
 
 describe("simple builder start page", () => {
-  it("asks what to build, offers four starters and the other doors, without axe violations", async () => {
+  it("asks what to build, offers six starters and the other doors, without axe violations", async () => {
     const { container } = renderApp("/build/new", { routes: { "GET /api/v1/apps": page([APP]), "GET /api/v1/builder/manifest-options": OPTIONS, "GET /api/v1/me": ME } });
     expect(await screen.findByRole("heading", { level: 1, name: "What would you like to build?" })).toBeInTheDocument();
     // An example belongs in the hint, not in a placeholder that looks like a value (M9).
     expect(screen.getByRole("textbox", { name: /Describe your app/u })).not.toHaveAttribute("placeholder");
-    for (const name of ["Dashboard", "Form / capture", "Checklist", "List / table"]) {
+    for (const name of ["Dashboard", "Display", "Voice app", "Form / capture", "Checklist", "List / table"]) {
       expect(screen.getByRole("button", { name: new RegExp(`^${name.replace("/", "\\/")}`, "u") })).toBeInTheDocument();
     }
     // Block templates open in simple mode; code templates and the code start live only under "For developers".
     const gallery = present(screen.getByRole("heading", { name: "Or take a ready-made template" }).closest("section"));
-    for (const name of ["Order overview", "Defect report", "Shift checklist", "Inventory"]) {
+    for (const name of ["Order overview", "Shipping at a glance", "Machine round", "Defect report", "Shift checklist", "Inventory"]) {
       expect(within(gallery).getByRole("button", { name: new RegExp(`^${name}`, "u") })).toBeInTheDocument();
     }
     expect(screen.queryByRole("link", { name: "From a template" })).toBeNull();
@@ -263,6 +263,28 @@ describe("simple builder start page", () => {
     // No assistant call and no code mode for a template.
     expect(calls.some((c) => c.url === "/gw/v1/builder/screens")).toBe(false);
     expect(calls.some((c) => c.url.includes("mode=code"))).toBe(false);
+  });
+
+  it.each([
+    ["Check a delivery note", "document", true],
+    ["Check laboratory values", "lab", false],
+  ] as const)("creates %s, with the waste check only when it was chosen", async (name, kind, waste) => {
+    const created: Draft = { ...BLOCK_DRAFT, app_id: "app-9", id: "d-9", app_name: name };
+    const { calls } = renderApp("/build/new", {
+      routes: {
+        "GET /api/v1/builder/manifest-options": OPTIONS,
+        "GET /api/v1/me": ME,
+        "POST /api/v1/apps": json({ ...APP, id: "app-9", name, state: "draft" }, 201),
+        ...workspaceRoutes(created),
+      },
+    });
+    const gallery = present((await screen.findByRole("heading", { name: "Or take a ready-made template" })).closest("section"));
+    if (waste) await userEvent.click(within(gallery).getByRole("checkbox", { name: "Also check for hazardous waste" }));
+    await userEvent.click(within(gallery).getByRole("button", { name: new RegExp(`^${name}`, "u") }));
+    expect(await screen.findByText(new RegExp(`copy of the template “${name}”`, "u"), {}, { timeout: 5000 })).toBeInTheDocument();
+    const body = present(calls.find((c) => c.method === "POST" && c.url === "/api/v1/apps")).body as { files: { path: string; content_base64: string }[] };
+    const screensFile = present(body.files.find((f) => f.path === SCREENS_PATH));
+    expect(JSON.parse(decode(screensFile.content_base64))).toEqual(fromRuntime(starterScreens(kind, { title: name, locale: "en", waste })));
   });
 
   it("falls back to a matching starter and says so when the assistant is not available", async () => {
@@ -845,6 +867,10 @@ describe("simple builder helpers", () => {
       { label: "Foto", type: "photo" },
       { label: "Preis", type: "decimal" },
     ]);
+    // The words of the number formats count here as well.
+    expect(fieldsFrom("Umsatz, Stunden, Krankheitstage, Gewicht (kg), Saldo, Anteil, Kundennummer, Kunde, Monat, Wochentage, Mitarbeiter").map((f) => f.type)).toEqual([
+      "decimal", "decimal", "decimal", "decimal", "decimal", "decimal", "text", "text", "text", "text", "text",
+    ]);
     expect(uniqueSlug("Purchase requests", ["purchase-requests", "purchase-requests-2"])).toBe("purchase-requests-3");
   });
 
@@ -917,7 +943,7 @@ describe("simple builder helpers", () => {
   });
 
   it("adds and moves blocks", () => {
-    const texts = { heading: "H", text: "T", kpi: "K", chart: "C", table: "Tb", form: "F", checklist: "Cl", item: "I", entries: "E", submit: "S" };
+    const texts = { heading: "H", text: "T", kpi: "K", chart: "C", table: "Tb", form: "F", checklist: "Cl", item: "I", entries: "E", submit: "S", status: "St", statusGood: "Good", statusOther: "Other", statusHigh: "High", accepted: "Accepted", done: "Done" };
     const added = addBlock(SCREENS, "main", "form", texts, 1);
     expect(added.screens.screens[0]?.blocks[1]).toMatchObject({ id: added.id, type: "form", table: "entries" });
     // A new chart groups by a choice column, not by the first (free text) column.

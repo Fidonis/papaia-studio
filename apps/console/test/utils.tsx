@@ -65,6 +65,7 @@ export const LAUNCH: AppLaunch = {
     csp_connect_src: "'self'",
   },
   link_policy: { allow_hosts: [], allow_unlisted: false },
+  home_screen: { name: "Purchases", icon: "inbox", color: "teal" },
   issued_at: "2026-11-14T08:00:00Z",
   expires_at: "2026-11-14T08:05:00Z",
   signature: "sig",

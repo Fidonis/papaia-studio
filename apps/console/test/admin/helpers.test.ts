@@ -268,6 +268,14 @@ describe("kill switch", () => {
     expect(liftStep({ active: false, lift_requested_at: "2026-11-23T08:00:00Z", lift_requested_by_me: false })).toBeNull();
   });
 
+  it("lets the requester and the person who set it complete the lift while four eyes are off", () => {
+    const requested = { active: true, lift_requested_at: "2026-11-23T08:00:00Z" };
+    expect(liftStep({ ...requested, lift_requested_by_me: true }, false)).toBe("complete");
+    expect(liftStep({ ...requested, lift_requested_by_me: false, is_own: true }, false)).toBe("complete");
+    expect(liftStep({ active: true, lift_requested_at: null, lift_requested_by_me: false }, false)).toBe("request");
+    expect(liftStep({ ...requested, lift_requested_by_me: true }, true)).toBe("own");
+  });
+
   it("targets the tenant id for a tenant-wide switch, never an empty string", () => {
     expect(killTarget("tenant", "ignored", "acme")).toEqual({ level: "tenant", target: "acme" });
     expect(killTarget("app", "  app-1 ", "acme")).toEqual({ level: "app", target: "app-1" });

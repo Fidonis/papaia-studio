@@ -291,7 +291,12 @@ async def test_writes_stop_within_10_s_and_everything_else_within_60_s(
 async def test_halt_endpoint_shows_only_the_flag(halted_harness: Harness, halt_dir: Path) -> None:
     h = halted_harness
     first = await h.client.get("/gw/v1/halt")
-    assert first.json() == {"active": False, "message_key": "gateway.platform_halt"}
+    assert first.json() == {
+        "active": False,
+        "message_key": "gateway.platform_halt",
+        "update": False,
+        "update_message_key": "gateway.platform_update",
+    }
     write_halt(halt_dir)
     halted = await h.client.get("/gw/v1/halt")
     assert halted.json()["active"] is True
