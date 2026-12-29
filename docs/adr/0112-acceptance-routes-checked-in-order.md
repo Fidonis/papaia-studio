@@ -104,6 +104,9 @@ limits of the route before it, so that the author only changes values; the first
 nothing above 0 through. The unit of a parameter is entered once for all routes. The explanation of the order is behind
 "How is it checked?" and not on the page all the time.
 
+**Review.** Routes decide like limits do, so a change of a route, a limit, a price or a result column of a version
+needs a review (`reviewed_screen_facts`, `rule` `<block>:routes`); the title is looks.
+
 **Build helper.** The description of the block format for the build helper names `routes` and that only routes and values
 the author names are taken.
 
@@ -128,7 +131,8 @@ the author names are taken.
 - Check: `packages/blocks/test/routes.test.ts` (order, ruling out, open routes, units, bounds, no route).
 - Block: `packages/blocks/test/document.test.ts` (screen, confirmation, saving, both templates' texts, a full report
   of the template).
-- Format: `packages/core/tests/fixtures/screens/87-invalid-document-routes.json` for both validators, `types.test.ts`.
+- Format: `packages/core/tests/fixtures/screens/87-invalid-document-routes.json` for both validators, `types.test.ts`;
+  review: `packages/core/tests/test_diff_covers_manifest.py`.
 - Builder: `apps/console/test/features/documentBlock.test.tsx`.
 - Limit of fields: `services/gateway/tests/test_documents.py`, `packages/sdk/test/document.test.ts`.
 
