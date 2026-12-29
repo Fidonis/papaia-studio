@@ -48,9 +48,6 @@ playwright/.cache/
 # --- Suite test overlay (deploy/compose/suite-double/prepare.sh) ----------
 deploy/compose/suite-double/run/
 
-# --- Operator data of the add-on (deploy/papaia-addon/README.md, "Data files")
-deploy/papaia-addon/data/
-
 # --- Secrets and local configuration -------------------------------------
 .env
 .env.*
