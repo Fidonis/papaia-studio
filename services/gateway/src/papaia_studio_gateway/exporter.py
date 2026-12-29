@@ -89,7 +89,11 @@ CSV_DATE_FORMATS: Mapping[str, str] = {
     "yyyymmdd": "%Y%m%d",
 }
 #: Encodings of an import file and the charset its media type names.
-CSV_ENCODINGS: Mapping[str, str] = {"utf-8": "utf-8", "utf-8-sig": "utf-8", "cp1252": "windows-1252"}
+CSV_ENCODINGS: Mapping[str, str] = {
+    "utf-8": "utf-8",
+    "utf-8-sig": "utf-8",
+    "cp1252": "windows-1252",
+}
 _PLAIN_NUMBER = re.compile(r"^-?[0-9]+(\.[0-9]+)?$")
 
 

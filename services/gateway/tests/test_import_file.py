@@ -68,7 +68,11 @@ def test_an_import_file_takes_the_layout_of_the_other_system() -> None:
 def test_dates_in_every_format(date_format: str, expected: str) -> None:
     options = CsvOptions(header=False, date_format=date_format, types={"on": "date"})
     document = render(
-        "csv", columns=["on"], rows=[{"on": "2026-12-03"}], meta=META, filename="f.csv",
+        "csv",
+        columns=["on"],
+        rows=[{"on": "2026-12-03"}],
+        meta=META,
+        filename="f.csv",
         csv_options=options,
     )
     assert _read(document.content, "utf-8-sig", ",") == [[expected]]
@@ -91,7 +95,11 @@ def test_without_header_and_with_tabs() -> None:
 def test_characters_windows_1252_cannot_hold_are_counted() -> None:
     options = CsvOptions(encoding="cp1252", header=False)
     document = render(
-        "csv", columns=["a"], rows=[{"a": "Ä € ≤ ≤"}], meta=META, filename="f.csv",
+        "csv",
+        columns=["a"],
+        rows=[{"a": "Ä € ≤ ≤"}],
+        meta=META,
+        filename="f.csv",
         csv_options=options,
     )
     assert document.content == "Ä € ? ?\r\n".encode("cp1252")
