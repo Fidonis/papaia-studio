@@ -7,12 +7,13 @@ Schritten steht in [docs/operations/upgrades.md](../../operations/upgrades.md).
 ## Neu installieren
 
 ```bash
-tools/papaia-ctl addon install papaia-studio --path=<Studio-Checkout>/deploy/papaia-addon --accept-unlisted-images
+tools/papaia-ctl addon install papaia-studio --path=<Studio-Checkout>/deploy/papaia-addon
 ```
 
-Die Stückliste des Kerns nennt die Images von Studio noch nicht. Ohne die Option nennt der Befehl sie mit ihren
-Digests und installiert nichts; mit ihr nimmt er genau diese Digests für Studio an. Vergleichen Sie sie vorher mit
-den Versionshinweisen.
+Die Stückliste von Kern 1.16.0 nennt die Images von Studio 0.3.0; eine weitere Option ist nicht nötig. Nur wenn die
+Stückliste eines Kerns kein Image von Studio nennt, zeigt der Befehl sie mit ihren Digests und installiert nichts.
+Vergleichen Sie die Digests dann mit den Versionshinweisen und wiederholen Sie den Befehl mit
+`--accept-unlisted-images`; er nimmt genau diese Digests für Studio an.
 
 Der Befehl fragt die Werte aus `papaia-app.yaml` ab, erzeugt Passwörter, Tokens und die sechs
 Schlüssel und legt die Realm-Clients und die beiden Proxy-Hosts `studio` und `apps` an. Er startet
@@ -36,6 +37,35 @@ Ein zweiter Aufruf ändert nichts: vorhandene Werte bleiben, es entstehen keine 
 Geheimnisse, und beide Schemata sind schon auf dem neuesten Stand.
 
 ## Aktualisieren
+
+### Von 0.2.0, mit dem Kern von 1.15.0 auf 1.16.0
+
+Solange Studio 0.2.0 aktiv ist, hält das Upgrade des Kerns in Stufe 0 an, bevor es etwas ändert, auch mit
+`--addon-path`: Kern 1.16.0 lässt Studio `>=0.3.0,<0.4.0` zu, und Studio 0.3.0 braucht Kern 1.16.0. Nehmen Sie
+Studio heraus, aktualisieren Sie den Kern und installieren Sie 0.3.0. Einstellungen, Schlüssel und Volumes
+bleiben:
+
+```bash
+# Auf Kern 1.15.0. Ab hier steht Studio bis zum letzten Schritt nicht zur Verfügung.
+tools/papaia-ctl backup
+tools/papaia-ctl addon stop papaia-studio --clean-up
+tools/papaia-ctl addon remove papaia-studio
+tools/papaia-ctl upgrade --version=1.16.0 --dry-run
+tools/papaia-ctl upgrade --version=1.16.0
+# Auf Kern 1.16.0.
+tools/papaia-ctl addon install papaia-studio --path=<neuer Studio-Checkout>/deploy/papaia-addon
+tools/papaia-ctl addon start papaia-studio
+tools/papaia-ctl realm sync
+```
+
+- **Mit Flow 0.1.0 oder Assistant 0.1.0** gilt für diese dasselbe. Erst Assistant, dann Studio, dann Flow
+  anhalten und herausnehmen. Nach dem Upgrade Flow 0.3.0 installieren und starten, dann Studio, danach Flow noch
+  einmal starten (es tritt dem Netz von Studio bei), zuletzt Assistant 0.2.0 installieren und starten.
+- **Der Rückweg** zu 0.2.0 mit seinen Daten ist die Sicherung aus dem ersten Schritt. Der Wiederherstellungspunkt R0
+  des Kerns entsteht, während Studio herausgenommen ist, und enthält es nicht.
+- Verwenden Sie hier nie `addon uninstall --purge-data`: Es löscht die Volumes und die Schlüssel.
+
+### Spätere Aktualisierungen
 
 Kern und Module werden mit dem gestuften Upgrade des Kerns aktualisiert:
 

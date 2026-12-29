@@ -43,8 +43,8 @@ no dump and restore are needed.
 Studio runs as the add-on `papaia-studio` of a papAIa core (>= 1.16.0). A German operator guide
 with the same steps is [docs/guides/de/betrieb-installation-aktualisierung.md](../guides/de/betrieb-installation-aktualisierung.md).
 
-**Fresh install.** `papaia-ctl addon install papaia-studio --path=<checkout>/deploy/papaia-addon --accept-unlisted-images`
-([why the option](../../deploy/papaia-addon/README.md#images-and-certificates))
+**Fresh install.** `papaia-ctl addon install papaia-studio --path=<checkout>/deploy/papaia-addon`
+([how the images are checked](../../deploy/papaia-addon/README.md#images-and-certificates))
 asks for the values listed in `papaia-app.yaml` (`env_prompts`), generates passwords, tokens and the
 six encryption keys and creates the realm clients and the two proxy hosts (`studio`, `apps`). It does
 not start the add-on. Three steps are yours; the commands are in the
@@ -64,7 +64,32 @@ creates its own schema when it starts. Running the install again changes nothing
 in the add-on's `.env` are kept, no secret is generated anew, and both schemas are already at
 their newest version.
 
-**Upgrade.** Upgrade the core and the modules with the staged upgrade of the core:
+**Upgrade from 0.2.0, with the core from 1.15.0 to 1.16.0.** The upgrade of the core stops at stage 0,
+before any change, while Studio 0.2.0 is active, also with `--addon-path`: core 1.16.0 accepts Studio
+`>=0.3.0,<0.4.0`, and Studio 0.3.0 needs core 1.16.0. Take Studio out, upgrade the core and install
+0.3.0. Settings, keys and volumes stay:
+
+```bash
+# On core 1.15.0. Studio is not available from here until the last step.
+tools/papaia-ctl backup
+tools/papaia-ctl addon stop papaia-studio --clean-up
+tools/papaia-ctl addon remove papaia-studio
+tools/papaia-ctl upgrade --version=1.16.0 --dry-run
+tools/papaia-ctl upgrade --version=1.16.0
+# On core 1.16.0.
+tools/papaia-ctl addon install papaia-studio --path=<new studio checkout>/deploy/papaia-addon
+tools/papaia-ctl addon start papaia-studio
+tools/papaia-ctl realm sync
+```
+
+- **With Flow 0.1.0 or the assistant 0.1.0** the same holds for them. Stop and remove the assistant, then
+  Studio, then Flow. After the upgrade install and start Flow 0.3.0, then Studio, start Flow once more (it
+  joins Studio's network), then install and start the assistant 0.2.0.
+- **The way back** to 0.2.0 with its data is the backup of the first step. The restore point R0 of the core
+  is taken while Studio is removed and does not hold it.
+- Never use `addon uninstall --purge-data` here: it deletes the volumes and the keys.
+
+**Later upgrades.** Upgrade the core and the modules with the staged upgrade of the core:
 
 ```bash
 tools/papaia-ctl upgrade --version=<core version> \

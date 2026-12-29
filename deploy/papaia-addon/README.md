@@ -389,9 +389,9 @@ its own (PLT-41, STU-13):
 cp -r deploy/papaia-addon addons/papaia-studio
 
 # 2. Install: seeds .env in the config bundle, registers in deployment.yaml, renders config.
-#    The bill of materials of the core does not list Studio's images yet, so the option is
-#    needed; see "Images and certificates" below.
-papaia-ctl addon install papaia-studio --path=addons/papaia-studio --accept-unlisted-images
+#    The images are checked against the bill of materials of the core; see "Images and
+#    certificates" below.
+papaia-ctl addon install papaia-studio --path=addons/papaia-studio
 
 # 3. Nothing to fill in. The install generated the passwords and the six keys
 #    (`PAPAIA_STUDIO_*_COOKIE_SECRET`) in
@@ -426,11 +426,11 @@ makes that form only for this ending (ADR-0107). A key in `PAPAIA_STUDIO_<name>_
 
 ### Images and certificates
 
-- **Images.** The bill of materials of the core lists none of Studio's images yet. `addon install` therefore stops,
-  names the images with their digests and installs nothing. With `--accept-unlisted-images` it accepts exactly
-  these digests for Studio and writes an audit row; `addon start` and `start` need no option afterwards. Compare
-  the digests with the release notes first. Checked with core 1.15.0. `--insecure-images` is not needed: it checks
-  neither digest nor signature.
+- **Images.** The bill of materials of core 1.16.0 lists the images of Studio 0.3.0; the install needs no option.
+  Where the bill of a core lists none of Studio's images, `addon install` stops, names them with their digests and
+  installs nothing. Compare the digests with the release notes and repeat the command with
+  `--accept-unlisted-images`: it accepts exactly these digests for Studio and writes an audit row; `addon start` and
+  `start` need no option afterwards. `--insecure-images` is never needed: it checks neither digest nor signature.
 - **Certificates.** The core issues certificates of the suite PKI. When `papaia-ctl` does not run as root, gateway,
   app host and database cannot read their keys until the files are handed over once. From core 1.15.0 on
   `sudo papaia-ctl pki renew` does that; until then `start` stops and names the command.

@@ -61,7 +61,10 @@ First published version of the add-on. Version 0.2.0 below was never published; 
   browser authorization, which the gateway does not offer (ADR-0099).
 
 ### Upgrade notes
-- **Upgrade the core to 1.16.0 first.** An older core refuses this version and names the missing generation.
+- **Upgrade the core to 1.16.0 first.** An older core refuses this version and names the missing generation. The
+  upgrade of the core from 1.15.0 stops while Studio 0.2.0 is active: take a backup, stop and remove Studio, upgrade the
+  core, then install this version. Commands, and the order with Flow and the assistant:
+  [Upgrades](https://github.com/Fidonis/papaia-studio/blob/main/docs/operations/upgrades.md#install-and-upgrade-as-a-papaia-add-on).
 - Model entries that exist keep `http://litellm:4000/v1`: the seed only creates entries that are missing. That
   address answers only while LiteLLM is the active model gateway. If `PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS` is set and
   lists `litellm`, add `model-gateway` first.
@@ -106,7 +109,8 @@ First published version of the add-on. Version 0.2.0 below was never published; 
 - An existing client `papaia-studio-gateway` keeps sending group names. Switch "Full group path" on in its mapper
   `groups` in Keycloak (README, Keycloak checklist, item 5).
 - Flow 0.1 is not reachable for Studio; update Flow to 0.3.
-- The install needs `--accept-unlisted-images` (README, "Images and certificates").
+- The install needs no `--accept-unlisted-images` on core 1.16.0: its bill of materials lists the images (README,
+  "Images and certificates").
 - After installing Flow run `papaia-ctl addon start papaia-studio` once.
 
 ### Fixed
