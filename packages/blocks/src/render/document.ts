@@ -18,8 +18,9 @@ import { Component, createRef, type ComponentChild } from "preact";
 import type { CheckArticle, CheckResult, CheckSign, CheckState } from "../checks/engine.js";
 import { wasteCode } from "../checks/hazardous-waste.js";
 import { CHECKS } from "../checks/index.js";
-import { judge, type LimitResult, type LimitValue } from "../checks/limits.js";
-import type { Column, DocumentBlock, DocumentCheck, DocumentCheckKind, DocumentField, LimitRule, StatusTone } from "../types.js";
+import { judge, type LimitGap, type LimitResult, type LimitValue } from "../checks/limits.js";
+import { judgeRoutes, type RouteCheck, type RoutesResult } from "../checks/routes.js";
+import type { Column, DocumentBlock, DocumentCheck, DocumentCheckKind, DocumentField, LimitRule, RouteLimit, StatusTone } from "../types.js";
 import { isUnanswered, outcomeText, processRequest, refusedOutcome } from "./entries.js";
 import { html, tableByName, uid, type Env } from "./env.js";
 import { errorKey, isKilled, type Value } from "./format.js";
@@ -413,10 +414,8 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     });
   }
 
-  /** The customer's limits on what stands in the fields right now. A value that does not fit its field counts as missing. */
-  private judged(): LimitResult | undefined {
-    const { limits } = this.props.block;
-    if (limits === undefined) return undefined;
+  /** What stands in the fields right now, for limits and routes. A value that does not fit its field counts as missing. */
+  private limitValues(): Record<string, LimitValue> {
     const { row, errors } = this.row();
     const values: Record<string, LimitValue> = {};
     for (const { field, column } of this.fields()) {
@@ -424,7 +423,19 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
       const unsure = [column.name, field.unitColumn].some((name) => name !== undefined && UNCONFIRMED.has(this.noteOf(name)));
       values[column.name] = { value: column.name in errors ? null : row[column.name], ...(typeof unit === "string" ? { unit } : {}), ...(unsure ? { unsure } : {}) };
     }
-    return judge(limits.rules, values);
+    return values;
+  }
+
+  /** The customer's limits on what stands in the fields right now. */
+  private judged(): LimitResult | undefined {
+    const { limits } = this.props.block;
+    return limits === undefined ? undefined : judge(limits.rules, this.limitValues());
+  }
+
+  /** The acceptance routes on what stands in the fields right now (ADR-0112). */
+  private routed(): RoutesResult | undefined {
+    const { routes } = this.props.block;
+    return routes === undefined ? undefined : judgeRoutes(routes.routes, this.limitValues());
   }
 
   private set(column: string, value: Draft): void {
@@ -483,6 +494,10 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     const judged = this.judged();
     if (judged !== undefined && block.limits?.resultColumn !== undefined) extra[block.limits.resultColumn] = judged.state;
     if (judged !== undefined && block.limits?.reasonColumn !== undefined) extra[block.limits.reasonColumn] = this.reasons(judged).join("\n");
+    const routed = this.routed();
+    if (routed !== undefined && block.routes?.resultColumn !== undefined) extra[block.routes.resultColumn] = routed.state;
+    if (routed?.route !== undefined && block.routes?.routeColumn !== undefined) extra[block.routes.routeColumn] = routed.route.name;
+    if (routed !== undefined && block.routes?.reasonColumn !== undefined) extra[block.routes.reasonColumn] = this.routeReasons(routed).join("\n");
     if (block.process !== undefined) {
       const values = { ...row, ...extra };
       if (this.correcting === undefined) await this.send({ key: crypto.randomUUID(), values });
@@ -636,6 +651,59 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     ];
   }
 
+  private label(column: string): string {
+    return this.fields().find((f) => f.column.name === column)?.label ?? column;
+  }
+
+  private number(value: number): string {
+    return new Intl.NumberFormat(localeTag(this.props.env.locale), { maximumFractionDigits: 10 }).format(value);
+  }
+
+  /** A number with the unit of the limit it belongs to. */
+  private amount(limit: RouteLimit, value: number): string {
+    return limit.unit === undefined ? this.number(value) : `${this.number(value)} ${limit.unit}`;
+  }
+
+  /** "at most 100 mg/kg": the bounds of a limit of a route. */
+  private boundText(limit: RouteLimit): string {
+    const { t } = this.props.env;
+    const unit = (value: number): string => this.amount(limit, value);
+    if (limit.min !== undefined && limit.max !== undefined) return t("routes.limit.range", { min: unit(limit.min), max: unit(limit.max) });
+    if (limit.min !== undefined) return t("routes.limit.min", { min: unit(limit.min) });
+    return t("routes.limit.max", { max: unit(limit.max ?? 0) });
+  }
+
+  private checkValue({ limit, value }: RouteCheck): string {
+    return value === undefined ? "" : this.amount(limit, value);
+  }
+
+  /** Why the routes gave this result, one sentence per line. */
+  private routeReasons({ route, verdicts, missing }: RoutesResult): string[] {
+    const { t } = this.props.env;
+    const lines: string[] = [];
+    const deciding = new Set<string>();
+    for (const verdict of verdicts) {
+      const { name } = verdict.route;
+      if (verdict.state === "out") {
+        const beyond = verdict.checks.filter((c) => c.state === "exceeded");
+        for (const c of beyond) deciding.add(c.limit.field);
+        lines.push(t("routes.out", { route: name, values: beyond.map((c) => t(c.side === "min" ? "routes.below" : "routes.above", { field: this.label(c.limit.field), value: this.checkValue(c), limit: this.amount(c.limit, (c.side === "min" ? c.limit.min : c.limit.max) ?? 0) })).join("; ") }));
+      } else if (verdict.state === "open") {
+        lines.push(t("routes.open", { route: name }));
+        const gaps: readonly { readonly limit: RouteLimit; readonly gap: LimitGap }[] = verdict.checks.flatMap((c) => (c.gap === undefined ? [] : [{ limit: c.limit, gap: c.gap }]));
+        for (const { limit, gap } of gaps) lines.push(t(`limits.gap.${gap}`, { rule: `${this.label(limit.field)} ${this.boundText(limit)}` }));
+      } else {
+        lines.push(t("routes.fits", { route: name }));
+        const held = verdict.checks.filter((c) => deciding.has(c.limit.field));
+        if (held.length > 0) lines.push(t("routes.decides", { values: held.map((c) => t("routes.held", { field: this.label(c.limit.field), value: this.checkValue(c), limit: this.boundText(c.limit) })).join("; ") }));
+      }
+    }
+    if (route?.price !== undefined && route.price !== "") lines.push(t("routes.price", { price: route.price }));
+    if (missing.length > 0) lines.push(t("routes.missing", { fields: missing.map((m) => this.label(m.field)).join(", ") }));
+    if (this.props.block.routes?.routes.length === 0) lines.push(t("routes.empty"));
+    return lines;
+  }
+
   // -------------------------------------------------------------- rendering
   private startView(): ComponentChild {
     const { block, env } = this.props;
@@ -726,10 +794,11 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     return read.inText === null && this.limited(name) ? "document.not_checkable" : undefined;
   }
 
-  /** Whether a limit looks at this field or takes its unit from it. */
+  /** Whether a limit or a route looks at this field or takes its unit from it. */
   private limited(name: string): boolean {
-    const { fields, limits } = this.props.block;
-    return limits?.rules.some((rule) => rule.field === name || fields.some((f) => f.column === rule.field && f.unitColumn === name)) === true;
+    const { fields, limits, routes } = this.props.block;
+    const looked = [...(limits?.rules ?? []), ...(routes?.routes ?? []).flatMap((r) => r.limits)].map((l) => l.field);
+    return looked.some((field) => field === name || fields.some((f) => f.column === field && f.unitColumn === name));
   }
 
   private fieldView({ field, column, label }: BoundField): ComponentChild {
@@ -788,6 +857,24 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     };
   }
 
+  private routeFinding(result: RoutesResult): Finding {
+    const { block, env } = this.props;
+    const empty = block.routes?.routes.length === 0;
+    const text = empty ? "routes.empty_text" : result.route !== undefined ? "routes.decided_text" : result.state === "bad" ? "routes.bad_text" : "routes.undecided_text";
+    const state = result.route?.name ?? env.t(result.state === "bad" ? "routes.bad" : "routes.undecided");
+    return {
+      name: "routes",
+      state: result.state,
+      tone: LIMIT_TONES[result.state],
+      // A route is a proposal: the person decides on acceptance even when it is an own one.
+      heed: true,
+      title: `${block.routes?.title ?? env.t("routes.title")}: ${state}`,
+      text: env.t(text),
+      lines: this.routeReasons(result),
+      advice: env.t("routes.advice"),
+    };
+  }
+
   /** Every result on what stands in the fields right now, worked out once for all places that show it. */
   private findings(): readonly Finding[] {
     const { block, env } = this.props;
@@ -795,7 +882,8 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     const from = [block, env.locale, reading, articles, drafts, touched] as const;
     if (this.found === undefined || from.some((x, i) => x !== this.found?.from[i])) {
       const judged = this.judged();
-      this.found = { from, all: [...(block.checks ?? []).map((check) => this.checkFinding(check)), ...(judged === undefined ? [] : [this.limitFinding(judged)])] };
+      const routed = this.routed();
+      this.found = { from, all: [...(block.checks ?? []).map((check) => this.checkFinding(check)), ...(judged === undefined ? [] : [this.limitFinding(judged)]), ...(routed === undefined ? [] : [this.routeFinding(routed)])] };
     }
     return this.found.all;
   }

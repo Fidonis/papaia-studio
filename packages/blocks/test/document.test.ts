@@ -636,6 +636,124 @@ describe("two checks and the customer's limits", () => {
   });
 });
 
+describe("acceptance routes (ADR-0112)", () => {
+  const ROUTED: ScreensV1 = {
+    version: 1,
+    tables: [
+      {
+        name: "lots",
+        columns: [
+          { name: "sample", label: "Sample", type: "text" },
+          { name: "lead", label: "Lead", type: "decimal" },
+          { name: "lead_unit", label: "Unit of lead", type: "text" },
+          { name: "zinc", label: "Zinc", type: "decimal" },
+          { name: "zinc_unit", label: "Unit of zinc", type: "text" },
+          { name: "ph", label: "pH", type: "decimal" },
+          { name: "result", type: "choice", options: ["good", "warn", "bad", "undecided"] },
+          { name: "route", type: "text" },
+          { name: "reasons", type: "longtext" },
+        ],
+      },
+    ],
+    screens: [
+      {
+        id: "main",
+        title: "Lots",
+        blocks: [
+          {
+            id: "lot",
+            type: "document",
+            model: "vision",
+            table: "lots",
+            fields: [{ column: "sample" }, { column: "lead", unitColumn: "lead_unit" }, { column: "lead_unit" }, { column: "zinc", unitColumn: "zinc_unit" }, { column: "zinc_unit" }, { column: "ph" }],
+            routes: {
+              routes: [
+                { name: "Recycling", tone: "good", limits: [{ field: "lead", max: 100, unit: "mg/kg" }, { field: "zinc", max: 300, unit: "mg/kg" }, { field: "ph", min: 6, max: 12 }] },
+                { name: "Backfilling", tone: "good", limits: [{ field: "lead", max: 200, unit: "mg/kg" }, { field: "zinc", max: 600, unit: "mg/kg" }, { field: "ph", min: 5.5, max: 12 }] },
+                { name: "Other landfill", tone: "warn", price: "45 EUR/t", limits: [{ field: "lead", max: 1000, unit: "mg/kg" }, { field: "zinc", max: 3000, unit: "mg/kg" }] },
+              ],
+              resultColumn: "result",
+              routeColumn: "route",
+              reasonColumn: "reasons",
+            },
+          },
+        ],
+      },
+    ],
+  };
+  const LAB: DocumentReading = {
+    pages: ["Sample S-1\nLead 150 mg/kg\nZinc 2.350 mg/kg\npH 8"],
+    complete: true,
+    fields: {
+      sample: { status: "read", value: "S-1", inText: true },
+      lead: { status: "read", value: 150, inText: true },
+      lead_unit: { status: "read", value: "mg/kg", inText: true },
+      zinc: { status: "read", value: 2.35, inText: false },
+      zinc_unit: { status: "read", value: "mg/kg", inText: true },
+      ph: { status: "read", value: 8, inText: true },
+    },
+    opinions: {},
+    model: "vision",
+  };
+  const title = (): string => root.querySelector(".pb-finding-title")?.textContent ?? "";
+  const panel = (): string => root.querySelector(".pb-finding")?.textContent ?? "";
+
+  it("names the first route that fits, waits for confirmed values and stores the result", async () => {
+    expect(validateScreens(ROUTED)).toMatchObject({ ok: true });
+    const fakes = fakeClient({ reading: LAB });
+    handle = renderApp(root, ROUTED, { client: fakes.client, locale: "en" });
+    await click("Read document");
+    // Lead rules recycling out; zinc is not confirmed, so backfilling stays open and nothing later is named.
+    expect(title()).toBe("Acceptance routes: not decidable");
+    expect(panel()).toContain("Recycling not possible: Lead 150 mg/kg above 100 mg/kg");
+    expect(panel()).toContain("Backfilling cannot be decided yet.");
+    expect(panel()).toContain("Value not confirmed yet: Zinc at most 600 mg/kg");
+    expect(panel()).toContain("Missing or not confirmed: Zinc");
+    expect(panel()).not.toContain("Other landfill");
+    expect(panel()).toContain("Nothing is accepted automatically.");
+    expect(root.querySelector(".pb-finding .pb-tone-good")).toBeNull();
+    expect((await axe.run(root)).violations).toEqual([]);
+    await click("Value is right");
+    expect(title()).toBe("Acceptance routes: Backfilling");
+    expect(panel()).toContain("Backfilling: every limit holds.");
+    expect(panel()).toContain("Values that decide: Lead 150 mg/kg, limit at most 200 mg/kg");
+    // Even an own route is only a proposal: it stays in the note next to the button.
+    expect(root.querySelector(".pb-finding-heed")?.textContent).toContain("Acceptance routes: Backfilling");
+    await type("Lead", "500");
+    expect(title()).toBe("Acceptance routes: Other landfill");
+    expect(panel()).toContain("Price: 45 EUR/t");
+    expect(root.querySelector(".pb-finding .pb-tone-warn")).not.toBeNull();
+    await type("Lead", "5000");
+    expect(title()).toBe("Acceptance routes: no route fits");
+    await type("pH", "5");
+    expect(panel()).toContain("Recycling not possible: Lead 5,000 mg/kg above 100 mg/kg; pH 5 below 6");
+    await type("pH", "8");
+    await type("Lead", "150");
+    await type("Unit of lead", "µg/kg");
+    expect(title()).toBe("Acceptance routes: not decidable");
+    expect(panel()).toContain("Other unit than in the rule: Lead at most 100 mg/kg");
+    await type("Unit of lead", "mg/kg");
+    expect((await axe.run(root)).violations).toEqual([]);
+    await submit();
+    const saved = fakes.insert.mock.calls[0]?.[1] as Row;
+    expect(saved).toMatchObject({ lead: 150, zinc: 2.35, result: "good", route: "Backfilling" });
+    expect(typeof saved.reasons === "string" ? saved.reasons.split("\n") : saved.reasons).toEqual(["Recycling not possible: Lead 150 mg/kg above 100 mg/kg", "Backfilling: every limit holds.", "Values that decide: Lead 150 mg/kg, limit at most 200 mg/kg"]);
+  });
+
+  it("stores no route and an open result while a value is missing", async () => {
+    const fakes = fakeClient({ reading: { ...LAB, fields: { ...LAB.fields, ph: { status: "not_read", value: null, inText: null } } } });
+    handle = renderApp(root, ROUTED, { client: fakes.client, locale: "de" });
+    await click("Dokument auslesen");
+    expect(title()).toBe("Annahmewege: nicht entscheidbar");
+    expect(panel()).toContain("Fehlt oder nicht bestätigt: Zinc, pH");
+    expect(panel()).toContain("Eine fachkundige Person vergleicht die Werte mit dem Bericht und entscheidet über die Annahme.");
+    await submit();
+    const saved = fakes.insert.mock.calls[0]?.[1] as Row;
+    expect(saved.result).toBe("undecided");
+    expect(saved.route).toBeUndefined();
+  });
+});
+
 describe("handing a checked document over (ADR-0104)", () => {
   const PROCESS: Partial<DocumentBlock> = {
     morePageColumns: ["page_2"],
