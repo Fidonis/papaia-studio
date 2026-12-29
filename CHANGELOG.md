@@ -19,6 +19,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Acceptance routes checked in order** (ADR-0112): a document block can name the first of several routes (for
+  example own recycling, backfilling, own landfill, an external landfill with a price) whose limits all hold, with the
+  values that rule out the better routes. A missing or unconfirmed value or another unit leaves the result open; a
+  qualified person decides on acceptance. Routes and their limits are edited in the simple builder. New template "Check
+  acceptance of mineral waste" with made-up example limits that have to be replaced. One reading now takes up to 56
+  fields instead of 40.
 - **What the company keeps, on the review page:** the summary of a review names every model of the version that
   gets what the company keeps (ADR-0102), not only the comparison of versions that switches it on.
 
