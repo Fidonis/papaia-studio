@@ -15,6 +15,14 @@ recipient's machine (OWASP "CSV injection").
 release, data class, row count, time of export and the app's description
 fields. CSV has no place for metadata without breaking parsers; its metadata
 is the file name and the access log.
+
+**Import files** (ADR-0114). A CSV export may carry :class:`CsvOptions`: the
+layout another system expects (separator, decimal sign, date format,
+encoding, header row and its names). Values are formatted by the type the app
+declares for the column; a number or date written this way is never taken for
+a formula, every text still is escaped. The options follow the vocabulary of
+file data sources (``delimiter``, ``decimal``, ``encoding``), so an import file
+and a file view describe a file the same way.
 """
 
 from __future__ import annotations
@@ -25,7 +33,8 @@ import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal, InvalidOperation
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
@@ -47,7 +56,10 @@ from reportlab.platypus import (
 )
 
 __all__ = [
+    "CSV_DATE_FORMATS",
+    "CSV_ENCODINGS",
     "MEDIA_TYPES",
+    "CsvOptions",
     "ExportDocument",
     "ExportMeta",
     "FormField",
@@ -67,6 +79,18 @@ MEDIA_TYPES = {
 }
 _FILENAME_SAFE = re.compile(r"[^A-Za-z0-9._ -]+")
 _MAX_CELL = 32_000
+
+#: Date formats of an import file, by the name an app gives them.
+CSV_DATE_FORMATS: Mapping[str, str] = {
+    "yyyy-mm-dd": "%Y-%m-%d",
+    "dd.mm.yyyy": "%d.%m.%Y",
+    "dd/mm/yyyy": "%d/%m/%Y",
+    "mm/dd/yyyy": "%m/%d/%Y",
+    "yyyymmdd": "%Y%m%d",
+}
+#: Encodings of an import file and the charset its media type names.
+CSV_ENCODINGS: Mapping[str, str] = {"utf-8": "utf-8", "utf-8-sig": "utf-8", "cp1252": "windows-1252"}
+_PLAIN_NUMBER = re.compile(r"^-?[0-9]+(\.[0-9]+)?$")
 
 
 def escape_formula(value: str) -> str:
@@ -140,6 +164,26 @@ class ExportDocument:
     filename: str
     media_type: str
     content: bytes
+    #: Characters the encoding cannot hold, written as ``?`` (import files only).
+    replaced: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class CsvOptions:
+    """The layout of a CSV file another system imports (ADR-0114).
+
+    ``types`` names the kind of each column (``text``, ``number``, ``date``,
+    ``datetime``); a column without a type, or a value that does not fit its
+    type, is written as text.
+    """
+
+    delimiter: str = ","
+    decimal: str = "."
+    date_format: str = "yyyy-mm-dd"
+    encoding: str = "utf-8-sig"
+    header: bool = True
+    headers: Sequence[str] | None = None
+    types: Mapping[str, str] = field(default_factory=dict)
 
 
 def _write_xlsx_cell(cell: Cell | MergedCell, value: Any) -> None:
@@ -190,6 +234,79 @@ def _render_csv(columns: Sequence[str], rows: Sequence[Mapping[str, Any]]) -> by
         writer.writerow([escape_formula(_cell_text(row.get(c))) for c in columns])
     # UTF-8 with BOM: spreadsheet applications otherwise guess a legacy encoding.
     return buffer.getvalue().encode("utf-8-sig")
+
+
+def _number_text(value: Any, decimal: str) -> str | None:
+    """A number as plain digits with the decimal sign, or ``None`` when it is none."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float | str):
+        text = repr(value) if isinstance(value, float) else value.strip()
+        try:
+            number = Decimal(text)
+        except InvalidOperation:
+            return None
+        if not number.is_finite() or (isinstance(value, str) and not _PLAIN_NUMBER.match(text)):
+            return None
+        plain = format(number, "f")
+        return plain.replace(".", decimal)
+    return None
+
+
+def _date_text(value: Any, kind: str, pattern: str) -> str | None:
+    """A stored date or time in the file's date format, or ``None`` when it is none."""
+    if not isinstance(value, str):
+        return None
+    try:
+        if kind == "date":
+            return date.fromisoformat(value[:10]).strftime(pattern)
+        moment = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return moment.strftime(f"{pattern} %H:%M")
+
+
+def _import_cell(value: Any, kind: str | None, options: CsvOptions) -> str:
+    """One cell of an import file: typed values formatted, texts escaped."""
+    if kind == "number":
+        number = _number_text(value, options.decimal)
+        if number is not None:
+            return number
+    elif kind in {"date", "datetime"}:
+        moment = _date_text(value, kind, CSV_DATE_FORMATS[options.date_format])
+        if moment is not None:
+            return moment
+    return escape_formula(_cell_text(value))[:_MAX_CELL]
+
+
+def _encode(text: str, encoding: str) -> tuple[bytes, int]:
+    """The file in its encoding; a character it cannot hold becomes ``?`` and is counted."""
+    if encoding != "cp1252":
+        return text.encode(encoding), 0
+    missing = 0
+    for char in set(text):
+        try:
+            char.encode("cp1252")
+        except UnicodeEncodeError:
+            missing += text.count(char)
+    return text.encode("cp1252", errors="replace"), missing
+
+
+def _render_import_csv(
+    columns: Sequence[str], rows: Sequence[Mapping[str, Any]], options: CsvOptions
+) -> tuple[bytes, int]:
+    buffer = io.StringIO()
+    writer = csv.writer(
+        buffer, delimiter=options.delimiter, quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n"
+    )
+    if options.header:
+        names = options.headers if options.headers is not None else columns
+        writer.writerow([escape_formula(str(name)) for name in names])
+    for row in rows:
+        writer.writerow([_import_cell(row.get(c), options.types.get(c), options) for c in columns])
+    return _encode(buffer.getvalue(), options.encoding)
 
 
 def _render_pdf(
@@ -373,8 +490,15 @@ def render(
     meta: ExportMeta,
     filename: str,
     truncated: bool = False,
+    csv_options: CsvOptions | None = None,
 ) -> ExportDocument:
     """Render ``rows`` (restricted to ``columns``) in ``fmt``."""
+    if csv_options is not None:
+        if fmt != "csv":
+            raise ValueError("csv options belong to a csv export")
+        content, replaced = _render_import_csv(columns, rows, csv_options)
+        media_type = f"text/csv; charset={CSV_ENCODINGS[csv_options.encoding]}"
+        return ExportDocument(filename, media_type, content, replaced)
     if fmt == "xlsx":
         content = _render_xlsx(columns, rows, meta, truncated)
     elif fmt == "csv":

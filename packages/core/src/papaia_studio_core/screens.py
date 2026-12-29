@@ -127,7 +127,7 @@ _LIMIT_STATES: Final = ("good", "warn", "bad", "undecided")
 _NUMBERS: Final = frozenset({"integer", "decimal"})
 #: Options a display app cannot use, per block type.
 _DISPLAY_OPTIONS: Final[dict[str, tuple[str, ...]]] = {
-    "table": ("editable", "action", "export"),
+    "table": ("editable", "action", "export", "file"),
     "chart": ("drill",),
     "documents": ("searchArg",),
 }
@@ -611,6 +611,51 @@ class _Checker:
                 [*path, "editable"],
                 "Only app tables can be edited; data views are read-only.",
             )
+        if "file" in block:
+            self.table_file(block, source, [*path, "file"])
+
+    def table_file(
+        self, block: Mapping[str, Any], source: Mapping[str, Any] | None, path: list[Any]
+    ) -> None:
+        """An import file for another system is made from an app table (ADR-0114)."""
+        file = block["file"]
+        if not block.get("export"):
+            self.add("file_export", path, "An import file is an export; set export.")
+        if source is not None and source["kind"] != "table":
+            self.add("file_source", path, "An import file is made from a table of the app.")
+            return
+        table = str(source["table"]) if source is not None else None
+        columns = self.columns(table) if table is not None else {}
+        lookup = file.get("lookup")
+
+        def column(name: Any, where: list[Any]) -> None:
+            if table is None:
+                return
+            found = columns.get(str(name))
+            if found is None:
+                self.add("unknown_column", where, f"Table {table!r} has no column {name!r}.")
+            elif found["type"] == "photo":
+                self.add("file_column", where, "A photo cannot go into an import file.")
+
+        for index, condition in enumerate(file.get("only") or []):
+            column(condition["column"], [*path, "only", index, "column"])
+        if lookup is not None:
+            found = self.source(str(lookup["source"]), [*path, "lookup", "source"])
+            self.table_field(found, str(lookup["field"]), [*path, "lookup", "field"])
+            column(lookup["column"], [*path, "lookup", "column"])
+        for index, entry in enumerate(file["columns"]):
+            where = [*path, "columns", index]
+            given = [key for key in ("field", "lookup", "value") if key in entry]
+            if len(given) != 1:
+                self.add(
+                    "file_column",
+                    where,
+                    "A column of the file takes exactly one of field, lookup and value.",
+                )
+            if "field" in entry:
+                column(entry["field"], [*where, "field"])
+            if "lookup" in entry and lookup is None:
+                self.add("file_column", [*where, "lookup"], "The file looks nothing up (lookup).")
 
     def block_form(self, block: Mapping[str, Any], path: list[Any]) -> None:
         table = str(block["table"])
@@ -925,6 +970,52 @@ class _Checker:
         elif not isinstance(value, expected) or (kind in _NUMBERS and isinstance(value, bool)):
             self.add("limit_value", [*where, "value"], f"This value does not fit {kind}.")
 
+    def document_lookups(
+        self, block: Mapping[str, Any], table: str, taken: set[str], path: list[Any]
+    ) -> None:
+        """A field matched against a source keeps its words and, once chosen, a key (ADR-0114)."""
+        columns = self.columns(table)
+        keys = {
+            str(f["lookup"]["keyColumn"]): str(f["column"])
+            for f in block["fields"]
+            if "keyColumn" in f.get("lookup", {})
+        }
+        for index, field in enumerate(block["fields"]):
+            lookup = field.get("lookup")
+            if lookup is None:
+                continue
+            where = [*path, "fields", index, "lookup"]
+            name = str(field["column"])
+            if name in columns and columns[name]["type"] not in {"text", "longtext"}:
+                self.add(
+                    "document_lookup",
+                    [*path, "fields", index, "column"],
+                    f"A field that is looked up keeps the words; {name!r} has to be text.",
+                )
+            source = self.source(str(lookup["source"]), [*where, "source"])
+            for key in ("labelField", "keyField"):
+                if key in lookup:
+                    self.table_field(source, str(lookup[key]), [*where, key])
+            if "keyColumn" in lookup:
+                if "keyField" not in lookup:
+                    self.add(
+                        "document_lookup",
+                        [*where, "keyColumn"],
+                        "The key column needs the field that holds the key (keyField).",
+                    )
+                self.document_column(
+                    table, lookup["keyColumn"], ("text", "integer"), taken, [*where, "keyColumn"]
+                )
+            within = lookup.get("within")
+            if within is not None:
+                self.table_field(source, str(within["field"]), [*where, "within", "field"])
+                if keys.get(str(within["column"]), name) == name:
+                    self.add(
+                        "document_lookup",
+                        [*where, "within", "column"],
+                        "This has to be the key column of another field of this block.",
+                    )
+
     def block_document(self, block: Mapping[str, Any], path: list[Any]) -> None:
         """Fields, extra columns, checks and limits of a document block (ADR-0103)."""
         self.document_checks(block, path)
@@ -951,6 +1042,7 @@ class _Checker:
                     "to keep the first page.",
                 )
             self.document_unit(block, columns, index, path)
+        self.document_lookups(block, table, taken, path)
         for key, kind in (("pageColumn", "photo"), ("textColumn", "longtext")):
             self.document_column(table, block.get(key), (kind,), taken, [*path, key])
         more = block.get("morePageColumns") or []
@@ -1157,12 +1249,25 @@ def _block_sources(block: Mapping[str, Any]) -> list[str]:
     return [str(block["source"])] if "source" in block else []
 
 
+def _lookup_sources(block: Mapping[str, Any]) -> list[str]:
+    """Sources a block reads to look values up (ADR-0114)."""
+    if block.get("type") == "document":
+        return [str(f["lookup"]["source"]) for f in block.get("fields") or [] if "lookup" in f]
+    lookup = (block.get("file") or {}).get("lookup") if block.get("type") == "table" else None
+    return [str(lookup["source"])] if lookup else []
+
+
+def _read_sources(block: Mapping[str, Any]) -> list[str]:
+    """Every source a block reads: what it shows and what it looks values up in."""
+    return [*_block_sources(block), *_lookup_sources(block)]
+
+
 def referenced_views(document: Mapping[str, Any]) -> dict[str, list[str]]:
     """``{view: [source ids]}`` of the view sources blocks actually read."""
     sources: Mapping[str, Any] = document.get("sources") or {}
     result: dict[str, list[str]] = {}
     for block in _blocks(document):
-        for key in _block_sources(block):
+        for key in _read_sources(block):
             source = sources.get(key)
             if isinstance(source, Mapping) and source.get("kind") == "view":
                 ids = result.setdefault(str(source["view"]), [])
@@ -1176,7 +1281,7 @@ def referenced_tools(document: Mapping[str, Any]) -> dict[str, list[str]]:
     sources: Mapping[str, Any] = document.get("sources") or {}
     result: dict[str, set[str]] = {}
     for block in _blocks(document):
-        for key in _block_sources(block):
+        for key in _read_sources(block):
             source = sources.get(key)
             if isinstance(source, Mapping) and source.get("kind") == "tool":
                 result.setdefault(str(source["connector"]), set()).add(str(source["tool"]))
@@ -1351,7 +1456,7 @@ def _calls(document: Mapping[str, Any]) -> dict[str, str]:
         found.setdefault(scope, set()).add(_fact(how))
 
     for block in _blocks(document):
-        for key in _block_sources(block):
+        for key in _read_sources(block):
             source = sources.get(key)
             if isinstance(source, Mapping) and source["kind"] == "tool":
                 typed = {k: block[k] for k in ("questionArg", "searchArg") if k in block}

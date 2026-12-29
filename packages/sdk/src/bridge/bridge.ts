@@ -419,7 +419,8 @@ export function createBridge(options: BridgeOptions): Bridge {
     ) {
       return failure(ERROR_CODES.protocolError);
     }
-    const file = { filename: r["filename"], format: r["format"] as ExportFormat, size: r["size"] };
+    const replaced = r["replaced"];
+    const file = { filename: r["filename"], format: r["format"] as ExportFormat, size: r["size"], ...(typeof replaced === "number" ? { replaced } : {}) };
     if (attach) {
       const exportId = r["export_id"];
       if (typeof exportId !== "string" || !EXPORT_ID.test(exportId)) {

@@ -17,7 +17,7 @@
 import schemaJson from "./schema/screens.v1.json" with { type: "json" };
 import { confirmColumns, effectiveTableClass, sourcesOf } from "./derive.js";
 import { foldPhrase } from "./phrases.js";
-import { CHECK_STATES, DATA_CLASSES, DATE_RANGE_NAMES, LIMIT_STATES, type Block, type BlockType, type Column, type DocumentBlock, type FilterControl, type FilterField, type FormProcess, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
+import { CHECK_STATES, DATA_CLASSES, DATE_RANGE_NAMES, LIMIT_STATES, type Block, type BlockType, type Column, type DocumentBlock, type FilterControl, type FilterField, type FormProcess, type ScreensV1, type Source, type Table, type TableBlock, type VoiceAction } from "./types.js";
 
 export interface ValidationIssue {
   path: string;
@@ -267,7 +267,7 @@ export const DISPLAY_REFUSED_BLOCKS: readonly BlockType[] = ["form", "checklist"
 
 /** Options a display app cannot use, per block type. */
 export const DISPLAY_REFUSED_OPTIONS: Readonly<Partial<Record<BlockType, readonly string[]>>> = {
-  table: ["editable", "action", "export"],
+  table: ["editable", "action", "export", "file"],
   chart: ["drill"],
   documents: ["searchArg"],
 };
@@ -573,6 +573,64 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
     if (link !== undefined && names.has(link)) add(`${path}/process/link`, `the process field "${link}" is filled twice`);
   };
 
+  /** A field matched against a source keeps its words and, once chosen, a key (ADR-0114). */
+  const checkLookups = (path: string, table: Table, block: DocumentBlock, taken: Set<string>): void => {
+    const keys = new Map(block.fields.flatMap((f) => (f.lookup?.keyColumn === undefined ? [] : [[f.lookup.keyColumn, f.column] as const])));
+    block.fields.forEach((field, f) => {
+      const { lookup } = field;
+      if (lookup === undefined) return;
+      const lpath = `${path}/fields/${String(f)}/lookup`;
+      const type = columnOf(table, field.column)?.type;
+      if (type !== undefined && type !== "text" && type !== "longtext") add(`${path}/fields/${String(f)}/column`, `a field that is looked up keeps the words; "${field.column}" has to be text`);
+      if (checkSource(`${lpath}/source`, lookup.source)) {
+        checkField(`${lpath}/labelField`, lookup.source, lookup.labelField);
+        checkField(`${lpath}/keyField`, lookup.source, lookup.keyField);
+        if (lookup.within !== undefined) checkField(`${lpath}/within/field`, lookup.source, lookup.within.field);
+      }
+      if (lookup.keyColumn !== undefined) {
+        if (lookup.keyField === undefined) add(`${lpath}/keyColumn`, "the key column needs the field that holds the key (keyField)");
+        checkTarget(`${lpath}/keyColumn`, table, lookup.keyColumn, ["text", "integer"], taken);
+      }
+      if (lookup.within !== undefined && (keys.get(lookup.within.column) ?? field.column) === field.column) {
+        add(`${lpath}/within/column`, "this has to be the key column of another field of this block");
+      }
+    });
+  };
+
+  /** An import file for another system is made from an app table (ADR-0114). */
+  const checkFile = (path: string, block: TableBlock): void => {
+    const { file } = block;
+    if (file === undefined) return;
+    const fpath = `${path}/file`;
+    if (block.export !== true) add(fpath, "an import file is an export; set export");
+    const source = sources[block.source];
+    if (source !== undefined && source.kind !== "table") {
+      add(fpath, "an import file is made from a table of the app");
+      return;
+    }
+    const table = tableOfSource(block.source);
+    const column = (cpath: string, name: string): void => {
+      if (table === undefined) return;
+      const found = columnOf(table, name);
+      if (found === undefined) add(cpath, `the table "${table.name}" has no column "${name}"`);
+      else if (found.type === "photo") add(cpath, "a photo cannot go into an import file");
+    };
+    (file.only ?? []).forEach((condition, i) => {
+      column(`${fpath}/only/${String(i)}/column`, condition.column);
+    });
+    const { lookup } = file;
+    if (lookup !== undefined) {
+      if (checkSource(`${fpath}/lookup/source`, lookup.source)) checkField(`${fpath}/lookup/field`, lookup.source, lookup.field);
+      column(`${fpath}/lookup/column`, lookup.column);
+    }
+    file.columns.forEach((entry, i) => {
+      const cpath = `${fpath}/columns/${String(i)}`;
+      if ([entry.field, entry.lookup, entry.value].filter((x) => x !== undefined).length !== 1) add(cpath, "a column of the file takes exactly one of field, lookup and value");
+      if (entry.field !== undefined) column(`${cpath}/field`, entry.field);
+      if (entry.lookup !== undefined && lookup === undefined) add(`${cpath}/lookup`, "the file looks nothing up (lookup)");
+    });
+  };
+
   const checkDocument = (path: string, block: DocumentBlock): void => {
     const table = checkTable(`${path}/table`, block.table);
     const kinds = new Set<string>();
@@ -606,6 +664,7 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       if (column !== undefined && column.type !== "integer" && column.type !== "decimal") add(upath, `only a number has a unit; "${field.column}" is ${column.type}`);
       else if (!block.fields.some((other) => other.column === field.unitColumn) || (unit?.type !== "text" && unit?.type !== "choice")) add(upath, `"${field.unitColumn}" has to be a field of this block of the type text or choice`);
     });
+    checkLookups(path, table, block, taken);
     checkTarget(`${path}/pageColumn`, table, block.pageColumn, ["photo"], taken);
     (block.morePageColumns ?? []).forEach((name, i) => {
       checkTarget(`${path}/morePageColumns/${String(i)}`, table, name, ["photo"], taken);
@@ -691,6 +750,7 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
               add(`${path}/editable`, "only tables of the app can be edited, not data views");
             }
           }
+          checkFile(path, block);
           break;
         case "form": {
           const table = checkTable(`${path}/table`, block.table);
