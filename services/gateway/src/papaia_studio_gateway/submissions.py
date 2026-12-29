@@ -40,6 +40,7 @@ __all__ = [
     "SubmissionInputError",
     "entry_link",
     "flow_input",
+    "step_key",
     "submission_key",
 ]
 
@@ -73,6 +74,10 @@ class FlowMark:
     input: Mapping[str, Any] | None = None
     #: The entry was no longer what its creator typed: they see it before it goes out.
     ask: bool = False
+    #: Hand-over of a confirmation (ADR-0113): the person who confirmed, whose run it is.
+    by: str | None = None
+    #: Hand-over of a confirmation: when it was confirmed. Each confirmation is its own start.
+    since: datetime | None = None
 
     @classmethod
     def from_json(cls, value: Any) -> FlowMark | None:
@@ -91,6 +96,8 @@ class FlowMark:
             run_id=value.get("run_id"),
             input=value.get("input"),
             ask=value.get("ask") is True,
+            by=value.get("by"),
+            since=None if value.get("since") is None else datetime.fromisoformat(value["since"]),
         )
 
     def to_json(self) -> dict[str, Any]:
@@ -108,6 +115,10 @@ class FlowMark:
             out["input"] = dict(self.input)
         if self.ask:
             out["ask"] = True
+        if self.by is not None:
+            out["by"] = self.by
+        if self.since is not None:
+            out["since"] = self.since.isoformat()
         return out
 
     def under_way(self, now: datetime) -> bool:
@@ -122,6 +133,22 @@ class FlowMark:
 def submission_key(*, tenant: str, app_id: str, table: str, row_id: str, target: str) -> str:
     """Flow's idempotency key of a row: equal in every frame, session and release."""
     material = "\x1f".join(("studio-entry", tenant, app_id, table, row_id, target))
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def step_key(  # noqa: PLR0913 - one argument per part of the key
+    *, tenant: str, app_id: str, table: str, row_id: str, step: str, mark: FlowMark
+) -> str:
+    """Flow's idempotency key of one confirmation (ADR-0113).
+
+    Person and time of the confirmation are part of it: a confirmation after the
+    entry went to somebody else, or back to the same person, is a start of its own,
+    a repeat of the same confirmation is not.
+    """
+    since = "" if mark.since is None else mark.since.isoformat()
+    material = "\x1f".join(
+        ("studio-step", tenant, app_id, table, row_id, step, mark.target, mark.by or "", since)
+    )
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
