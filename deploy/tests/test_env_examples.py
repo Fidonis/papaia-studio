@@ -18,13 +18,15 @@ ENV_KEY = re.compile(r"^#?\s*(?P<var>[A-Z][A-Z0-9_]*)=", re.MULTILINE)
 # Handed to every add-on by the papAIa core .env (papaia-addons contract).
 # Read from the core's root .env, which papaia-ctl passes to the add-on's compose
 # call before the add-on's own .env. Never in the add-on's .env.example: a value
-# there would override the core's (INGRESS_APP_DOMAIN: the core's app domain).
+# there would override the core's (INGRESS_APP_DOMAIN: the core's app domain;
+# PAPAIA_WORKSPACE_DIR: the folder that holds its checkout).
 CORE_PROVIDED = {
     "COMPOSE_PROJECT_NAME",
     "GID",
     "HOST_IP",
     "INGRESS_APP_DOMAIN",
     "PAPAIA_PROJECT",
+    "PAPAIA_WORKSPACE_DIR",
     "UID",
 }
 

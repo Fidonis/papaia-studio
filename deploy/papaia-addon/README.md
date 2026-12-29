@@ -354,8 +354,8 @@ For another place set an absolute path in `$PAPAIA_CONFIG_DIR/addons/papaia-stud
   10001 read.
 - **`PAPAIA_WORKSPACE_DIR` was never set.** `papaia-ctl setup` fills it in when the folder of the checkout is named
   `papaia`, and warns otherwise. Until then the core's placeholder `/srv/papaia/workspace` applies, also when the value
-  is empty, and Docker creates the folder there. Docker Desktop on a Mac shares no `/srv` by default and refuses the start: set
-  `PAPAIA_WORKSPACE_DIR` or the variable above.
+  is empty, and Docker creates the folder there. Docker Desktop on a Mac shares no `/srv` by default and refuses the
+  start: set `PAPAIA_WORKSPACE_DIR` or the variable above.
 
 ## Language models
 
