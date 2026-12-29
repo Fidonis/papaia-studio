@@ -3,7 +3,7 @@
  * Every starter is valid (`validateScreens`), uses only synthetic content and
  * exists in German and English.
  */
-import type { ScreensV1 } from "./types.js";
+import type { ExportFile, ScreensV1 } from "./types.js";
 
 /**
  * `display` is a show-only app for a screen on the wall (ADR-0089), `voice` an
@@ -14,11 +14,15 @@ import type { ScreensV1 } from "./types.js";
  */
 export type StarterKind = "dashboard" | "form" | "checklist" | "list" | "display" | "voice" | "document" | "orders";
 
-/** Ready-made apps: every kind has one, and `lab` reads laboratory reports against the author's own limits (ADR-0103). */
-export type TemplateKind = StarterKind | "lab";
+/**
+ * Ready-made apps: every kind has one, `lab` reads laboratory reports against
+ * the author's own limits (ADR-0103) and `notes` files dictated notes to a
+ * customer and a site picked from a list (ADR-0114).
+ */
+export type TemplateKind = StarterKind | "lab" | "notes";
 
 export const STARTER_KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list", "display", "voice", "document", "orders"];
-export const TEMPLATE_KINDS: readonly TemplateKind[] = [...STARTER_KINDS, "lab"];
+export const TEMPLATE_KINDS: readonly TemplateKind[] = [...STARTER_KINDS, "lab", "notes"];
 
 export interface StarterOptions {
   /** Title of the first screen. */
@@ -29,6 +33,8 @@ export interface StarterOptions {
   waste?: boolean;
   /** For `document`: hand every checked delivery note over to a papaia Flow process (ADR-0104). */
   handOver?: boolean;
+  /** For `document`: a booking proposal of the checked notes as an import file for another system (ADR-0114). */
+  booking?: boolean;
   /** Language of the texts; default German. */
   locale?: "de" | "en";
 }
@@ -233,6 +239,58 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "dg.unreadable": "Nicht lesbar",
     "col.waste_result": "Prüfung auf gefährlichen Abfall",
     "col.waste_signs": "Hinweise auf Abfall",
+    "notes.title": "Vermerke per Sprache",
+    "notes.table": "Vermerke",
+    "notes.intro": "Sagen oder schreiben Sie den Vermerk, zum Beispiel: „Kunde Musterbau, Baustelle Lindenweg, Auftrag 4711: Gerüst bleibt bis Freitag.“ Kunde und Baustelle wählen Sie aus den Vorschlägen; was in keiner Liste steht, bleibt sichtbar ohne Zuordnung.",
+    "notes.saved": "Der Vermerk ist gespeichert.",
+    "notes.list": "Vermerke nach Kunde und Baustelle",
+    "notes.lists_page": "Kunden und Baustellen",
+    "notes.lists_intro": "Diese Listen sind der Vorrat für die Vorschläge. Ist ein Warenwirtschaftssystem angebunden, liest die App die Kunden und Baustellen besser von dort.",
+    "notes.customers": "Kunden",
+    "notes.sites": "Baustellen",
+    "notes.add_customer": "Kunden eintragen",
+    "notes.add_site": "Baustelle eintragen",
+    "notes.customer_saved": "Der Kunde steht in der Liste.",
+    "notes.site_saved": "Die Baustelle steht in der Liste.",
+    "col.customer_no": "Kunden-Nr.",
+    "col.site": "Baustelle",
+    "col.site_no": "Baustellen-Nr.",
+    "col.process_no": "Vorgang oder Auftrag",
+    "col.category": "Art",
+    "col.note_text": "Vermerk",
+    "col.customer_name": "Name",
+    "col.site_name": "Bezeichnung",
+    "category.defect": "Mangel",
+    "category.agreement": "Absprache",
+    "category.material": "Material",
+    "category.other": "Sonstiges",
+    "hint.customer": "Name oder Nummer des Kunden, wie gesagt",
+    "hint.site": "Bezeichnung oder Ort der Baustelle, wie gesagt",
+    "hint.process_no": "Nur wenn eine Nummer genannt wird",
+    "hint.note_text": "Der eigentliche Vermerk, ohne Kunde und Baustelle",
+    "document.booking": "Buchungsvorschlag",
+    "document.orders": "Bestellungen",
+    "document.orders_page": "Bestellungen",
+    "document.orders_intro": "Bestellungen, die im Buchungsvorschlag über die Bestell-Nr. nachgeschlagen werden. Ist ein Warenwirtschaftssystem angebunden, liest die App sie besser von dort.",
+    "document.add_order": "Bestellung eintragen",
+    "document.order_saved": "Die Bestellung steht in der Liste.",
+    "col.order_no": "Bestell-Nr.",
+    "col.supplier_no": "Lieferanten-Nr.",
+    "col.cost_center": "Kostenstelle",
+    "hint.order_no": "Bestell- oder Auftragsnummer, wenn sie auf dem Lieferschein steht",
+    "file.note_no": "Belegnummer",
+    "file.delivered_on": "Belegdatum",
+    "file.order_no": "Bestellnummer",
+    "file.supplier_no": "Lieferant",
+    "file.cost_center": "Kostenstelle",
+    "file.weight": "Menge",
+    "file.dangerous": "Gefahrgut",
+    "file.kind": "Buchungsart",
+    "file.kind_value": "WE",
+    "file.yes": "ja",
+    "file.check": "prüfen",
+    "file.no": "nein",
+    "file.filename": "buchungsvorschlag",
     "lab.title": "Laborwerte prüfen",
     "lab.table": "Geprüfte Laborberichte",
     "lab.intro": "Fotografieren Sie einen Laborbericht oder wählen Sie ein PDF, und vergleichen Sie jeden Wert und jede Einheit mit dem Bericht. Diese Vorlage enthält keine Grenzwerte: Bis Sie im Baukasten eigene eintragen, ist jedes Ergebnis „nicht entscheidbar“.",
@@ -457,6 +515,58 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "dg.unreadable": "Not readable",
     "col.waste_result": "Hazardous waste check",
     "col.waste_signs": "Signs of hazardous waste",
+    "notes.title": "Voice notes",
+    "notes.table": "Notes",
+    "notes.intro": "Say or write the note, for example: “Customer Musterbau, site Lindenweg, order 4711: the scaffold stays until Friday.” Choose customer and site from the suggestions; what is on no list stays visibly without a match.",
+    "notes.saved": "The note is saved.",
+    "notes.list": "Notes by customer and site",
+    "notes.lists_page": "Customers and sites",
+    "notes.lists_intro": "These lists feed the suggestions. When a business system is connected, the app should read customers and sites from there instead.",
+    "notes.customers": "Customers",
+    "notes.sites": "Sites",
+    "notes.add_customer": "Add a customer",
+    "notes.add_site": "Add a site",
+    "notes.customer_saved": "The customer is on the list.",
+    "notes.site_saved": "The site is on the list.",
+    "col.customer_no": "Customer no.",
+    "col.site": "Site",
+    "col.site_no": "Site no.",
+    "col.process_no": "Process or order",
+    "col.category": "Kind",
+    "col.note_text": "Note",
+    "col.customer_name": "Name",
+    "col.site_name": "Description",
+    "category.defect": "Defect",
+    "category.agreement": "Agreement",
+    "category.material": "Material",
+    "category.other": "Other",
+    "hint.customer": "Name or number of the customer, as said",
+    "hint.site": "Description or place of the site, as said",
+    "hint.process_no": "Only when a number is said",
+    "hint.note_text": "The note itself, without customer and site",
+    "document.booking": "Booking proposal",
+    "document.orders": "Orders",
+    "document.orders_page": "Orders",
+    "document.orders_intro": "Orders that the booking proposal looks up by their order number. When a business system is connected, the app should read them from there instead.",
+    "document.add_order": "Add an order",
+    "document.order_saved": "The order is on the list.",
+    "col.order_no": "Order no.",
+    "col.supplier_no": "Supplier no.",
+    "col.cost_center": "Cost centre",
+    "hint.order_no": "Order number, when it stands on the delivery note",
+    "file.note_no": "Document number",
+    "file.delivered_on": "Document date",
+    "file.order_no": "Order number",
+    "file.supplier_no": "Supplier",
+    "file.cost_center": "Cost centre",
+    "file.weight": "Quantity",
+    "file.dangerous": "Dangerous goods",
+    "file.kind": "Booking kind",
+    "file.kind_value": "GR",
+    "file.yes": "yes",
+    "file.check": "check",
+    "file.no": "no",
+    "file.filename": "booking-proposal",
     "lab.title": "Check laboratory values",
     "lab.table": "Checked laboratory reports",
     "lab.intro": "Photograph a laboratory report or choose a PDF, and compare every value and every unit with the report. This template holds no limits: until you enter your own in the builder, every result is \"not decidable\".",
@@ -849,11 +959,11 @@ function voice(x: (key: string) => string, title: string, language: "de" | "en")
 const MORE_PAGES = ["page_2", "page_3", "page_4"] as const;
 
 /** Reads delivery notes, checks them for signs of dangerous goods and keeps what a person confirmed (ADR-0103). */
-function document(x: (key: string) => string, title: string, _locale: "de" | "en", model: string, waste: boolean, handOver: boolean): ScreensV1 {
+function document(x: (key: string) => string, title: string, _locale: "de" | "en", model: string, waste: boolean, handOver: boolean, booking = false): ScreensV1 {
   const states = { found: x("dg.found"), possible: x("dg.possible"), none: x("dg.none"), unreadable: x("dg.unreadable") };
   return {
     version: 1,
-    sources: { notes: { kind: "table", table: "delivery_notes" }, articles: { kind: "table", table: "dg_articles" } },
+    sources: { notes: { kind: "table", table: "delivery_notes" }, articles: { kind: "table", table: "dg_articles" }, ...(booking ? { orders: { kind: "table" as const, table: "orders" } } : {}) },
     tables: [
       {
         name: "delivery_notes",
@@ -862,6 +972,7 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
         columns: [
           { name: "note_no", label: x("col.note_no"), type: "text", required: true },
           { name: "supplier", label: x("col.supplier"), type: "text" },
+          ...(booking ? [{ name: "order_no", label: x("col.order_no"), type: "text" as const }] : []),
           { name: "delivered_on", label: x("col.delivered_on"), type: "date" },
           { name: "goods", label: x("col.goods"), type: "longtext" },
           { name: "weight", label: x("col.weight"), type: "decimal" },
@@ -888,6 +999,20 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
           { name: "un_number", label: x("col.un_number"), type: "text", required: true },
         ],
       },
+      ...(booking
+        ? [
+            {
+              name: "orders",
+              label: x("document.orders"),
+              class: "internal" as const,
+              columns: [
+                { name: "order_no", label: x("col.order_no"), type: "text" as const, required: true },
+                { name: "supplier_no", label: x("col.supplier_no"), type: "text" as const },
+                { name: "cost_center", label: x("col.cost_center"), type: "text" as const },
+              ],
+            },
+          ]
+        : []),
     ],
     screens: [
       {
@@ -901,7 +1026,7 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
             title,
             model,
             table: "delivery_notes",
-            fields: [{ column: "note_no", hint: x("hint.note_no") }, { column: "supplier" }, { column: "delivered_on" }, { column: "goods", hint: x("hint.goods") }, { column: "weight" }],
+            fields: [{ column: "note_no", hint: x("hint.note_no") }, { column: "supplier" }, ...(booking ? [{ column: "order_no", hint: x("hint.order_no") }] : []), { column: "delivered_on" }, { column: "goods", hint: x("hint.goods") }, { column: "weight" }],
             maxPages: 4,
             pageColumn: "page",
             morePageColumns: [...MORE_PAGES],
@@ -948,9 +1073,31 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
             ],
             limit: 10,
           },
-          { id: "notes-table", type: "table", source: "notes", title: x("document.table"), columns: [{ field: "note_no" }, { field: "supplier" }, { field: "delivered_on" }, { field: "weight" }, { field: "dg_result" }, { field: "dg_signs" }, ...(waste ? [{ field: "waste_result" }, { field: "waste_signs" }] : [])], search: true, pageSize: 25 },
+          {
+            id: "notes-table",
+            type: "table",
+            source: "notes",
+            title: x("document.table"),
+            columns: [{ field: "note_no" }, { field: "supplier" }, { field: "delivered_on" }, { field: "weight" }, { field: "dg_result" }, { field: "dg_signs" }, ...(waste ? [{ field: "waste_result" }, { field: "waste_signs" }] : [])],
+            search: true,
+            pageSize: 25,
+            ...(booking ? { export: true, file: bookingFile(x) } : {}),
+          },
         ],
       },
+      ...(booking
+        ? [
+            {
+              id: "orders",
+              title: x("document.orders_page"),
+              blocks: [
+                { id: "orders-intro", type: "text" as const, text: x("document.orders_intro") },
+                { id: "orders-form", type: "form" as const, width: "half" as const, table: "orders", title: x("document.add_order"), fields: [{ column: "order_no" }, { column: "supplier_no" }, { column: "cost_center" }], successMessage: x("document.order_saved") },
+                { id: "orders-table", type: "table" as const, width: "half" as const, source: "orders", title: x("document.orders"), search: true, pageSize: 25 },
+              ],
+            },
+          ]
+        : []),
       {
         id: "articles",
         title: x("document.articles_page"),
@@ -962,6 +1109,135 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
       },
     ],
     labels: { dg_result: states, ...(waste ? { waste_result: states } : {}) },
+  };
+}
+
+/**
+ * A booking proposal for the business system (ADR-0114): every saved note was
+ * compared and confirmed by a person; the file flags dangerous goods and takes
+ * supplier and cost centre from the order with the same number.
+ */
+function bookingFile(x: (key: string) => string): ExportFile {
+  return {
+    label: x("document.booking"),
+    filename: x("file.filename"),
+    columns: [
+      { header: x("file.note_no"), field: "note_no" },
+      { header: x("file.delivered_on"), field: "delivered_on" },
+      { header: x("file.order_no"), field: "order_no" },
+      { header: x("file.supplier_no"), lookup: "supplier_no" },
+      { header: x("file.cost_center"), lookup: "cost_center" },
+      { header: x("file.weight"), field: "weight" },
+      { header: x("file.dangerous"), field: "dg_result", map: { found: x("file.yes"), possible: x("file.check"), unreadable: x("file.check"), none: x("file.no") } },
+      { header: x("file.kind"), value: x("file.kind_value") },
+    ],
+    delimiter: ";",
+    decimal: ",",
+    dateFormat: "dd.mm.yyyy",
+    encoding: "cp1252",
+    lookup: { source: "orders", field: "order_no", column: "order_no" },
+  };
+}
+
+/**
+ * Notes dictated on site and filed to a customer and a site (ADR-0114). Customer
+ * and site are matched against lists; the person picks a suggestion, and what is
+ * on no list stays visibly without a match. A note may name people: the table
+ * and the spoken words are personal data.
+ */
+function notes(x: (key: string) => string, title: string, _locale: "de" | "en", model: string): ScreensV1 {
+  const categories = [x("category.defect"), x("category.agreement"), x("category.material"), x("category.other")];
+  return {
+    version: 1,
+    sources: { notes: { kind: "table", table: "site_notes" }, customers: { kind: "table", table: "customers" }, sites: { kind: "table", table: "sites" } },
+    tables: [
+      {
+        name: "site_notes",
+        label: x("notes.table"),
+        class: "personal",
+        columns: [
+          { name: "customer", label: x("col.customer"), type: "text", required: true },
+          { name: "customer_no", label: x("col.customer_no"), type: "text" },
+          { name: "site", label: x("col.site"), type: "text" },
+          { name: "site_no", label: x("col.site_no"), type: "text" },
+          { name: "process_no", label: x("col.process_no"), type: "text" },
+          { name: "category", label: x("col.category"), type: "choice", options: categories },
+          { name: "note", label: x("col.note_text"), type: "longtext", required: true, personal: true },
+        ],
+      },
+      {
+        name: "customers",
+        label: x("notes.customers"),
+        class: "internal",
+        columns: [
+          { name: "customer_no", label: x("col.customer_no"), type: "text", required: true },
+          { name: "name", label: x("col.customer_name"), type: "text", required: true },
+        ],
+      },
+      {
+        name: "sites",
+        label: x("notes.sites"),
+        class: "internal",
+        columns: [
+          { name: "site_no", label: x("col.site_no"), type: "text", required: true },
+          { name: "customer_no", label: x("col.customer_no"), type: "text", required: true },
+          { name: "name", label: x("col.site_name"), type: "text", required: true },
+        ],
+      },
+    ],
+    screens: [
+      {
+        id: "dictate",
+        title,
+        blocks: [
+          { id: "intro", type: "text", text: x("notes.intro") },
+          {
+            id: "note",
+            type: "document",
+            title,
+            model,
+            table: "site_notes",
+            input: "text",
+            fields: [
+              { column: "customer", hint: x("hint.customer"), lookup: { source: "customers", labelField: "name", keyField: "customer_no", keyColumn: "customer_no" } },
+              { column: "site", hint: x("hint.site"), lookup: { source: "sites", labelField: "name", keyField: "site_no", keyColumn: "site_no", within: { field: "customer_no", column: "customer_no" } } },
+              { column: "process_no", hint: x("hint.process_no") },
+              { column: "category" },
+              { column: "note", hint: x("hint.note_text") },
+            ],
+            successMessage: x("notes.saved"),
+          },
+        ],
+      },
+      {
+        id: "notes",
+        title: x("notes.list"),
+        blocks: [
+          {
+            id: "filter",
+            type: "filter",
+            fields: [
+              { field: "customer", control: "select" },
+              { field: "site", control: "select" },
+              { field: "category", control: "multi" },
+            ],
+          },
+          { id: "notes-table", type: "table", source: "notes", title: x("notes.table"), columns: [{ field: "customer" }, { field: "site" }, { field: "process_no" }, { field: "category" }, { field: "note" }], search: true, pageSize: 25 },
+        ],
+      },
+      {
+        id: "lists",
+        title: x("notes.lists_page"),
+        blocks: [
+          { id: "lists-intro", type: "text", text: x("notes.lists_intro") },
+          { id: "customer-form", type: "form", width: "half", table: "customers", title: x("notes.add_customer"), fields: [{ column: "customer_no" }, { column: "name" }], successMessage: x("notes.customer_saved") },
+          { id: "site-form", type: "form", width: "half", table: "sites", title: x("notes.add_site"), fields: [{ column: "site_no" }, { column: "customer_no" }, { column: "name" }], successMessage: x("notes.site_saved") },
+          { id: "customers-table", type: "table", width: "half", source: "customers", title: x("notes.customers"), search: true, pageSize: 25 },
+          { id: "sites-table", type: "table", width: "half", source: "sites", title: x("notes.sites"), search: true, pageSize: 25 },
+        ],
+      },
+    ],
+    voice: { class: "personal", dictation: true },
   };
 }
 
@@ -1153,13 +1429,13 @@ function orders(x: (key: string) => string, title: string): ScreensV1 {
   };
 }
 
-const BUILDERS: Readonly<Record<TemplateKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean, handOver: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, orders, lab };
-const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", orders: "orders.title", lab: "lab.title" };
+const BUILDERS: Readonly<Record<TemplateKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean, handOver: boolean, booking: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, orders, lab, notes };
+const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", orders: "orders.title", lab: "lab.title", notes: "notes.title" };
 
 /** A complete, valid starter app of the given kind. */
 export function starterScreens(kind: TemplateKind, opts: StarterOptions = {}): ScreensV1 {
   const texts = TEXT[opts.locale ?? "de"];
   const x = (key: string): string => texts[key] ?? key;
   const title = opts.title !== undefined && opts.title.trim() !== "" ? opts.title.trim().slice(0, 120) : x(TITLES[kind]);
-  return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default", opts.waste === true, opts.handOver === true);
+  return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default", opts.waste === true, opts.handOver === true, opts.booking === true);
 }

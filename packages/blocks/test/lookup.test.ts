@@ -7,6 +7,7 @@ import { deriveManifestSpec } from "../src/derive.js";
 import { renderApp, type AppHandle } from "../src/render/app.js";
 import { candidates, score, suggest, words } from "../src/render/lookup.js";
 import { sampleClient } from "../src/sample.js";
+import { starterScreens } from "../src/starters.js";
 import type { DocumentBlock, ScreensV1 } from "../src/types.js";
 import { validateScreens } from "../src/validate.js";
 import { flush } from "./helpers.js";
@@ -275,5 +276,33 @@ describe("rules of a lookup", () => {
     if (notes === undefined) throw new Error("no table");
     notes.columns[0] = { name: "customer", type: "integer" };
     expect(issues(numbers)).toContain("/screens/0/blocks/0/fields/0/column");
+  });
+});
+
+describe("the templates", () => {
+  it("voice notes: valid in both languages, personal, dictated, matched against both lists", () => {
+    for (const locale of ["de", "en"] as const) {
+      const screens = starterScreens("notes", { locale });
+      expect(validateScreens(screens)).toMatchObject({ ok: true });
+      expect(screens.voice).toEqual({ class: "personal", dictation: true });
+      expect(screens.tables?.find((t) => t.name === "site_notes")?.class).toBe("personal");
+      const block = screens.screens.flatMap((s) => s.blocks).find((b) => b.type === "document");
+      expect(block?.type === "document" ? block.fields.flatMap((f) => (f.lookup === undefined ? [] : [f.lookup.source])) : []).toEqual(["customers", "sites"]);
+      expect(deriveManifestSpec(screens).permissions).toContainEqual({ kind: "media", capture: ["speech"], class: "personal" });
+    }
+    expect(starterScreens("notes").screens[0]?.title).toBe("Vermerke per Sprache");
+    expect(starterScreens("notes", { locale: "en" }).screens[0]?.title).toBe("Voice notes");
+  });
+
+  it("delivery notes: the booking proposal only when it is asked for", () => {
+    const fileOf = (screens: ScreensV1) => screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "table" && b.file !== undefined ? [b.file] : []));
+    expect(fileOf(starterScreens("document"))).toEqual([]);
+    for (const locale of ["de", "en"] as const) {
+      const screens = starterScreens("document", { booking: true, waste: true, locale });
+      expect(validateScreens(screens)).toMatchObject({ ok: true });
+      const [file] = fileOf(screens);
+      expect(file).toMatchObject({ encoding: "cp1252", delimiter: ";", decimal: ",", lookup: { source: "orders", column: "order_no" } });
+      expect(deriveManifestSpec(screens).permissions).toContainEqual({ kind: "export", formats: ["csv"] });
+    }
   });
 });

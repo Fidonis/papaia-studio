@@ -55,6 +55,7 @@ export const simpleDe = {
     simpleStart: "Einfacher Start",
     templateWaste: "Auch auf gefährlichen Abfall prüfen",
     templateHandOver: "Zum Freigeben an einen Ablauf übergeben",
+    templateBooking: "Buchungsvorschlag als Datei für die Warenwirtschaft",
     templatesTitle: "Oder nehmen Sie eine fertige Vorlage",
     templatesIntro: "Vorlagen sind fertige Beispiel-Apps mit Beispielinhalten. Sie öffnen sich im Baukasten; ersetzen Sie die Beispiele durch Ihre eigenen.",
     templateKicker: "Vorlage",
@@ -69,6 +70,7 @@ export const simpleDe = {
       document: "Lieferschein prüfen: auslesen, vergleichen und auf Gefahrgut achten.",
       lab: "Laborbericht auslesen und Werte mit eigenen Grenzwerten vergleichen. Grenzwerte tragen Sie selbst ein.",
       orders: "Unterwegs Aufträge erfassen, auch ohne Verbindung, zur Freigabe weitergeben und einem Fahrer zuweisen, der sie bestätigt.",
+      notes: "Vermerke auf der Baustelle diktieren und einem Kunden und einer Baustelle aus einer Liste zuordnen.",
     },
   },
   source: {
