@@ -43,7 +43,8 @@ deadlines per client, open items, or a posting batch in the DATEV format "EXTF")
   `\\fileserver\exports\datev\deadlines.csv`.
 - Mount it **read-only** into the gateway container under the directory set by
   `PAPAIA_STUDIO_FILE_SOURCES_DIR` (Compose: `/var/lib/papaia-studio/file-sources`). The Compose and Helm
-  files of the deployment show the mount.
+  files of the deployment show the mount. In the papAIa add-on, `PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR` names the
+  host folder ([README](../../deploy/papaia-addon/README.md#data-files)).
 - Paths in data sources are relative to that directory; absolute paths and `..` are refused.
 
 ## 3. Register the export and define the view

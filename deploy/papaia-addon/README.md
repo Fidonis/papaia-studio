@@ -310,6 +310,29 @@ backends:
     images: true
 ```
 
+## Data files
+
+Data sources of `kind: file` (for example a DATEV CSV export,
+[guide](../../docs/guides/datev-csv-pattern.md)) read from one folder of
+the host, `PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR` in the add-on `.env`. The gateway mounts it read-only at
+`/var/lib/papaia-studio/file-sources`; paths in data sources are relative to it, absolute paths and `..` are refused.
+
+The default `./data/file-sources` lies in the folder of the installed version, and an upgrade brings a new folder: the
+files stay in the old one. For real exports set an absolute path outside the add-on's folder:
+
+```bash
+sudo install -d -o "$(id -un)" -m 0755 /srv/studio-files
+# in $PAPAIA_CONFIG_DIR/addons/papaia-studio/.env:
+#   PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR=/srv/studio-files
+papaia-ctl addon start papaia-studio
+```
+
+- **A folder that does not exist** is created by Docker at the start, empty and owned by root. Studio runs with it, but
+  only root can put files in. Create the folder yourself as above, or hand it over afterwards:
+  `sudo chown "$(id -un)" <folder>`.
+- **Rights.** The gateway reads as user 10001: the folder needs `0755` and the files `0644`, or a group or ACL that lets
+  10001 read.
+
 ## Language models
 
 Studio calls language models only through the platform's model gateway, by alias, with a key of

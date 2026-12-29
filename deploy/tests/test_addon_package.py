@@ -227,6 +227,30 @@ def test_no_service_publishes_a_port(compose: dict[str, Any]) -> None:
         assert "ports" not in service, name
 
 
+def test_the_drop_folder_lies_apart_from_the_shipped_files(compose: dict[str, Any]) -> None:
+    """An upgrade brings a new folder, so operator data keeps out of the files the add-on ships."""
+    variable = "PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR"
+    default = "./data/file-sources"
+    mounts = [
+        volume
+        for _, service in iter_services(compose)
+        for volume in service.get("volumes", [])
+        if isinstance(volume, str) and variable in volume
+    ]
+    assert mounts == [f"${{{variable}:-{default}}}:/var/lib/papaia-studio/file-sources:ro"]
+    assert f"\n{variable}={default}\n" in ENV_EXAMPLE.read_text(encoding="utf-8")
+
+    git = shutil.which("git")
+    assert git is not None
+    shipped = subprocess.run(  # noqa: S603 - fixed arguments
+        [git, "-C", str(ADDON_DIR), "ls-files", "--", "data", "file-sources"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert shipped == ""
+
+
 def test_forwarded_headers_are_believed_only_from_the_app_network(
     compose: dict[str, Any],
 ) -> None:

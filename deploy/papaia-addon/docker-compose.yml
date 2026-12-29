@@ -384,7 +384,7 @@ services:
         read_only: true
       - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
       - ${PAPAIA_PKI_DIR:-./pki}/papaia-studio/papaia-studio-gateway:/etc/papaia-studio/tls:ro
-      - ${PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR:-./file-sources}:/var/lib/papaia-studio/file-sources:ro
+      - ${PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR:-./data/file-sources}:/var/lib/papaia-studio/file-sources:ro
       # The catalog folder, never the file: the core replaces the file by a rename.
       - ${PAPAIA_CONFIG_DIR}/platform:/run/papaia/platform:ro
       # Created by the core before `up`; Compose must not create an empty one.

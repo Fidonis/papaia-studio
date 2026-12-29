@@ -334,6 +334,9 @@ from 0.2 concerns only installations built from the sources of that version.
 - The console documents send `Permissions-Policy: microphone=(self)`, so that the shell's own dialog
   can record. App frames and the app host keep the microphone at `'none'`. An operator's proxy that
   sets this header itself has to follow for voice input.
+- Add-on: the drop folder for data files is `./data/file-sources` by default instead of `./file-sources`, because an
+  upgrade brings a new folder and operator data does not belong between the files the add-on ships. Whoever has files
+  there moves them, see the upgrade notes in `deploy/papaia-addon/CHANGELOG.md`.
 - The block runtime refuses a sum, average, minimum or maximum over a table column that holds no
   numbers, as the server check already did. The server check accepts `id` as a field of a table
   block, as the runtime already did.

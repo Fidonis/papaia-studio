@@ -54,6 +54,9 @@ First published version of the add-on. Version 0.2.0 below was never published; 
 - `papaia-studio-postgres` runs the image `ghcr.io/fidonis/papaia-studio-postgres` instead of the official
   `postgres:16.16-alpine`: the same PostgreSQL without the helper `gosu` (ADR-0101).
 - papaia-kit 0.6.0, the visual line of suite 1.16. No new environment variable.
+- The drop folder for data files (`PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR`) is `./data/file-sources` by default instead of
+  `./file-sources`: operator data does not belong between the files the add-on ships, because an upgrade brings a new
+  folder.
 - `integration/papaia-studio/builder-clients.yaml` fits the schema and is switched off: LibreChat needs a
   browser authorization, which the gateway does not offer (ADR-0099).
 
@@ -73,6 +76,9 @@ First published version of the add-on. Version 0.2.0 below was never published; 
 - `approvals.four_eyes` is `off` by default in the platform. After the update whoever submitted a role mapping, policy,
   outgoing target, chat client, branding, emergency stop or privacy request may then approve it alone. Set it to `on`
   in the core before the update to keep a second person.
+- Files in the drop folder `./file-sources`: an `.env` that names this folder keeps it, but the files stay in the folder of
+  the old version. Move them to a folder outside the add-on and set `PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR` to its absolute
+  path (README, "Data files").
 - PostgreSQL: nothing to do. The new image opens the existing volume; version and sort order are the same, no
   reindex is needed. A value of your own in `PAPAIA_STUDIO_POSTGRES_IMAGE` stays in force: remove it, or mirror the
   new image. The image starts only as `70:70`, as the add-on sets it.
