@@ -20,6 +20,7 @@ const DIFF = {
   tier: "H",
   risk: {},
   approved_scopes: [],
+  company_memory_models: [],
   changes: [],
   blocked: false,
   counts: { info: 0, warn: 0, block: 0 },

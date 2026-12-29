@@ -57,6 +57,7 @@ __all__ = [
     "ReleaseSnapshot",
     "capability_diff",
     "hidden_store_data",
+    "memory_models",
     "promotion_decision",
 ]
 
@@ -183,7 +184,7 @@ def _view_param_map(manifest: Manifest) -> dict[str, str]:
     return {view: _canonical(sorted(entries)) for view, entries in result.items()}
 
 
-def _memory_models(manifest: Manifest) -> set[str]:
+def memory_models(manifest: Manifest) -> set[str]:
     """Model aliases for which the manifest asks for the company's entries (ADR-0102)."""
     return {
         model
@@ -198,8 +199,8 @@ def _memory_changes(old: Manifest | None, new: Manifest) -> list[Change]:
 
     Per model, because an app that has them for one model has not been reviewed for another.
     """
-    old_models = set() if old is None else _memory_models(old)
-    new_models = _memory_models(new)
+    old_models = set() if old is None else memory_models(old)
+    new_models = memory_models(new)
     return [
         Change(
             ChangeKind.LLM_COMPANY_MEMORY,
