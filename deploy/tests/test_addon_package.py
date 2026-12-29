@@ -28,6 +28,10 @@ ENV_EXAMPLE = ADDON_DIR / ".env.example"
 CONSOLE_DIR = DEPLOY_DIR.parent / "apps" / "console"
 ORIGIN_SCRIPT = CONSOLE_DIR / "usercontent-origin.sh"
 APP_NETWORK = "papaia-studio-net"
+DROP_FOLDER = "addon-data/papaia-studio/file-sources"
+DROP_TARGET = "/var/lib/papaia-studio/file-sources"
+# PAPAIA_WORKSPACE_DIR as the core's .env.example ships it.
+WORKSPACE_PLACEHOLDER = "/srv/papaia/workspace"
 INGRESS_KEYS = {"host_key", "service", "port", "websocket", "max_body"}
 
 
@@ -227,6 +231,23 @@ def test_no_service_publishes_a_port(compose: dict[str, Any]) -> None:
         assert "ports" not in service, name
 
 
+def test_the_drop_folder_lies_apart_from_the_shipped_files(compose: dict[str, Any]) -> None:
+    """An upgrade brings a new folder, so operator data keeps out of the folder of the add-on."""
+    variable = "PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR"
+    default = f"${{PAPAIA_WORKSPACE_DIR:-{WORKSPACE_PLACEHOLDER}}}/{DROP_FOLDER}"
+    mounts = [
+        volume
+        for _, service in iter_services(compose)
+        for volume in service.get("volumes", [])
+        if isinstance(volume, str) and variable in volume
+    ]
+    assert mounts == [f"${{{variable}:-{default}}}:{DROP_TARGET}:ro"]
+    example = ENV_EXAMPLE.read_text(encoding="utf-8")
+    assert f"\n{variable}=\n" in example
+    # Seeded into the add-on's .env, this key would win over the core's value.
+    assert not re.search(r"^PAPAIA_WORKSPACE_DIR=", example, re.MULTILINE)
+
+
 def test_forwarded_headers_are_believed_only_from_the_app_network(
     compose: dict[str, Any],
 ) -> None:
@@ -311,6 +332,33 @@ def test_rendered_compose_publishes_no_port(tmp_path: Path, usercontent: str) ->
     console = rendered["services"]["papaia-studio-console"]["environment"]
     assert console["PAPAIA_STUDIO_USERCONTENT_URL"] == usercontent
     assert console["PAPAIA_STUDIO_CORE_APP_DOMAIN"] == ""
+
+
+@pytest.mark.parametrize(
+    ("values", "source"),
+    [
+        ({}, f"{WORKSPACE_PLACEHOLDER}/{DROP_FOLDER}"),
+        ({"PAPAIA_WORKSPACE_DIR": ""}, f"{WORKSPACE_PLACEHOLDER}/{DROP_FOLDER}"),
+        ({"PAPAIA_WORKSPACE_DIR": "/srv/ws"}, f"/srv/ws/{DROP_FOLDER}"),
+        (
+            {
+                "PAPAIA_WORKSPACE_DIR": "/srv/ws",
+                "PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR": "/srv/studio-files",
+            },
+            "/srv/studio-files",
+        ),
+    ],
+    ids=["workspace-missing", "workspace-empty", "workspace-set", "own-folder"],
+)
+def test_the_drop_folder_of_the_host(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, values: dict[str, str], source: str
+) -> None:
+    """Without a workspace the placeholder of the core applies, never /addon-data."""
+    monkeypatch.delenv("PAPAIA_WORKSPACE_DIR", raising=False)
+    rendered = _render(tmp_path, **values)
+    volumes = rendered["services"]["papaia-studio-gateway"]["volumes"]
+    (mount,) = [volume for volume in volumes if volume["target"] == DROP_TARGET]
+    assert (mount["source"], mount["read_only"]) == (source, True)
 
 
 def test_console_reads_the_app_domain_of_the_core(tmp_path: Path) -> None:

@@ -293,22 +293,69 @@ marked as able to do so. Read [Reading documents](../../docs/guides/documents.md
 If `papaia-chat` itself reads images, skip step 1 and enter `papaia-chat` as the model name in step 2. The class of
 the route bounds what may be read either way: delivery notes with names need `personal` in both places.
 
-The same entry as a document for `papaia-studio admin apply`, or for the seed directory, where it is taken over at
-the next start of the control plane without a second person:
+Instead of the form in step 2, a platform administrator can send the entry as a document with the
+[command line](../../docs/guides/developer.md#cli). Keep it in a folder of your own:
 
 ```yaml
-# integration/papaia-studio/seed/default/llm-models/papaia-documents.yaml
----
-alias: papaia-documents
-backends:
-  - id: main
-    base_url: http://model-gateway:4000/v1
-    model: papaia-documents
-    api_key_ref: env:PAPAIA_STUDIO_SECRET_LITELLM
-    location: local
-    max_class: internal
-    images: true
+# papaia-documents.yaml
+apiVersion: papaia-studio/v1
+kind: LlmModel
+metadata: { name: papaia-documents }
+spec:
+  backends:
+    - id: main
+      base_url: http://model-gateway:4000/v1
+      model: papaia-documents
+      api_key_ref: env:PAPAIA_STUDIO_SECRET_LITELLM
+      location: local
+      max_class: internal
+      images: true
 ```
+
+```bash
+papaia-studio login --server <PAPAIA_STUDIO_PUBLIC_URL>
+papaia-studio admin apply -f papaia-documents.yaml --dry-run   # shows the plan, changes nothing
+papaia-studio admin apply -f papaia-documents.yaml
+```
+
+The command answers `waiting for approval`: the new entry is off until a platform administrator or a data owner
+approves it under "Regelwerk > Offene Änderungen", as in step 2. While four eyes are on, that is a person other than
+the one who sent it. A later change of the entry waits for the same approval; switching it on or off does not.
+
+Do not add the entry to `integration/papaia-studio/seed/`. The files the add-on ships stay unchanged, because an
+upgrade brings a new folder.
+
+## Data files
+
+Data sources of `kind: file` (for example a DATEV CSV export,
+[guide](../../docs/guides/datev-csv-pattern.md)) read from one folder of
+the host, `PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR` in the add-on `.env`. The gateway mounts it read-only at
+`/var/lib/papaia-studio/file-sources`; paths in data sources are relative to it, absolute paths and `..` are refused.
+
+While the variable is empty, the folder is `addon-data/papaia-studio/file-sources` in the workspace of the core
+(`PAPAIA_WORKSPACE_DIR` in `$PAPAIA_CONFIG_DIR/.env`, the folder that holds the `papaia` checkout). It lies outside the
+add-on, because an upgrade brings a new folder. Create it before the first start:
+
+```bash
+sudo install -d -o "$(id -un)" -m 0755 <PAPAIA_WORKSPACE_DIR>/addon-data/papaia-studio/file-sources
+papaia-ctl addon start papaia-studio
+```
+
+For another place set an absolute path in `$PAPAIA_CONFIG_DIR/addons/papaia-studio/.env`, for example
+`PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR=/srv/studio-files`, and create that folder the same way.
+
+- **These files are yours to back up and to delete.** `papaia-ctl backup` leaves them out, because Studio only reads
+  them. `addon remove`, `addon uninstall` (with `--purge-data` as well) and `addon forget` do not touch the default folder:
+  delete exports with personal data yourself when they are no longer needed.
+- **A folder that does not exist** is created by Docker at the start, empty and owned by root. Studio runs with it, but
+  only root can put files in. Create the folder yourself as above, or hand it over afterwards:
+  `sudo chown "$(id -un)" <folder>`.
+- **Rights.** The gateway reads as user 10001: the folder needs `0755` and the files `0644`, or a group or ACL that lets
+  10001 read.
+- **`PAPAIA_WORKSPACE_DIR` was never set.** `papaia-ctl setup` fills it in when the folder of the checkout is named
+  `papaia`, and warns otherwise. Until then the core's placeholder `/srv/papaia/workspace` applies, also when the value
+  is empty, and Docker creates the folder there. Docker Desktop on a Mac shares no `/srv` by default and refuses the
+  start: set `PAPAIA_WORKSPACE_DIR` or the variable above.
 
 ## Language models
 
@@ -366,9 +413,9 @@ its own (PLT-41, STU-13):
 cp -r deploy/papaia-addon addons/papaia-studio
 
 # 2. Install: seeds .env in the config bundle, registers in deployment.yaml, renders config.
-#    The bill of materials of the core does not list Studio's images yet, so the option is
-#    needed; see "Images and certificates" below.
-papaia-ctl addon install papaia-studio --path=addons/papaia-studio --accept-unlisted-images
+#    The images are checked against the bill of materials of the core; see "Images and
+#    certificates" below.
+papaia-ctl addon install papaia-studio --path=addons/papaia-studio
 
 # 3. Nothing to fill in. The install generated the passwords and the six keys
 #    (`PAPAIA_STUDIO_*_COOKIE_SECRET`) in
@@ -403,11 +450,11 @@ makes that form only for this ending (ADR-0107). A key in `PAPAIA_STUDIO_<name>_
 
 ### Images and certificates
 
-- **Images.** The bill of materials of the core lists none of Studio's images yet. `addon install` therefore stops,
-  names the images with their digests and installs nothing. With `--accept-unlisted-images` it accepts exactly
-  these digests for Studio and writes an audit row; `addon start` and `start` need no option afterwards. Compare
-  the digests with the release notes first. Checked with core 1.15.0. `--insecure-images` is not needed: it checks
-  neither digest nor signature.
+- **Images.** The bill of materials of core 1.16.0 lists the images of Studio 0.3.0; the install needs no option.
+  Where the bill of a core lists none of Studio's images, `addon install` stops, names them with their digests and
+  installs nothing. Compare the digests with the release notes and repeat the command with
+  `--accept-unlisted-images`: it accepts exactly these digests for Studio and writes an audit row; `addon start` and
+  `start` need no option afterwards. `--insecure-images` is never needed: it checks neither digest nor signature.
 - **Certificates.** The core issues certificates of the suite PKI. When `papaia-ctl` does not run as root, gateway,
   app host and database cannot read their keys until the files are handed over once. From core 1.15.0 on
   `sudo papaia-ctl pki renew` does that; until then `start` stops and names the command.
@@ -615,6 +662,7 @@ certificate: every row names `papaia-studio/gateway`.
 ## Backup and restore
 
 `papaia-ctl backup` and `papaia-ctl restore` of the core cover Studio; no extra step is needed.
+Only the files in the drop folder are yours to back up ([Data files](#data-files)).
 The manifest declares what goes into a backup (`volumes:`, contract generation 13):
 
 | Volume | Backup | Holds |
