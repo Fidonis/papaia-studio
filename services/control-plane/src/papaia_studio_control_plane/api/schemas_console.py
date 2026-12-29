@@ -508,6 +508,9 @@ class ReviewDiffOut(Output):
     counts: dict[str, int]
     findings: list[CheckFindingOut]
     approved_scopes: list[str]
+    company_memory_models: list[str] = Field(
+        description="Model aliases that get what the company keeps (ADR-0102).",
+    )
 
 
 class DataSheetOut(Output):

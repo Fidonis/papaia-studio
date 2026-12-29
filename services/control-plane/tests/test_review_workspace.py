@@ -14,7 +14,7 @@ from sqlalchemy import select, update
 
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.governance_trail import TrailEventType
-from papaia_studio_control_plane.models import Review
+from papaia_studio_control_plane.models import Release, Review
 
 TEAM = "controlling"
 MANIFEST = """
@@ -377,3 +377,30 @@ async def test_the_audit_of_an_app_holds_the_decisions_about_it(flow: Any, ctx: 
     ]
     assert {e["app_id"] for e in events} == {app_id}
     assert all(e["app_name"] for e in events)
+
+
+async def test_the_review_names_the_models_that_get_what_the_company_keeps(
+    flow: Any, ctx: AppContext
+) -> None:
+    _, release, review = await _setup(flow)
+    url = f"/api/v1/reviews/{review['id']}/diff"
+    plain = await flow.api.request("GET", url, flow.REVIEWER, claims=REVIEWER)
+    assert plain.status_code == 200, plain.text
+    assert plain.json()["company_memory_models"] == []
+
+    # What a reviewer sees comes from the frozen manifest of the version (ADR-0102).
+    async with ctx.db.session() as session:
+        row = await session.get(Release, uuid.UUID(release["id"]))
+        assert row is not None
+        manifest = dict(row.manifest)
+        spec = dict(manifest["spec"])
+        spec["permissions"] = [
+            *spec["permissions"],
+            {"kind": "llm", "models": ["chat-small"]},
+            {"kind": "llm", "models": ["chat-large", "chat-mini"], "company_memory": True},
+        ]
+        manifest["spec"] = spec
+        await session.execute(update(Release).where(Release.id == row.id).values(manifest=manifest))
+    asks = await flow.api.request("GET", url, flow.REVIEWER, claims=REVIEWER)
+    assert asks.status_code == 200, asks.text
+    assert asks.json()["company_memory_models"] == ["chat-large", "chat-mini"]
