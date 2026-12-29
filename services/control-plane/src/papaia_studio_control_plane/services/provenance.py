@@ -14,7 +14,11 @@ first one; a version approved there says nothing about the copy. What the check 
 of those apps is kept with the copy when it is made (:data:`App.origin`): the
 authors as pseudonyms of the trail, and whether an uploaded file is among it.
 The copy can then be decided after the original was erased, and holds no
-account id of anybody who worked on it.
+account id of anybody who worked on it. So is whether a review of the
+original refused that work: the copy is then reviewed before it is used, like
+the original after a rejection. A mark of the pseudonym key is kept
+along: after the key changed, the pseudonyms name nobody, and the origin counts
+as unknown.
 """
 
 from __future__ import annotations
@@ -30,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.gitstore import GitStoreError
 from papaia_studio_control_plane.models import App, Commit, Release, Review
+from papaia_studio_control_plane.services import approval_debt
 from papaia_studio_control_plane.services.principals import identity_links
 
 __all__ = [
@@ -39,27 +44,45 @@ __all__ = [
     "commits_behind",
     "contains_upload",
     "keep_origins",
+    "key_mark",
     "names_of",
     "origin_at",
+    "refused_origin",
 ]
 
 #: Commits made from an uploaded file or archive (``services/imports.py``).
 IMPORT_VIA = "upload"
 #: Copies of copies followed where nothing was kept; a longer chain counts as unknown.
 MAX_COPIES = 50
+#: What the key mark of an origin is the pseudonym of; it names nobody.
+_KEY_MARK = "origin:key-mark"
 
 
 @dataclass(frozen=True, slots=True)
 class Origin:
-    """What a copy brought along; ``complete`` is false when an app before it is gone."""
+    """What a copy brought along; ``complete`` is false when an app before it is gone.
+
+    ``refused``: a review refused the work in an app before it, and nothing there approved it since.
+    """
 
     authors: frozenset[str] = frozenset()
     uploaded: bool = False
     complete: bool = True
+    refused: bool = False
 
-    def to_dict(self) -> dict[str, object]:
-        """The stored shape (``App.origin``)."""
-        return {"authors": sorted(self.authors), "uploaded": self.uploaded}
+    def to_dict(self, key: str) -> dict[str, object]:
+        """The stored shape (``App.origin``); ``key``: :func:`key_mark` of the tenant."""
+        return {
+            "authors": sorted(self.authors),
+            "uploaded": self.uploaded,
+            "refused": self.refused,
+            "key": key,
+        }
+
+
+def key_mark(ctx: AppContext, tenant: str) -> str:
+    """Which pseudonym key the authors of an origin were written with."""
+    return ctx.trail.pseudonym(tenant, _KEY_MARK)
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,9 +131,13 @@ async def commits_behind(
 async def _origin_of(ctx: AppContext, session: AsyncSession, app: App, left: int) -> Origin:
     """What was kept with ``app`` when it was copied; for older copies, read from the original."""
     if app.origin is not None:
+        # Copies made before the mark was kept have none; their key cannot be told apart.
+        mark = app.origin.get("key")
         return Origin(
             frozenset(str(a) for a in app.origin.get("authors") or ()),
             bool(app.origin.get("uploaded")),
+            mark is None or mark == key_mark(ctx, app.tenant_id),
+            bool(app.origin.get("refused")),
         )
     if app.forked_from_app_id is None or not app.forked_from_commit:
         return Origin()
@@ -147,7 +174,62 @@ async def origin_at(
         before.uploaded or any(via == IMPORT_VIA for *_, via in rows),
         # A commit without an index entry has an unknown author.
         before.complete and {sha for sha, *_ in rows} == found.commits,
+        # What the app before refused counts until ``source`` itself approved a version.
+        (before.refused and not await _approved_any(session, source))
+        or await _refused_at(session, source, sha),
     )
+
+
+async def _approved_any(session: AsyncSession, app: App) -> bool:
+    found = await session.scalar(
+        select(Review.id)
+        .where(
+            Review.tenant_id == app.tenant_id,
+            Review.app_id == app.id,
+            Review.status == "approved",
+        )
+        .limit(1)
+    )
+    return found is not None
+
+
+async def _refused_at(session: AsyncSession, source: App, sha: str) -> bool:
+    """Whether ``source``'s latest decision refused work, and ``sha`` is no version that counts.
+
+    A copy of a version that met its requirement brings nothing refused along, even when a
+    later version of the original was rejected.
+    """
+    if await approval_debt.last_rejection(session, source) is None:
+        return False
+    versions = await session.execute(
+        select(Release).where(
+            Release.tenant_id == source.tenant_id,
+            Release.app_id == source.id,
+            Release.commit_sha == sha,
+        )
+    )
+    for version in versions.scalars():
+        if await approval_debt.met_requirement(session, version):
+            return False
+    return True
+
+
+async def refused_origin(session: AsyncSession, app: App) -> bool:
+    """Whether ``app`` is a copy of refused work and no version of its own was approved yet."""
+    if app.forked_from_app_id is None:
+        return False
+    if app.origin is not None and "refused" in app.origin:
+        refused = bool(app.origin["refused"])
+    else:
+        # Copies made before this was kept: ask the original while it exists.
+        source = await session.get(App, app.forked_from_app_id)
+        refused = (
+            source is not None
+            and source.tenant_id == app.tenant_id
+            and bool(app.forked_from_commit)
+            and await _refused_at(session, source, str(app.forked_from_commit))
+        )
+    return refused and not await _approved_any(session, app)
 
 
 async def names_of(
@@ -177,7 +259,7 @@ async def keep_origins(
     for copy in copies.scalars():
         origin = await _origin_of(ctx, session, copy, MAX_COPIES)
         if origin.complete:
-            copy.origin = origin.to_dict()
+            copy.origin = origin.to_dict(key_mark(ctx, tenant))
     await session.flush()
 
 

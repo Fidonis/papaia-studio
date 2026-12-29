@@ -59,7 +59,12 @@ from papaia_studio_control_plane.models import (
     Release,
     Review,
 )
-from papaia_studio_control_plane.services import approval_debt, approval_rules, four_eyes
+from papaia_studio_control_plane.services import (
+    approval_debt,
+    approval_rules,
+    four_eyes,
+    provenance,
+)
 from papaia_studio_control_plane.services import apps as app_service
 from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.common import OwnerRole, get_app, owner_subs
@@ -442,7 +447,9 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
         debts,
         risk.tier,
         distinct=risk.tier is RiskTier.K or four_eyes.current(ctx.settings).required,
-        rejected=await approval_debt.last_rejection(session, app) is not None,
+        # A copy of refused work waits for the same reason as the original (``review_route``).
+        rejected=await approval_debt.last_rejection(session, app) is not None
+        or await provenance.refused_origin(session, app),
     )
     result.sla_working_days = requirement.days if route == "post" else risk.sla_working_days
     result.review_required = route is not None

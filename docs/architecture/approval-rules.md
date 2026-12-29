@@ -94,9 +94,14 @@ wider audience did, or nobody has to. An app that is shared is never harmless, w
 
 "Uploaded" and "who wrote it" come from `services/provenance.py`: the commits since the approved versions a version builds on,
 and every commit that wrote a file no approved version has, also in the apps it was copied from. A copy keeps that part itself
-(`apps.origin`: pseudonyms of the authors, and whether an uploaded file is in it), so it can be decided after the original was
-erased. Where the origin of an older copy is gone, nobody can approve (`409 history_incomplete`), but everybody who decides
-can reject or ask for changes.
+(`apps.origin`: pseudonyms of the authors, whether an uploaded file is in it, whether a review of the original refused that
+work, and a mark of the pseudonym key), so it can be decided after the original was erased. Where the origin of an older copy
+is gone, or the pseudonym key changed since the copy was made, nobody can approve (`409 history_incomplete`), but everybody
+who decides can reject or ask for changes.
+
+A copy of refused work (the latest decision in the original was a rejection, and the copied state is no version that met its
+requirement) is reviewed before use, also under `live_first`, until a version of the copy is approved. A new name is no way
+past a rejection. Under a rule without approval the copy needs none either, as any app of that kind.
 
 `tests/test_approval_gate.py` lists every caller of these functions; a new one fails the test.
 

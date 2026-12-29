@@ -25,7 +25,7 @@ from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from typing import Any, Final
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from papaia_studio_control_plane.context import AppContext
@@ -38,6 +38,7 @@ from papaia_studio_control_plane.models import (
     Review,
 )
 from papaia_studio_control_plane.services import configdocs
+from papaia_studio_control_plane.services.common import lock_apps
 from papaia_studio_core.approvals import ERASED_PREFIX
 
 __all__ = ["copy_rows", "erase", "find"]
@@ -180,8 +181,17 @@ async def erase(
     ``before``: leave alone what was written later, when an old erasure is
     applied again by hand and somebody named the person anew since.
     """
+    subs = list((await _subs(session, tenant, ids)).values())
+    # Every decision locks the app before its versions, its reviews and the trail; so does
+    # this, once and in that order, or the two could wait for each other.
+    apps: set[uuid.UUID] = set()
+    for sub in subs:
+        releases, reviews = _versions(tenant, sub, before)
+        apps.update((await session.execute(releases.with_only_columns(Release.app_id))).scalars())
+        apps.update((await session.execute(reviews.with_only_columns(Review.app_id))).scalars())
+    await lock_apps(session, apps)
     changed = 0
-    for sub in (await _subs(session, tenant, ids)).values():
+    for sub in subs:
         pseudonym = f"{ERASED_PREFIX}{ctx.trail.pseudonym(tenant, sub)}"
         for document in await _documents(session, tenant):
             if before is not None and document.updated_at > before:
@@ -230,9 +240,10 @@ async def _erase_changes(
     return changed
 
 
-async def _erase_versions(
-    session: AsyncSession, tenant: str, sub: str, pseudonym: str, before: datetime | None
-) -> int:
+def _versions(
+    tenant: str, sub: str, before: datetime | None
+) -> tuple[Select[Release], Select[Review]]:
+    """The versions and reviews that name ``sub`` as an approver."""
     releases = select(Release).where(
         Release.tenant_id == tenant, Release.risk["requirement"]["entries"].contains(_named(sub))
     )
@@ -240,6 +251,14 @@ async def _erase_versions(
     if before is not None:
         releases = releases.where(Release.created_at <= before)
         reviews = reviews.where(Review.created_at <= before)
+    return releases, reviews
+
+
+async def _erase_versions(
+    session: AsyncSession, tenant: str, sub: str, pseudonym: str, before: datetime | None
+) -> int:
+    """Called with the apps locked (:func:`erase`)."""
+    releases, reviews = _versions(tenant, sub, before)
     changed = 0
     for release in (await session.execute(releases.with_for_update())).scalars():
         risk: Mapping[str, Any]

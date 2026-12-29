@@ -7,6 +7,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- **A copy of refused work is reviewed before use:** a copy of an app whose latest decision was a rejection goes live
+  only after a review, also under "live first", until a version of the copy is approved. A copy of a version that met
+  its requirement is not affected.
+- **A changed pseudonym key makes the origin of a copy unknown:** a copy keeps a mark of the key its authors were written
+  with. After a change of the key nobody can approve its versions (`history_incomplete`); rejecting stays possible.
+- **Erasing the names of approvers locks the apps first**, like every decision about versions, so that the two cannot wait
+  for each other.
+
 ### Added
 
 - **What the company keeps, on the review page:** the summary of a review names every model of the version that
