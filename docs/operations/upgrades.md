@@ -142,10 +142,11 @@ with the same keys. Hence:
 - `papaia-ctl addon remove papaia-studio` deactivates Studio and keeps volumes **and** the
   config bundle; `papaia-ctl addon install papaia-studio` later brings it back with all apps,
   versions, data and the trail.
-- `papaia-ctl addon uninstall papaia-studio` also removes containers, networks, proxy hosts,
-  realm clients and the config bundle. The volumes stay, but a new install generates new
-  secrets that do not open them. Use `remove` when Studio is to come back with its data.
-- `papaia-ctl addon uninstall papaia-studio --purge-data` removes the volumes as well.
+- `papaia-ctl addon uninstall papaia-studio` also removes containers, networks, proxy hosts and
+  realm clients, and the realm roles of Studio once you confirm it. Volumes **and** the config
+  bundle stay, so a later `addon install` opens the data again.
+- `papaia-ctl addon uninstall papaia-studio --purge-data` deletes the volumes and the config
+  bundle as well. Only a backup brings the data back.
 
 ## Before the upgrade to 0.3
 

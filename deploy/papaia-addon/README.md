@@ -293,22 +293,37 @@ marked as able to do so. Read [Reading documents](../../docs/guides/documents.md
 If `papaia-chat` itself reads images, skip step 1 and enter `papaia-chat` as the model name in step 2. The class of
 the route bounds what may be read either way: delivery notes with names need `personal` in both places.
 
-The same entry as a document for `papaia-studio admin apply`, or for the seed directory, where it is taken over at
-the next start of the control plane without a second person:
+Instead of the form in step 2, a platform administrator can send the entry as a document with the
+[command line](../../docs/guides/developer.md#cli). Keep it in a folder of your own:
 
 ```yaml
-# integration/papaia-studio/seed/default/llm-models/papaia-documents.yaml
----
-alias: papaia-documents
-backends:
-  - id: main
-    base_url: http://model-gateway:4000/v1
-    model: papaia-documents
-    api_key_ref: env:PAPAIA_STUDIO_SECRET_LITELLM
-    location: local
-    max_class: internal
-    images: true
+# papaia-documents.yaml
+apiVersion: papaia-studio/v1
+kind: LlmModel
+metadata: { name: papaia-documents }
+spec:
+  backends:
+    - id: main
+      base_url: http://model-gateway:4000/v1
+      model: papaia-documents
+      api_key_ref: env:PAPAIA_STUDIO_SECRET_LITELLM
+      location: local
+      max_class: internal
+      images: true
 ```
+
+```bash
+papaia-studio login --server <PAPAIA_STUDIO_PUBLIC_URL>
+papaia-studio admin apply -f papaia-documents.yaml --dry-run   # shows the plan, changes nothing
+papaia-studio admin apply -f papaia-documents.yaml
+```
+
+The command answers `waiting for approval`: the new entry is off until a platform administrator or a data owner
+approves it under "Regelwerk > Offene Änderungen", as in step 2. While four eyes are on, that is a person other than
+the one who sent it. A later change of the entry waits for the same approval; switching it on or off does not.
+
+Do not add the entry to `integration/papaia-studio/seed/`. The files the add-on ships stay unchanged, because an
+upgrade brings a new folder.
 
 ## Data files
 

@@ -136,5 +136,5 @@ Anlegen des Volumes; verschlüsselte Felder lassen sich nur mit denselben Schlü
 | Befehl | Wirkung |
 |---|---|
 | `tools/papaia-ctl addon remove papaia-studio` | Studio aus; Volumes und Geheimnisse bleiben. `addon install papaia-studio` holt Studio mit allen Apps und Daten zurück. |
-| `tools/papaia-ctl addon uninstall papaia-studio` | Entfernt Container, Netze, Proxy-Hosts, Realm-Clients und die Konfiguration. Die Volumes bleiben, eine neue Installation erzeugt aber neue Geheimnisse, die sie nicht öffnen. Soll Studio zurückkommen, `remove` verwenden. |
-| `tools/papaia-ctl addon uninstall papaia-studio --purge-data` | Entfernt zusätzlich die Volumes. |
+| `tools/papaia-ctl addon uninstall papaia-studio` | Entfernt zusätzlich Container, Netze, Proxy-Hosts und Realm-Clients sowie nach Bestätigung die Realm-Rollen von Studio. Volumes und Geheimnisse bleiben; ein späteres `addon install` öffnet die Daten wieder. |
+| `tools/papaia-ctl addon uninstall papaia-studio --purge-data` | Löscht zusätzlich die Volumes und die Konfiguration mit den Geheimnissen. Die Daten kommen dann nur aus einer Sicherung zurück. |
