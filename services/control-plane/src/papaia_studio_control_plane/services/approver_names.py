@@ -38,6 +38,7 @@ from papaia_studio_control_plane.models import (
     Review,
 )
 from papaia_studio_control_plane.services import configdocs
+from papaia_studio_control_plane.services.common import lock_apps
 from papaia_studio_core.approvals import ERASED_PREFIX
 
 __all__ = ["copy_rows", "erase", "find"]
@@ -240,6 +241,15 @@ async def _erase_versions(
     if before is not None:
         releases = releases.where(Release.created_at <= before)
         reviews = reviews.where(Review.created_at <= before)
+    # Every decision locks the app before its versions and reviews; so does this, or the
+    # two could wait for each other.
+    await lock_apps(
+        session,
+        {
+            *(await session.execute(releases.with_only_columns(Release.app_id))).scalars(),
+            *(await session.execute(reviews.with_only_columns(Review.app_id))).scalars(),
+        },
+    )
     changed = 0
     for release in (await session.execute(releases.with_for_update())).scalars():
         risk: Mapping[str, Any]

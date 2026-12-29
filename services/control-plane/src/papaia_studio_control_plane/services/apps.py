@@ -622,7 +622,7 @@ async def fork_app(
     app.forked_from_commit = commit_sha
     origin = await provenance.origin_at(ctx, session, source, commit_sha)
     if origin.complete:
-        app.origin = origin.to_dict()
+        app.origin = origin.to_dict(provenance.key_mark(ctx, actor.tenant))
     await ctx.trail.append(
         session,
         tenant=actor.tenant,
@@ -931,10 +931,20 @@ async def review_route(  # noqa: PLR0913 - the facts of one decision
     ):
         rejection = None
     owed = unsettled is not None and (refused or not debts)
+    # A copy of work the original's review refused is reviewed before use as well, until
+    # a version of the copy is approved: a new name is no way past the rejection.
+    copied_refusal = rejection is None and await provenance.refused_origin(session, app)
     # A share that waits for "the next review" needs one, also when nothing else does;
     # so does a file from outside where nobody would have to look at it.
     asked = waiting and await shares.has_waiting(session, app)
-    if not (diff.requires_review or asked or requirement.untrusted or owed or rejection):
+    if not (
+        diff.requires_review
+        or asked
+        or requirement.untrusted
+        or owed
+        or rejection
+        or copied_refusal
+    ):
         return route, requirement
     # Whoever let the period of a live version pass gets no second one: with
     # ``revert_private`` the next version is reviewed before it goes live.
@@ -963,7 +973,7 @@ async def review_route(  # noqa: PLR0913 - the facts of one decision
             on_overdue="revert_private" if _revert_when_late(source, preset) else "notify",
             days=max(preset.post_review.days, 1),
         )
-    live_first = requirement.mode is ApprovalMode.LIVE_FIRST and not late
+    live_first = requirement.mode is ApprovalMode.LIVE_FIRST and not late and not copied_refusal
     return "post" if live_first else "pre", requirement
 
 

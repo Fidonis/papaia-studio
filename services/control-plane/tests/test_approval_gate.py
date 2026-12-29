@@ -745,6 +745,59 @@ async def test_going_back_in_between_starts_no_new_period(flow: Any, ctx: AppCon
     assert fourth["status"] == "pending_review", "the period has passed"
 
 
+async def _copy(flow: Any, source: str, slug: str = "copy-one") -> str:
+    """A copy by the author, who owns ``source`` and so copies its draft."""
+    made = await flow.api.request(
+        "POST",
+        f"/api/v1/apps/{source}:fork",
+        flow.AUTHOR,
+        claims=flow.author_claims(),
+        json={"slug": slug, "name": "copy", "team": TEAM},
+    )
+    assert made.status_code == 201, made.text
+    copy = str(made.json()["id"])
+    await flow.set_owners(copy)
+    return copy
+
+
+async def test_a_copy_of_a_rejected_version_is_reviewed_before_use(
+    flow: Any, ctx: AppContext
+) -> None:
+    """A new name is no way past a rejection: the copy waits like the original would."""
+    source = await _app(flow)
+    await _set_rules(flow, ctx, {"T": LIVE_FIRST})
+    await flow.commit(source, {"papaia-studio.yaml": _manifest(), "index.html": _html("bad")})
+    asked = await _request(flow, source, promote_on_approval=False)
+    await _reject(flow, await _review(ctx, asked["id"]), "u-pia", PIA)
+    copy = await _copy(flow, source)
+    async with ctx.db.session() as session:
+        kept = await session.scalar(select(App.origin).where(App.slug == "copy-one"))
+    assert kept is not None and kept["refused"] is True
+    first = await _release(flow, copy, _manifest("copy-one"))
+    assert first["status"] == "pending_review" and await _running(ctx, copy) is None
+    review = await _review(ctx, first["id"])
+    assert (await _act(flow, review, "u-pia", PIA, review.required_roles[0])).status_code == 200
+    assert await _running(ctx, copy) == 1
+    # Once the copy has an approved version, its rule counts as it is written.
+    second = await _release(flow, copy, _manifest("copy-one"), **{"index.html": _html("two")})
+    assert second["status"] == "approved" and await _running(ctx, copy) == 2
+
+
+async def test_a_copy_of_an_approved_version_goes_live_first(flow: Any, ctx: AppContext) -> None:
+    source = await _app(flow)
+    await _set_rules(flow, ctx, {"T": LIVE_FIRST})
+    good = await _release(flow, source, _manifest(), **{"index.html": _html("good")})
+    review = await _review(ctx, good["id"])
+    assert (await _act(flow, review, "u-pia", PIA, review.required_roles[0])).status_code == 200
+    # The draft still holds the approved version when it is copied.
+    copy = await _copy(flow, source)
+    async with ctx.db.session() as session:
+        kept = await session.scalar(select(App.origin).where(App.slug == "copy-one"))
+    assert kept is not None and kept["refused"] is False
+    first = await _release(flow, copy, _manifest("copy-one"))
+    assert first["status"] == "approved" and await _running(ctx, copy) == 1
+
+
 # -- a copy without its original -----------------------------------------------------------
 
 
@@ -802,6 +855,36 @@ async def test_a_copy_keeps_no_account_of_the_original(flow: Any, ctx: AppContex
         origin = await session.scalar(select(App.origin).where(App.slug == "copy-one"))
     assert origin is not None and origin["authors"] and origin["uploaded"] is False
     assert flow.AUTHOR not in str(origin) and "p-u-alice" not in str(origin)
+
+
+async def test_a_copy_whose_pseudonym_key_changed_counts_as_unknown(
+    flow: Any, ctx: AppContext
+) -> None:
+    """After a change of the key the kept pseudonyms name nobody: no approval, fail closed."""
+    release_id = await _copy_without_original(flow, ctx)
+    async with ctx.db.session() as session:
+        app = await session.scalar(select(App).where(App.slug == "copy-one"))
+        assert app is not None and app.origin is not None and app.origin["key"]
+        app.origin = {**app.origin, "key": "written-with-another-key"}
+    review = await _review(ctx, release_id)
+    unknown = await _act(flow, review, flow.REVIEWER, CAROL, "team_reviewer")
+    assert unknown.status_code == 409 and unknown.json()["code"] == "history_incomplete"
+    await _reject(flow, review, flow.REVIEWER, CAROL)
+
+
+async def test_a_copy_kept_without_a_key_mark_is_still_decided(flow: Any, ctx: AppContext) -> None:
+    """Copies of 0.3.0 kept no mark; their origin stays as it was."""
+    release_id = await _copy_without_original(flow, ctx)
+    async with ctx.db.session() as session:
+        app = await session.scalar(select(App).where(App.slug == "copy-one"))
+        assert app is not None and app.origin is not None
+        app.origin = {k: v for k, v in app.origin.items() if k != "key"}
+    review = await _review(ctx, release_id)
+    claims = {**flow.author_claims(), "roles": ("team_reviewer",), "qual": "Q4"}
+    refused = await _act(flow, review, flow.AUTHOR, claims, "team_reviewer")
+    assert refused.status_code == 403, refused.text
+    done = await _act(flow, review, flow.REVIEWER, CAROL, "team_reviewer")
+    assert done.status_code == 200, done.text
 
 
 async def test_a_version_of_unknown_origin_can_still_be_rejected(
