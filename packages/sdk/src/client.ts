@@ -57,6 +57,8 @@ import type {
   SpokenText,
   StoreAggregateQuery,
   StoreAggregateResult,
+  StepHandoverState,
+  StepSubmitResult,
   StoreCountResult,
   StoreFigures,
   StoreInsertResult,
@@ -195,6 +197,12 @@ export interface StudioClient {
      * with the reason when nothing was started; the row stays as it is.
      */
     submit(table: string, id: string, process: ProcessRequest, options?: CallOptions): Promise<SubmitResult>;
+    /**
+     * Hands the confirmation of `step` over to the process the release declares
+     * for it (ADR-0113), also again: one confirmation starts at most one
+     * process. Only the person who confirmed can.
+     */
+    submitStep(table: string, id: string, step: string, options?: CallOptions): Promise<SubmitResult>;
     /** Hand-over state of up to 50 rows, in the order asked; rows the person may not read are left out. */
     entries(table: string, ids: readonly string[], target: string, options?: CallOptions): Promise<EntryState[]>;
   };
@@ -511,6 +519,25 @@ function toEntryStates(value: unknown): EntryState[] {
   });
 }
 
+function toStepSubmitResult(value: unknown): StepSubmitResult {
+  const r = asRecord(value);
+  return { ...toSubmitResult(r), id: asString(r["id"]), step: asString(r["step"]) };
+}
+
+const HANDOVER_STATUS: ReadonlySet<string> = new Set(["open", "unclear", "submitted"]);
+
+function toStepHandovers(value: unknown): { handovers?: StepHandoverState[] } {
+  if (!Array.isArray(value)) return {};
+  return {
+    handovers: value.map(asRecord).flatMap((r): StepHandoverState[] => {
+      const status = asString(r["status"]);
+      // Anything this version does not know may have started something.
+      const known = HANDOVER_STATUS.has(status) ? (status as StepHandoverState["status"]) : "unclear";
+      return [{ step: asString(r["step"]), mine: r["mine"] === true, status: known, ...(known === "unclear" ? { repeatable: r["repeatable"] === true } : {}) }];
+    }),
+  };
+}
+
 function toPersonMark(value: unknown): PersonMark {
   const r = asRecord(value);
   return {
@@ -552,6 +579,7 @@ function toAssignmentStates(value: unknown): AssignmentState[] {
           },
         ];
       }),
+      ...toStepHandovers(r["handovers"]),
     };
   });
 }
@@ -927,7 +955,8 @@ export function createClient(options: ClientOptions = {}): StudioClient {
       },
       async update(table: string, where: Where, set: Row, o?: CallOptions): Promise<StoreCountResult> {
         const r = asRecord(await call("store.update", { table, where, set }, asking(o)));
-        return { count: asCount(r["count"]) };
+        const handovers = r["handovers"];
+        return Array.isArray(handovers) ? { count: asCount(r["count"]), handovers: handovers.map(toStepSubmitResult) } : { count: asCount(r["count"]) };
       },
       async delete(table: string, where: Where, o?: CallOptions): Promise<StoreCountResult> {
         const r = asRecord(await call("store.delete", { table, where }, asking(o)));
@@ -1015,6 +1044,9 @@ export function createClient(options: ClientOptions = {}): StudioClient {
       },
       async submit(table: string, id: string, process: ProcessRequest, o?: CallOptions): Promise<SubmitResult> {
         return toSubmitResult(await call("flow.submit", compact({ table, id, target: process.target, fields: process.fields, link: process.link }), asking(o)));
+      },
+      async submitStep(table: string, id: string, step: string, o?: CallOptions): Promise<SubmitResult> {
+        return toSubmitResult(await call("flow.submit", { table, id, step }, asking(o)));
       },
       async entries(table: string, ids: readonly string[], target: string, o?: CallOptions): Promise<EntryState[]> {
         return ids.length === 0 ? [] : toEntryStates(await call("flow.entries", { table, ids, target }, o));

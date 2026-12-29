@@ -1,0 +1,56 @@
+# Example for papaia Flow: a driver confirms an order as done, dispatch closes it.
+#
+# Goes with the papaia Studio template "Driver orders". When the driver presses
+# "Done" on the phone, Studio hands the order over to this process, once per
+# confirmation and as the driver (ADR-0113). The fields of the start form have
+# the names the template hands over, so Studio matches them by itself. The
+# photo of the delivery stays in the app; the task shows a link to the order.
+# The link carries no right: whoever opens it signs in and needs the right to
+# see the entry in the app.
+#
+# Before you use it: put in your folder, service account and groups, and
+# translate the texts people read if you need another language.
+apiVersion: flow.papaia/v1beta1
+kind: Workflow
+metadata:
+  name: driver-order-done
+  folder: logistics
+  title: Auftrag abschließen
+  description: Die Disposition schließt einen Auftrag ab, den ein Fahrer als erledigt bestätigt hat.
+spec:
+  data_class: internal
+  run_as: {mode: service, identity: svc-flow-logistics}
+  timeout: 5bd
+  triggers:
+    - id: studio
+      type: manual@1
+      title: Erledigt gemeldet
+      input_schema:
+        type: object
+        required: [customer, delivery, due_on, done_at, order_link]
+        additionalProperties: false
+        properties:
+          customer: {type: string, title: Kunde}
+          delivery: {type: string, title: Lieferung}
+          due_on: {type: string, title: Termin, format: date}
+          done_at: {type: string, title: Erledigt am, format: date-time}
+          order_link: {type: string, title: Link zum Auftrag}
+  steps:
+    - id: close
+      type: approval@1
+      title: "Erledigt: ${trigger.data.customer}, ${trigger.data.due_on}"
+      assignees: {groups: [dispatch]}
+      details:
+        Lieferung: "${trigger.data.delivery}"
+        Erledigt am: "${trigger.data.done_at}"
+        Auftrag: "${trigger.data.order_link}"
+      # approved: the order can be billed; rejected: dispatch clears it up with the driver.
+      outcomes: [approved, rejected]
+      escalation:
+        - {after: 1bd, remind: assignees}
+  # What the driver reads in Studio under the run of this confirmation.
+  notes:
+    - >-
+      ${steps.close.output.decision == 'approved'
+      ? 'Abgeschlossen von der Disposition.'
+      : 'Die Disposition meldet sich bei Ihnen.'}

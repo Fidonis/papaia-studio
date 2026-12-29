@@ -5,12 +5,12 @@
  * lets whoever may assign choose a person. Who may do which is decided by the
  * platform on every call; without the right to assign the list only shows.
  */
-import type { Assignee, AssignmentState, AssignmentStep, PersonMark, Row, Where } from "@papaia-studio/sdk";
+import type { Assignee, AssignmentState, AssignmentStep, PersonMark, Row, StepHandoverState, StoreCountResult, SubmitResult, Where } from "@papaia-studio/sdk";
 import { Component, type ComponentChild } from "preact";
 
 import type { AssignmentsBlock, AssignmentStepDef, Column } from "../types.js";
 import { formatAsOf } from "./data-facts.js";
-import { Photo } from "./entries.js";
+import { outcomeText, Photo, refusedOutcome } from "./entries.js";
 import { cellText, html, tableByName, uid, type Env } from "./env.js";
 import { errorKey, isKilled, localDate, type DataRow } from "./format.js";
 import { REFRESH_ALL } from "./hub.js";
@@ -233,14 +233,16 @@ export class Assignments extends Component<Props, State> {
   }
 
   /** Runs one write; a refusal is told, and the list shows what is true now. */
-  private async write(id: string, action: () => Promise<{ readonly count: number }>, done: string): Promise<void> {
+  private async write(id: string, action: () => Promise<StoreCountResult>, done: string): Promise<void> {
     const { env, block } = this.props;
     if (this.state.busy !== undefined || env.isKilled || env.editor) return;
     this.setState({ busy: id, message: undefined, warned: undefined });
     let message: State["message"];
     try {
-      const { count } = await action();
-      message = count > 0 ? { kind: "success", text: done } : { kind: "problem", text: env.t("assign.changed_meanwhile") };
+      const { count, handovers } = await action();
+      // A confirmation that goes on to a process says what became of the start (ADR-0113).
+      const missed = handovers?.find((h) => h.status !== "started");
+      message = count === 0 ? { kind: "problem", text: env.t("assign.changed_meanwhile") } : missed === undefined ? { kind: "success", text: done } : { kind: "problem", text: `${done} ${outcomeText(missed, env.t)}` };
       if (count > 0) this.setState((state) => ({ photos: Object.fromEntries(Object.entries(state.photos).filter(([key]) => key !== id)) }));
     } catch (error) {
       if (isKilled(error)) env.killed();
@@ -256,7 +258,49 @@ export class Assignments extends Component<Props, State> {
     const set: Row = { [step.column]: new Date().toISOString(), ...(step.photo === undefined || photo === undefined ? {} : { [step.photo]: photo }) };
     // Only while the step is open: pressing twice, or again after a lost answer, never changes the first time.
     const where: Where = { id, _assigned: "me", [step.column]: { is_null: true } };
-    void this.write(id, () => env.hub.client.store.update(block.table, where, set), env.t("assign.confirmed", { name, step: step.label }));
+    const done = step.process === undefined ? env.t("assign.confirmed", { name, step: step.label }) : env.t("assign.handover.done", { name, step: step.label });
+    void this.write(id, () => env.hub.client.store.update(block.table, where, set), done);
+  }
+
+  /** Hands a confirmation over once more; the platform starts at most one process for it. */
+  private async handOver(id: string, name: string, step: AssignmentStepDef): Promise<void> {
+    const { env, block } = this.props;
+    if (this.state.busy !== undefined || env.isKilled || env.editor) return;
+    this.setState({ busy: id, message: undefined });
+    let result: SubmitResult;
+    try {
+      result = await env.hub.client.flow.submitStep(block.table, id, step.column);
+    } catch (error) {
+      if (isKilled(error)) env.killed();
+      result = refusedOutcome(error);
+    }
+    const text = result.status === "started" ? env.t("assign.handover.done", { name, step: step.label }) : outcomeText(result, env.t);
+    this.setState({ busy: undefined, message: { kind: result.status === "started" ? "success" : "problem", text } });
+    env.hub.changed(block.table);
+  }
+
+  /** What became of the confirmations that go on to a process, and the way to hand one over again. */
+  private handovers(id: string, name: string, state: AssignmentState | undefined): ComponentChild {
+    const { env } = this.props;
+    const shown = (state?.handovers ?? []).flatMap((h) => {
+      const step = this.steps.find((s) => s.column === h.step && s.process !== undefined);
+      return step === undefined ? [] : [[step, h] as const];
+    });
+    if (shown.length === 0) return null;
+    const idle = this.state.busy === undefined && !env.editor;
+    const line = (step: AssignmentStepDef, h: StepHandoverState): ComponentChild => {
+      const again = h.mine && (h.status === "open" || (h.status === "unclear" && h.repeatable === true));
+      const action = h.status === "open" ? "entry.submit" : "entry.check";
+      return html`<li key=${h.step}>
+        <span class="pb-run-state"><${ToneMark} tone=${h.status === "submitted" ? "neutral" : "warn"} />${env.t(`assign.handover.${h.status}`, { step: step.label })}</span>
+        ${again
+          ? html`<button type="button" class="pb-button" aria-label=${`${env.t(action)}: ${name}, ${step.label}`} aria-disabled=${idle ? undefined : "true"} disabled=${env.isKilled} onClick=${() => {
+              if (idle) void this.handOver(id, name, step);
+            }}>${env.t(action)}</button>`
+          : null}
+      </li>`;
+    };
+    return html`<ul class="pb-entry-handovers">${shown.map(([step, h]) => line(step, h))}</ul>`;
   }
 
   private async capture(id: string): Promise<void> {
@@ -401,6 +445,7 @@ export class Assignments extends Component<Props, State> {
               return html`<div key=${c.name}><dt>${text}</dt><dd>${c.type === "photo" && typeof value === "string" ? html`<${Photo} key=${value} id=${value} name=${name} label=${text} env=${env} />` : cellText(env, c.name, value, c.type)}</dd></div>`;
             })}
           </dl>`}
+      ${this.handovers(id, name, state)}
       ${block.view === "mine" ? this.nextStep(row, id, name) : this.choice(row, id, name, state)}
       ${state === undefined ? null : this.history(state)}
     </li>`;

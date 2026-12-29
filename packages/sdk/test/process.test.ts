@@ -168,3 +168,41 @@ describe("effects after a model answer", () => {
     }
   });
 });
+
+describe("confirmations handed over to a process (ADR-0113)", () => {
+  it("says what became of each start of an update", async () => {
+    const transport = answering({ count: 1, handovers: [{ id: ROW, step: "done_at", status: "started", run_id: "4" }, { id: ROW, step: "x", status: "later" }] });
+    h = harness({ bridge: { transport } });
+    await expect(h.client.store.update("orders", { id: ROW }, { done_at: "2027-01-04T10:00:00Z" })).resolves.toEqual({
+      count: 1,
+      handovers: [
+        { id: ROW, step: "done_at", status: "started", runId: "4" },
+        { id: ROW, step: "x", status: "unclear", repeatable: false },
+      ],
+    });
+  });
+
+  it("hands a confirmation over again by its step, never with a target of the app", async () => {
+    const transport = answering({ status: "started", run_id: "4" });
+    h = harness({ bridge: { transport } });
+    await expect(h.client.flow.submitStep("orders", ROW, "done_at")).resolves.toEqual({ status: "started", runId: "4" });
+    expect(transport.calls[0]?.params).toEqual({ table: "orders", id: ROW, step: "done_at" });
+    expect(validateParams("flow.submit", { table: "orders", id: ROW, step: "done_at" }, 4096)).toBe(true);
+    expect(validateParams("flow.submit", { table: "orders", id: ROW, step: "done_at", target: "other" }, 4096)).toBe(false);
+  });
+
+  it("reads the hand-over states of the list", async () => {
+    const transport = answering({ items: [{ id: ROW, assignee: null, created_by: null, steps: [], handovers: [{ step: "done_at", mine: true, status: "unclear", repeatable: true }, { step: "a", mine: false, status: "new" }] }] });
+    h = harness({ bridge: { transport } });
+    await expect(h.client.store.assignments("orders", [ROW])).resolves.toEqual([
+      {
+        id: ROW,
+        steps: [],
+        handovers: [
+          { step: "done_at", mine: true, status: "unclear", repeatable: true },
+          { step: "a", mine: false, status: "unclear", repeatable: false },
+        ],
+      },
+    ]);
+  });
+});

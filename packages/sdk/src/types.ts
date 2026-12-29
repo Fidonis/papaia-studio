@@ -293,12 +293,34 @@ export interface AssignmentState {
   readonly assignee?: PersonMark;
   readonly createdBy?: PersonMark;
   readonly steps: readonly AssignmentStep[];
+  /** Confirmations that went on to a process, by column (ADR-0113). */
+  readonly handovers?: readonly StepHandoverState[];
+}
+
+/** The hand-over of one confirmation to a process (ADR-0113). */
+export interface StepHandoverState {
+  /** The confirmation column. */
+  readonly step: string;
+  /** Whether the signed-in person confirmed it; only they can hand it over again. */
+  readonly mine: boolean;
+  /** `submitted`: Flow has the run, which it shows to the person who confirmed. */
+  readonly status: "open" | "unclear" | "submitted";
+  /** Only with `unclear`. */
+  readonly repeatable?: boolean;
 }
 
 /** Result of `store.update` and `store.delete`. */
 export interface StoreCountResult {
   readonly count: number;
+  /**
+   * Only for an update that confirmed a step with a process (ADR-0113): what
+   * became of each start. The confirmation is saved whatever it says.
+   */
+  readonly handovers?: readonly StepSubmitResult[];
 }
+
+/** What became of the hand-over of one confirmation. */
+export type StepSubmitResult = SubmitResult & { readonly id: string; readonly step: string };
 
 // ---------------------------------------------------------------------------
 // LLM

@@ -1084,7 +1084,13 @@ function orders(x: (key: string) => string, title: string): ScreensV1 {
         assignment: {
           steps: [
             { label: x("orders.accepted"), column: "accepted_at" },
-            { label: x("orders.done"), column: "done_at", photo: "done_photo" },
+            {
+              label: x("orders.done"),
+              column: "done_at",
+              photo: "done_photo",
+              // The confirmation goes on to dispatch as the driver, once (ADR-0113).
+              process: { target: "driver-order-done", fields: [{ name: "customer", column: "customer" }, { name: "delivery", column: "delivery" }, { name: "due_on", column: "due_on" }, { name: "done_at", column: "done_at" }], link: "order_link" },
+            },
           ],
         },
       },
