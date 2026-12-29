@@ -29,7 +29,8 @@ implementation runs the same cases (`packages/core/tests/fixtures/screens`).
 
 ## Derived manifest part
 
-- every view a block uses: `{kind: view, view, params}` (sorted, deduplicated);
+- every view a block uses: `{kind: view, view, params}` (sorted, deduplicated); the source of a
+  field's `lookup` and of a table's import file counts as used;
 - every tool source a block uses: one `{kind: tool, connector, tools}` per
   connector with read access (sorted). In `apply_manifest_spec` read tool
   permissions are replaced by these; tool permissions with write or delete
@@ -90,7 +91,7 @@ The derivation adds one `{kind: egress, channel: flow, targets}` for both. A dis
 
 ## Document block
 
-`{type: "document", model, table, fields: [{column, label?, hint?, unitColumn?}], input?, maxPages?, pageColumn?,
+`{type: "document", model, table, fields: [{column, label?, hint?, unitColumn?, lookup?}], input?, maxPages?, pageColumn?,
 morePageColumns?, textColumn?, checks?, limits?, submitLabel?, successMessage?, process?}` reads a photographed document or a PDF into the columns of an app table
 (ADR-0103). The shell takes the pages (`media.captureDocument`), a model that sees images copies them
 (`documents.read`), and the person compares, corrects and saves a new row. A value that was not read stays
@@ -100,6 +101,19 @@ empty with a note; one that the copied text does not hold is marked.
 give every page a column when others decide on it. `process` works as for a form (below).
 
 `input` is `document` (default), `text` (a dictated or typed text, no photo permission) or `both`.
+
+`lookup {source, labelField, keyField?, keyColumn?, within?: {field, column}}` on a text field matches what was
+read against the rows of a source (ADR-0114, `src/render/lookup.ts`): up to five suggestions by fixed rules, the
+person picks one, nothing is picked for them. The pick puts its label into the field and its key into `keyColumn`;
+without a pick `keyColumn` stays empty and the note at the save button says so. The rows never go to the model.
+
+## Import file of a table block
+
+`file {label, columns: [{header, field?|lookup?|value?, map?}], only?, delimiter?, decimal?, dateFormat?,
+encoding?, header?, filename?, lookup?}` on a table block with `export: true` over an app table writes a file for
+another system (ADR-0114, `src/render/import-file.ts`). The block reads the entries that meet `only`, looks each
+one up in `lookup.source`, and sends the rows to `export.create` with a `csv` layout; the gateway formats numbers
+and dates by type. A file that would miss entries or rows of the lookup list is not made.
 
 `checks [{kind: "dangerous_goods"|"hazardous_waste", resultColumn?, signsColumn?, articles? {table,
 articleColumn, unColumn}}]` run on the text and the fields: one engine (`src/checks/engine.ts`) and one set of

@@ -60,6 +60,13 @@ Sprachteil `personal` ist oder die schon personenbezogene Daten gelesen hat, bra
 für `personal` freigegeben ist. Sonst wird die Aufnahme abgelehnt und nicht an ein schwächeres
 Backend geschickt.
 
+## Vermerke per Sprache
+
+Mit der Vorlage **Vermerke per Sprache** diktieren Menschen auf der Baustelle einen Vermerk und ordnen ihn einem Kunden
+und einer Baustelle aus einer Liste zu; wie die Listen eingerichtet werden, steht in
+[dokumente.md](dokumente.md#werte-mit-einer-liste-abgleichen). Ihre Vermerke und ihr Sprachabschnitt haben die Klasse
+`personal`, daher braucht das Sprachmodell eine Zulassung für diese Klasse.
+
 ## Vor dem Einschalten
 
 - [ ] Backend geprüft: wer es betreibt, wo, was es protokolliert und aufbewahrt,

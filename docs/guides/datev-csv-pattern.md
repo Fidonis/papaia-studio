@@ -120,3 +120,39 @@ approach instead.
 - No writes back to DATEV; no live data. The freshness line is the honest answer to "how current".
 - One file per data source; for several clients' files, export one combined file.
 - Encodings other than UTF-8 and Windows-1252 are not supported.
+
+## The other way: an import file
+
+Many business systems import CSV files, for example a booking proposal. A table block on an app table can write
+such a file with the same words as the file data source above
+([ADR-0114](../adr/0114-values-matched-against-a-list-and-import-files.md)). The delivery-note template writes one
+when "booking proposal" is chosen; there every saved note was compared by a person, so it has no `only`. An example:
+
+```json
+{ "id": "notes-table", "type": "table", "source": "notes", "export": true,
+  "file": {
+    "label": "Booking proposal",
+    "columns": [
+      { "header": "Document number", "field": "note_no" },
+      { "header": "Document date", "field": "delivered_on" },
+      { "header": "Supplier", "lookup": "supplier_no" },
+      { "header": "Quantity", "field": "weight" },
+      { "header": "Dangerous goods", "field": "dg_result", "map": { "found": "yes", "possible": "check", "unreadable": "check", "none": "no" } },
+      { "header": "Booking kind", "value": "GR" }
+    ],
+    "only": [{ "column": "confirmed", "value": true }],
+    "delimiter": ";", "decimal": ",", "dateFormat": "dd.mm.yyyy", "encoding": "cp1252", "header": true,
+    "lookup": { "source": "orders", "field": "order_no", "column": "order_no" } } }
+```
+
+- `only` takes the entries whose columns hold these values, for example those a person released. Without it the
+  file holds every entry of the table.
+- `lookup` finds one row of a source per entry, for example the order with the number of the delivery note. An
+  entry without a match keeps empty columns, and the app says how many. A list that cannot be read in full gives no
+  file.
+- Numbers get the decimal sign, dates the date format; a negative amount stays a number. Every text is protected
+  against formulas as in every export.
+- With `cp1252` a character Windows-1252 cannot hold becomes `?`, and the app says how many. Choose `utf-8` when the
+  other system reads it.
+- The file is an export of the app: the class rules of exports, the decision log and the session-bound download
+  apply, and the export permission has to be granted.

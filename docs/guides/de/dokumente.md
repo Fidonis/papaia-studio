@@ -140,6 +140,30 @@ Apps können Felder auch aus einem Satz ausfüllen. Dafür braucht es kein Model
 ein Backend, das für die höchste Klasse der Tabellen der App zugelassen ist. Diktieren braucht die
 Spracherkennung ([sprache.md](sprache.md)).
 
+## Werte mit einer Liste abgleichen
+
+Ein Feld kann mit den Zeilen einer Quelle abgeglichen werden, zum Beispiel mit Kunden und Baustellen aus einer
+Datensicht der Warenwirtschaft ([ADR-0114](../../adr/0114-values-matched-against-a-list-and-import-files.md)). Die
+Vorlage **Vermerke per Sprache** arbeitet so: Jemand diktiert „Kunde Musterbau, Baustelle Lindenweg, Gerüst bleibt bis
+Freitag“, und die App legt den Vermerk unter Kunden-Nr. und Baustellen-Nr. ab.
+
+```json
+{ "column": "customer",
+  "lookup": { "source": "customers", "labelField": "name", "keyField": "customer_no", "keyColumn": "customer_no" } }
+```
+
+- Die Person sieht bis zu fünf Vorschläge und wählt einen aus. **Die App wählt nie selbst**, auch nicht bei genauer
+  Übereinstimmung. Ein Wert ohne Auswahl wird so gespeichert, wie er gesagt wurde, seine Schlüsselspalte bleibt leer,
+  und die App zeigt, dass er nicht zugeordnet ist.
+- `within: {field, column}` beschränkt eine Liste auf die Zeilen einer anderen Auswahl, zum Beispiel die Baustellen
+  des gewählten Kunden.
+- Die Liste wird mit den Rechten der Person gelesen, wie jede Quelle der App, und ihre Sicht oder ihr Werkzeug steht
+  im Manifest. **Die Zeilen gehen nie an das Modell.**
+- Gelesen werden höchstens 2.000 Zeilen. Für eine längere Liste bekommt die App eine Sicht, die sie eingrenzt (zum
+  Beispiel nach Niederlassung); die App sagt, wenn nicht jede Zeile vorgeschlagen werden kann.
+- Ein Vermerk kann Personen nennen. Die Vorlage hält Vermerke in einer Tabelle der Klasse `personal`; das
+  Sprachmodell und das Modell, das die Felder füllt, brauchen eine Zulassung für diese Klasse.
+
 ## Wenn etwas nicht geht
 
 | Was die Personen sehen | Ursache und Abhilfe |

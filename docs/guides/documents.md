@@ -132,6 +132,30 @@ Apps can also fill in fields from a sentence. That needs no model that reads ima
 that is allowed for the highest class of the app's tables. Dictation needs speech recognition
 ([voice.md](voice.md)).
 
+## Values matched against a list
+
+A field can be matched against the rows of a source, for example customers and sites of a data view of the
+business system ([ADR-0114](../adr/0114-values-matched-against-a-list-and-import-files.md)). The template
+**Voice notes** works this way: somebody dictates "customer Musterbau, site Lindenweg, scaffold stays until
+Friday", and the app files the note under customer number and site number.
+
+```json
+{ "column": "customer",
+  "lookup": { "source": "customers", "labelField": "name", "keyField": "customer_no", "keyColumn": "customer_no" } }
+```
+
+- The person sees up to five suggestions and picks one. **Nothing is picked for them**, also not an exact match.
+  A value without a pick is saved as it was said, its key column stays empty, and the app says that it is not
+  matched.
+- `within: {field, column}` narrows a list to the rows of another pick, for example the sites of the chosen
+  customer.
+- The list is read with the rights of the person, like any source of the app, and its view or tool is part of the
+  manifest. **The rows never go to the model.**
+- At most 2,000 rows are read. For a longer list, give the app a view that narrows it (for example by branch); the
+  app says when not every row can be suggested.
+- A note can name people. The template keeps notes in a table of the class `personal`; the speech model and the
+  model that fills in the fields need approval for that class.
+
 ## When something does not work
 
 | What people see | Cause and remedy |
