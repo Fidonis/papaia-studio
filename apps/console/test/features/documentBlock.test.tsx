@@ -144,6 +144,74 @@ describe("document block in the builder", () => {
     valid();
   });
 
+  it("builds acceptance routes in order with their limits and one unit per value, valid after every step", async () => {
+    const lab: Screens = { ...START, tables: [{ name: "notes", label: "Notes", columns: [{ name: "lead", label: "Lead", type: "decimal" }, { name: "unit", label: "Unit", type: "text" }, { name: "ph", label: "pH", type: "decimal" }] }] };
+    const { screens, id = "" } = addBlock(lab, "main", "document", TEXTS);
+    renderWithProviders(<Workspace start={screens} id={id} catalog={options(model("vision", true))} />);
+    const block = (): DocumentBlock => findBlock(current, id)?.block as DocumentBlock;
+    await screen.findByRole("group", { name: /Settings/u });
+    const valid = (): void => { expect(errorsOf(current)).toEqual([]); };
+    await flip("Acceptance routes");
+    // No route comes from us, and limits are off while routes are on.
+    expect(block().routes).toEqual({ routes: [], resultColumn: "result_of_the_routes", routeColumn: "acceptance_route", reasonColumn: "reasons_for_the_route" });
+    expect(screen.getByRole("switch", { name: "Traffic light from your own limits" })).toBeDisabled();
+    expect(screen.getByText(/No routes yet/u)).toBeInTheDocument();
+    valid();
+    // The explanation is there on demand only.
+    expect(screen.getByText(/A route is ruled out by a confirmed value/u)).not.toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Add route" }));
+    expect(block().routes?.routes).toEqual([{ name: "Route 1", tone: "good", limits: [{ field: "lead", max: 0 }] }]);
+    valid();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /Unit of “Lead” is in the field/u }), "Unit");
+    const unit = screen.getByRole("textbox", { name: /Unit of the limits for “Lead”/u });
+    await userEvent.clear(unit);
+    await userEvent.type(unit, "mg/kg{Tab}");
+    expect(block().routes?.routes[0]?.limits).toEqual([{ field: "lead", max: 0, unit: "mg/kg" }]);
+    valid();
+    const first = within(screen.getByRole("listitem", { name: "Route 1: Route 1" }));
+    const max = first.getByRole("textbox", { name: "At most" });
+    await userEvent.clear(max);
+    await userEvent.type(max, "90");
+    await userEvent.click(first.getByRole("button", { name: "Add limit" }));
+    const ph = within(first.getByRole("listitem", { name: "pH" }));
+    await userEvent.clear(ph.getByRole("textbox", { name: "At most" }));
+    await userEvent.type(ph.getByRole("textbox", { name: "At most" }), "12");
+    await userEvent.type(ph.getByRole("textbox", { name: "At least" }), "6");
+    expect(block().routes?.routes[0]?.limits).toEqual([{ field: "lead", max: 90, unit: "mg/kg" }, { field: "ph", max: 12, min: 6 }]);
+    valid();
+    // A second route starts as a copy of the first; the author changes name, kind, price and values.
+    await userEvent.click(screen.getByRole("button", { name: "Add route" }));
+    const second = within(screen.getByRole("listitem", { name: "Route 2: Route 2" }));
+    const name = second.getByRole("textbox", { name: /Name of the route/u });
+    await userEvent.clear(name);
+    await userEvent.type(name, "External landfill{Tab}");
+    await userEvent.selectOptions(within(screen.getByRole("listitem", { name: "Route 2: External landfill" })).getByRole("combobox", { name: "Kind" }), "warn");
+    await userEvent.type(screen.getByRole("textbox", { name: /Price/u }), "48 EUR/t");
+    expect(block().routes?.routes[1]).toEqual({ name: "External landfill", tone: "warn", price: "48 EUR/t", limits: [{ field: "lead", max: 90, unit: "mg/kg" }, { field: "ph", max: 12, min: 6 }] });
+    valid();
+    await userEvent.click(screen.getByRole("button", { name: "Move route “External landfill” up" }));
+    expect(block().routes?.routes.map((r) => r.name)).toEqual(["External landfill", "Route 1"]);
+    valid();
+    expect(await axe(document.body)).toHaveNoViolations();
+    // A field that is no longer read takes its limits and its unit with it.
+    await userEvent.click(screen.getByRole("checkbox", { name: "Unit" }));
+    expect(block().routes?.routes[0]?.limits[0]).toEqual({ field: "lead", max: 90 });
+    valid();
+    await userEvent.click(screen.getByRole("checkbox", { name: "pH" }));
+    expect(block().routes?.routes.map((r) => r.limits.map((l) => l.field))).toEqual([["lead"], ["lead"]]);
+    valid();
+    await flip("Acceptance routes");
+    expect(block().routes).toBeUndefined();
+    valid();
+  });
+
+  it("opens the acceptance template with routes that the builder can show", () => {
+    const screens = fromRuntime(starterScreens("acceptance", { locale: "en" }));
+    expect(errorsOf(screens)).toEqual([]);
+    const block = screens.screens[0]?.blocks.find((b) => b.type === "document");
+    expect(block?.type === "document" ? block.routes?.routes.map((r) => r.name) : undefined).toEqual(["Recycling in the own plant", "Backfilling of the own pit", "Own landfill", "External landfill"]);
+  });
+
   it("reads a text with any model and then keeps no page", async () => {
     const block = await open(options(model("plain", false), model("vision", true)));
     await flip("Keep the pictures of the pages");

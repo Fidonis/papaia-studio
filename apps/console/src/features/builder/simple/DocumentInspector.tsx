@@ -12,7 +12,8 @@ import { useEditor } from "./context";
 import { usePatch } from "./fields";
 import { FormProcessSettings } from "./FormProcessSettings";
 import { LimitsInspector } from "./LimitsInspector";
-import { checkDocument, type Column, compact, DOCUMENT_INPUTS, type DocumentArticles, type DocumentBlock, type DocumentCheckKind, type DocumentInput, type DocumentTexts, findTable, keepOfDocument, limitDocument, MAX_DOCUMENT_PAGES, ownColumns, pagesOfDocument, type Table, tables, withFields } from "./model";
+import { checkDocument, type Column, compact, DOCUMENT_INPUTS, type DocumentArticles, type DocumentBlock, type DocumentCheckKind, type DocumentInput, type DocumentTexts, findTable, keepOfDocument, limitDocument, MAX_DOCUMENT_FIELDS, MAX_DOCUMENT_PAGES, ownColumns, pagesOfDocument, routeDocument, type Table, tables, withFields } from "./model";
+import { RoutesInspector } from "./RoutesInspector";
 import { fieldId } from "./RequiredText";
 
 const optional = (text: string): string | undefined => (text === "" ? undefined : text);
@@ -29,6 +30,7 @@ function useDocumentTexts(): DocumentTexts {
     },
     limit: { result: t("simple.document.limitResultLabel"), reason: t("simple.document.limitReasonLabel") },
     limitResults: { good: t("simple.document.limitResults.good"), warn: t("simple.document.limitResults.warn"), bad: t("simple.document.limitResults.bad"), undecided: t("simple.document.limitResults.undecided") },
+    route: { result: t("simple.document.routeResultLabel"), route: t("simple.document.routeLabel"), reason: t("simple.document.routeReasonLabel") },
     results: { found: t("simple.document.results.found"), possible: t("simple.document.results.possible"), none: t("simple.document.results.none"), unreadable: t("simple.document.results.unreadable") },
   };
 }
@@ -151,9 +153,9 @@ export function DocumentInspector({ block }: { readonly block: DocumentBlock }):
         value={block.table}
         options={tables(screens).filter((table) => table.columns.some((c) => c.type !== "photo")).map((table) => ({ value: table.name, label: table.label ?? table.name }))}
         onChange={(name) => {
-          const columns = (findTable(screens, name)?.columns ?? []).filter((c) => c.type !== "photo").slice(0, 40);
+          const columns = (findTable(screens, name)?.columns ?? []).filter((c) => c.type !== "photo").slice(0, MAX_DOCUMENT_FIELDS);
           // The other columns belong to the table before; the switches below set them up again.
-          patch(t("simple.inspector.saveInto"), { table: name, fields: columns.map((c) => ({ column: c.name })), pageColumn: undefined, morePageColumns: undefined, process: undefined, textColumn: undefined, checks: undefined, limits: undefined });
+          patch(t("simple.inspector.saveInto"), { table: name, fields: columns.map((c) => ({ column: c.name })), pageColumn: undefined, morePageColumns: undefined, process: undefined, textColumn: undefined, checks: undefined, limits: undefined, routes: undefined });
         }}
       />
       <fieldset className="simple-fieldset" aria-describedby={`${id}-hint`}>
@@ -205,8 +207,10 @@ export function DocumentInspector({ block }: { readonly block: DocumentBlock }):
       <Switch label={t("simple.document.check")} description={t("simple.document.checkHint")} checked={checked("dangerous_goods")} onChange={(on) => { step(t("simple.document.check"), (s) => checkDocument(s, block.id, "dangerous_goods", on, texts)); }} />
       <ArticleList block={block} />
       <Switch label={t("simple.document.checkWaste")} description={t("simple.document.checkWasteHint")} checked={checked("hazardous_waste")} onChange={(on) => { step(t("simple.document.checkWaste"), (s) => checkDocument(s, block.id, "hazardous_waste", on, texts)); }} />
-      <Switch label={t("simple.document.limits")} description={t("simple.document.limitsHint")} checked={block.limits !== undefined} onChange={(on) => { step(t("simple.document.limits"), (s) => limitDocument(s, block.id, on, texts)); }} />
+      <Switch label={t("simple.document.limits")} description={t(block.routes === undefined ? "simple.document.limitsHint" : "simple.document.routesOther")} checked={block.limits !== undefined} disabled={block.routes !== undefined} onChange={(on) => { step(t("simple.document.limits"), (s) => limitDocument(s, block.id, on, texts)); }} />
       <LimitsInspector block={block} />
+      <Switch label={t("simple.document.routes")} description={t(block.limits === undefined ? "simple.document.routesHint" : "simple.document.routesOther")} checked={block.routes !== undefined} disabled={block.limits !== undefined} onChange={(on) => { step(t("simple.document.routes"), (s) => routeDocument(s, block.id, on, texts)); }} />
+      <RoutesInspector block={block} />
       <TextField label={t("simple.inspector.submitLabel")} value={block.submitLabel ?? ""} maxLength={40} onChange={(v) => { patch(t("simple.inspector.submitLabel"), { submitLabel: optional(v) }); }} />
       <TextField label={t("simple.inspector.successMessage")} value={block.successMessage ?? ""} maxLength={240} onChange={(v) => { patch(t("simple.inspector.successMessage"), { successMessage: optional(v) }); }} />
       <FormProcessSettings block={block} />
