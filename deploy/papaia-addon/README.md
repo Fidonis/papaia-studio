@@ -332,21 +332,30 @@ Data sources of `kind: file` (for example a DATEV CSV export,
 the host, `PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR` in the add-on `.env`. The gateway mounts it read-only at
 `/var/lib/papaia-studio/file-sources`; paths in data sources are relative to it, absolute paths and `..` are refused.
 
-The default `./data/file-sources` lies in the folder of the installed version, and an upgrade brings a new folder: the
-files stay in the old one. For real exports set an absolute path outside the add-on's folder:
+While the variable is empty, the folder is `addon-data/papaia-studio/file-sources` in the workspace of the core
+(`PAPAIA_WORKSPACE_DIR` in `$PAPAIA_CONFIG_DIR/.env`, the folder that holds the `papaia` checkout). It lies outside the
+add-on, because an upgrade brings a new folder. Create it before the first start:
 
 ```bash
-sudo install -d -o "$(id -un)" -m 0755 /srv/studio-files
-# in $PAPAIA_CONFIG_DIR/addons/papaia-studio/.env:
-#   PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR=/srv/studio-files
+sudo install -d -o "$(id -un)" -m 0755 <PAPAIA_WORKSPACE_DIR>/addon-data/papaia-studio/file-sources
 papaia-ctl addon start papaia-studio
 ```
 
+For another place set an absolute path in `$PAPAIA_CONFIG_DIR/addons/papaia-studio/.env`, for example
+`PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR=/srv/studio-files`, and create that folder the same way.
+
+- **These files are yours to back up and to delete.** `papaia-ctl backup` leaves them out, because Studio only reads
+  them. `addon remove`, `addon uninstall` (with `--purge-data` as well) and `addon forget` do not touch the default folder:
+  delete exports with personal data yourself when they are no longer needed.
 - **A folder that does not exist** is created by Docker at the start, empty and owned by root. Studio runs with it, but
   only root can put files in. Create the folder yourself as above, or hand it over afterwards:
   `sudo chown "$(id -un)" <folder>`.
 - **Rights.** The gateway reads as user 10001: the folder needs `0755` and the files `0644`, or a group or ACL that lets
   10001 read.
+- **`PAPAIA_WORKSPACE_DIR` was never set.** `papaia-ctl setup` fills it in when the folder of the checkout is named
+  `papaia`, and warns otherwise. Until then the core's placeholder `/srv/papaia/workspace` applies, also when the value
+  is empty, and Docker creates the folder there. Docker Desktop on a Mac shares no `/srv` by default and refuses the start: set
+  `PAPAIA_WORKSPACE_DIR` or the variable above.
 
 ## Language models
 
@@ -653,6 +662,7 @@ certificate: every row names `papaia-studio/gateway`.
 ## Backup and restore
 
 `papaia-ctl backup` and `papaia-ctl restore` of the core cover Studio; no extra step is needed.
+Only the files in the drop folder are yours to back up ([Data files](#data-files)).
 The manifest declares what goes into a backup (`volumes:`, contract generation 13):
 
 | Volume | Backup | Holds |
