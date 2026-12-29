@@ -9929,6 +9929,11 @@ export interface components {
             readonly blocked: boolean;
             /** Changes */
             readonly changes: readonly components["schemas"]["CapabilityChangeOut"][];
+            /**
+             * Company Memory Models
+             * @description Model aliases that get what the company keeps (ADR-0102).
+             */
+            readonly company_memory_models: readonly string[];
             /** Counts */
             readonly counts: {
                 readonly [key: string]: number;

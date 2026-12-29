@@ -17,6 +17,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Erasing the names of approvers locks the apps first**, like every decision about versions, so that the two cannot wait
   for each other.
 
+### Added
+
+- **What the company keeps, on the review page:** the summary of a review names every model of the version that
+  gets what the company keeps (ADR-0102), not only the comparison of versions that switches it on.
+
 ## [0.3.0] - 2026-12-29
 
 First published release, for papaia core 1.16.0. Version 0.2.0 was never published: there is no

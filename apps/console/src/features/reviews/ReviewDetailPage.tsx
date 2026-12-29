@@ -181,6 +181,7 @@ function ReviewSummaryCard({ detail }: { readonly detail: ReviewDetail }): React
   const { t, tp, label } = useI18n();
   const { review } = detail;
   const audience = riskView(detail.diff.risk).audience;
+  const memory = detail.diff.company_memory_models;
   const live = review.kind !== "pre" && review.app_slug !== null;
   return (
     <section aria-labelledby="review-summary" className="card stack-sm">
@@ -219,6 +220,12 @@ function ReviewSummaryCard({ detail }: { readonly detail: ReviewDetail }): React
               {label("reach", review.reach)}
               {audience === undefined ? null : <span className="meta"> ({tp("review.audienceCount", audience)})</span>}
             </dd>
+          </div>
+        )}
+        {memory.length === 0 ? null : (
+          <div className="dl__row">
+            <dt>{t("review.summary.companyMemory")}</dt>
+            <dd>{tp("review.companyMemoryModels", memory.length, { models: memory.join(", ") })}</dd>
           </div>
         )}
       </dl>

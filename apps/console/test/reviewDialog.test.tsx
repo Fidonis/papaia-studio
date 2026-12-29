@@ -43,6 +43,7 @@ const REVIEW: ReviewDetail = {
     tier: "H",
     risk: {},
     approved_scopes: [],
+    company_memory_models: [],
     changes: [
       { kind: "permission", op: "added", subject: "tool:erp/update_order:write", tier: "H", before: null, after: null },
       { kind: "visibility", op: "changed", subject: "reach", tier: "T", before: "team", after: "department" },
@@ -164,6 +165,16 @@ describe("ReviewDetailView", () => {
     expect(screen.getByText("All changes since version 5, the last version that a review approved.")).toBeInTheDocument();
     // What the author wrote comes before the vetted runtime.
     expect(screen.getAllByRole("region", { name: /index\.html|runtime\.js/u }).map((r) => r.querySelector(".diff__path")?.textContent)).toEqual(["index.html", "vendor/runtime.js"]);
+  });
+
+  it("names the models that get what the company keeps, and says nothing when none does", async () => {
+    const memory = { ...REVIEW, diff: { ...REVIEW.diff, company_memory_models: ["chat-large", "chat-small"] } };
+    const { unmount } = renderWithProviders(<ReviewDetailView detail={memory} />, { routes: CODE_ROUTES });
+    expect(await screen.findByText("Yes, for the models chat-large, chat-small, up to the data class of the request")).toBeInTheDocument();
+    unmount();
+    renderWithProviders(<ReviewDetailView detail={REVIEW} />, { routes: CODE_ROUTES });
+    expect(await screen.findByRole("heading", { level: 1, name: "Decision on Purchase requests" })).toBeInTheDocument();
+    expect(screen.queryByText("What the company keeps")).not.toBeInTheDocument();
   });
 
   it("says that a first version is shown as a whole, and why somebody decided as they did", async () => {

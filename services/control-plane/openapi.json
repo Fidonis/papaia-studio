@@ -12709,6 +12709,14 @@
             "title": "Changes",
             "type": "array"
           },
+          "company_memory_models": {
+            "description": "Model aliases that get what the company keeps (ADR-0102).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Company Memory Models",
+            "type": "array"
+          },
           "counts": {
             "additionalProperties": {
               "type": "integer"
@@ -12765,7 +12773,8 @@
           "blocked",
           "counts",
           "findings",
-          "approved_scopes"
+          "approved_scopes",
+          "company_memory_models"
         ],
         "title": "ReviewDiffOut",
         "type": "object"

@@ -24930,6 +24930,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.companyMemoryModels.one",
+    "text": "Ja, für das Modell {models}, bis zur Datenklasse der Anfrage",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.companyMemoryModels.other",
+    "text": "Ja, für die Modelle {models}, bis zur Datenklasse der Anfrage",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.decide",
     "text": "Entscheidung",
     "kind": "text"
@@ -25052,6 +25062,11 @@
   {
     "key": "i18n:base.review.summary.audience",
     "text": "Personenkreis",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.summary.companyMemory",
+    "text": "Wissen des Unternehmens",
     "kind": "text"
   },
   {
