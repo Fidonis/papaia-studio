@@ -1,0 +1,101 @@
+{
+  "description": "A confirmation that hands over a photo, fills a field twice, names an unknown column and links to an entry no list shows.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "orders",
+        "class": "internal",
+        "columns": [
+          {
+            "name": "customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "due_on",
+            "type": "date"
+          },
+          {
+            "name": "accepted_at",
+            "type": "datetime"
+          },
+          {
+            "name": "done_at",
+            "type": "datetime"
+          },
+          {
+            "name": "proof",
+            "type": "photo"
+          }
+        ],
+        "assignment": {
+          "steps": [
+            {
+              "label": "Accepted",
+              "column": "accepted_at"
+            },
+            {
+              "label": "Done",
+              "column": "done_at",
+              "photo": "proof",
+              "process": {
+                "target": "order-done",
+                "fields": [
+                  {
+                    "name": "proof",
+                    "column": "proof"
+                  },
+                  {
+                    "name": "proof",
+                    "column": "nothing"
+                  }
+                ],
+                "link": "order_link"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "screens": [
+      {
+        "id": "all",
+        "title": "All",
+        "blocks": [
+          {
+            "id": "form",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "customer"
+              },
+              {
+                "column": "due_on"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "process_photo",
+      "path": "/tables/0/assignment/steps/1/process/fields/0/column"
+    },
+    {
+      "code": "duplicate_process_field",
+      "path": "/tables/0/assignment/steps/1/process/fields/1/name"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/tables/0/assignment/steps/1/process/fields/1/column"
+    },
+    {
+      "code": "process_link_screen",
+      "path": "/tables/0/assignment/steps/1/process/link"
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "description": "A confirmation that hands the entry over to a process (ADR-0113): the target joins the flow permission, the mapping and the link to the list of all entries go into the manifest.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "orders",
+        "class": "internal",
+        "columns": [
+          {
+            "name": "customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "due_on",
+            "type": "date"
+          },
+          {
+            "name": "accepted_at",
+            "type": "datetime"
+          },
+          {
+            "name": "done_at",
+            "type": "datetime"
+          },
+          {
+            "name": "proof",
+            "type": "photo"
+          }
+        ],
+        "assignment": {
+          "steps": [
+            {
+              "label": "Accepted",
+              "column": "accepted_at"
+            },
+            {
+              "label": "Done",
+              "column": "done_at",
+              "photo": "proof",
+              "process": {
+                "target": "order-done",
+                "fields": [
+                  {
+                    "name": "customer",
+                    "column": "customer"
+                  },
+                  {
+                    "name": "done_at",
+                    "column": "done_at"
+                  }
+                ],
+                "link": "order_link"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "screens": [
+      {
+        "id": "mine",
+        "title": "Mine",
+        "blocks": [
+          {
+            "id": "mine",
+            "type": "assignments",
+            "table": "orders",
+            "view": "mine",
+            "labelColumn": "customer",
+            "columns": [
+              "due_on"
+            ],
+            "dateColumn": "due_on"
+          }
+        ]
+      },
+      {
+        "id": "all",
+        "title": "All",
+        "blocks": [
+          {
+            "id": "all",
+            "type": "assignments",
+            "table": "orders",
+            "view": "all"
+          },
+          {
+            "id": "form",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "customer"
+              },
+              {
+                "column": "due_on"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "egress",
+        "channel": "flow",
+        "targets": [
+          "order-done"
+        ]
+      },
+      {
+        "kind": "store",
+        "tables": [
+          "orders"
+        ]
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "photo"
+        ],
+        "class": "internal"
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "orders",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "customer",
+              "type": "text"
+            },
+            {
+              "name": "due_on",
+              "type": "date"
+            },
+            {
+              "name": "accepted_at",
+              "type": "datetime"
+            },
+            {
+              "name": "done_at",
+              "type": "datetime"
+            },
+            {
+              "name": "proof",
+              "type": "attachment"
+            }
+          ],
+          "assignment": {
+            "confirm": [
+              "accepted_at",
+              "done_at",
+              "proof"
+            ],
+            "screen": "mine",
+            "handover": [
+              {
+                "step": "done_at",
+                "target": "order-done",
+                "fields": {
+                  "customer": "customer",
+                  "done_at": "done_at"
+                },
+                "link": {
+                  "field": "order_link",
+                  "screen": "all"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

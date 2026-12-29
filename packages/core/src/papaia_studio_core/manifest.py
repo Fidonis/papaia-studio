@@ -710,7 +710,9 @@ class StoreTable(_Model):
             )
             if files:
                 # Flow takes text, numbers, dates and yes/no; the link leads to a photo.
-                raise ValueError("attachment and JSON columns cannot be handed over: " + ", ".join(files))
+                raise ValueError(
+                    "attachment and JSON columns cannot be handed over: " + ", ".join(files)
+                )
         return self
 
     @field_validator("columns")
@@ -1173,8 +1175,7 @@ class Spec(_Model):
         flow = {
             target
             for permission in self.permissions
-            if isinstance(permission, EgressPermission)
-            and permission.channel is EgressChannel.FLOW
+            if isinstance(permission, EgressPermission) and permission.channel is EgressChannel.FLOW
             for target in permission.targets
         }
         for table in self.store.tables:

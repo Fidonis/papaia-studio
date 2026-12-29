@@ -400,17 +400,48 @@ def _assignment_changes(
     """
     old = () if before is None or before.assignment is None else before.assignment.confirm
     new = () if after.assignment is None else after.assignment.confirm
-    if set(old) == set(new):
-        return []
 
     def signature(columns: tuple[str, ...]) -> str | None:
         if not columns:
             return None
         return _canonical({"ops": ["update"], "rows": "assigned", "columns": sorted(columns)})
 
+    changes = _step_handover_changes(name, before, after, floor)
+    if set(old) == set(new):
+        return changes
     op = ChangeOp.ADDED if not old else ChangeOp.CHANGED if new else ChangeOp.REMOVED
     subject = f"{name}:assignee"
-    return [Change(ChangeKind.STORE_GRANT, op, subject, floor, signature(old), signature(new))]
+    return [
+        Change(ChangeKind.STORE_GRANT, op, subject, floor, signature(old), signature(new)),
+        *changes,
+    ]
+
+
+def _step_handover_changes(
+    name: str, before: StoreTable | None, after: StoreTable, floor: RiskTier
+) -> list[Change]:
+    """What a confirmation hands over to a process (ADR-0113), read from the manifest.
+
+    ``<target>:<field of the process>`` and the column it gets, like the hand-over
+    of a form; the step that starts it is part of the value.
+    """
+
+    def facts(table: StoreTable | None) -> dict[str, str]:
+        if table is None or table.assignment is None:
+            return {}
+        found: dict[str, str] = {}
+        for handover in table.assignment.handover:
+            at = f" ({name}.{handover.step})"
+            found[f"{handover.target}:{at}"] = "start"
+            for process_field, column in handover.fields.items():
+                found[f"{handover.target}:{process_field}{at}"] = f"{name}.{column}"
+            if handover.link is not None:
+                found[f"{handover.target}:{handover.link.field}{at}"] = (
+                    f"{name}: link /{handover.link.screen}"
+                )
+        return found
+
+    return _diff_mapping(facts(before), facts(after), ChangeKind.HANDOVER, floor, floor)
 
 
 _REACH_TIER = {

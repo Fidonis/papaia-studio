@@ -575,7 +575,11 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
   // A confirmation that goes on to a process names columns like a form (ADR-0113).
   (app.tables ?? []).forEach((table, t) => {
     (table.assignment?.steps ?? []).forEach((step, i) => {
-      if (step.process !== undefined) checkProcess(`/tables/${String(t)}/assignment/steps/${String(i)}`, table, step.process);
+      if (step.process === undefined) return;
+      const spath = `/tables/${String(t)}/assignment/steps/${String(i)}`;
+      checkProcess(spath, table, step.process);
+      const listed = app.screens.some((s) => s.blocks.some((b) => b.type === "assignments" && b.table === table.name));
+      if (step.process.link !== undefined && !listed) add(`${spath}/process/link`, `the link needs a list of the entries of "${table.name}" to open`);
     });
   });
 
