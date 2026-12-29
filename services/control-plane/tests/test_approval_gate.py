@@ -773,7 +773,11 @@ async def test_a_copy_of_a_rejected_version_is_reviewed_before_use(
     async with ctx.db.session() as session:
         kept = await session.scalar(select(App.origin).where(App.slug == "copy-one"))
     assert kept is not None and kept["refused"] is True
-    first = await _release(flow, copy, _manifest("copy-one"))
+    await flow.commit(copy, {"papaia-studio.yaml": _manifest("copy-one")})
+    preview = await _preview_of(flow, copy)
+    approval = preview["approval"]
+    assert (approval["when"], approval["reason"]) == ("before_use", "rejected")
+    first = await _request(flow, copy)
     assert first["status"] == "pending_review" and await _running(ctx, copy) is None
     review = await _review(ctx, first["id"])
     assert (await _act(flow, review, "u-pia", PIA, review.required_roles[0])).status_code == 200
@@ -781,6 +785,61 @@ async def test_a_copy_of_a_rejected_version_is_reviewed_before_use(
     # Once the copy has an approved version, its rule counts as it is written.
     second = await _release(flow, copy, _manifest("copy-one"), **{"index.html": _html("two")})
     assert second["status"] == "approved" and await _running(ctx, copy) == 2
+
+
+async def _preview_of(flow: Any, app_id: str) -> dict[str, Any]:
+    response = await flow.api.request(
+        "GET",
+        f"/api/v1/apps/{app_id}/drafts/main/publish-preview",
+        flow.AUTHOR,
+        claims=flow.author_claims(),
+    )
+    assert response.status_code == 200, response.text
+    return dict(response.json())
+
+
+async def _refused_source(flow: Any, ctx: AppContext) -> str:
+    """An app whose latest decision refused the work its draft holds."""
+    source = await _app(flow)
+    await _set_rules(flow, ctx, {"T": LIVE_FIRST})
+    await flow.commit(source, {"papaia-studio.yaml": _manifest(), "index.html": _html("bad")})
+    asked = await _request(flow, source, promote_on_approval=False)
+    await _reject(flow, await _review(ctx, asked["id"]), "u-pia", PIA)
+    return source
+
+
+async def test_a_copy_kept_without_the_refusal_asks_its_original(
+    flow: Any, ctx: AppContext
+) -> None:
+    """Copies of 0.3.0 kept no ``refused``: the original answers while it exists."""
+    copy = await _copy(flow, await _refused_source(flow, ctx))
+    async with ctx.db.session() as session:
+        app = await session.scalar(select(App).where(App.slug == "copy-one"))
+        assert app is not None and app.origin is not None
+        app.origin = {k: v for k, v in app.origin.items() if k != "refused"}
+    first = await _release(flow, copy, _manifest("copy-one"))
+    assert first["status"] == "pending_review" and await _running(ctx, copy) is None
+
+
+async def test_a_copy_of_a_copy_carries_the_refusal_until_the_copy_approved_one(
+    flow: Any, ctx: AppContext
+) -> None:
+    copy = await _copy(flow, await _refused_source(flow, ctx))
+    second = await _copy(flow, copy, "copy-two")
+    async with ctx.db.session() as session:
+        kept = await session.scalar(select(App.origin).where(App.slug == "copy-two"))
+    assert kept is not None and kept["refused"] is True
+    # The first copy gets a version approved; a copy of it from then on brings nothing refused.
+    first = await _release(flow, copy, _manifest("copy-one"))
+    review = await _review(ctx, first["id"])
+    assert (await _act(flow, review, "u-pia", PIA, review.required_roles[0])).status_code == 200
+    await _copy(flow, copy, "copy-three")
+    async with ctx.db.session() as session:
+        later = await session.scalar(select(App.origin).where(App.slug == "copy-three"))
+    assert later is not None and later["refused"] is False
+    # The second copy was made before; it still waits for its own first approval.
+    waits = await _release(flow, second, _manifest("copy-two"))
+    assert waits["status"] == "pending_review"
 
 
 async def test_a_copy_of_an_approved_version_goes_live_first(flow: Any, ctx: AppContext) -> None:

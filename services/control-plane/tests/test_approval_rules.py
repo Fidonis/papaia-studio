@@ -887,6 +887,41 @@ async def test_an_erasure_removes_the_name_and_keeps_the_decision(
     assert again["own_lists"] == []
 
 
+async def test_an_erasure_locks_the_apps_before_anything_else(
+    flow: Any, ctx: AppContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Like every decision: the app first, then its versions, reviews, documents and trail."""
+    from papaia_studio_control_plane.services import approver_names, common, configdocs  # noqa: PLC0415
+
+    review = await _pending(flow, ctx, [person("u-pia")])
+    steps: list[str] = []
+    lock, store, erase = (
+        common.lock_apps,
+        configdocs.store_document,
+        approver_names.erase,
+    )
+
+    async def erasing(*args: Any, **kwargs: Any) -> int:
+        steps.append("erase")
+        return await erase(*args, **kwargs)
+
+    async def locking(session: Any, ids: Any) -> None:
+        wanted = set(ids)
+        steps.append("lock" if review.app_id in wanted else "lock without the app")
+        await lock(session, wanted)
+
+    async def storing(*args: Any, **kwargs: Any) -> Any:
+        if "erase" in steps:
+            steps.append("document")
+        return await store(*args, **kwargs)
+
+    monkeypatch.setattr(approver_names, "erase", erasing)
+    monkeypatch.setattr(approver_names, "lock_apps", locking)
+    monkeypatch.setattr(configdocs, "store_document", storing)
+    await _erased(flow, "u-pia")
+    assert steps[:3] == ["erase", "lock", "document"] and steps.count("lock") == 1, steps
+
+
 async def test_an_erasure_applied_again_spares_a_later_entry(flow: Any, ctx: AppContext) -> None:
     await _set_rules(flow, ctx, {"T": row("before_use", [person("u-pia")])})
     await _erased(flow, "u-pia")
