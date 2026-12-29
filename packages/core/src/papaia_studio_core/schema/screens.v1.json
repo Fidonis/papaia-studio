@@ -1563,7 +1563,7 @@
         "fields": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 40,
+          "maxItems": 56,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -1642,6 +1642,9 @@
         },
         "limits": {
           "$ref": "#/$defs/DocumentLimits"
+        },
+        "routes": {
+          "$ref": "#/$defs/DocumentRoutes"
         },
         "submitLabel": {
           "type": "string",
@@ -1832,6 +1835,104 @@
       },
       "required": [
         "rules"
+      ]
+    },
+    "DocumentRoutes": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Acceptance routes looked at in order, best first; the first route whose limits all hold is named (ADR-0112). A missing or unconfirmed value, or another unit, makes the result undecided. Not together with limits.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "routes": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 8,
+          "description": "Best route first. Without a route every result is undecided.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "tone": {
+                "enum": [
+                  "good",
+                  "warn"
+                ],
+                "description": "good for an own route, warn for one outside the company."
+              },
+              "price": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "description": "Shown with the route as written, for example per tonne."
+              },
+              "limits": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 56,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "field": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                      "description": "Column of a number field of this block."
+                    },
+                    "max": {
+                      "type": "number",
+                      "description": "Highest value that still fits."
+                    },
+                    "min": {
+                      "type": "number",
+                      "description": "Lowest value that still fits."
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20,
+                      "description": "Unit of min and max; needed when the field has a unitColumn. Never converted."
+                    }
+                  },
+                  "required": [
+                    "field"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "name",
+              "tone",
+              "limits"
+            ]
+          }
+        },
+        "resultColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Choice column with the options good, warn, bad and undecided, or a text column."
+        },
+        "routeColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Text column that gets the name of the route found."
+        },
+        "reasonColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Longtext column that gets the reasons."
+        }
+      },
+      "required": [
+        "routes"
       ]
     },
     "FilterBlock": {

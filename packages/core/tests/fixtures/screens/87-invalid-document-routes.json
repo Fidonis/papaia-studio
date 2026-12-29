@@ -1,0 +1,233 @@
+{
+  "description": "Acceptance routes that cannot be compared: a text field, no bound, a route twice, units nobody reads or that differ, a field twice, wrong result columns, and routes next to limits.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "lots",
+        "columns": [
+          {
+            "name": "sample",
+            "label": "Sample",
+            "type": "text"
+          },
+          {
+            "name": "lead",
+            "label": "Lead",
+            "type": "decimal"
+          },
+          {
+            "name": "lead_unit",
+            "label": "Unit of lead",
+            "type": "text"
+          },
+          {
+            "name": "ph",
+            "label": "pH",
+            "type": "decimal"
+          },
+          {
+            "name": "result",
+            "label": "Result",
+            "type": "choice",
+            "options": [
+              "good",
+              "bad"
+            ]
+          },
+          {
+            "name": "route",
+            "label": "Route",
+            "type": "longtext"
+          },
+          {
+            "name": "reasons",
+            "label": "Reasons",
+            "type": "longtext"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "check",
+        "title": "Check",
+        "blocks": [
+          {
+            "id": "routes",
+            "type": "document",
+            "model": "vision",
+            "table": "lots",
+            "fields": [
+              {
+                "column": "sample"
+              },
+              {
+                "column": "lead",
+                "unitColumn": "lead_unit"
+              },
+              {
+                "column": "lead_unit"
+              },
+              {
+                "column": "ph"
+              }
+            ],
+            "routes": {
+              "routes": [
+                {
+                  "name": "Recycling",
+                  "tone": "good",
+                  "limits": [
+                    {
+                      "field": "lead",
+                      "max": 100,
+                      "unit": "mg/kg"
+                    },
+                    {
+                      "field": "sample",
+                      "max": 1
+                    },
+                    {
+                      "field": "ph"
+                    }
+                  ]
+                },
+                {
+                  "name": "recycling",
+                  "tone": "good",
+                  "limits": [
+                    {
+                      "field": "lead",
+                      "max": 200
+                    },
+                    {
+                      "field": "ph",
+                      "min": 9,
+                      "max": 6
+                    },
+                    {
+                      "field": "ghost",
+                      "max": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "Landfill",
+                  "tone": "warn",
+                  "price": "45 EUR/t",
+                  "limits": [
+                    {
+                      "field": "lead",
+                      "max": 1000,
+                      "unit": "µg/kg"
+                    },
+                    {
+                      "field": "ph",
+                      "max": 12,
+                      "unit": "pH"
+                    },
+                    {
+                      "field": "lead",
+                      "max": 5,
+                      "unit": "mg/kg"
+                    }
+                  ]
+                }
+              ],
+              "resultColumn": "result",
+              "routeColumn": "route",
+              "reasonColumn": "reasons"
+            }
+          },
+          {
+            "id": "both",
+            "type": "document",
+            "model": "vision",
+            "table": "lots",
+            "fields": [
+              {
+                "column": "ph"
+              }
+            ],
+            "limits": {
+              "rules": [
+                {
+                  "field": "ph",
+                  "op": "lte",
+                  "value": 12,
+                  "tone": "good",
+                  "text": "Fine"
+                }
+              ]
+            },
+            "routes": {
+              "routes": [
+                {
+                  "name": "Recycling",
+                  "tone": "good",
+                  "limits": [
+                    {
+                      "field": "ph",
+                      "max": 12
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "route_field",
+      "path": "/screens/0/blocks/0/routes/routes/0/limits/1/field"
+    },
+    {
+      "code": "route_bound",
+      "path": "/screens/0/blocks/0/routes/routes/0/limits/2"
+    },
+    {
+      "code": "route_twice",
+      "path": "/screens/0/blocks/0/routes/routes/1/name"
+    },
+    {
+      "code": "route_unit",
+      "path": "/screens/0/blocks/0/routes/routes/1/limits/0/unit"
+    },
+    {
+      "code": "route_bound",
+      "path": "/screens/0/blocks/0/routes/routes/1/limits/1/min"
+    },
+    {
+      "code": "route_field",
+      "path": "/screens/0/blocks/0/routes/routes/1/limits/2/field"
+    },
+    {
+      "code": "route_unit",
+      "path": "/screens/0/blocks/0/routes/routes/2/limits/0/unit"
+    },
+    {
+      "code": "route_unit",
+      "path": "/screens/0/blocks/0/routes/routes/2/limits/1/unit"
+    },
+    {
+      "code": "route_field",
+      "path": "/screens/0/blocks/0/routes/routes/2/limits/2/field"
+    },
+    {
+      "code": "document_result_options",
+      "path": "/screens/0/blocks/0/routes/resultColumn"
+    },
+    {
+      "code": "document_column_type",
+      "path": "/screens/0/blocks/0/routes/routeColumn"
+    },
+    {
+      "code": "routes_with_limits",
+      "path": "/screens/0/blocks/1/routes"
+    }
+  ]
+}

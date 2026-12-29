@@ -558,6 +558,41 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       if (rule.unit !== undefined && !units.has(rule.field)) units.set(rule.field, rule.unit);
     });
   };
+  /** Acceptance routes (ADR-0112): limits on number fields, a unit that can be compared, each route named once. */
+  const checkRoutes = (path: string, table: Table, block: DocumentBlock): void => {
+    const { routes } = block;
+    if (routes === undefined) return;
+    if (block.limits !== undefined) add(`${path}/routes`, "a block checks either limits or acceptance routes, not both");
+    const units = new Map<string, string>();
+    const names = new Set<string>();
+    routes.routes.forEach((route, r) => {
+      const rpath = `${path}/routes/routes/${String(r)}`;
+      const name = route.name.trim().toLowerCase();
+      if (names.has(name)) add(`${rpath}/name`, `the route "${route.name}" is there twice`);
+      names.add(name);
+      const seen = new Set<string>();
+      route.limits.forEach((limit, l) => {
+        const lpath = `${rpath}/limits/${String(l)}`;
+        const field = block.fields.find((f) => f.column === limit.field);
+        const type = columnOf(table, limit.field)?.type;
+        if (field === undefined || type === undefined) {
+          add(`${lpath}/field`, `"${limit.field}" is no field of this block`);
+          return;
+        }
+        if (seen.has(limit.field)) add(`${lpath}/field`, `the route "${route.name}" names "${limit.field}" twice`);
+        seen.add(limit.field);
+        if (type !== "integer" && type !== "decimal") add(`${lpath}/field`, `a route compares numbers; "${limit.field}" is ${type}`);
+        if (limit.max === undefined && limit.min === undefined) add(lpath, `the limit of "${limit.field}" needs a highest or a lowest value`);
+        else if (limit.max !== undefined && limit.min !== undefined && limit.min > limit.max) add(`${lpath}/min`, `the lowest value of "${limit.field}" is above its highest`);
+        if ((field.unitColumn === undefined) !== (limit.unit === undefined)) {
+          add(`${lpath}/unit`, field.unitColumn === undefined ? `no field holds the unit of "${limit.field}" (unitColumn), so it cannot be compared` : `"${limit.field}" has a field for its unit; name the unit of this limit`);
+        } else if (limit.unit !== undefined && (units.get(limit.field) ?? limit.unit) !== limit.unit) {
+          add(`${lpath}/unit`, `the limits of "${limit.field}" need one and the same unit`);
+        }
+        if (limit.unit !== undefined && !units.has(limit.field)) units.set(limit.field, limit.unit);
+      });
+    });
+  };
   /** The hand-over names columns of the table, each field of the process once (ADR-0104). */
   const checkProcess = (path: string, table: Table | undefined, process: FormProcess | undefined): void => {
     const names = new Set<string>();
@@ -619,6 +654,10 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
     checkLimits(path, table, block);
     checkResult(`${path}/limits/resultColumn`, table, block.limits?.resultColumn, LIMIT_STATES, taken);
     checkTarget(`${path}/limits/reasonColumn`, table, block.limits?.reasonColumn, ["longtext"], taken);
+    checkRoutes(path, table, block);
+    checkResult(`${path}/routes/resultColumn`, table, block.routes?.resultColumn, LIMIT_STATES, taken);
+    checkTarget(`${path}/routes/routeColumn`, table, block.routes?.routeColumn, ["text"], taken);
+    checkTarget(`${path}/routes/reasonColumn`, table, block.routes?.reasonColumn, ["longtext"], taken);
   };
 
   const screenIds = new Set<string>();
