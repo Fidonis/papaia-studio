@@ -49,13 +49,18 @@ export function sameUnit(a: string, b: string): boolean {
   return plain(a) === plain(b);
 }
 
-function gapOf(rule: LimitRule, found: LimitValue | undefined): LimitGap | undefined {
+/** Why a value cannot be compared with a limit in `unit`, or nothing when it can; acceptance routes ask the same (ADR-0112). */
+export function valueGap(found: LimitValue | undefined, unit: string | undefined, number: boolean): LimitGap | undefined {
   if (found?.value === undefined || found.value === null || found.value === "") return "missing";
-  if (rule.op !== "eq" && toNumber(found.value) === undefined) return "missing";
+  if (number && toNumber(found.value) === undefined) return "missing";
   if (found.unsure === true) return "unsure";
-  if (rule.unit === undefined) return undefined;
+  if (unit === undefined) return undefined;
   if (found.unit === undefined || found.unit.trim() === "") return "unit_missing";
-  return sameUnit(found.unit, rule.unit) ? undefined : "unit";
+  return sameUnit(found.unit, unit) ? undefined : "unit";
+}
+
+function gapOf(rule: LimitRule, found: LimitValue | undefined): LimitGap | undefined {
+  return valueGap(found, rule.unit, rule.op !== "eq");
 }
 
 export function judge(rules: readonly LimitRule[], values: Readonly<Record<string, LimitValue>>): LimitResult {
