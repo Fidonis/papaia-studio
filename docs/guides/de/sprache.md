@@ -65,7 +65,7 @@ Backend geschickt.
 Mit der Vorlage **Vermerke per Sprache** diktieren Menschen auf der Baustelle einen Vermerk und ordnen ihn einem Kunden
 und einer Baustelle aus einer Liste zu; wie die Listen eingerichtet werden, steht in
 [dokumente.md](dokumente.md#werte-mit-einer-liste-abgleichen). Ihre Vermerke und ihr Sprachabschnitt haben die Klasse
-`personal`, daher braucht das Sprachmodell eine Zulassung für diese Klasse.
+`personal`, daher muss die Spracherkennung für diese Klasse freigeschaltet sein.
 
 ## Vor dem Einschalten
 

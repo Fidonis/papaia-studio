@@ -149,7 +149,7 @@ Friday", and the app files the note under customer number and site number.
   matched.
 - `within: {field, column}` narrows a list to the rows of another pick, for example the sites of the chosen
   customer.
-- The list is read with the rights of the person, like any source of the app, and its view or tool is part of the
+- The list is read with the rights of the person, like any source of the app, and its view or function is part of the
   manifest. **The rows never go to the model.**
 - At most 2,000 rows are read. For a longer list, give the app a view that narrows it (for example by branch); the
   app says when not every row can be suggested.

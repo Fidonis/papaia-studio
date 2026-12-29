@@ -123,7 +123,7 @@ approach instead.
 
 ## The other way: an import file
 
-Many business systems import CSV files, for example a booking proposal. A table block on an app table can write
+Many business systems import CSV files, for example a booking proposal. A table of the app can write
 such a file with the same words as the file data source above
 ([ADR-0114](../adr/0114-values-matched-against-a-list-and-import-files.md)). The delivery-note template writes one
 when "booking proposal" is chosen; there every saved note was compared by a person, so it has no `only`. An example:

@@ -157,12 +157,12 @@ Freitag“, und die App legt den Vermerk unter Kunden-Nr. und Baustellen-Nr. ab.
   und die App zeigt, dass er nicht zugeordnet ist.
 - `within: {field, column}` beschränkt eine Liste auf die Zeilen einer anderen Auswahl, zum Beispiel die Baustellen
   des gewählten Kunden.
-- Die Liste wird mit den Rechten der Person gelesen, wie jede Quelle der App, und ihre Sicht oder ihr Werkzeug steht
-  im Manifest. **Die Zeilen gehen nie an das Modell.**
+- Die Liste wird mit den Rechten der Person gelesen, wie jede Quelle der App, und ihre Sicht oder Funktion steht im
+  Manifest. **Die Zeilen gehen nie an das Modell.**
 - Gelesen werden höchstens 2.000 Zeilen. Für eine längere Liste bekommt die App eine Sicht, die sie eingrenzt (zum
   Beispiel nach Niederlassung); die App sagt, wenn nicht jede Zeile vorgeschlagen werden kann.
-- Ein Vermerk kann Personen nennen. Die Vorlage hält Vermerke in einer Tabelle der Klasse `personal`; das
-  Sprachmodell und das Modell, das die Felder füllt, brauchen eine Zulassung für diese Klasse.
+- Ein Vermerk kann Personen nennen. Die Vorlage hält Vermerke in einer Tabelle der Klasse `personal`; die
+  Spracherkennung und das Modell, das die Felder füllt, müssen für diese Klasse freigeschaltet sein.
 
 ## Wenn etwas nicht geht
 
