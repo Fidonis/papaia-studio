@@ -1385,7 +1385,7 @@ def reviewed_screen_facts(screens: bytes | None) -> dict[str, dict[str, str]]:
     """What a screens file decides beyond the looks, for the capability diff.
 
     ``handover``: ``<target>:<field of the process>`` and the columns it gets.
-    ``rule``: ``<block>:<check>`` and ``<block>:limits`` with their settings.
+    ``rule``: ``<block>:<check>``, ``<block>:limits`` and ``<block>:routes`` with their settings.
     ``reading``: ``<block>`` and what a model reads there and where it is kept.
     ``call``: the scope of a function or a process, and every way the blocks call
     it: with which values of which source, which fixed ones, which typed ones.
@@ -1420,10 +1420,11 @@ def reviewed_screen_facts(screens: bytes | None) -> dict[str, dict[str, str]]:
             continue
         for check in block.get("checks") or []:
             facts["rule"][f"{block['id']}:{check['kind']}"] = _fact(check)
-        if limits := block.get("limits"):
-            facts["rule"][f"{block['id']}:limits"] = _fact(
-                {key: value for key, value in limits.items() if key != "title"}
-            )
+        for setting in ("limits", "routes"):
+            if rules := block.get(setting):
+                facts["rule"][f"{block['id']}:{setting}"] = _fact(
+                    {key: value for key, value in rules.items() if key != "title"}
+                )
         facts["reading"][str(block["id"])] = _fact(
             {key: block[key] for key in _READING if key in block}
         )
