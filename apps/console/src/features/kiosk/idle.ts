@@ -12,6 +12,17 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
+/**
+ * Sent on `window` right before a kiosk session ends ("Switch person" or the
+ * idle end): whatever the shell holds for the person, such as an open
+ * recording, a pending recognition or speech, is dropped before the sign-out
+ * goes out, so nothing of it reaches the next person (ADR-0115).
+ */
+export const SESSION_ENDING = "papaia-studio:session-ending";
+
+/** How often an open recording counts as activity: well inside the shortest idle time of 30 s. */
+export const RECORDING_ACTIVITY_MS = 5000;
+
 /** Seconds before the end at which the warning appears. */
 export const WARNING_SECONDS = 20;
 
