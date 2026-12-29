@@ -2,7 +2,8 @@
 
 The console documents come from the gateway's renderer (the kit frame with this
 console build), their policy too, the web app manifests from the control plane
-and the symbols from the gateway. So the browser meets the bytes a deployment
+and from the gateway's address (ADR-0115), which must say the same, and the
+symbols from the gateway. So the browser meets the bytes a deployment
 sends; only the session and the app's data are the suite's own (``server.ts``).
 """
 
@@ -20,6 +21,7 @@ from papaia_studio_core.manifest import HomeScreenColor, HomeScreenIcon, load_ma
 from papaia_studio_gateway.console_frame import ConsoleFrame, Display
 from papaia_studio_gateway.console_frame import load_manifest as load_assets
 from papaia_studio_gateway.home_screen import ICON_SIZES, home_screen_icon
+from papaia_studio_gateway.home_screen import web_app_manifest as manifest_of_address
 from papaia_studio_gateway.routes_console import _DOCUMENT_HEADERS
 
 DIST = Path(__file__).resolve().parents[3] / "apps" / "console" / "dist"
@@ -37,10 +39,18 @@ def _app(app: dict[str, Any]) -> dict[str, Any]:
     )
     manifest = load_manifest(text)
     row: Any = SimpleNamespace(id=app["id"], slug=app["slug"], name=app["name"])
-    return {
-        "look": home_screen(app["name"], manifest),
-        "manifest": web_app_manifest(row, manifest),
-    }
+    look = home_screen(app["name"], manifest)
+    written = web_app_manifest(row, manifest)
+    addressed = manifest_of_address(
+        app["id"],
+        app["slug"],
+        look["name"],
+        HomeScreenIcon(look["icon"]),
+        HomeScreenColor(look["color"]),
+    )
+    if addressed != written:
+        raise SystemExit(f"the manifests of {app['slug']} differ: {addressed} != {written}")
+    return {"look": look, "manifest": written}
 
 
 def main() -> None:

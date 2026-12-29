@@ -315,7 +315,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   usePhoneDocument(useMediaQuery(COMPACT_QUERY) && !display);
   // A shared terminal and a single task of Flow are nothing for somebody's home screen.
   const installable = displayable && !killed && launch.bundle_path !== null;
-  useHomeScreenLinks(launch, installable, { api: config.apiBase, gateway: config.gatewayBase });
+  useHomeScreenLinks(launch, installable, { gateway: config.gatewayBase });
   const installOffer = useInstallOffer(installable);
   const standalone = useStandalone();
   const [homeScreenOpen, setHomeScreenOpen] = useState(false);

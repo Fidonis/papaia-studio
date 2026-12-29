@@ -148,8 +148,24 @@ async function body(req: IncomingMessage): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
+/** The gateway's manifest of an address (ADR-0115): no session, the address says everything. */
+function addressedManifest(query: URLSearchParams): unknown {
+  const app = APPS.find((known) => known.id === query.get("app"));
+  const entry = app === undefined ? undefined : rendered.apps[app.id];
+  const look = entry?.look as Readonly<Record<string, string>> | undefined;
+  if (app === undefined || look === undefined || [...query.keys()].length !== 5) return undefined;
+  const same = query.get("slug") === app.slug && ["name", "icon", "color"].every((key) => query.get(key) === look[key]);
+  return same ? entry?.manifest : undefined;
+}
+
 async function api(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
   const lang = sessionOf(req);
+  if (path === "/gw/v1/home-screen-manifest") {
+    const found = addressedManifest(new URL(req.url ?? "/", PHONE_ORIGIN).searchParams);
+    if (found === undefined) send(res, 404, "text/plain", "not found");
+    else json(res, 200, found, "application/manifest+json");
+    return;
+  }
   if (path === "/config.json") {
     json(res, 200, { usercontentOrigin: PHONE_APP_ORIGIN, defaultLocale: "de", gatewayBase: "/gw", apiBase: "/api/v1", csrfCookie: "ty_csrf" });
     return;
