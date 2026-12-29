@@ -376,6 +376,21 @@ class _Checker:
                         [*path, index, key],
                         f"Table {table['name']!r} needs a column {name!r} of type {kind}.",
                     )
+            # A confirmation that goes on to a process names columns like a form (ADR-0113).
+            self.form_process(
+                {"process": step.get("process"), "table": table["name"]}, columns, [*path, index]
+            )
+            process = step.get("process")
+            if (
+                isinstance(process, Mapping)
+                and process.get("link")
+                and _entry_screen(self.doc, str(table["name"])) is None
+            ):
+                self.add(
+                    "process_link_screen",
+                    [*path, index, "process", "link"],
+                    f"The link needs a list of the entries of {table['name']!r} to open.",
+                )
 
     def check_sources(self) -> None:
         views: dict[str, tuple[str, Any]] = {}
@@ -1234,7 +1249,37 @@ def _own_list(document: Mapping[str, Any], table: str) -> str | None:
     return None
 
 
-def _store_table(table: Mapping[str, Any], own_list: str | None = None) -> dict[str, Any]:
+def _entry_screen(document: Mapping[str, Any], table: str) -> str | None:
+    """The screen a link to an assigned entry opens: the list of all entries, else the own."""
+    found: dict[str, str] = {}
+    for screen in document["screens"]:
+        for block in screen["blocks"]:
+            if block["type"] == "assignments" and block.get("table") == table:
+                found.setdefault(str(block.get("view", "mine")), str(screen["id"]))
+    return found.get("all", found.get("mine"))
+
+
+def _step_handovers(table: Mapping[str, Any], screen: str | None) -> list[dict[str, Any]]:
+    """Confirmations that hand the entry over to a process (ADR-0113), in manifest form."""
+    result: list[dict[str, Any]] = []
+    for step in _steps(table):
+        process = step.get("process")
+        if not isinstance(process, Mapping):
+            continue
+        item: dict[str, Any] = {
+            "step": str(step["column"]),
+            "target": str(process["target"]),
+            "fields": {str(f["name"]): str(f["column"]) for f in process["fields"]},
+        }
+        if process.get("link") and screen is not None:
+            item["link"] = {"field": str(process["link"]), "screen": screen}
+        result.append(item)
+    return result
+
+
+def _store_table(
+    table: Mapping[str, Any], own_list: str | None = None, entry_screen: str | None = None
+) -> dict[str, Any]:
     columns: list[dict[str, Any]] = []
     for column in table["columns"]:
         out: dict[str, Any] = {"name": column["name"], "type": _COLUMN_TYPES[column["type"]]}
@@ -1244,7 +1289,12 @@ def _store_table(table: Mapping[str, Any], own_list: str | None = None) -> dict[
     result = {"name": table["name"], "class": _table_class(table).value, "columns": columns}
     if confirm := _confirm_columns(table):
         screen = {} if own_list is None else {"screen": own_list}
-        result["assignment"] = {"confirm": confirm, **screen}
+        handover = _step_handovers(table, entry_screen)
+        result["assignment"] = {
+            "confirm": confirm,
+            **screen,
+            **({"handover": handover} if handover else {}),
+        }
     return result
 
 
@@ -1254,6 +1304,16 @@ def _flow_targets(block: Mapping[str, Any]) -> list[str]:
         return [str(block["target"])]
     process = block.get("process")
     return [str(process["target"])] if isinstance(process, Mapping) else []
+
+
+def _step_targets(tables: Sequence[Mapping[str, Any]]) -> list[str]:
+    """Flow targets confirmations hand their entries over to (ADR-0113)."""
+    return [
+        str(step["process"]["target"])
+        for table in tables
+        for step in _steps(table)
+        if isinstance(step.get("process"), Mapping)
+    ]
 
 
 def _valid_document(screens: bytes | None) -> dict[str, Any] | None:
@@ -1481,7 +1541,10 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
         permissions.append(
             {"kind": "tool", "connector": connector, "tools": tools, "access": access}
         )
-    flows = sorted({target for b in _blocks(document) for target in _flow_targets(b)})
+    flows = sorted(
+        {target for b in _blocks(document) for target in _flow_targets(b)}
+        | set(_step_targets(tables))
+    )
     if flows:
         permissions.append({"kind": "egress", "channel": "flow", "targets": flows})
     if tables:
@@ -1502,7 +1565,16 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
         permissions.append({"kind": "llm", "models": models, "with_data": True})
     derived: dict[str, Any] = {
         "permissions": permissions,
-        "store": {"tables": [_store_table(t, _own_list(document, str(t["name"]))) for t in tables]},
+        "store": {
+            "tables": [
+                _store_table(
+                    t,
+                    _own_list(document, str(t["name"])),
+                    _entry_screen(document, str(t["name"])),
+                )
+                for t in tables
+            ]
+        },
     }
     offline = _offline_tables(document, by_name)
     if offline:

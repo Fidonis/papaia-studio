@@ -572,6 +572,12 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
     const link = process?.link;
     if (link !== undefined && names.has(link)) add(`${path}/process/link`, `the process field "${link}" is filled twice`);
   };
+  // A confirmation that goes on to a process names columns like a form (ADR-0113).
+  (app.tables ?? []).forEach((table, t) => {
+    (table.assignment?.steps ?? []).forEach((step, i) => {
+      if (step.process !== undefined) checkProcess(`/tables/${String(t)}/assignment/steps/${String(i)}`, table, step.process);
+    });
+  });
 
   const checkDocument = (path: string, block: DocumentBlock): void => {
     const table = checkTable(`${path}/table`, block.table);

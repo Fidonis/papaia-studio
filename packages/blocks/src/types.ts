@@ -95,6 +95,8 @@ export interface AssignmentStepDef {
   column: string;
   /** Column of type `photo`; the person may add one. */
   photo?: string;
+  /** Hands the entry over to a papaia Flow process when the step is confirmed (ADR-0113). */
+  process?: FormProcess;
 }
 
 export interface Table {

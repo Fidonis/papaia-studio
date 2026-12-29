@@ -53,7 +53,15 @@ export interface StoreTableSpec {
   name: string;
   class: DataClass;
   columns: StoreColumnSpec[];
-  assignment?: { confirm: string[]; screen?: string };
+  assignment?: { confirm: string[]; screen?: string; handover?: StepHandoverSpec[] };
+}
+
+/** A confirmation that hands the entry over to a process (ADR-0113). */
+export interface StepHandoverSpec {
+  step: string;
+  target: string;
+  fields: Record<string, string>;
+  link?: { field: string; screen: string };
 }
 
 export interface ViewPermissionSpec { kind: "view"; view: string; params?: Record<string, ParamBinding> }
@@ -118,6 +126,28 @@ export function confirmColumns(table: Table): string[] {
 function ownList(screens: ScreensV1, table: string): { screen?: string } {
   const screen = screens.screens.find((s) => s.blocks.some((b) => b.type === "assignments" && b.table === table && b.view === "mine"));
   return screen === undefined ? {} : { screen: screen.id };
+}
+
+/** The screen a link to an assigned entry opens: the list of all entries, else the own. */
+function entryScreen(screens: ScreensV1, table: string): string | undefined {
+  const lists = screens.screens.flatMap((s) => s.blocks.flatMap((b) => (b.type === "assignments" && b.table === table ? [{ view: b.view, screen: s.id }] : [])));
+  return (lists.find((l) => l.view === "all") ?? lists.find((l) => l.view === "mine"))?.screen;
+}
+
+/** Confirmations that hand the entry over to a process, in manifest form (ADR-0113). */
+function stepHandovers(screens: ScreensV1, table: Table): { handover?: StepHandoverSpec[] } {
+  const screen = entryScreen(screens, table.name);
+  const handover = (table.assignment?.steps ?? []).flatMap((step): StepHandoverSpec[] => {
+    if (step.process === undefined) return [];
+    const link = step.process.link !== undefined && screen !== undefined ? { link: { field: step.process.link, screen } } : {};
+    return [{ step: step.column, target: step.process.target, fields: Object.fromEntries(step.process.fields.map((f) => [f.name, f.column])), ...link }];
+  });
+  return handover.length === 0 ? {} : { handover };
+}
+
+/** Flow targets confirmations hand their entries over to (ADR-0113). */
+export function stepTargets(tables: readonly Table[]): string[] {
+  return tables.flatMap((t) => (t.assignment?.steps ?? []).flatMap((s) => (s.process === undefined ? [] : [s.process.target])));
 }
 
 function sortedParams(params: Record<string, ParamBinding>): Record<string, ParamBinding> {
@@ -244,7 +274,7 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
     const [connector, access] = JSON.parse(key) as [string, "write" | "delete"];
     permissions.push({ kind: "tool", connector, tools: [...(writes.get(key) ?? [])].sort(), access });
   }
-  const flows = [...new Set(blocks.flatMap(targetsOf))].sort();
+  const flows = [...new Set([...blocks.flatMap(targetsOf), ...stepTargets(tables)])].sort();
   if (flows.length > 0) {
     permissions.push({ kind: "egress", channel: "flow", targets: flows });
   }
@@ -302,7 +332,7 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
             if (column.personal === true) spec.personal = true;
             return spec;
           }),
-          ...(table.assignment === undefined ? {} : { assignment: { confirm: confirmColumns(table), ...ownList(screens, table.name) } }),
+          ...(table.assignment === undefined ? {} : { assignment: { confirm: confirmColumns(table), ...ownList(screens, table.name), ...stepHandovers(screens, table) } }),
         }),
       ),
     };
