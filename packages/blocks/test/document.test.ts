@@ -447,6 +447,44 @@ describe("the template for laboratory values", () => {
     expect((await axe.run(root)).violations).toEqual([]);
   });
 
+  it.each(["de", "en"] as const)("the acceptance template marks its limits as examples and works in the preview (%s)", async (locale) => {
+    const screens = starterScreens("acceptance", { locale, model: "vision" });
+    expect(validateScreens(screens)).toMatchObject({ ok: true });
+    const block = screens.screens[0]?.blocks.find((b) => b.type === "document");
+    if (block?.type !== "document") throw new Error("no document block");
+    expect(block.routes?.routes.map((r) => [r.tone, r.limits.length])).toEqual([["good", 13], ["good", 13], ["good", 13], ["warn", 13]]);
+    expect(block.routes?.title).toContain(locale === "de" ? "Beispielwerte" : "example values");
+    expect(block.routes?.routes[3]?.price).toContain(locale === "de" ? "Beispiel" : "Example");
+    handle = renderApp(root, screens, { client: sampleClient(screens, { locale }), locale, editor: { onSelect: () => undefined } });
+    await flush();
+    expect(root.textContent).toContain(locale === "de" ? "erfundene Beispiele, keine gesetzlichen Werte" : "made-up examples, not legal values");
+    root.querySelector<HTMLButtonElement>(".pb-document-start .pb-button-primary")?.click();
+    await flush();
+    const title = [...root.querySelectorAll(".pb-finding-title")].map((e) => e.textContent).join();
+    expect(title).toContain(locale === "de" ? "Annahmeweg (Beispielwerte)" : "Acceptance route (example values)");
+    expect((await axe.run(root)).violations).toEqual([]);
+  });
+
+  it("the acceptance template names the first route for a confirmed report", async () => {
+    const screens = starterScreens("acceptance", { locale: "en", model: "vision" });
+    const block = screens.screens[0]?.blocks.find((b) => b.type === "document");
+    if (block?.type !== "document") throw new Error("no document block");
+    const numbers: Record<string, number> = { arsenic: 8, lead: 120, cadmium: 0.4, chromium: 30, copper: 20, nickel: 25, mercury: 0.1, zinc: 90, pah: 1.2, eox: 0.5, hydrocarbons: 100, ph: 8.1, conductivity: 300 };
+    const fields: DocumentReading["fields"] = Object.fromEntries(
+      block.fields.map(({ column }) => [column, column in numbers ? { status: "read" as const, value: numbers[column] ?? null, inText: true } : { status: "read" as const, value: column.endsWith("_unit") ? (column === "conductivity_unit" ? "µS/cm" : "mg/kg") : column === "sampled_on" ? "2026-12-01" : "X-1", inText: true }]),
+    );
+    const fakes = fakeClient({ reading: { ...READING, pages: ["synthetic report"], fields, opinions: {} } });
+    handle = renderApp(root, screens, { client: fakes.client, locale: "en" });
+    await click("Read document");
+    const panel = root.querySelector(".pb-finding")?.textContent ?? "";
+    // Lead 120 is above the example limit of the first route and within the second.
+    expect(root.querySelector(".pb-finding-title")?.textContent).toBe("Acceptance route (example values): Backfilling of the own pit");
+    expect(panel).toContain("Recycling in the own plant not possible: Lead 120 mg/kg above 90 mg/kg");
+    expect(panel).toContain("A qualified employee compares the values with the report and decides on acceptance.");
+    await submit();
+    expect(fakes.insert.mock.calls[0]?.[1]).toMatchObject({ result: "good", route: "Backfilling of the own pit" });
+  });
+
   it("the delivery-note template takes the waste check when it is asked for", () => {
     const checksOf = (screens: ScreensV1) => screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "document" ? (b.checks ?? []).map((c) => c.kind) : []));
     expect(checksOf(starterScreens("document"))).toEqual(["dangerous_goods"]);
@@ -737,7 +775,7 @@ describe("acceptance routes (ADR-0112)", () => {
     await submit();
     const saved = fakes.insert.mock.calls[0]?.[1] as Row;
     expect(saved).toMatchObject({ lead: 150, zinc: 2.35, result: "good", route: "Backfilling" });
-    expect(typeof saved.reasons === "string" ? saved.reasons.split("\n") : saved.reasons).toEqual(["Recycling not possible: Lead 150 mg/kg above 100 mg/kg", "Backfilling: every limit holds.", "Values that decide: Lead 150 mg/kg, limit at most 200 mg/kg"]);
+    expect(typeof saved["reasons"] === "string" ? saved["reasons"].split("\n") : saved["reasons"]).toEqual(["Recycling not possible: Lead 150 mg/kg above 100 mg/kg", "Backfilling: every limit holds.", "Values that decide: Lead 150 mg/kg, limit at most 200 mg/kg"]);
   });
 
   it("stores no route and an open result while a value is missing", async () => {
@@ -749,8 +787,8 @@ describe("acceptance routes (ADR-0112)", () => {
     expect(panel()).toContain("Eine fachkundige Person vergleicht die Werte mit dem Bericht und entscheidet über die Annahme.");
     await submit();
     const saved = fakes.insert.mock.calls[0]?.[1] as Row;
-    expect(saved.result).toBe("undecided");
-    expect(saved.route).toBeUndefined();
+    expect(saved["result"]).toBe("undecided");
+    expect(saved["route"]).toBeUndefined();
   });
 });
 
