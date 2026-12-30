@@ -17856,7 +17856,7 @@
   },
   {
     "key": "i18n/user:user.desk.noTriggers",
-    "text": "No particular risk features.",
+    "text": "Nothing that raises the tier.",
     "kind": "text"
   },
   {
@@ -17876,7 +17876,7 @@
   },
   {
     "key": "i18n/user:user.desk.riskTitle",
-    "text": "Risk assessment",
+    "text": "Why this tier",
     "kind": "title"
   },
   {
@@ -25476,6 +25476,11 @@
   },
   {
     "key": "i18n:base.review.approveIntro",
+    "text": "By approving you confirm that purpose, data access and code changes are appropriate.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.approveIntroLive",
     "text": "By approving you confirm that purpose, data access and presentation are appropriate.",
     "kind": "text"
   },
@@ -25565,8 +25570,8 @@
     "kind": "text"
   },
   {
-    "key": "i18n:base.review.claimAs",
-    "text": "Claim as {role}",
+    "key": "i18n:base.review.claimRole",
+    "text": "as {role}",
     "kind": "text"
   },
   {
@@ -25607,6 +25612,11 @@
   {
     "key": "i18n:base.review.codeDiffUnavailable",
     "text": "The code changes are not available to you. You see them while you can decide this review.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.codeShow",
+    "text": "Show the code",
     "kind": "text"
   },
   {

@@ -198,7 +198,8 @@ const REJECTION_DAYS = 30;
 function OwnRejections(): ReactNode {
   const { t, dateTime } = useI18n();
   const decided = useRead("configChanges", [false, undefined, "desc", COLLECTION]);
-  const since = Date.now() - REJECTION_DAYS * 86_400_000;
+  // Taken once per mount: the window need not move while the page is open.
+  const [since] = useState(() => Date.now() - REJECTION_DAYS * 86_400_000);
   const rejected = (decided.data?.items ?? []).filter(
     (c) => c.collection === COLLECTION && c.is_own && c.status === "rejected" && c.decided_at != null && new Date(c.decided_at).getTime() >= since,
   );

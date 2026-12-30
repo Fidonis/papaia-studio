@@ -207,7 +207,7 @@ describe("ReviewDetailView", () => {
     const { calls } = renderWithProviders(<ReviewDetailView detail={REVIEW} />, {
       routes: { ...CODE_ROUTES, "POST /api/v1/reviews/rv-1:claim": { ...REVIEW.review, claimed_by_me: true } },
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Claim as Data owner" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Claim review ?\(as Data owner\)$/u }));
     await waitFor(() => {
       expect(calls.find((c) => c.url.endsWith(":claim"))?.body).toEqual({ role: "data_owner" });
     });
@@ -216,7 +216,7 @@ describe("ReviewDetailView", () => {
   it("offers only roles the caller holds and explains who still decides", async () => {
     const k = { ...REVIEW, review: { ...REVIEW.review, required_roles: ["data_owner", "dpo", "works_council"], decisions: [], my_roles: ["data_owner"] } };
     renderWithProviders(<ReviewDetailView detail={k} />, { routes: CODE_ROUTES });
-    expect(await screen.findByRole("button", { name: "Claim as Data owner" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Claim review ?\(as Data owner\)$/u })).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: /I decide as/u })).toBeNull();
     const none = { ...k, review: { ...k.review, my_roles: [] } };
     renderWithProviders(<ReviewDetailView detail={none} />, { routes: CODE_ROUTES });
@@ -283,7 +283,7 @@ describe("riskView", () => {
 
   it("is shown with the separation-of-duties notice on the detail page", async () => {
     renderWithProviders(<ReviewDetailView detail={{ ...REVIEW, diff: { ...REVIEW.diff, risk: { triggers: [{ tier: "H", code: "class_personal", detail: null }], works_council: "info" } } }} />, { routes: CODE_ROUTES });
-    expect(await screen.findByRole("heading", { name: "Risk assessment" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Why this tier" })).toBeInTheDocument();
     expect(screen.getAllByText("Personal data")[0]).toBeInTheDocument();
     expect(screen.getByText("Information with objection period")).toBeInTheDocument();
     expect(screen.getByText("Four-eyes principle")).toBeInTheDocument();
@@ -332,6 +332,20 @@ describe("ReviewDetailView for the information security review (usability review
     expect(screen.getByText("llm:vision:data")).toBeInTheDocument();
     expect(screen.getByText(/after: Internal/u)).toBeInTheDocument();
     expect(screen.getByText("Only the person who built the app")).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("ReviewDetailView order on a small screen (usability review)", () => {
+  it("puts the decision before the code, keeps the code closed and asks only for what the page shows", async () => {
+    const { container } = renderWithProviders(<ReviewDetailView detail={REVIEW} />, { routes: CODE_ROUTES });
+    const decide = await screen.findByRole("heading", { level: 2, name: "Decision" });
+    const code = screen.getByRole("heading", { level: 2, name: "Code changes" });
+    expect(decide.compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const details = screen.getByText("Show the code").closest("details");
+    expect(details).not.toHaveAttribute("open");
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(await screen.findByText("By approving you confirm that purpose, data access and code changes are appropriate.")).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 });

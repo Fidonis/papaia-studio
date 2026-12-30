@@ -15,6 +15,7 @@
  * skipped rather than guessed, because the reviewer must see exactly what
  * the platform decided, not a console interpretation of it.
  */
+import { classes } from "@papaia/kit";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -302,7 +303,8 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
             <Button busy={claim.isPending} onClick={() => {
               claim.mutate(chosen);
             }}>
-              {t("review.claimAs", { role: approver(chosen) })}
+              {t("review.claim")}
+              <span className={classes.srOnly}> ({t("review.claimRole", { role: approver(chosen) })})</span>
             </Button>
           ) : undefined
         }
@@ -318,42 +320,6 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
       {claim.isError ? <ErrorState error={claim.error} triggered /> : null}
 
       <ReviewSummaryCard detail={detail} />
-      <Alert tone="info" title={t("desk.sodTitle")}>
-        <p>{t("desk.sodText")}</p>
-      </Alert>
-      <RiskAssessment detail={detail} />
-      <AssistantExposure detail={detail} />
-      <section aria-labelledby="review-diff">
-        <h2 id="review-diff">{t("review.whatChanges")}</h2>
-        <CapabilityDiffList changes={diff.changes} />
-      </section>
-      <section aria-labelledby="review-checks">
-        <h2 id="review-checks">{t("publish.checks")}</h2>
-        <CheckFindings report={diff} collapseInfo />
-      </section>
-      <section aria-labelledby="review-approvals">
-        <h2 id="review-approvals">{t("review.approvals")}</h2>
-        {review.decisions.length === 0 ? (
-          <p className="meta">{t("review.noApprovals")}</p>
-        ) : (
-          <ul>
-            {review.decisions.map((d) => (
-              <li key={`${d.role}-${d.created_at}`}>
-                {d.decided_by_name == null
-                  ? t("review.decisionLine", { role: approver(d.role), outcome: label("review.outcome", d.decision), date: dateTime(d.created_at) })
-                  : t("review.decisionLineBy", { role: approver(d.role), outcome: label("review.outcome", d.decision), who: d.decided_by_name, date: dateTime(d.created_at) })}
-                {d.self_approval === true ? <> <Badge tone="warning">{t("approval.selfApproved")}</Badge></> : null}
-                {d.reason == null || d.reason === "" ? null : <blockquote className="review-reason">{d.reason}</blockquote>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section aria-labelledby="review-code">
-        <h2 id="review-code">{t("review.codeDiff")}</h2>
-        <CodeChanges reviewId={review.id} />
-      </section>
-
       <section aria-labelledby="review-decide" className="card">
         <h2 id="review-decide">{t("review.decide")}</h2>
         {!isOpen ? (
@@ -414,12 +380,53 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
           </>
         )}
       </section>
+      <Alert tone="info" title={t("desk.sodTitle")}>
+        <p>{t("desk.sodText")}</p>
+      </Alert>
+      <RiskAssessment detail={detail} />
+      <AssistantExposure detail={detail} />
+      <section aria-labelledby="review-diff">
+        <h2 id="review-diff">{t("review.whatChanges")}</h2>
+        <CapabilityDiffList changes={diff.changes} />
+      </section>
+      <section aria-labelledby="review-checks">
+        <h2 id="review-checks">{t("publish.checks")}</h2>
+        <CheckFindings report={diff} collapseInfo />
+      </section>
+      <section aria-labelledby="review-approvals">
+        <h2 id="review-approvals">{t("review.approvals")}</h2>
+        {review.decisions.length === 0 ? (
+          <p className="meta">{t("review.noApprovals")}</p>
+        ) : (
+          <ul>
+            {review.decisions.map((d) => (
+              <li key={`${d.role}-${d.created_at}`}>
+                {d.decided_by_name == null
+                  ? t("review.decisionLine", { role: approver(d.role), outcome: label("review.outcome", d.decision), date: dateTime(d.created_at) })
+                  : t("review.decisionLineBy", { role: approver(d.role), outcome: label("review.outcome", d.decision), who: d.decided_by_name, date: dateTime(d.created_at) })}
+                {d.self_approval === true ? <> <Badge tone="warning">{t("approval.selfApproved")}</Badge></> : null}
+                {d.reason == null || d.reason === "" ? null : <blockquote className="review-reason">{d.reason}</blockquote>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section aria-labelledby="review-code">
+        <h2 id="review-code">{t("review.codeDiff")}</h2>
+        {/* Closed: on a phone the code runs to many screens (usability review). */}
+        <details className="review-code">
+          <summary>{t("review.codeShow")}</summary>
+          <CodeChanges reviewId={review.id} />
+        </details>
+      </section>
+
       {isOpen && user.roles.includes(ROLES.admin) ? <ReassignReview reviewId={review.id} /> : null}
       {chosen === undefined ? null : (
         <ReviewDecisionDialog
           reviewId={review.id}
           appName={appName}
           approverRole={chosen}
+          live={review.kind !== "pre" && review.app_slug !== null}
           decision={decision}
           onClose={() => {
             setDecision(undefined);

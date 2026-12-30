@@ -17856,7 +17856,7 @@
   },
   {
     "key": "i18n/user:user.desk.noTriggers",
-    "text": "Keine besonderen Risikomerkmale.",
+    "text": "Nichts, was eine höhere Stufe auslöst.",
     "kind": "text"
   },
   {
@@ -17876,7 +17876,7 @@
   },
   {
     "key": "i18n/user:user.desk.riskTitle",
-    "text": "Risikobewertung",
+    "text": "Warum diese Stufe",
     "kind": "title"
   },
   {
@@ -25476,6 +25476,11 @@
   },
   {
     "key": "i18n:base.review.approveIntro",
+    "text": "Mit der Freigabe bestätigen Sie, dass Zweck, Datenzugriffe und Code-Änderungen angemessen sind.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.approveIntroLive",
     "text": "Mit der Freigabe bestätigen Sie, dass Zweck, Datenzugriffe und Darstellung angemessen sind.",
     "kind": "text"
   },
@@ -25565,8 +25570,8 @@
     "kind": "text"
   },
   {
-    "key": "i18n:base.review.claimAs",
-    "text": "Als {role} übernehmen",
+    "key": "i18n:base.review.claimRole",
+    "text": "als {role}",
     "kind": "text"
   },
   {
@@ -25607,6 +25612,11 @@
   {
     "key": "i18n:base.review.codeDiffUnavailable",
     "text": "Die Code-Änderungen sind für Sie nicht verfügbar. Sie sehen sie, solange Sie diese Prüfung entscheiden können.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.codeShow",
+    "text": "Code anzeigen",
     "kind": "text"
   },
   {
