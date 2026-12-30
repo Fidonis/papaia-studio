@@ -4376,9 +4376,10 @@ class RpcService:
         # Before anybody is asked: what the frame holds already decides.
         self._require_readable_write(call, call.label)
         key = self._insert_key(params, entry)
-        # Before anybody confirms anything: no entry above the app's storage
-        # budget (ADR-0118). A keyed insert over the budget may still be the
-        # resend of a stored entry: it gets that entry's ids, nothing new.
+        # No entry above the app's storage budget (ADR-0118); without a key this
+        # is refused before anybody confirms anything. A keyed insert over the
+        # budget may still be the resend of a stored entry: it gets that entry's
+        # ids, and a new one is refused at the write, after a confirmation.
         full = await self._rows_over_budget(call, len(params.rows), keyed=key is not None)
         if process is not None:
             # Asked before anything is stored: whoever declines has neither an

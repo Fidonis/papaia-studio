@@ -55,10 +55,12 @@ restore).
 - The policy bundle carries storage limits only where they differ from the platform default
   (`app_store_rows`, `app_file_bytes`, `store_rows`, `file_bytes` in `budgets`). An installation
   that never sets one sends the same bundle as before.
-- `store.insert` refuses rows above the limit with `quota_exceeded` and the reason
+- `store.insert` without a key refuses rows above the limit with `quota_exceeded` and the reason
   `storage_quota_exceeded` before anybody is asked to confirm anything. A keyed insert (offline
-  replay, a process start) is checked once it is known to be new, so a resend still gets the ids of
-  its first delivery and a refused one leaves no receipt.
+  replay, a process start) above the limit may be the resend of a stored entry: it still gets the
+  ids of its first delivery, and a new one is refused without rows or a receipt. Because the gateway
+  only knows which it is at the write, a keyed insert that hands over to a process asks the person
+  to confirm first and is refused afterwards.
 - Photo and file uploads are refused the same way before anything is stored.
 - The gateway counts what an app keeps in the database (rows of the app's tables for the
   organisation, sum of attachment sizes), keeps the count for 60 seconds and adds what it writes in

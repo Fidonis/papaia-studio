@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import uuid
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -26,6 +27,8 @@ from gateway_testkit import (
 from PIL import Image
 from psycopg_pool import AsyncConnectionPool
 
+from papaia_studio_core.classes import DataClass
+from papaia_studio_gateway.attachments import AttachmentRecord, PostgresAttachmentStore
 from papaia_studio_gateway.controlplane import (
     DEFAULT_APP_FILE_BYTES,
     DEFAULT_APP_STORE_ROWS,
@@ -35,6 +38,7 @@ from papaia_studio_gateway.controlplane import (
 )
 from papaia_studio_gateway.db import create_pool, migrate
 from papaia_studio_gateway.errors import RpcError
+from papaia_studio_gateway.ifc import Label
 from papaia_studio_gateway.storage_budget import MEASURE_TTL, StorageMeter
 from papaia_studio_gateway.store import AppStore
 from papaia_studio_gateway.web import CSRF_HEADER
@@ -249,5 +253,49 @@ async def test_a_photo_counts_against_the_file_budget(pool: AsyncConnectionPool[
             },
         )
         assert response.json()["error"]["reason_codes"] == ["storage_quota_exceeded"]
+    finally:
+        await _close(h)
+
+
+@pytest.mark.postgres
+async def test_a_real_app_id_maps_back_from_its_schema_and_its_files(
+    pool: AsyncConnectionPool[Any],
+) -> None:
+    """Counts by schema and by attachment row name the app id the control plane knows."""
+    app_id = str(uuid.uuid4())
+    cp = FakeControlPlane()
+    cp.add_release(release_doc(manifest=_manifest(), app_id=app_id))
+    cp.bundle["budgets"] = {"store_rows": {app_id: 2}}
+    store = AppStore(pool)
+    h = build_harness(cp, store=store)
+    await h.gateway.state.poll_once()
+    await h.login()
+    try:
+        assert (await _insert(h, 2))["ok"] is True
+        over = await _insert(h, 1)
+        assert over["ok"] is False and over["error"]["code"] == "quota_exceeded"
+        assert await store.row_count(TENANT, app_id) == 2
+        assert await store.row_usage(TENANT) == {app_id: 2}
+        files = PostgresAttachmentStore(pool)
+        await files.put(
+            AttachmentRecord(
+                id=str(uuid.uuid4()),
+                tenant=TENANT,
+                app_id=app_id,
+                release_id=RELEASE_ID,
+                owner_sub="u-a",
+                mime="application/pdf",
+                size_bytes=len(PDF),
+                width=0,
+                height=0,
+                label=Label.of_source(DataClass.INTERNAL, ()),
+                data=PDF,
+                created_at=datetime.now(UTC),
+                kind="file",
+                name="Beleg.pdf",
+                status="clean",
+            )
+        )
+        assert await files.usage_by_app(TENANT) == {app_id: len(PDF)}
     finally:
         await _close(h)
