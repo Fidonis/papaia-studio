@@ -140,6 +140,7 @@ const READ_POLICY = {
   user: 30 * SECOND,
   decisions: 0,
   freezes: 0,
+  roleMapping: MINUTE,
   // Release 0.2
   promptPack: 10 * MINUTE,
   worksCouncilFeed: 0,

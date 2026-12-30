@@ -390,6 +390,16 @@ export interface GatewaySimulationInput {
   readonly label_class?: DataClass | null;
 }
 
+/** `GET /gw/v1/admin/role-mapping`: how the gateway reads roles, groups and level (read-only). */
+export interface RoleMappingInfo {
+  readonly claims: { readonly roles: string; readonly groups: string; readonly qualification: string };
+  /** Group pattern whose first capture is the level, if the level comes from a group. */
+  readonly qualification_group: string | null;
+  readonly suite: boolean;
+  /** Platform role names the gateway turns into Studio roles. */
+  readonly translations: readonly { readonly idp_role: string; readonly studio_roles: readonly string[] }[];
+}
+
 /** Answer of the gateway simulator (`rpc.simulate`). */
 export interface GatewaySimulationResult {
   readonly allow: boolean;

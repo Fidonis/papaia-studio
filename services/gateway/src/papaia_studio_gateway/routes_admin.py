@@ -5,7 +5,14 @@
 ``POST /gw/v1/admin/simulate``                  "what if this person made this call?"
 ``GET  /gw/v1/admin/freezes``                   apps frozen by volume anomalies
 ``POST /gw/v1/admin/freezes/{app_id}:lift``     lift a freeze (CSRF, step-up)
+``GET  /gw/v1/admin/role-mapping``              which claims carry roles, groups and level
 ==============================================  ==========================================
+
+The role mapping is read-only: it shows how this gateway reads the sign-in
+token (claim names, the qualification source and the platform role names it
+translates), so an administrator can see which role or group of the identity
+provider leads to which right in Studio. It is changed at the identity
+provider or in the manager, never here.
 
 Who may read: governance roles only. The decision log never contains a
 subject identifier, only the keyed pseudonym; an administrator who looks for
@@ -29,6 +36,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from papaia_studio_core.classes import DataClass, parse_data_class
 from papaia_studio_core.principal import Principal
+from papaia_studio_gateway.claims import BASE_ROLES, ClaimMapping, studio_roles
 from papaia_studio_gateway.decisions import DecisionQuery
 from papaia_studio_gateway.errors import ErrorCode, RpcError
 from papaia_studio_gateway.sessions import Session
@@ -43,6 +51,7 @@ if TYPE_CHECKING:
     from papaia_studio_gateway.app import Gateway
 
 __all__ = [
+    "MAPPING_ROLES",
     "PERSON_FILTER_MODULE_CODE",
     "PERSON_FILTER_ROLE",
     "READ_ROLES",
@@ -58,6 +67,11 @@ READ_ROLES = frozenset(
 PERSON_FILTER_ROLE = "auditor"
 #: Module code of that refusal (platform error table, V-06).
 PERSON_FILTER_MODULE_CODE = "STUDIO-AUDIT-001"
+#: Roles that may read the role mapping: the administration readers (``_READERS`` of the
+#: control plane's ``api/admin.py``), whose page also loads the RBAC overview.
+MAPPING_ROLES = frozenset(
+    {"platform_admin", "inventory_admin", "works_council_reader", "dpo_reader", "auditor"}
+)
 #: Roles that may lift a freeze (same people who may pull a kill switch).
 WRITE_ROLES = frozenset({"platform_admin", "iso", "killswitch"})
 _NO_STORE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
@@ -104,6 +118,31 @@ def _parse_time(value: str | None) -> datetime | None:
     if parsed.tzinfo is None:
         raise ValueError("timestamp needs a time zone")
     return parsed
+
+
+def role_mapping_document(claims: ClaimMapping) -> dict[str, Any]:
+    """How this gateway reads roles, groups and the level from the sign-in token.
+
+    ``translations`` are the platform role names it turns into Studio roles
+    (:data:`BASE_ROLES`), as applied in this mode: ``reviewer`` counts in the
+    papaia stack only.
+    """
+    pattern = claims.qualification_group_pattern
+    names = sorted(BASE_ROLES)
+    return {
+        "claims": {
+            "roles": claims.roles,
+            "groups": claims.groups,
+            "qualification": claims.qualification,
+        },
+        "qualification_group": None if pattern is None else pattern.pattern,
+        "suite": claims.suite,
+        "translations": [
+            {"idp_role": name, "studio_roles": sorted(BASE_ROLES[name])}
+            for name in names
+            if studio_roles([name], suite=claims.suite) != {name}
+        ],
+    }
 
 
 def register_admin_routes(app: FastAPI, gateway: Gateway) -> None:
@@ -223,6 +262,13 @@ def register_admin_routes(app: FastAPI, gateway: Gateway) -> None:
             status = {ErrorCode.NOT_FOUND: 404, ErrorCode.UNAVAILABLE: 503}.get(exc.code, 400)
             return _problem(status, exc.code.value)
         return JSONResponse(result, headers=_NO_STORE)
+
+    @app.get("/gw/v1/admin/role-mapping")
+    async def role_mapping(request: Request) -> Response:
+        session = await authorized(request, MAPPING_ROLES)
+        if isinstance(session, JSONResponse):
+            return session
+        return JSONResponse(role_mapping_document(gateway.claims), headers=_NO_STORE)
 
     @app.get("/gw/v1/admin/freezes")
     async def freezes(request: Request) -> Response:

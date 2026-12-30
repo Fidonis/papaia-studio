@@ -95,7 +95,11 @@ export const NAVIGATION: readonly NavSection[] = [
       { id: "admin-overview", to: "/admin/overview", label: "adminArea.overview.title", icon: "gauge", roles: CAP.adminRead },
       { id: "setup", to: "/admin/setup", label: "adminArea.setup.title", icon: "list-checks", roles: CAP.platformWrite },
       { id: "inventory", to: "/inventory", label: "inventory.title", icon: "boxes", roles: CAP.inventoryRead },
-      { id: "access-simulator", to: "/admin/access", label: "adminArea.access.title", icon: "scan-eye", roles: [...CAP.simulateAccess, ...CAP.gatewayRead] },
+      // The simulator loads the RBAC overview first: the administration readers and the
+      // helpdesk (tab "reach") open it, as the frame navigation lists it.
+      { id: "access-simulator", to: "/admin/access", label: "adminArea.access.title", icon: "scan-eye", roles: [...CAP.simulateAccess, ...CAP.gatewayRead.filter((r) => (CAP.adminRead as readonly string[]).includes(r))] },
+      // Read-only: which identity provider role or group leads to which right.
+      { id: "role-mapping", to: "/admin/role-mapping", label: "adminArea.roleMapping.title", icon: "key-round", roles: CAP.adminRead, keywords: ["adminArea.roleMapping.searchRoles", "adminArea.roleMapping.searchIdp"] },
       { id: "connectors", to: "/admin/integrations/catalog", label: "adminArea.catalog.title", icon: "database", roles: CAP.catalogRead },
       { id: "connections", to: "/admin/integrations", label: "adminArea.sources.title", icon: "plug", roles: CAP.catalogRead },
       // Data owners approve loosened tool protection here (F2); catalog readers look.

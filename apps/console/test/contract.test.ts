@@ -287,6 +287,7 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   simulateGateway: (a) => a.simulateGateway({ app_slug: "abc", version: "1", scope: "view:x", subject: { groups: [], roles: [] } }),
   testModel: (a) => a.testModel("chat", "main"),
   freezes: (a) => a.freezes(),
+  roleMapping: (a) => a.roleMapping(),
   liftFreeze: (a) => a.liftFreeze(ARG),
   importApp: (a) => a.importApp({ name: "n", team: "t" }, { kind: "archive", archive: new Blob(["x"]), filename: "a.zip" }),
   importDraft: (a) => a.importDraft(ARG, ARG, { mode: "replace" }, { kind: "files", files: [{ path: "index.html", file: new Blob(["x"]) }] }),

@@ -199,6 +199,13 @@ pages:
     needs_neighbours: false
     person: anna
   - module: studio
+    path: /admin/role-mapping
+    title_key: admin_area.role_mapping.title
+    nav_group: nav.admin
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  - module: studio
     path: /admin/access
     title_key: admin_area.access.title
     nav_group: nav.admin

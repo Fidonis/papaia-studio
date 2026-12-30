@@ -207,3 +207,33 @@ async def test_standalone_keeps_the_person_filter_for_governance_roles(harness: 
     await harness.login(default_identity(sub="u-dora", roles=frozenset({"platform_admin"})))
     response = await harness.client.get("/gw/v1/admin/decisions", params={"user_sub": "u-erin"})
     assert response.status_code == 200
+
+
+async def test_the_role_mapping_shows_how_the_token_is_read(harness: Harness) -> None:
+    """Read-only: claim names and the translated platform roles (usability review)."""
+    await harness.login(default_identity(roles=frozenset({"employee"})))
+    assert (await harness.client.get("/gw/v1/admin/role-mapping")).status_code == 403
+    await harness.login()  # platform_admin
+    response = await harness.client.get("/gw/v1/admin/role-mapping")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    claims = harness.gateway.claims
+    assert body["claims"] == {
+        "roles": claims.roles,
+        "groups": claims.groups,
+        "qualification": claims.qualification,
+    }
+    translations = {t["idp_role"]: t["studio_roles"] for t in body["translations"]}
+    assert translations["studio-admin"] == ["connector_admin", "inventory_admin", "platform_admin"]
+    # ``reviewer`` is translated in the papaia stack only.
+    assert ("reviewer" in translations) is claims.suite
+    assert response.headers["cache-control"] == "no-store"
+
+
+async def test_the_role_mapping_of_the_papaia_stack_names_its_level_groups(harness: Harness) -> None:
+    harness.gateway.claims = replace(harness.gateway.claims, suite=True, qualification="ty_qual")
+    await harness.login(default_identity(roles=frozenset({"auditor"})))
+    body = (await harness.client.get("/gw/v1/admin/role-mapping")).json()
+    assert body["suite"] is True
+    assert "papaia-studio-q" in body["qualification_group"]
+    assert {t["idp_role"] for t in body["translations"]} >= {"reviewer", "studio-reviewer"}

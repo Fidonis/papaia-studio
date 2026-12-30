@@ -35,6 +35,15 @@ The qualification level comes from the claim `ty_qual` or from a group
 `studio-reviewer`, `studio-admin` and `papaia-auditor` are translated
 ([ADR-0091](../adr/0091-suite-connections-and-roles-from-the-catalog.md)).
 
+The page **Administration → Role mapping** (`/admin/role-mapping`) shows the running mapping read-only:
+the claim names, where the qualification level comes from, the platform role names the gateway translates,
+the group mappings and how many active accounts hold each role. Changes are made at the identity provider
+or in the manager.
+
+`iso` and `dpo` decide on apps in a review; they do not read the audit log, the inventory or the
+emergency stops. Give the officers `dpo_reader` (data protection) or `auditor` as well when they
+should read those, and `iso_breakglass` to the information security officer who resolves pseudonyms.
+
 The roles are described in
 [security-model.md](../security/security-model.md#7-administrative-roles). Keep at least two
 `platform_admin` and two `killswitch` holders. Do not combine `iso_breakglass` with
