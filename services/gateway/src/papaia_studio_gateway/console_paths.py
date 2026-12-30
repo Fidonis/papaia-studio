@@ -122,7 +122,7 @@ TARGETS: Final[tuple[Target, ...]] = (
 )
 
 #: Own pages beside an object address: they name no object.
-_OWN_PAGES: Final = frozenset({"/apps/new", "/build/new", "/build/developers"})
+_OWN_PAGES: Final = frozenset({"/apps/new", "/build/new", "/build/developers", "/build/catalog"})
 #: Flow's task ids (integers), as ``GET /gw/v1/tasks/{task_id}`` accepts them.
 _TASK_ID: Final = re.compile(r"[0-9]{1,18}")
 

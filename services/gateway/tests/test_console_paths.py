@@ -305,7 +305,7 @@ async def test_a_draft_opens_for_its_author(
     assert f"/api/v1/apps/{APP}/drafts" in control_plane.seen_paths
 
 
-@pytest.mark.parametrize("path", ["/build/new", "/build/developers", "/apps/new"])
+@pytest.mark.parametrize("path", ["/build/new", "/build/developers", "/build/catalog", "/apps/new"])
 async def test_own_pages_beside_an_object_are_no_object(
     console: Harness, control_plane: TargetsControlPlane, path: str
 ) -> None:

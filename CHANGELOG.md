@@ -114,6 +114,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Ready-made apps page** opens when its address is loaded directly or reloaded; the gateway no longer reads `/build/catalog` as a draft.
 - **The submit dialog opens again after a sign-in asked for by the deputy choice:** choosing the deputy inside the
   dialog may need a fresh sign-in; the dialog now keeps its step for the way back in the simple and the code builder.
 - **The group simulation says why a permission could not be checked:** each row names the reason. An app that is not
