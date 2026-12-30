@@ -16,6 +16,9 @@ YAML diff:
   proposed policy version approved under ``/policies``. Whether the proposer
   may approve follows the platform four-eyes setting (ADR-0106).
 
+``DELETE /config/clearances/{name}`` proposes removing a clearance: it stays
+in force until the removal is approved (HTTP 202, ``pending_confirmation``).
+
 Collections and who may apply them:
 
 ====================  =====================  ===========================================
@@ -69,7 +72,7 @@ from papaia_studio_control_plane.api.schemas_admin import (
 )
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import ActorDep, AppContext, ContextDep, SessionDep
-from papaia_studio_control_plane.errors import unprocessable
+from papaia_studio_control_plane.errors import not_found, unprocessable
 from papaia_studio_control_plane.models import (
     ConfigChange,
     Connector,
@@ -478,6 +481,43 @@ async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913, PLR0915 - one outc
     return _result(response, collection, name, "applied", diff)
 
 
+#: Document collections whose documents can be removed through the API (always with an
+#: approval: removing the last clearance switches the gateways to clearances derived
+#: from the catalog, which can let more people see more).
+_REMOVABLE: frozenset[str] = frozenset({"clearances"})
+
+
+@router.delete(
+    "/{collection}/{name}",
+    response_model=ApplyResultOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={202: {"model": ApplyResultOut, "description": "The removal waits for an approval."}},
+)
+async def remove_document(
+    collection: Collection,
+    name: DocName,
+    response: Response,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+) -> ApplyResultOut:
+    """Propose removing one document; it stays in force until another administrator approves.
+
+    Only collections in :data:`_REMOVABLE` (``clearances``); the change is decided under
+    ``/config-changes`` like any other and follows the platform four-eyes setting.
+    """
+    actor.require_role(Role.PLATFORM_ADMIN)
+    if collection not in _REMOVABLE:
+        raise unprocessable(
+            "removal_not_supported", "Documents of this collection cannot be removed here."
+        )
+    stored = await configdocs.get_document(session, actor.tenant, collection, name)
+    if stored is None:
+        raise not_found("configuration document")
+    change = await configdocs.propose_removal(ctx, session, actor, stored)
+    return _result(response, collection, name, "pending_confirmation", change.diff, change.id)
+
+
 @router.get("/{collection}", response_model=list[ConfigDocumentOut])
 async def export_collection(
     collection: Collection, ctx: ContextDep, session: SessionDep, actor: ActorDep
@@ -555,6 +595,7 @@ def _change_out(row: ConfigChange, actor: Actor) -> ConfigChangeOut:
         proposed_at=row.created_at,
         decided_at=row.decided_at,
         is_own=row.proposed_by == actor.sub,
+        removal=configdocs.is_removal(row.spec),
         waiting_for=platform_sources.approval_state(row)
         if row.status == "pending" and row.approvals
         else [],
@@ -572,10 +613,15 @@ async def list_changes(
     actor: ActorDep,
     page: PageDep,
     pending: bool = Query(True, description="Only changes waiting for a decision"),
+    collection: Annotated[
+        Collection | None, Query(description="Only changes of this collection")
+    ] = None,
 ) -> Page[ConfigChangeOut]:
     """Configuration changes that wait for (or received) a decision."""
     actor.require_role(*_CHANGE_READERS)
     query = select(ConfigChange).where(ConfigChange.tenant_id == actor.tenant)
+    if collection is not None:
+        query = query.where(ConfigChange.collection == collection)
     if not actor.has_role(Role.PLATFORM_ADMIN):
         query = query.where(ConfigChange.collection.in_(list(catalog_api.APPLIERS)))
     if pending:

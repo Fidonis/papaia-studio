@@ -510,7 +510,7 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             },
         )
 
-    async def document(
+    async def document(  # noqa: PLR0911 - one exit per kind of page
         request: Request, *, title: str | None = None, content: Markup | None = None
     ) -> Response:
         path = request.url.path

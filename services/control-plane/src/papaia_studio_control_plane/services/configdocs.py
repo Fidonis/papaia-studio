@@ -31,6 +31,7 @@ import hashlib
 import json
 import uuid
 from collections.abc import Awaitable, Callable, Mapping
+from types import MappingProxyType
 from typing import Any
 
 import yaml
@@ -47,18 +48,31 @@ from papaia_studio_control_plane.services.principals import identity_links
 from papaia_studio_core.channels import BUILTIN_BUILDER_CLIENT
 
 __all__ = [
+    "REMOVAL",
     "canonical_hash",
     "decide_change",
     "get_document",
     "identity_key",
+    "is_removal",
     "is_same_person",
     "list_documents",
     "propose_change",
+    "propose_removal",
     "store_document",
     "supersede_pending",
     "unified_diff",
     "widens_builder_client",
 ]
+
+
+#: The spec of a change that removes its document. No collection schema accepts the key
+#: (every spec model forbids unknown fields), so a stored document is never mistaken for it.
+REMOVAL: Mapping[str, Any] = MappingProxyType({"$remove": True})
+
+
+def is_removal(spec: Mapping[str, Any]) -> bool:
+    """Whether a change's spec removes its document instead of replacing it."""
+    return dict(spec) == dict(REMOVAL)
 
 
 def canonical(spec: Mapping[str, Any]) -> str:
@@ -81,15 +95,15 @@ def _yaml(spec: Mapping[str, Any] | None) -> list[str]:
 
 
 def unified_diff(
-    collection: str, name: str, current: Mapping[str, Any] | None, new: Mapping[str, Any]
+    collection: str, name: str, current: Mapping[str, Any] | None, new: Mapping[str, Any] | None
 ) -> str:
-    """Unified diff of the canonical YAML (empty when equal)."""
+    """Unified diff of the canonical YAML (empty when equal); ``new`` ``None`` removes it."""
     return "".join(
         difflib.unified_diff(
             _yaml(current),
             _yaml(new),
             fromfile=f"{collection}/{name} (in force)",
-            tofile=f"{collection}/{name} (document)",
+            tofile=f"{collection}/{name} ({'document' if new is not None else 'removed'})",
         )
     )
 
@@ -246,6 +260,40 @@ async def propose_change(  # noqa: PLR0913 - change facts
     return row
 
 
+async def propose_removal(
+    ctx: AppContext, session: AsyncSession, actor: Actor, document: ConfigDocument
+) -> ConfigChange:
+    """Queue the removal of a stored document for approval; it stays in force until then."""
+    diff = unified_diff(document.collection, document.name, document.spec, None)
+    return await propose_change(
+        ctx, session, actor, document.collection, document.name, REMOVAL, diff
+    )
+
+
+async def _remove_document(  # noqa: PLR0913 - document facts
+    ctx: AppContext,
+    session: AsyncSession,
+    tenant: str,
+    row: ConfigChange,
+    actor_sub: str,
+    detail: Mapping[str, Any],
+) -> None:
+    """Delete an approved removal's document and trail it (the event makes gateways refetch)."""
+    document = await get_document(session, tenant, row.collection, row.name)
+    if document is not None:
+        await session.delete(document)
+        await session.flush()
+    await ctx.trail.append(
+        session,
+        tenant=tenant,
+        event_type=TrailEventType.CONFIG_APPROVED,
+        actor_sub=actor_sub,
+        now=ctx.clock(),
+        subject={"collection": row.collection, "name": row.name},
+        data={"removed": True, "change_id": str(row.id), **detail},
+    )
+
+
 async def identity_key(session: AsyncSession, tenant: str, sub: str) -> str:
     """Person key of ``sub`` (``person:<id>`` when linked, else ``sub:<sub>``) for four eyes."""
     person = (await identity_links(session, tenant, [sub])).get(sub)
@@ -313,6 +361,9 @@ async def decide_change(
             subject={"collection": row.collection, "name": row.name, "change_id": str(row.id)},
             data={"content_hash": row.content_hash, **flag},
         )
+    elif approve and is_removal(row.spec):
+        row.status = "approved"
+        await _remove_document(ctx, session, actor.tenant, row, actor.sub, flag)
     elif approve:
         row.status = "approved"
         await store_document(
