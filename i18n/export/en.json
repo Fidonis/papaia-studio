@@ -2685,6 +2685,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.checkPerson",
+    "text": "Check a single person",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.class",
     "text": "Data class",
     "kind": "text"
@@ -2700,7 +2705,12 @@
     "kind": "text"
   },
   {
-    "key": "features/admin/i18n:adminArea.access.declared",
+    "key": "features/admin/i18n:adminArea.access.declared.one",
+    "text": "The app declares {count} permission.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.declared.other",
     "text": "The app declares {count} permissions.",
     "kind": "text"
   },
@@ -2712,6 +2722,26 @@
   {
     "key": "features/admin/i18n:adminArea.access.enterGroups",
     "text": "Enter groups.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.failure.hidden",
+    "text": "Only checkable for single people: your own account may not open this version, so the gateway does not look it up.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.failure.invalid",
+    "text": "The gateway cannot simulate this permission.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.failure.other",
+    "text": "The simulation failed ({status}).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.failure.unavailable",
+    "text": "The gateway does not answer right now. Please try again later.",
     "kind": "text"
   },
   {
@@ -2777,6 +2807,11 @@
   {
     "key": "features/admin/i18n:adminArea.access.groupsHint",
     "text": "Group names from the identity provider, separated by commas.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.hiddenAll",
+    "text": "The group check looks the version up with your own account, and this app is not shared with you. Check single people instead.",
     "kind": "text"
   },
   {
@@ -9287,6 +9322,66 @@
   {
     "key": "features/builder/simple/i18n:simple.data.noViews",
     "text": "This app does not use a company data source yet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.columnIntro",
+    "text": "Without the mark the column counts as “{class}”. Say briefly why it holds no data about people. The reason is shown in the data sheet and the audit log, where reviewers and data owners read it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.columnTitle",
+    "text": "“{column}” is not personal data?",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.confirm",
+    "text": "Remove with reason",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.confirmTable",
+    "text": "Classify with reason",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.declareAction",
+    "text": "Not personal? Give a reason",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.declared",
+    "text": "Declared not personal: “{reason}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.reason",
+    "text": "Reason",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.reasonHint",
+    "text": "For example: This column holds no personal data because it only lists room names.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.reasonRequired",
+    "text": "Please give a reason of at least {min} characters.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.tableIntro",
+    "text": "The table then counts as “{class}”. Say briefly why it holds no data about people. The reason is shown in the data sheet and the audit log, where reviewers and data owners read it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.tableTitle",
+    "text": "Classify “{table}” below “Personal”?",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.undeclared",
+    "text": "The column “{column}” sounds like data about people. Mark it as personal or say why it is not.",
     "kind": "text"
   },
   {
@@ -25630,6 +25725,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.approveReasonHint",
+    "text": "Why are purpose, data access and code changes appropriate? The reason stays with this review.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.approveTitle",
     "text": "Approve {app}",
     "kind": "title"
@@ -25860,6 +25960,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.previewApproved",
+    "text": "This version is approved and running. Everyone who may use the app opens it in the app catalog.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewApprovedWaits",
+    "text": "This version is approved. It runs once the app's owners switch it on.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.previewLive",
     "text": "This version is already live; you can try the app.",
     "kind": "text"
@@ -25942,6 +26052,21 @@
   {
     "key": "i18n:base.review.sheet.noTables",
     "text": "The app keeps no tables of its own.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.notPersonal",
+    "text": "Declared not personal, with reason",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.notPersonalColumn",
+    "text": "Column “{column}”: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.notPersonalTable",
+    "text": "Whole table: {reason}",
     "kind": "text"
   },
   {

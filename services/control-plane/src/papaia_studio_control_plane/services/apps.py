@@ -1169,6 +1169,7 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
             "review": review_kind,
             "approval": requirement.mode.value,
             "rules_version": requirement.rules_version,
+            **_not_personal_trail(manifest),
         },
     )
     await _trail_capability_changes(ctx, session, app, release, actor.sub, now)
@@ -1197,6 +1198,20 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
         app.state = AppState.IN_REVIEW
     await session.flush()
     return release
+
+
+def _not_personal_trail(manifest: Manifest) -> dict[str, Any]:
+    """The author's declarations that data is not personal, for the trail (ADR-0061).
+
+    A private app goes live without a review, so the trail is where data owners
+    and auditors find who declared a column or table not personal, and why.
+    """
+    declared = [
+        {"table": table.name, "column": column, "reason": reason}
+        for table in manifest.spec.store.tables
+        for column, reason in table.not_personal_declarations
+    ]
+    return {"not_personal": declared} if declared else {}
 
 
 async def _trail_capability_changes(

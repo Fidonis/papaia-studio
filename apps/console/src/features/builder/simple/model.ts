@@ -29,6 +29,8 @@ export interface Column {
   readonly options?: readonly string[] | undefined;
   readonly required?: boolean | undefined;
   readonly personal?: boolean | undefined;
+  /** The author's declaration, with the reason, that the column holds no personal data (ADR-0061). */
+  readonly notPersonal?: string | undefined;
 }
 
 /** One thing the person an entry is assigned to confirms, with the columns for its time and photo. */
@@ -44,6 +46,8 @@ export interface Table {
   readonly columns: readonly Column[];
   /** Entries are given to a person who confirms them step by step (ADR-0104). */
   readonly assignment?: { readonly steps: readonly AssignmentStep[] } | undefined;
+  /** The author's declaration, with the reason, that the table holds no personal data (ADR-0061). */
+  readonly notPersonal?: string | undefined;
 }
 
 export type ParamBinding = { readonly from_claim: string } | { readonly value: string | number | boolean };
@@ -742,6 +746,17 @@ export function newTable(screens: Screens, label: string, columns: readonly Colu
 
 /** Column names the store keeps for itself: every row has an `id`. */
 export const RESERVED_COLUMNS: ReadonlySet<string> = new Set(["id"]);
+
+/** Rank of a data class from public (0) up. */
+export function classRank(dataClass: DataClass): number {
+  return DATA_CLASSES.indexOf(dataClass);
+}
+
+/** The class a table counts with: its own, raised to personal by a personal column (as the manifest derives it). */
+export function effectiveClass(table: Table): DataClass {
+  const declared = table.class ?? "internal";
+  return table.columns.some((c) => c.personal === true) && classRank(declared) < classRank("personal") ? "personal" : declared;
+}
 
 export function newColumn(table: Table, label: string, type: ColumnType): Column {
   return { name: unique(identifier(label, 40, "field"), [...table.columns.map((c) => c.name), ...RESERVED_COLUMNS], 62), label, type };

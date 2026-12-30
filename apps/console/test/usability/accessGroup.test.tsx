@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { PLATFORM_ROLES } from "../../src/features/admin/permissions";
-import { axe, renderApp, sessionWith } from "../utils";
+import { axe, json, renderApp, sessionWith } from "../utils";
 
 const ADMIN = sessionWith([PLATFORM_ROLES.platformAdmin], 4);
 
@@ -64,5 +64,39 @@ describe("access simulator, group mode", () => {
     expect(await screen.findByText("llm:default")).toBeInTheDocument();
     const asked = calls.filter((c) => c.url.endsWith("/gw/v1/admin/simulate")).map((c) => (c.body as { scope: string }).scope);
     expect(asked).toEqual(["llm:default", "store:notes", "view:staff"]);
+  });
+});
+
+describe("access simulator, group mode, failed calls (N3)", () => {
+  it("says per permission why it could not be checked, and offers the person check", async () => {
+    const { container } = renderApp("/admin/access?app=app-1", {
+      routes: {
+        "GET /api/v1/admin/rbac": { ...RBAC, apps: [{ ...APP, scopes: ["store:notes"] }] },
+        "GET /api/v1/apps/app-1/releases": { items: [RELEASE], next_page_token: null },
+        "POST /gw/v1/admin/simulate": json({ type: "about:blank", title: "not_found", status: 404 }, 404),
+      },
+      session: ADMIN,
+    });
+    // One permission is one permission.
+    expect(await screen.findByText("The app declares 1 permission.")).toBeInTheDocument();
+    await waitFor(() => { expect(screen.getByRole("combobox", { name: /^Version/u })).toHaveValue("r-1"); });
+    await simulateGroup();
+    const row = (await screen.findByText("store:notes")).closest("tr");
+    expect(row).toHaveTextContent("Not checkable");
+    expect(row).toHaveTextContent(/Only checkable for single people/u);
+    expect(screen.getByText(/this app is not shared with you\. Check single people instead\./u)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    await userEvent.click(screen.getByRole("button", { name: "Check a single person" }));
+    expect(screen.getByRole("radio", { name: "One person" })).toBeChecked();
+  });
+
+  it("names a gateway that does not answer and other failures apart", async () => {
+    const { groupFailure } = await import("../../src/features/admin/access/AccessSimulatorPage");
+    const { ApiError } = await import("../../src/api/http");
+    expect(groupFailure(new ApiError(404, {}))).toEqual({ failure: "hidden" });
+    expect(groupFailure(new ApiError(400, {}))).toEqual({ failure: "invalid" });
+    expect(groupFailure(new ApiError(503, {}))).toEqual({ failure: "unavailable" });
+    expect(groupFailure(new ApiError(500, {}))).toEqual({ failure: "other", status: 500 });
+    expect(groupFailure(new Error("x"))).toEqual({ failure: "other" });
   });
 });

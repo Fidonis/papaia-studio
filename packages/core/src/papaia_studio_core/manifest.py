@@ -140,6 +140,9 @@ EgressTarget = Annotated[str, Field(pattern=EGRESS_TARGET_PATTERN)]
 SqlIdent = Annotated[str, Field(pattern=SQL_IDENT_PATTERN)]
 ClaimName = Annotated[str, Field(pattern=CLAIM_PATTERN)]
 Label = Annotated[str, Field(pattern=LABEL_PATTERN)]
+#: Why the author holds a column or table not to be personal data although its
+#: name reads so or its class was personal before (a builder declaration, ADR-0061).
+NotPersonalReason = Annotated[str, Field(min_length=1, max_length=500)]
 GroupName = Annotated[str, Field(pattern=GROUP_PATTERN)]
 Scalar = StrictStr | StrictInt | StrictBool
 
@@ -479,6 +482,9 @@ class StoreColumn(_Model):
     type: ColumnType
     personal: StrictBool = False
     class_: DataClass | None = Field(default=None, alias="class")
+    #: The author's declaration that the column holds no personal data, with the
+    #: reason. Recorded for reviewers and the trail; it never lowers a class itself.
+    not_personal: NotPersonalReason | None = None
     #: Size cap for ``attachment`` columns; ``None`` means the default of 5 MiB.
     max_bytes: (
         Annotated[StrictInt, Field(ge=ATTACHMENT_MIN_BYTES, le=ATTACHMENT_MAX_BYTES)] | None
@@ -488,6 +494,8 @@ class StoreColumn(_Model):
     def _max_bytes_only_for_attachments(self) -> StoreColumn:
         if self.max_bytes is not None and self.type is not ColumnType.ATTACHMENT:
             raise ValueError("'max_bytes' is only allowed for columns of type 'attachment'")
+        if self.not_personal is not None and self.effective_class >= DataClass.PERSONAL:
+            raise ValueError("'not_personal' contradicts a personal column")
         return self
 
     @property
@@ -685,6 +693,25 @@ class StoreTable(_Model):
     class_: DataClass = Field(default=DataClass.INTERNAL, alias="class")
     grants: tuple[StoreGrant, ...] = Field(default=(), max_length=64)
     assignment: TableAssignment | None = None
+    #: The author's declaration that the table holds no personal data, with the
+    #: reason, after its class was lowered below ``personal`` (ADR-0061).
+    not_personal: NotPersonalReason | None = None
+
+    @model_validator(mode="after")
+    def _not_personal_fits(self) -> StoreTable:
+        if self.not_personal is not None and self.holds_personal_data:
+            raise ValueError("'not_personal' contradicts a table that holds personal data")
+        return self
+
+    @property
+    def not_personal_declarations(self) -> tuple[tuple[str | None, str], ...]:
+        """``(column or None for the table, reason)`` of every declaration on this table."""
+        own: tuple[tuple[str | None, str], ...] = (
+            () if self.not_personal is None else ((None, self.not_personal),)
+        )
+        return own + tuple(
+            (c.name, c.not_personal) for c in self.columns if c.not_personal is not None
+        )
 
     @model_validator(mode="after")
     def _assignment_fits(self) -> StoreTable:

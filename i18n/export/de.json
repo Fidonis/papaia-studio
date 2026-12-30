@@ -2685,6 +2685,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.checkPerson",
+    "text": "Einzelne Person prüfen",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.class",
     "text": "Datenklasse",
     "kind": "text"
@@ -2700,7 +2705,12 @@
     "kind": "text"
   },
   {
-    "key": "features/admin/i18n:adminArea.access.declared",
+    "key": "features/admin/i18n:adminArea.access.declared.one",
+    "text": "Die App deklariert {count} Berechtigung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.declared.other",
     "text": "Die App deklariert {count} Berechtigungen.",
     "kind": "text"
   },
@@ -2712,6 +2722,26 @@
   {
     "key": "features/admin/i18n:adminArea.access.enterGroups",
     "text": "Geben Sie Gruppen ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.failure.hidden",
+    "text": "Nur für einzelne Personen prüfbar: Ihr eigenes Konto darf diese Version nicht öffnen, deshalb fragt das Gateway sie nicht ab.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.failure.invalid",
+    "text": "Diese Berechtigung kann das Gateway nicht simulieren.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.failure.other",
+    "text": "Die Simulation ist fehlgeschlagen ({status}).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.failure.unavailable",
+    "text": "Das Gateway antwortet gerade nicht. Versuchen Sie es später noch einmal.",
     "kind": "text"
   },
   {
@@ -2777,6 +2807,11 @@
   {
     "key": "features/admin/i18n:adminArea.access.groupsHint",
     "text": "Gruppennamen aus dem Identitätsanbieter, durch Komma getrennt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.hiddenAll",
+    "text": "Die Gruppenprüfung fragt die Version mit Ihrem eigenen Konto ab, und diese App ist für Sie nicht freigegeben. Prüfen Sie stattdessen einzelne Personen.",
     "kind": "text"
   },
   {
@@ -9287,6 +9322,66 @@
   {
     "key": "features/builder/simple/i18n:simple.data.noViews",
     "text": "Diese App nutzt noch keine Datenquelle der Firma.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.columnIntro",
+    "text": "Ohne die Markierung gilt die Spalte als „{class}“. Begründen Sie kurz, warum sie keine Angaben zu Personen enthält. Die Begründung steht im Datenblatt und im Audit-Log, Prüfende und Datenverantwortliche lesen sie.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.columnTitle",
+    "text": "„{column}“ ist nicht personenbezogen?",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.confirm",
+    "text": "Begründet entfernen",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.confirmTable",
+    "text": "Begründet einstufen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.declareAction",
+    "text": "Keine Personendaten? Begründen",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.declared",
+    "text": "Als nicht personenbezogen begründet: „{reason}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.reason",
+    "text": "Begründung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.reasonHint",
+    "text": "Zum Beispiel: Diese Spalte enthält keine Personendaten, weil hier nur Raumnamen stehen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.reasonRequired",
+    "text": "Bitte begründen Sie in mindestens {min} Zeichen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.tableIntro",
+    "text": "Die Tabelle gilt dann als „{class}“. Begründen Sie kurz, warum sie keine Angaben zu Personen enthält. Die Begründung steht im Datenblatt und im Audit-Log, Prüfende und Datenverantwortliche lesen sie.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.tableTitle",
+    "text": "„{table}“ unter „Personenbezogen“ einstufen?",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.undeclared",
+    "text": "Die Spalte „{column}“ klingt nach Angaben zu Personen. Markieren Sie sie als personenbezogen oder begründen Sie, warum nicht.",
     "kind": "text"
   },
   {
@@ -25630,6 +25725,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.approveReasonHint",
+    "text": "Warum sind Zweck, Datenzugriffe und Code-Änderungen angemessen? Die Begründung steht bei dieser Prüfung.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.approveTitle",
     "text": "{app} freigeben",
     "kind": "title"
@@ -25860,6 +25960,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.previewApproved",
+    "text": "Diese Version ist freigegeben und läuft. Wer die App nutzen darf, öffnet sie im App-Katalog.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewApprovedWaits",
+    "text": "Diese Version ist freigegeben. Sie läuft, sobald die Verantwortlichen der App sie freischalten.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.previewLive",
     "text": "Diese Version läuft bereits; Sie können die App ausprobieren.",
     "kind": "text"
@@ -25942,6 +26052,21 @@
   {
     "key": "i18n:base.review.sheet.noTables",
     "text": "Die App legt keine eigenen Tabellen an.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.notPersonal",
+    "text": "Als nicht personenbezogen begründet",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.notPersonalColumn",
+    "text": "Spalte „{column}“: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.notPersonalTable",
+    "text": "Ganze Tabelle: {reason}",
     "kind": "text"
   },
   {

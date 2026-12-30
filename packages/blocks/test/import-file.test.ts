@@ -285,3 +285,13 @@ describe("rules of an import file", () => {
     expect(paths(app({ source: "orders" }))).toContain("/screens/0/blocks/0/file");
   });
 });
+
+describe("the question about entries without a match (N6)", () => {
+  it("asks before the file exists, in the conditional, not the past", async () => {
+    const { translator } = await import("../src/render/i18n.js");
+    const de = translator("de");
+    expect(de("file.unmatched_ask_one", { names: "„LS-30002“" })).toMatch(/würden in der Datei leer bleiben\.$/u);
+    expect(de("file.unmatched_ask", { count: 2, names: "„A“, „B“" })).toMatch(/würden in der Datei leer bleiben\.$/u);
+    expect(translator("en")("file.unmatched_ask_one", { names: "A" })).toMatch(/would stay empty in the file\.$/u);
+  });
+});

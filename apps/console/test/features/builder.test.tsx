@@ -164,6 +164,14 @@ describe("builder workspace", () => {
     expect(container.querySelector(".cm-scroller")?.getAttribute("tabindex") ?? "-1").toBe("-1");
   });
 
+  it("opens the submit dialog again after the fresh sign-in, at the step it left (GF-9)", async () => {
+    window.localStorage.setItem("papaia-studio.submit.resume", JSON.stringify({ draftId: "d-1", step: "send", promote: true, at: Date.now() }));
+    renderApp("/build/app-1", { routes: BUILDER_ROUTES });
+    const dialog = await screen.findByRole("dialog", { name: /Submit/u }, { timeout: 5000 });
+    expect(await within(dialog).findByRole("button", { name: "Submit" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("papaia-studio.submit.resume")).toBeNull();
+  });
+
   it("applies a sealed proposal only by its token", async () => {
     const { calls } = renderApp("/build/app-1", {
       routes: {

@@ -46,6 +46,12 @@ const SIMILAR_DEBOUNCE_MS = 500;
 /** Shortest description that is looked up for similar apps. */
 const SIMILAR_MIN = 8;
 
+/** Whether a description only repeats the name (a name taken from the description, N7); empty counts as the same. */
+function sameText(description: string, name: string): boolean {
+  const plain = (text: string): string => text.replace(/[\s.!?]+/gu, " ").trim().toLocaleLowerCase();
+  return plain(description) === "" || plain(description) === plain(name);
+}
+
 /** Apps with a similar purpose, while the person describes theirs (M9). */
 function SimilarApps({ purpose }: { readonly purpose: string }): ReactNode {
   const { t } = useI18n();
@@ -69,7 +75,7 @@ function SimilarApps({ purpose }: { readonly purpose: string }): ReactNode {
         {items.slice(0, 5).map((app) => (
           <li key={app.id}>
             <Link to={`/a/${encodeURIComponent(app.slug)}`}>{app.name}</Link>
-            {app.description === "" ? null : ` – ${app.description}`}
+            {sameText(app.description, app.name) ? null : ` – ${app.description}`}
           </li>
         ))}
       </ul>

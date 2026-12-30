@@ -82,7 +82,7 @@ export function ReviewDecisionDialog({ reviewId, appName, approverRole: role, de
   };
 
   const TEXT: Readonly<Record<Decision, { title: (app: string) => string; intro: string; button: string; hint: string }>> = {
-    approve: { title: (app) => t("review.approveTitle", { app }), intro: t(live ? "review.approveIntroLive" : "review.approveIntro"), button: t("review.approve"), hint: t("desk.approveReasonHint") },
+    approve: { title: (app) => t("review.approveTitle", { app }), intro: t(live ? "review.approveIntroLive" : "review.approveIntro"), button: t("review.approve"), hint: t(live ? "desk.approveReasonHint" : "review.approveReasonHint") },
     reject: { title: (app) => t("review.rejectTitle", { app }), intro: t("review.rejectIntro"), button: t("review.reject"), hint: t("review.reasonHint") },
     changes: { title: (app) => t("review.changesTitle", { app }), intro: t("review.changesIntro"), button: t("review.requestChanges"), hint: t("review.changesHint") },
   };

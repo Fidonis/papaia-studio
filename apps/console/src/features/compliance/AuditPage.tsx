@@ -80,11 +80,22 @@ export function trailTarget(body: Readonly<Record<string, unknown>>): string | n
   return null;
 }
 
-/** Scalar entries of a body section for the detail view. */
+const isScalar = (v: unknown): v is string | number | boolean => ["string", "number", "boolean"].includes(typeof v);
+
+/**
+ * Entries of a body section for the detail view: scalars as they are, and each
+ * item of a list on a line of its own (the declarations that data is not
+ * personal, ADR-0061, are such a list), its scalar values joined.
+ */
 function entries(section: unknown): { readonly term: string; readonly value: string }[] {
-  return Object.entries(record(section))
-    .filter(([, v]) => ["string", "number", "boolean"].includes(typeof v))
-    .map(([k, v]) => ({ term: k, value: String(v) }));
+  return Object.entries(record(section)).flatMap(([k, v]) => {
+    if (isScalar(v)) return [{ term: k, value: String(v) }];
+    if (!Array.isArray(v)) return [];
+    return v.flatMap((item: unknown, i) => {
+      const value = isScalar(item) ? String(item) : Object.values(record(item)).filter(isScalar).map(String).join(" · ");
+      return value === "" ? [] : [{ term: `${k} ${String(i + 1)}`, value }];
+    });
+  });
 }
 
 /**

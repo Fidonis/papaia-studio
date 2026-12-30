@@ -8455,6 +8455,19 @@ export interface components {
             readonly en: string;
         };
         /**
+         * NotPersonalOut
+         * @description The author's declaration that a column or table holds no personal data (ADR-0061).
+         */
+        readonly NotPersonalOut: {
+            /**
+             * Column
+             * @description The column; empty for the whole table.
+             */
+            readonly column: string | null;
+            /** Reason */
+            readonly reason: string;
+        };
+        /**
          * NoticeClaimIn
          * @description How many notices the caller can deliver now, and which.
          */
@@ -10211,6 +10224,11 @@ export interface components {
             readonly grants: readonly components["schemas"]["ReviewGrantOut"][];
             /** Name */
             readonly name: string;
+            /**
+             * Not Personal
+             * @description Columns and the table the author declared not personal, with the reason.
+             */
+            readonly not_personal?: readonly components["schemas"]["NotPersonalOut"][];
             /** Personal Columns */
             readonly personal_columns: readonly string[];
         };

@@ -9,7 +9,7 @@ import { validateScreens } from "@papaia-studio/blocks";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Draft, ManifestOptions } from "../../src/api/types";
-import { formatExample, formatFields, proposeFormat, withKind } from "../../src/features/builder/simple/formats";
+import { formatExample, formatFields, proposeFormat, withKind, withMoneyFormats } from "../../src/features/builder/simple/formats";
 import { catalogFields, type ColumnType, type FieldFormat, findBlock, removeSource, removeTable, type Screens, SCREENS_PATH, serialiseScreens, setFormat, tidyFormats, toRuntime } from "../../src/features/builder/simple/model";
 import { AUTOSAVE_DELAY_MS } from "../../src/features/builder/simple/useBlockDraft";
 import { axe, json, present, type Recorded, renderApp } from "../utils";
@@ -85,6 +85,20 @@ describe("the proposal", () => {
     ["weight", "decimal"], ["total", "date"], ["paid_amount", "boolean"], ["total", "choice"],
   ] as const)("%s (%s) gets none", (name, type) => {
     expect(proposeFormat(field(name, type))).toBeUndefined();
+  });
+
+  it("counts what follows \"Anzahl\" and takes order intake for an amount (N5)", () => {
+    expect(proposeFormat(field("Anzahl Tage", "integer"))).toEqual({ kind: "integer" });
+    expect(proposeFormat(field("Auftragseingang", "decimal"))).toEqual({ kind: "currency", unit: "EUR" });
+  });
+
+  it("writes the app's own amounts as money from the start, and leaves set formats alone (N5)", () => {
+    const own: Screens = {
+      ...APP,
+      formats: { Kosten: { kind: "number" } },
+      tables: [{ name: "own", columns: [{ name: "umsatz", label: "Umsatz", type: "decimal" }, { name: "Kosten", type: "decimal" }, { name: "tage", label: "Anzahl Tage", type: "integer" }, { name: "notiz", label: "Preis", type: "text" }] }],
+    };
+    expect(withMoneyFormats(own).formats).toEqual({ Kosten: { kind: "number" }, umsatz: { kind: "currency", unit: "EUR" } });
   });
 
   it("proposes a number with the unit % where 25 is stored for 25 percent", () => {

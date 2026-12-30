@@ -19,6 +19,7 @@ import { useI18n } from "../../../i18n";
 import { levelNumber, PERSONAL_DATA_LEVEL, useBlockName, useEditor } from "./context";
 import { FormatSection } from "./FormatFields";
 import { fieldOf } from "./infer";
+import { NotPersonalDialog } from "./NotPersonalDialog";
 import { fieldId, RequiredText } from "./RequiredText";
 import { FixedValue, ParamInput } from "./SourceInputs";
 import { largestPage, PAGE_SIZE, pageLimit, requiredArgs, viewInput } from "./startFromSource";
@@ -29,8 +30,10 @@ import {
   COLUMN_TYPES,
   compact,
   type ColumnType,
+  classRank,
   DATA_CLASSES,
   type DataClass,
+  effectiveClass,
   ensureToolSource,
   ensureViewSource,
   identifier,
@@ -57,35 +60,83 @@ export function parseOptions(text: string): string[] {
   return [...new Set(text.split(",").map((o) => o.trim()).filter((o) => o !== ""))].slice(0, 100).map((o) => o.slice(0, 120));
 }
 
+/** Whether an author below the level for personal data may not add the mark here (a shared draft, ADR-0061). */
+export function personalLocked(level: number, known: boolean, reach: string): boolean {
+  return known && level < PERSONAL_DATA_LEVEL && reach !== "private";
+}
+
+/**
+ * Whether a column named `label` of `type` is marked personal on its own: its
+ * words name people and nobody declared otherwise (SK-4, N1). Never where the
+ * author could not save the mark.
+ */
+export function marksItself(label: string, type: ColumnType, locked: boolean): boolean {
+  return !locked && type !== "integer" && type !== "decimal" && fieldOf(label).personal === true;
+}
+
 /**
  * "Personal data" for a column, with the consequence said up front (ADR-0061):
  * in a private draft anyone may mark a column, and sharing then needs the
  * level for personal data; in a shared app an author below that level cannot
- * add the mark (the server would refuse the save), only remove it.
+ * add the mark (the server would refuse the save), only remove it. Removing
+ * the mark asks for a reason first (N1): the column is then declared not
+ * personal, and the declaration goes to reviewers and the audit log.
  */
-function PersonalFlag({ label, checked, onChange }: { readonly label: string; readonly checked: boolean; readonly onChange: (on: boolean) => void }): ReactNode {
+function PersonalFlag({ label, checked, declared, classAfter, onMark, onDeclare }: {
+  readonly label: string;
+  readonly checked: boolean;
+  readonly declared: string | undefined;
+  /** The class the table counts with once the mark is gone. */
+  readonly classAfter: DataClass;
+  readonly onMark: () => void;
+  readonly onDeclare: (reason: string) => void;
+}): ReactNode {
   const { t } = useI18n();
   const { options, reach } = useEditor();
+  const [asking, setAsking] = useState(false);
   const level = levelNumber(options?.author.level);
   const below = options !== undefined && level < PERSONAL_DATA_LEVEL;
-  const locked = below && reach !== "private" && !checked;
+  const locked = personalLocked(level, options !== undefined, reach) && !checked;
   const required = `Q${String(PERSONAL_DATA_LEVEL)}`;
-  // Only ever a proposal to raise the class: an unmarked column that names people (SK-4).
-  const suggest = !checked && !locked && fieldOf(label).personal === true;
+  // A proposal to raise the class: an unmarked column that names people and has no declaration (SK-4).
+  const detected = !checked && declared === undefined && fieldOf(label).personal === true;
+  const suggest = detected && !locked;
   return (
     <div className="simple-personal">
-      <Checkbox label={t("simple.data.personal")} description={t("simple.data.personalHint")} checked={checked} disabled={locked} onChange={onChange} />
-      {suggest ? (
+      <Checkbox
+        label={t("simple.data.personal")}
+        description={t("simple.data.personalHint")}
+        checked={checked}
+        disabled={locked}
+        onChange={(on) => {
+          if (on) onMark();
+          else setAsking(true);
+        }}
+      />
+      <NotPersonalDialog
+        open={asking}
+        subject={{ column: label }}
+        classText={t(`dataClass.${classAfter}`)}
+        onCancel={() => { setAsking(false); }}
+        onConfirm={(reason) => {
+          setAsking(false);
+          onDeclare(reason);
+        }}
+      />
+      {!checked && declared !== undefined ? <p className="meta simple-personal__note">{t("simple.data.notPersonal.declared", { reason: declared })}</p> : null}
+      {/* An undecided column keeps the app from being submitted: mark it, or say why it is not personal (also where the mark is locked). */}
+      {detected ? (
         <p className="meta simple-personal__note">
-          {t("simple.data.personalSuggest")}{" "}
-          <Button
-            variant="link"
-            size="sm"
-            onClick={() => {
-              onChange(true);
-            }}
-          >
-            {t("simple.data.personalSuggestAction")}
+          {suggest ? (
+            <>
+              {t("simple.data.personalSuggest")}{" "}
+              <Button variant="link" size="sm" onClick={onMark}>
+                {t("simple.data.personalSuggestAction")}
+              </Button>{" "}
+            </>
+          ) : null}
+          <Button variant="link" size="sm" onClick={() => { setAsking(true); }}>
+            {t("simple.data.notPersonal.declareAction")}
           </Button>
         </p>
       ) : null}
@@ -102,22 +153,33 @@ function PersonalFlag({ label, checked, onChange }: { readonly label: string; re
 
 function ColumnRow({ table, column }: { readonly table: Table; readonly column: Column }): ReactNode {
   const { t } = useI18n();
-  const { change, viewFields } = useEditor();
+  const { change, viewFields, options, reach } = useEditor();
   const label = column.label ?? column.name;
   const tableLabel = table.label ?? table.name;
+  const locked = personalLocked(levelNumber(options?.author.level), options !== undefined, reach);
   // Filled by the person an entry is assigned to: the steps decide about it, not this row.
   const step = stepColumns(table).has(column.name);
-  const update = (what: string, patch: Partial<Column>): void => {
-    change(t("simple.history.columnChanged", { column: label, field: what }), (s) => {
-      const current = tables(s).find((x) => x.name === table.name);
-      if (current === undefined) return s;
-      return upsertTable(s, { ...current, columns: current.columns.map((c) => (c.name === column.name ? { ...c, ...patch } : c)) });
-    });
+  const update = (what: string, patch: Partial<Column>, join = false): void => {
+    change(
+      t("simple.history.columnChanged", { column: label, field: what }),
+      (s) => {
+        const current = tables(s).find((x) => x.name === table.name);
+        if (current === undefined) return s;
+        return upsertTable(s, { ...current, columns: current.columns.map((c) => (c.name === column.name ? { ...c, ...patch } : c)) });
+      },
+      { join },
+    );
   };
   return (
     <li className="simple-column" aria-label={t("simple.data.columnLabel", { column: label })}>
       <div className="simple-column__row">
-        <RequiredText id={fieldId("table", table.name, "col", column.name, "label")} label={t("simple.data.columnName")} value={label} onCommit={(v) => { update(t("simple.data.columnName"), { label: v }); }} />
+        <RequiredText id={fieldId("table", table.name, "col", column.name, "label")} label={t("simple.data.columnName")} value={label} onCommit={(v) => { update(t("simple.data.columnName"), { label: v }); }}
+          onSettle={(v) => {
+            // Once the new name is typed and names people, the column is marked, joined to the
+            // renaming step, so "Undo" never takes back the mark alone (N1).
+            if (column.personal === true || column.notPersonal !== undefined || !marksItself(v, column.type, locked)) return;
+            update(t("simple.data.columnName"), { personal: true }, true);
+          }} />
         <SelectField
           label={t("simple.data.columnType")}
           value={column.type}
@@ -144,7 +206,14 @@ function ColumnRow({ table, column }: { readonly table: Table; readonly column: 
       ) : null}
       <div className="simple-column__flags">
         <Checkbox label={t("simple.data.required")} checked={column.required === true} disabled={step} onChange={(on) => { update(t("simple.data.required"), { required: on ? true : undefined }); }} />
-        <PersonalFlag label={label} checked={column.personal === true} onChange={(on) => { update(t("simple.data.personal"), { personal: on ? true : undefined }); }} />
+        <PersonalFlag
+          label={label}
+          checked={column.personal === true}
+          declared={column.notPersonal}
+          classAfter={effectiveClass({ ...table, columns: table.columns.map((c) => (c.name === column.name ? { ...c, personal: undefined } : c)) })}
+          onMark={() => { update(t("simple.data.personal"), { personal: true, notPersonal: undefined }); }}
+          onDeclare={(reason) => { update(t("simple.data.personal"), { personal: undefined, notPersonal: reason }); }}
+        />
         <IconButton
           icon="trash-2"
           size="sm"
@@ -173,7 +242,7 @@ function ColumnRow({ table, column }: { readonly table: Table; readonly column: 
 
 function AddColumn({ table }: { readonly table: Table }): ReactNode {
   const { t } = useI18n();
-  const { change } = useEditor();
+  const { change, options, reach } = useEditor();
   const [label, setLabel] = useState("");
   const [type, setType] = useState<ColumnType>("text");
   const [error, setError] = useState<string | undefined>();
@@ -193,7 +262,9 @@ function AddColumn({ table }: { readonly table: Table }): ReactNode {
     change(t("simple.history.columnAdded", { column: text, table: table.label ?? table.name }), (s) => {
       const current = tables(s).find((x) => x.name === table.name);
       if (current === undefined) return s;
-      const column = { ...newColumn(current, text, type), ...(type === "choice" ? { options: [t("simple.data.defaultOption")] } : {}) };
+      // A column whose name names people starts as personal (N1); removing the mark asks for a reason.
+      const personal = marksItself(text, type, personalLocked(levelNumber(options?.author.level), options !== undefined, reach));
+      const column = { ...newColumn(current, text, type), ...(type === "choice" ? { options: [t("simple.data.defaultOption")] } : {}), ...(personal ? { personal: true } : {}) };
       return addColumn(s, table.name, column);
     });
     setLabel("");
@@ -219,6 +290,17 @@ function TableEditor({ table }: { readonly table: Table }): ReactNode {
   const label = table.label ?? table.name;
   const used = usages(screens, { table: table.name });
   const personal = table.columns.some((c) => c.personal === true);
+  // The class the table counts with, as the manifest derives it: never "Internal" beside a personal column (N2).
+  const shown = effectiveClass(table);
+  const [lowering, setLowering] = useState<DataClass | undefined>();
+  const setClass = (next: DataClass, reason?: string): void => {
+    change(t("simple.history.tableClass", { table: label }), (s) => {
+      const current = tables(s).find((x) => x.name === table.name);
+      if (current === undefined) return s;
+      const declared = classRank(next) < classRank("personal") ? (reason ?? current.notPersonal) : undefined;
+      return upsertTable(s, { ...current, class: next, notPersonal: declared });
+    });
+  };
   return (
     <details className="simple-table" open>
       <summary>
@@ -240,15 +322,27 @@ function TableEditor({ table }: { readonly table: Table }): ReactNode {
         <SelectField
           label={t("simple.data.class")}
           hint={personal ? t("simple.data.classPersonalHint") : t("simple.data.classHint")}
-          value={table.class ?? "internal"}
-          options={DATA_CLASSES.map((c) => ({ value: c, label: t(`dataClass.${c}`) }))}
+          value={shown}
+          // Below "personal" only once no column is personal; each column says why it is not.
+          options={DATA_CLASSES.map((c) => ({ value: c, label: t(`dataClass.${c}`), ...(personal && classRank(c) < classRank("personal") ? { disabled: true } : {}) }))}
           onChange={(v) => {
-            change(t("simple.history.tableClass", { table: label }), (s) => {
-              const current = tables(s).find((x) => x.name === table.name);
-              return current === undefined ? s : upsertTable(s, { ...current, class: v as DataClass });
-            });
+            const next = v as DataClass;
+            // Lowering a table from "personal" or above needs a reason (N1); nothing lowers it by itself.
+            if (classRank(shown) >= classRank("personal") && classRank(next) < classRank("personal")) setLowering(next);
+            else setClass(next);
           }}
         />
+        <NotPersonalDialog
+          open={lowering !== undefined}
+          subject={{ table: label }}
+          classText={lowering === undefined ? "" : t(`dataClass.${lowering}`)}
+          onCancel={() => { setLowering(undefined); }}
+          onConfirm={(reason) => {
+            if (lowering !== undefined) setClass(lowering, reason);
+            setLowering(undefined);
+          }}
+        />
+        {table.notPersonal !== undefined && classRank(shown) < classRank("personal") ? <p className="meta">{t("simple.data.notPersonal.declared", { reason: table.notPersonal })}</p> : null}
         <ul className="simple-columns">
           {table.columns.map((c) => (
             <ColumnRow key={c.name} table={table} column={c} />

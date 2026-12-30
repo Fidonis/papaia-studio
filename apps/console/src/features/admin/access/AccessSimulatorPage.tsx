@@ -19,6 +19,7 @@ import { type ReactNode, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { useApi } from "../../../api/context";
+import { ApiError } from "../../../api/http";
 import { useRead, useWrite } from "../../../api/queries";
 import type { AccessSimulation, GatewaySimulationResult, RbacOverview } from "../../../api/types";
 import { Button } from "../../../components/Button";
@@ -44,11 +45,31 @@ type Mode = "person" | "group";
 type Decision = AccessSimulation["decisions"][number];
 type Sink = AccessSimulation["sinks"][number];
 
+/** Why the gateway gave no answer for a scope (N3). */
+export type GroupFailure = "hidden" | "invalid" | "unavailable" | "other";
+
 /** One row of a group simulation (gateway answer for one scope). */
 export interface GroupDecision {
   readonly scope: string;
   readonly result: GatewaySimulationResult | null;
   readonly error: boolean;
+  readonly failure?: GroupFailure | undefined;
+  /** HTTP status of the failed call, for "other". */
+  readonly status?: number | undefined;
+}
+
+/**
+ * The reason a scope could not be simulated, from the gateway's answer. The
+ * gateway looks the version up with the administrator's own account: an app
+ * that is not shared with them answers 404, and only the person mode (control
+ * plane) can check it.
+ */
+export function groupFailure(error: unknown): { readonly failure: GroupFailure; readonly status?: number } {
+  if (!(error instanceof ApiError)) return { failure: "other" };
+  if (error.status === 404) return { failure: "hidden" };
+  if (error.status === 400) return { failure: "invalid" };
+  if (error.status === 0 || error.status === 503) return { failure: "unavailable" };
+  return { failure: "other", status: error.status };
 }
 
 /**
@@ -185,13 +206,15 @@ function PersonResult({ result, appName }: { readonly result: AccessSimulation; 
   );
 }
 
-function GroupResult({ rows, groups }: { readonly rows: readonly GroupDecision[]; readonly groups: readonly string[] }): ReactNode {
+function GroupResult({ rows, groups, onPerson }: { readonly rows: readonly GroupDecision[]; readonly groups: readonly string[]; readonly onPerson?: (() => void) | undefined }): ReactNode {
   const { t } = useI18n();
   const reasonText = useReasonText();
+  const failureText = (r: GroupDecision): string => (r.failure === undefined ? "–" : t(`adminArea.access.failure.${r.failure}`, { status: r.status ?? "–" }));
+  const allHidden = rows.length > 0 && rows.every((r) => r.failure === "hidden");
   const csv: CsvColumn<GroupDecision>[] = [
     { header: "scope", value: (r) => r.scope },
     { header: "allow", value: (r) => (r.result === null ? "error" : r.result.allow) },
-    { header: "reason_codes", value: (r) => r.result?.reason_codes.join(" ") ?? "" },
+    { header: "reason_codes", value: (r) => r.result?.reason_codes.join(" ") ?? r.failure ?? "" },
     { header: "clearance", value: (r) => r.result?.clearance ?? "" },
     { header: "source_class", value: (r) => r.result?.source_class ?? "" },
     { header: "obligations", value: (r) => r.result?.obligations.join(" ") ?? "" },
@@ -204,6 +227,11 @@ function GroupResult({ rows, groups }: { readonly rows: readonly GroupDecision[]
           {t("adminArea.common.exportCsv")}
         </Button>
       </div>
+      {allHidden ? (
+        <Alert tone="info" actions={onPerson === undefined ? undefined : <Button size="sm" onClick={onPerson}>{t("adminArea.access.checkPerson")}</Button>}>
+          <p>{t("adminArea.access.hiddenAll")}</p>
+        </Alert>
+      ) : null}
       <DataTable
         caption={t("adminArea.access.matrixCaption")}
         columns={[
@@ -218,7 +246,8 @@ function GroupResult({ rows, groups }: { readonly rows: readonly GroupDecision[]
                 <DecisionBadge allow={r.result.allow} reason={r.result.reason_codes[0] ?? "ok"} constrained={r.result.obligations.length > 0} />
               ),
           },
-          { id: "codes", header: t("adminArea.access.chain"), cell: (r) => (r.result === null || r.result.reason_codes.length <= 1 ? "–" : r.result.reason_codes.map(reasonText).join(" → ")) },
+          // A failed call says why, row by row (N3).
+          { id: "codes", header: t("adminArea.access.chain"), cell: (r) => (r.result === null ? failureText(r) : r.result.reason_codes.length <= 1 ? "–" : r.result.reason_codes.map(reasonText).join(" → ")) },
           { id: "source", header: t("adminArea.access.sourceClass"), cell: (r) => <ClassPill value={r.result?.source_class} /> },
           { id: "clearance", header: t("adminArea.access.clearance"), cell: (r) => <ClassPill value={r.result?.clearance} /> },
           { id: "obligations", header: t("adminArea.access.obligations"), cell: (r) => (r.result === null || r.result.obligations.length === 0 ? "–" : <Obligations items={r.result.obligations} />) },
@@ -234,7 +263,7 @@ function GroupResult({ rows, groups }: { readonly rows: readonly GroupDecision[]
 }
 
 function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
-  const { t } = useI18n();
+  const { t, tp } = useI18n();
   const api = useApi();
   const can = useCan();
   const [params, setParams] = useSearchParams();
@@ -274,8 +303,8 @@ function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
         try {
           const result = await api.simulateGateway({ app_slug: app.slug, version: release, scope, subject: { groups, roles } });
           rows.push({ scope, result, error: false });
-        } catch {
-          rows.push({ scope, result: null, error: true });
+        } catch (failed) {
+          rows.push({ scope, result: null, error: true, ...groupFailure(failed) });
         }
       }
       setGroupRows({ rows, groups });
@@ -356,7 +385,7 @@ function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
                 />
               )}
               {appId === null ? null : <LoadMore query={releases} label={t("adminArea.access.release")} />}
-              {app === undefined ? null : <p className="meta">{t("adminArea.access.declared", { count: declaredScopes(app).length })}</p>}
+              {app === undefined ? null : <p className="meta">{tp("adminArea.access.declared", declaredScopes(app).length)}</p>}
             </div>
           </div>
           {error === undefined ? null : <p className="field__error" role="alert">{error}</p>}
@@ -370,7 +399,7 @@ function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
       {mode === "person" && simulate.isError ? <ErrorState error={simulate.error} triggered /> : null}
       {mode === "person" && simulate.isPending ? <LoadingBlock lines={6} /> : null}
       {mode === "person" && simulate.data !== undefined ? <PersonResult result={simulate.data} appName={app?.name ?? simulate.data.app_id} /> : null}
-      {mode === "group" && groupRows !== null ? <GroupResult rows={groupRows.rows} groups={groupRows.groups} /> : null}
+      {mode === "group" && groupRows !== null ? <GroupResult rows={groupRows.rows} groups={groupRows.groups} onPerson={modes.includes("person") ? () => { setMode("person"); setGroupRows(null); } : undefined} /> : null}
     </div>
   );
 }

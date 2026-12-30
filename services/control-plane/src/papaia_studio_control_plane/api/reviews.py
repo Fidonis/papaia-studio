@@ -25,6 +25,7 @@ from papaia_studio_control_plane.api.schemas_console import (
     CapabilityChangeOut,
     CheckFindingOut,
     FileDiffOut,
+    NotPersonalOut,
     ReviewCodeDiffOut,
     ReviewDataSheetOut,
     ReviewDiffOut,
@@ -297,6 +298,10 @@ def _data_sheet(release: Release) -> ReviewDataSheetOut:
             data_class=table.class_.value,
             columns=len(table.columns),
             personal_columns=[c.name for c in table.columns if c.personal],
+            not_personal=[
+                NotPersonalOut(column=column, reason=reason)
+                for column, reason in table.not_personal_declarations
+            ],
             grants=[
                 ReviewGrantOut(
                     who=grant.who.kind.value,

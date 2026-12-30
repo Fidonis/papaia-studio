@@ -204,6 +204,30 @@ describe("PublishDialog", () => {
     expect(resumedSubmit("d-1")).toBeUndefined();
   });
 
+  it("keeps its place when choosing the deputy asks for a fresh sign-in (GF-9)", async () => {
+    window.localStorage.removeItem("papaia-studio.submit.resume");
+    const first = open(NO_DEPUTY, {
+      "GET /api/v1/apps/app-1/deputy-candidates": CANDIDATES,
+      "PUT /api/v1/apps/app-1/deputy": json({ code: "step_up_required", step_up_url: "/gw/v1/auth/login?step_up=1" }, 401),
+    });
+    await screen.findByText("Still needed before you send");
+    await next();
+    await next();
+    await next();
+    const section = await screen.findByRole("region", { name: "Deputy" });
+    await userEvent.click(await within(section).findByRole("radio", { name: "Dora Deputy" }));
+    await userEvent.click(within(section).getByRole("button", { name: "Make deputy" }));
+    // The refusal offers the sign-in, and the place is kept for the way back.
+    expect(await within(section).findByRole("link", { name: /Sign in again/u })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(window.localStorage.getItem("papaia-studio.submit.resume")).toContain('"step":"send"');
+    });
+    first.unmount();
+    open(NO_DEPUTY, { "GET /api/v1/apps/app-1/deputy-candidates": CANDIDATES });
+    expect(await screen.findByRole("region", { name: "Deputy" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
+  });
+
   it("reports auto-promotion with sampling", async () => {
     open(
       { ...PREVIEW, capability_diff: [], approvers: [], approval: { when: "none", reason: "unchanged", entries: [], days: 0, distinct_people: true, rules_version: 0 }, tier: "G", purpose_required: false, retention_required: false, review_required: false, outcome: "auto_promote" },

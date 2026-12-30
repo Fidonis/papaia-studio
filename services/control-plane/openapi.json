@@ -8977,6 +8977,33 @@
         "title": "NameOut",
         "type": "object"
       },
+      "NotPersonalOut": {
+        "description": "The author's declaration that a column or table holds no personal data (ADR-0061).",
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The column; empty for the whole table.",
+            "title": "Column"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "reason"
+        ],
+        "title": "NotPersonalOut",
+        "type": "object"
+      },
       "NoticeClaimIn": {
         "additionalProperties": false,
         "description": "How many notices the caller can deliver now, and which.",
@@ -13311,6 +13338,14 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "not_personal": {
+            "description": "Columns and the table the author declared not personal, with the reason.",
+            "items": {
+              "$ref": "#/components/schemas/NotPersonalOut"
+            },
+            "title": "Not Personal",
+            "type": "array"
           },
           "personal_columns": {
             "items": {

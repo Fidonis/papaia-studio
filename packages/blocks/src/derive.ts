@@ -21,7 +21,8 @@
  *   only the tables a block uses;
  * - column types: choice and longtext are stored as text, photo as an
  *   attachment; personal columns stay `personal: true` and raise the table
- *   class to at least `personal`;
+ *   class to at least `personal`; a declaration `notPersonal` of a column or
+ *   table that holds no personal data goes on as `not_personal` (ADR-0061);
  * - a table block with `export` adds `{kind: export, formats: [csv]}`;
  * - a photo column in a form, a list of entries or a step adds
  *   `{kind: media, capture: [photo], class}` with the most sensitive class of
@@ -47,6 +48,8 @@ export interface StoreColumnSpec {
   name: string;
   type: StoreColumnType;
   personal?: true;
+  /** The author's declaration that the column holds no personal data (ADR-0061). */
+  not_personal?: string;
 }
 
 export interface StoreTableSpec {
@@ -54,6 +57,8 @@ export interface StoreTableSpec {
   class: DataClass;
   columns: StoreColumnSpec[];
   assignment?: { confirm: string[]; screen?: string; handover?: StepHandoverSpec[] };
+  /** The author's declaration that the table holds no personal data (ADR-0061). */
+  not_personal?: string;
 }
 
 /** A confirmation that hands the entry over to a process (ADR-0113). */
@@ -343,9 +348,11 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
           columns: table.columns.map((column): StoreColumnSpec => {
             const spec: StoreColumnSpec = { name: column.name, type: storeColumnType(column.type) };
             if (column.personal === true) spec.personal = true;
+            else if (column.notPersonal !== undefined && column.notPersonal !== "") spec.not_personal = column.notPersonal;
             return spec;
           }),
           ...(table.assignment === undefined ? {} : { assignment: { confirm: confirmColumns(table), ...ownList(screens, table.name), ...stepHandovers(screens, table) } }),
+          ...(table.notPersonal !== undefined && table.notPersonal !== "" && rank(effectiveTableClass(table)) < rank("personal") && table.assignment === undefined ? { not_personal: table.notPersonal } : {}),
         }),
       ),
     };

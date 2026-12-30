@@ -403,6 +403,26 @@ describe("simple builder start page", () => {
     expect(screens.tables?.[0]?.columns.map((c) => [c.label, c.type, c.personal === true])).toEqual([["Name", "text", true], ["Phone", "text", true], ["Room", "text", false], ["Arrival", "datetime", false]]);
   });
 
+  it("names a similar app once when its description only repeats its name (N7)", async () => {
+    renderApp("/build/new", {
+      routes: {
+        "GET /api/v1/builder/manifest-options": OPTIONS,
+        "GET /api/v1/me": ME,
+        "GET /api/v1/apps/similar": {
+          items: [
+            { id: "a-8", slug: "besucher", name: "Besucher anmelden am empfang", description: "besucher anmelden am empfang", purpose: null, team: "office", tier: "G", score: 0.9, matched_terms: ["besucher"] },
+            { id: "a-9", slug: "gaeste", name: "Gäste", description: "Wer heute kommt", purpose: null, team: "office", tier: "G", score: 0.5, matched_terms: ["besucher"] },
+          ],
+          legacy_tools: 0,
+        },
+      },
+    });
+    await userEvent.type(await screen.findByRole("textbox", { name: /Describe your app/u }), "Besucher am Empfang anmelden");
+    const alert = present((await screen.findByText("Similar apps already exist", {}, { timeout: 3000 })).closest<HTMLElement>(".alert"));
+    const items = within(alert).getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toEqual(["Besucher anmelden am empfang", "Gäste – Wer heute kommt"]);
+  });
+
   it("lets the person edit the inferred name and shows apps with a similar purpose (M9)", async () => {
     const created: Draft = { ...BLOCK_DRAFT, app_id: "app-9", id: "d-9" };
     const { calls } = renderApp("/build/new", {
@@ -445,7 +465,8 @@ describe("simple builder start page", () => {
     expect(await screen.findByText(/A list of downtimes with a counter\./u, {}, { timeout: 5000 })).toBeInTheDocument();
     const body = present(calls.find((c) => c.method === "POST" && c.url === "/api/v1/apps")).body as { files: { path: string; content_base64: string }[] };
     const screensFile = present(body.files.find((f) => f.path === SCREENS_PATH));
-    expect(JSON.parse(decode(screensFile.content_base64))).toEqual(SCREENS);
+    // The amount is written as money from the start (N5); everything else is as answered.
+    expect(JSON.parse(decode(screensFile.content_base64))).toEqual({ ...SCREENS, formats: { amount: { kind: "currency", unit: "EUR" } } });
   });
 });
 
@@ -614,8 +635,8 @@ describe("simple workspace", () => {
     });
   });
 
-  it("opens the submit dialog again after the fresh sign-in it asked for", async () => {
-    window.localStorage.setItem("papaia-studio.submit.resume", JSON.stringify({ draftId: "d-1", step: "checks", promote: true, at: Date.now() }));
+  it("opens the submit dialog again after the fresh sign-in it asked for, at the step it left (GF-9)", async () => {
+    window.localStorage.setItem("papaia-studio.submit.resume", JSON.stringify({ draftId: "d-1", step: "send", promote: true, at: Date.now() }));
     const routes = workspaceRoutes();
     routes["GET /api/v1/apps/app-1/drafts/d-1/publish-preview"] = {
       ...PREVIEW,
@@ -625,8 +646,16 @@ describe("simple workspace", () => {
       data_sheet: { purpose: "Machine stops", retention_days: 30, data_classes: ["internal"], personal_data: false, reach: "private", audience_size: 1, llm_with_data: false, export_formats: [], egress_targets: [], sources: [] },
     };
     renderApp("/build/app-1", { routes });
-    expect(await screen.findByRole("dialog", { name: "Submit the app" }, { timeout: 5000 })).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog", { name: "Submit the app" }, { timeout: 5000 });
+    expect(await within(dialog).findByRole("button", { name: "Submit" })).toBeInTheDocument();
     expect(window.localStorage.getItem("papaia-studio.submit.resume")).toBeNull();
+  });
+
+  it("starts the submit dialog afresh when the kept place is for another draft or too old (GF-9)", async () => {
+    window.localStorage.setItem("papaia-studio.submit.resume", JSON.stringify({ draftId: "d-1", step: "send", promote: true, at: Date.now() - 16 * 60 * 1000 }));
+    renderApp("/build/app-1", { routes: workspaceRoutes() });
+    await screen.findByRole("list", { name: "Building blocks on “Overview”" });
+    expect(screen.queryByRole("dialog", { name: "Submit the app" })).toBeNull();
   });
 
   it("keeps the code workspace reachable with ?mode=code", async () => {
@@ -980,6 +1009,120 @@ describe("refused saves and personal data (B1)", () => {
     expect(screen.queryByText("This sounds like data about people.")).toBeNull();
   });
 
+  it("asks for a reason before a column stops being personal and saves it as a declaration (N1)", async () => {
+    const screens: Screens = { ...SCREENS, tables: [{ ...present(SCREENS.tables?.[0]), columns: [{ name: "visitor", label: "Name Besucher", type: "text", personal: true }, { name: "amount", label: "Amount", type: "decimal" }] }] };
+    const { calls, container } = renderApp("/build/app-1", { routes: workspaceRoutes(BLOCK_DRAFT, screens) });
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
+    // The table counts as personal while a column is, and nothing below it can be chosen (N2).
+    const level = screen.getByRole("combobox", { name: /Protection level/u });
+    expect(level).toHaveValue("personal");
+    expect(within(level).getByRole("option", { name: "Internal" })).toBeDisabled();
+    const box = present((await screen.findAllByRole("checkbox", { name: "Personal data" }))[0]);
+    await userEvent.click(box);
+    let dialog = await screen.findByRole("dialog", { name: "“Name Besucher” is not personal data?" });
+    expect(within(dialog).getByText(/Without the mark the column counts as “Internal”/u)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    // Cancelling keeps the mark.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(box).toBeChecked();
+    await userEvent.click(box);
+    dialog = await screen.findByRole("dialog", { name: "“Name Besucher” is not personal data?" });
+    // A reason is needed.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove with reason" }));
+    expect(within(dialog).getByText("Please give a reason of at least 10 characters.")).toBeInTheDocument();
+    expect(box).toBeChecked();
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /Reason/u }), "Only the name of the meeting room");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove with reason" }));
+    expect((await screen.findAllByRole("checkbox", { name: "Personal data" }))[0]).not.toBeChecked();
+    expect(screen.getByText("Declared not personal: “Only the name of the meeting room”")).toBeInTheDocument();
+    expect(screen.queryByText("This sounds like data about people.")).toBeNull();
+    await waitFor(() => {
+      expect(commits(calls).length).toBeGreaterThan(0);
+    }, { timeout: AUTOSAVE_DELAY_MS + 3000 });
+    const last = present(commits(calls).at(-1));
+    const saved = JSON.parse(decode(present(last.changes.find((c) => c.path === SCREENS_PATH)).content_b64)) as Screens;
+    expect(saved.tables?.[0]?.columns[0]).toMatchObject({ name: "visitor", notPersonal: "Only the name of the meeting room" });
+    expect(saved.tables?.[0]?.columns[0]?.personal).toBeUndefined();
+    // The manifest carries the declaration for reviewers and the trail.
+    const manifest = parse(decode(present(last.changes.find((c) => c.path === "papaia-studio.yaml")).content_b64)) as { spec: { store: { tables: { columns: Record<string, unknown>[] }[] } } };
+    expect(manifest.spec.store.tables[0]?.columns[0]).toEqual({ name: "visitor", type: "text", not_personal: "Only the name of the meeting room" });
+  });
+
+  it("marks a new or renamed column that names people as personal by itself, in one step (N1)", async () => {
+    const { container } = renderApp("/build/app-1", { routes: workspaceRoutes() });
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
+    const form = present(screen.getByText("New column in “Entries”").closest("form"));
+    await userEvent.type(within(form).getByRole("textbox", { name: /Column name/u }), "Telefon");
+    await userEvent.click(within(form).getByRole("button", { name: "Add column" }));
+    const row = await screen.findByRole("listitem", { name: "Column Telefon" });
+    expect(within(row).getByRole("checkbox", { name: "Personal data" })).toBeChecked();
+    // Renaming "Title" to a name of a person marks it once the name is typed.
+    const title = within(screen.getByRole("listitem", { name: "Column Title" })).getByRole("textbox", { name: /Column name/u });
+    await userEvent.clear(title);
+    await userEvent.type(title, "Vorname");
+    await userEvent.tab();
+    expect(within(await screen.findByRole("listitem", { name: "Column Vorname" })).getByRole("checkbox", { name: "Personal data" })).toBeChecked();
+    expect(screen.getByRole("combobox", { name: /Protection level/u })).toHaveValue("personal");
+    expect(await axe(container)).toHaveNoViolations();
+    // Undo takes back the mark only together with the last key of the new name.
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(within(await screen.findByRole("listitem", { name: "Column Vornam" })).getByRole("checkbox", { name: "Personal data" })).not.toBeChecked();
+  });
+
+  it("asks for a reason before a personal table goes below personal (N1)", async () => {
+    const screens: Screens = { ...SCREENS, tables: [{ ...present(SCREENS.tables?.[0]), class: "personal" }] };
+    const { calls } = renderApp("/build/app-1", { routes: workspaceRoutes(BLOCK_DRAFT, screens) });
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
+    const level = screen.getByRole("combobox", { name: /Protection level/u });
+    await userEvent.selectOptions(level, "internal");
+    let dialog = await screen.findByRole("dialog", { name: "Classify “Entries” below “Personal”?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(level).toHaveValue("personal");
+    await userEvent.selectOptions(level, "internal");
+    dialog = await screen.findByRole("dialog", { name: "Classify “Entries” below “Personal”?" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /Reason/u }), "Only machine numbers and amounts");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Classify with reason" }));
+    expect(await screen.findByText("Declared not personal: “Only machine numbers and amounts”")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /Protection level/u })).toHaveValue("internal");
+    await waitFor(() => {
+      expect(commits(calls).length).toBeGreaterThan(0);
+    }, { timeout: AUTOSAVE_DELAY_MS + 3000 });
+    const saved = JSON.parse(decode(present(present(commits(calls).at(-1)).changes.find((c) => c.path === SCREENS_PATH)).content_b64)) as Screens;
+    expect(saved.tables?.[0]).toMatchObject({ class: "internal", notPersonal: "Only machine numbers and amounts" });
+  });
+
+  it("keeps the app from being submitted while a column that names people is undecided (N1)", async () => {
+    const screens: Screens = { ...SCREENS, tables: [{ ...present(SCREENS.tables?.[0]), columns: [{ name: "visitor", label: "Name Besucher", type: "text" }, { name: "amount", label: "Amount", type: "decimal" }] }] };
+    renderApp("/build/app-1", { routes: workspaceRoutes(BLOCK_DRAFT, screens) });
+    const bar = await screen.findByRole("region", { name: "Status, undo and submit" });
+    expect(await within(bar).findByText(/The column “Name Besucher” sounds like data about people\./u)).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Submit the app" })).toBeDisabled();
+    // The way out without the mark: a declaration with a reason.
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
+    await userEvent.click(screen.getByRole("button", { name: "Not personal? Give a reason" }));
+    const dialog = await screen.findByRole("dialog", { name: "“Name Besucher” is not personal data?" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /Reason/u }), "Only the name of the meeting room");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove with reason" }));
+    expect(await screen.findByText("Declared not personal: “Only the name of the meeting room”")).toBeInTheDocument();
+    expect(within(bar).queryByText(/sounds like data about people/u)).toBeNull();
+  });
+
+  it("lets an author below the level declare a column that names people in a shared app, where the mark is locked (N1)", async () => {
+    const shared = MANIFEST.replace("reach: private", "reach: team\n    groups: [purchasing]");
+    const screens: Screens = { ...SCREENS, tables: [{ ...present(SCREENS.tables?.[0]), columns: [{ name: "visitor", label: "Name Besucher", type: "text" }, { name: "amount", label: "Amount", type: "decimal" }] }] };
+    const routes = workspaceRoutes(BLOCK_DRAFT, screens);
+    routes["GET /api/v1/apps/app-1/drafts/d-1/files"] = (req: Recorded) => {
+      const path = new URL(req.url, "http://x").searchParams.get("path");
+      return json({ path, content: path === SCREENS_PATH ? serialiseScreens(screens) : shared, head_commit_id: "c2" });
+    };
+    const { container } = renderApp("/build/app-1", { routes });
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
+    expect((await screen.findAllByRole("checkbox", { name: "Personal data" }))[0]).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Mark as personal" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Not personal? Give a reason" })).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it("does not offer the mark in a shared app below the level, but still allows removing it", async () => {
     const shared = MANIFEST.replace("reach: private", "reach: team\n    groups: [purchasing]");
     const screens: Screens = { ...SCREENS, tables: [{ ...present(SCREENS.tables?.[0]), columns: [{ name: "title", label: "Title", type: "text", personal: true }, { name: "amount", label: "Amount", type: "decimal" }] }] };
@@ -1035,6 +1178,8 @@ describe("simple builder helpers", () => {
     expect(types("Kostenstelle, Kostenart, Kosten, Plan, Ist, Soll, Budget, Ergebnis, Prüfergebnis, Monat, Stichtag, Postleitzahl, Kundennummer")).toEqual([
       "text", "text", "decimal", "decimal", "decimal", "decimal", "decimal", "decimal", "text", "date", "date", "text", "text",
     ]);
+    // Counted days are whole numbers; order intake is an amount (N5).
+    expect(types("Anzahl Tage, Auftragseingang, Personalkosten, Umsatz")).toEqual(["integer", "decimal", "decimal", "decimal"]);
     // People are personal data; things with a name are not (SK-4).
     const personal = (text: string): string[] => fieldsFrom(text).filter((f) => f.personal === true).map((f) => f.label);
     expect(personal("Name, Vorname, Nachname, Name Besucher, Mitarbeiter, Telefon, E-Mail, Geburtsdatum, Adresse, Genehmigt von, Vertretung")).toEqual([
