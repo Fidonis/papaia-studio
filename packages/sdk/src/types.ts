@@ -255,6 +255,8 @@ export interface EntryState {
   readonly repeatable?: boolean;
   readonly runId?: string;
   readonly decision?: string;
+  /** Notes of the person's own run, as in {@link FlowRunState}. */
+  readonly notes?: Readonly<Record<string, string>>;
   /** Time of the last attempt (RFC 3339). */
   readonly at?: string;
 }
@@ -293,12 +295,34 @@ export interface AssignmentState {
   readonly assignee?: PersonMark;
   readonly createdBy?: PersonMark;
   readonly steps: readonly AssignmentStep[];
+  /** Confirmations that went on to a process, by column (ADR-0113). */
+  readonly handovers?: readonly StepHandoverState[];
+}
+
+/** The hand-over of one confirmation to a process (ADR-0113). */
+export interface StepHandoverState {
+  /** The confirmation column. */
+  readonly step: string;
+  /** Whether the signed-in person confirmed it; only they can hand it over again. */
+  readonly mine: boolean;
+  /** `submitted`: Flow has the run, which it shows to the person who confirmed. */
+  readonly status: "open" | "unclear" | "submitted";
+  /** Only with `unclear`. */
+  readonly repeatable?: boolean;
 }
 
 /** Result of `store.update` and `store.delete`. */
 export interface StoreCountResult {
   readonly count: number;
+  /**
+   * Only for an update that confirmed a step with a process (ADR-0113): what
+   * became of each start. The confirmation is saved whatever it says.
+   */
+  readonly handovers?: readonly StepSubmitResult[];
 }
+
+/** What became of the hand-over of one confirmation. */
+export type StepSubmitResult = SubmitResult & { readonly id: string; readonly step: string };
 
 // ---------------------------------------------------------------------------
 // LLM
@@ -525,6 +549,11 @@ export interface FlowRunState {
   readonly status: "running" | "waiting" | "approved" | "rejected" | "completed" | "ended";
   /** The word of the last decision (an outcome the workflow names), once it is made. */
   readonly decision?: string;
+  /**
+   * The run's notes by name, as Flow returns them to the person who started it:
+   * plain text, at most ten of at most 1000 characters (ADR-0113). Never markup.
+   */
+  readonly notes?: Readonly<Record<string, string>>;
 }
 
 /** One of the person's own runs of a start target (`studio.flow.runs`). */
@@ -535,6 +564,8 @@ export interface FlowRunItem {
   /** As in {@link FlowRunState}; `unknown` when Flow gives no answer for this run. */
   readonly status: FlowRunState["status"] | "unknown";
   readonly decision?: string;
+  /** As in {@link FlowRunState}. */
+  readonly notes?: Readonly<Record<string, string>>;
 }
 
 /**

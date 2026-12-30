@@ -117,8 +117,10 @@ const WORDS_BY_LOCALE: Readonly<Record<"de" | "en", Words>> = {
 interface FieldUse {
   date?: true;
   number?: true;
-  /** Running text (the body of a document or a page). */
+  /** Running text (the body of a document or a page, an answer). */
   text?: true;
+  /** A list of titles (the sources of an answer). */
+  list?: true;
   rules?: readonly StatusRule[];
 }
 
@@ -140,6 +142,7 @@ function usedValue(field: string, use: FieldUse, i: number, rnd: () => number, w
     return isoDay(periods ? daysAgo(i) : (VIEW_ROWS - 1 - i) * 3);
   }
   if (use.text === true) return w.long[i % w.long.length] ?? "";
+  if (use.list === true) return [w.name[i % w.name.length] ?? "", w.name[(i + 1) % w.name.length] ?? ""];
   const ruled = ruledNumber(use.rules, rnd);
   if (ruled !== undefined) return ruled;
   const named = use.rules?.filter((rule) => rule.op === "eq") ?? [];
@@ -279,6 +282,12 @@ function sourceUses(screens: ScreensV1): Map<string, SourceUse> {
       }
     }
     for (const block of screen.blocks) {
+      if (block.type === "ask") {
+        // A question box shows an answer with its sources, not a list of names.
+        add(block.source, block.answerField, { text: true });
+        add(block.source, block.citationsField, { list: true });
+        continue;
+      }
       if (block.type !== "documents" && block.type !== "page") continue;
       add(block.source, block.titleField);
       if (block.type === "page") add(block.source, block.field, { text: true });
@@ -643,6 +652,7 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
       run: () => Promise.reject(unsupported("Starting a workflow")),
       runs: () => Promise.resolve(sampleRuns()),
       submit: () => Promise.reject(unsupported("Starting a workflow")),
+      submitStep: () => Promise.reject(unsupported("Starting a workflow")),
       entries: (_table: string, ids: readonly string[]) => Promise.resolve(sampleStates(ids)),
     },
     task: {

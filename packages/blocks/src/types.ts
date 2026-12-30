@@ -95,6 +95,8 @@ export interface AssignmentStepDef {
   column: string;
   /** Column of type `photo`; the person may add one. */
   photo?: string;
+  /** Hands the entry over to a papaia Flow process when the step is confirmed (ADR-0113). */
+  process?: FormProcess;
 }
 
 export interface Table {
@@ -378,6 +380,16 @@ export interface AskBlock {
   questionArg: string;
   answerField: string;
   citationsField?: string;
+  /** Where the person can leave a question the answer did not help with (ADR-0115). */
+  unanswered?: AskUnanswered;
+}
+
+/** A question nobody could answer, kept in an app table so that somebody writes the answer down (ADR-0115). */
+export interface AskUnanswered {
+  /** App table that keeps the questions. */
+  table: string;
+  /** Text column of that table that gets the question. */
+  column: string;
 }
 
 export type WorkflowFieldType = "text" | "longtext" | "number" | "date" | "boolean" | "choice";

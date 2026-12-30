@@ -77,3 +77,77 @@ async def test_the_pictures_need_no_session_and_name_no_app(harness: Harness) ->
 
 def test_a_shared_terminal_has_no_home_screen() -> None:
     assert not kiosk_route_allowed("GET", "apps/orders/manifest.webmanifest")
+
+
+MANIFEST = "/gw/v1/home-screen-manifest"
+APP = "8d6f1c2e-0000-4000-8000-00000000000a"
+ADDRESS = {"app": APP, "slug": "orders", "name": "Aufträge", "icon": "truck", "color": "teal"}
+
+
+async def test_the_manifest_is_its_address_written_out(harness: Harness) -> None:
+    # No session, no cookie: WebKit reads it like this (ADR-0115).
+    response = await harness.client.get(MANIFEST, params=ADDRESS)
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == "application/manifest+json"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert "set-cookie" not in response.headers
+    teal = HOME_SCREEN_COLORS[HomeScreenColor.TEAL]
+    assert response.json() == {
+        "id": f"/run/{APP}",
+        "name": "Aufträge",
+        "short_name": "Aufträge",
+        "start_url": "/a/orders/",
+        "scope": "/a/orders/",
+        "display": "standalone",
+        "background_color": teal,
+        "theme_color": teal,
+        "prefer_related_applications": False,
+        "icons": [
+            {
+                "src": f"/gw/v1/home-screen-icons/truck-teal-{size}.png",
+                "sizes": f"{size}x{size}",
+                "type": "image/png",
+                "purpose": purpose,
+            }
+            for purpose in ("any", "maskable")
+            for size in (192, 512)
+        ],
+    }
+    # The same address gives the same bytes, whoever asks.
+    again = await harness.client.get(
+        MANIFEST, params=ADDRESS, headers={"cookie": "__Host-ty_session=someone"}
+    )
+    assert again.content == response.content
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"app": "orders"},
+        {"app": APP.upper()},
+        {"slug": "Orders"},
+        {"slug": "a/../b"},
+        {"name": ""},
+        {"name": " Aufträge"},
+        {"name": "Auf\nträge"},
+        {"name": "Auf\u202eträge"},
+        {"name": "x" * 121},
+        {"icon": "eye"},
+        {"color": "gold"},
+        {"color": None},
+        {"extra": "1"},
+    ],
+)
+async def test_an_address_that_breaks_a_rule_is_not_found(
+    harness: Harness, change: dict[str, str | None]
+) -> None:
+    params = {k: v for k, v in {**ADDRESS, **change}.items() if v is not None}
+    response = await harness.client.get(MANIFEST, params=params)
+    assert response.status_code == 404
+    assert response.headers["cache-control"] == "no-store"
+
+
+async def test_a_parameter_given_twice_is_not_found(harness: Harness) -> None:
+    query = "&".join(f"{k}={v}" for k, v in ADDRESS.items()) + "&name=Other"
+    assert (await harness.client.get(f"{MANIFEST}?{query}")).status_code == 404
+    assert (await harness.client.get(f"{MANIFEST}?{'a' * 2000}")).status_code == 404

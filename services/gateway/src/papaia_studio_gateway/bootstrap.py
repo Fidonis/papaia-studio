@@ -23,7 +23,7 @@ import httpx
 from papaia_kit.catalog import ServicesReader
 
 from papaia_studio_core.backchannel import Backchannel
-from papaia_studio_core.channels import BUILTIN_BUILDER_CLIENT
+from papaia_studio_core.channels import BUILTIN_BUILDER_CLIENT, RUN_CALLER
 from papaia_studio_core.classes import DataClass
 from papaia_studio_core.observability import inject_trace_headers
 from papaia_studio_core.pseudonym import Pseudonymizer
@@ -406,6 +406,15 @@ def task_source_surface(
         ),
         rate_per_minute=settings.task_source_rate_per_minute,
         known_groups=known_groups,
+        # A step of a workflow run that assigns an entry as a person (ADR-0113).
+        runs=TaskSourceAuth(
+            issuer=issuer,
+            audience=settings.task_source_audience,
+            callers=frozenset({RUN_CALLER}),
+            keys=keys,
+            claims=claims,
+            max_lifetime=settings.task_source_max_token_lifetime,
+        ),
     )
 
 

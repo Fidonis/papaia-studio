@@ -608,6 +608,16 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
     const link = process?.link;
     if (link !== undefined && names.has(link)) add(`${path}/process/link`, `the process field "${link}" is filled twice`);
   };
+  // A confirmation that goes on to a process names columns like a form (ADR-0113).
+  (app.tables ?? []).forEach((table, t) => {
+    (table.assignment?.steps ?? []).forEach((step, i) => {
+      if (step.process === undefined) return;
+      const spath = `/tables/${String(t)}/assignment/steps/${String(i)}`;
+      checkProcess(spath, table, step.process);
+      const listed = app.screens.some((s) => s.blocks.some((b) => b.type === "assignments" && b.table === table.name));
+      if (step.process.link !== undefined && !listed) add(`${spath}/process/link`, `the link needs a list of the entries of "${table.name}" to open`);
+    });
+  });
 
   /** A field matched against a source keeps its words and, once chosen, a key (ADR-0114). */
   const checkLookups = (path: string, table: Table, block: DocumentBlock, taken: Set<string>): void => {
@@ -851,6 +861,13 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
         case "ask":
           if (checkSource(`${path}/source`, block.source) && sources[block.source]?.kind !== "tool") {
             add(`${path}/source`, "a question box needs a tool source; data views and tables take no input");
+          }
+          if (block.unanswered !== undefined) {
+            // The question goes into a text column; steps of an assignment are times, so it never fills one.
+            const table = checkTable(`${path}/unanswered/table`, block.unanswered.table);
+            const column = table === undefined ? undefined : columnOf(table, block.unanswered.column);
+            if (table !== undefined && column === undefined) add(`${path}/unanswered/column`, `the table "${table.name}" has no column "${block.unanswered.column}"`);
+            else if (column !== undefined && !["text", "longtext"].includes(column.type)) add(`${path}/unanswered/column`, `"${column.name}" is ${column.type}; a question needs text or longtext`);
           }
           break;
         case "workflow":

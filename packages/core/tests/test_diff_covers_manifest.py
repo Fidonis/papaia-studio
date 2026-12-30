@@ -12,7 +12,7 @@ import copy
 import json
 import typing
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from pydantic import BaseModel
@@ -165,7 +165,37 @@ def _no_egress(d: dict[str, Any]) -> None:
 
 
 #: What both sides need before an edit, where BASE does not allow the edit as it is.
-PREPARE: dict[str, Edit] = {"spec.permissions<LlmPermission>.company_memory": _no_egress}
+def _with_handover(**changed: Any) -> Edit:
+    """A confirmation already handed over; the edit changes one part of it (ADR-0113)."""
+
+    def edit(d: dict[str, Any]) -> None:
+        handover = _table(d)["assignment"]["handover"][0]
+        handover.update(changed)
+        if changed.get("target") == "other":
+            _permission(d, "egress")["targets"].append("other")
+
+    return edit
+
+
+_HANDED_OVER: Final = {
+    "step": "done_at",
+    "target": "approval",
+    "fields": {"customer": "customer"},
+    "link": {"field": "entry", "screen": "all"},
+}
+
+
+def _handed_over(d: dict[str, Any]) -> None:
+    _table(d)["assignment"]["handover"] = [copy.deepcopy(_HANDED_OVER)]
+
+
+PREPARE: dict[str, Edit] = {
+    "spec.permissions<LlmPermission>.company_memory": _no_egress,
+    **{
+        f"spec.store.tables.assignment.handover.{part}": _handed_over
+        for part in ("target", "fields", "link.field", "link.screen")
+    },
+}
 
 
 COMPARED: dict[str, Edit] = {
@@ -257,6 +287,17 @@ COMPARED: dict[str, Edit] = {
     "spec.store.tables.grants.rows": lambda d: _table(d)["grants"][1].update(rows="involved"),
     "spec.store.tables.assignment.confirm": lambda d: _table(d)["assignment"]["confirm"].append(
         "customer"
+    ),
+    "spec.store.tables.assignment.handover.step": lambda d: _table(d)["assignment"].update(
+        handover=[{"step": "done_at", "target": "approval"}]
+    ),
+    "spec.store.tables.assignment.handover.target": _with_handover(target="other"),
+    "spec.store.tables.assignment.handover.fields": _with_handover(fields={"who": "customer"}),
+    "spec.store.tables.assignment.handover.link.field": _with_handover(
+        link={"field": "order", "screen": "all"}
+    ),
+    "spec.store.tables.assignment.handover.link.screen": _with_handover(
+        link={"field": "entry", "screen": "mine"}
     ),
     "spec.llm.system_prompts": lambda d: d["spec"].update(llm={"system_prompts": ["p.md"]}),
     "spec.offline.tables": lambda d: d["spec"].update(offline={"tables": ["orders"]}),
@@ -384,6 +425,9 @@ LOOKS = {
     "WorkflowBlock.label",
     "WorkflowBlock.successMessage",
     *(f"AskBlock.{f}" for f in ("label", "answerField", "citationsField")),
+    # Keeps only what the person typed; the right to write the table is a permission of the
+    # manifest, and the table's class is compared there (ADR-0115).
+    "AskBlock.unanswered",
     *(f"DocumentsBlock.{f}Field" for f in ("title", "text", "date", "link")),
     "DocumentsBlock.pageSize",
     # The right to write a table is a permission of the manifest.

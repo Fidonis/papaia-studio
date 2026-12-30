@@ -5,8 +5,10 @@
  *
  * The links are set by the console after the launch answered, never by the
  * server for an address: a document of an app somebody may not open names
- * nothing. The manifest itself is read with the person's session
- * (`use-credentials`) and answers 404 without the right to open the app.
+ * nothing. WebKit reads a manifest without the session, whatever the link
+ * says, so the manifest's address carries what it says, and the gateway only
+ * writes it back after checking it (ADR-0115): it needs no session and looks
+ * nothing up.
  */
 import { useEffect, useState } from "react";
 
@@ -18,6 +20,13 @@ export type HomeScreenApp = Pick<AppLaunch, "app_id" | "slug" | "name" | "home_s
 /** Address the app starts with; the slash belongs to it (scope of the manifest). */
 export function appAddress(slug: string, origin: string = window.location.origin): string {
   return `${origin}/a/${encodeURIComponent(slug)}/`;
+}
+
+/** Address of the web app manifest the gateway writes from it (`home_screen.py`, ADR-0115). */
+export function homeScreenManifestUrl(gatewayBase: string, app: Pick<HomeScreenApp, "app_id" | "slug" | "home_screen">): string {
+  const { name, icon, color } = app.home_screen;
+  const query = new URLSearchParams({ app: app.app_id, slug: app.slug, name, icon, color });
+  return `${gatewayBase}/v1/home-screen-manifest?${query.toString()}`;
 }
 
 /** Address of the symbol the gateway draws (`home_screen.py`). */
@@ -32,17 +41,18 @@ function element(tag: "link" | "meta", attributes: Readonly<Record<string, strin
 }
 
 /** While the app is open, "add to home screen" of the browser means this app. */
-export function useHomeScreenLinks(app: HomeScreenApp, active: boolean, bases: { readonly api: string; readonly gateway: string }): void {
-  const { app_id: appId, home_screen: look } = app;
+export function useHomeScreenLinks(app: HomeScreenApp, active: boolean, bases: { readonly gateway: string }): void {
+  const { app_id: appId, slug, home_screen: look } = app;
   const { name, icon, color } = look;
-  const { api, gateway } = bases;
+  const { gateway } = bases;
   useEffect(() => {
     if (!active) return undefined;
     // The links of the page before (the development page has some) come back afterwards.
     const others = Array.from(document.head.querySelectorAll('link[rel="manifest"], link[rel="apple-touch-icon"]'));
     for (const other of others) other.remove();
     const own = [
-      element("link", { rel: "manifest", href: `${api}/apps/${encodeURIComponent(appId)}/manifest.webmanifest`, crossorigin: "use-credentials" }),
+      // No credentials: the answer is the same for everyone (ADR-0115).
+      element("link", { rel: "manifest", href: homeScreenManifestUrl(gateway, { app_id: appId, slug, home_screen: { name, icon, color } }) }),
       element("link", { rel: "apple-touch-icon", sizes: "180x180", href: homeScreenIconUrl(gateway, icon, color, 180) }),
       element("meta", { name: "apple-mobile-web-app-title", content: name }),
       element("meta", { name: "apple-mobile-web-app-capable", content: "yes" }),
@@ -52,7 +62,7 @@ export function useHomeScreenLinks(app: HomeScreenApp, active: boolean, bases: {
       for (const node of own) node.remove();
       document.head.append(...others);
     };
-  }, [active, appId, name, icon, color, api, gateway]);
+  }, [active, appId, slug, name, icon, color, gateway]);
 }
 
 /** Chromium's event; not part of the DOM library types. */

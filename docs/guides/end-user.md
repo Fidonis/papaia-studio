@@ -203,7 +203,8 @@ You can put an app on the start screen of your phone. It gets its own name and s
 3. Follow the steps there. Some browsers offer **Install** at once, others need their own menu.
 
 - The app always needs a connection; it does not open offline.
-- On an iPhone you sign in once more when you open it from the start screen for the first time.
+- On an iPhone you sign in once more when you open it from the start screen for the first time. The
+  name, symbol and colour of the app are there from the start.
 - If the page is open inside another app, for example a chat, open it in Safari or Chrome first.
 - If papaia Studio itself is already installed on the device, the browser may offer nothing for a single
   app. Use the menu of the browser, or remove papaia Studio from the start screen first.

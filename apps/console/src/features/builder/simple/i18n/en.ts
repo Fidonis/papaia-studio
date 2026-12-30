@@ -75,6 +75,7 @@ export const simpleEn: Widen<typeof simpleDe> = {
       acceptance: "Read the laboratory report of mineral waste and name the first acceptance route that fits. Comes with example limits that you replace.",
       orders: "Record orders on the road, also without a connection, pass them on for approval, and give them to a driver who confirms them.",
       notes: "Dictate notes on site and file them to a customer and a site chosen from a list.",
+      help: "Answer questions at a terminal or on the phone from the wiki, with its sources. Questions it cannot answer go to somebody who writes the answer into the wiki.",
     },
   },
   source: {

@@ -312,3 +312,17 @@ describe("My requests", () => {
     expect(mine()).toContain("Abgelehnt");
   });
 });
+
+describe("what a run says to its starter", () => {
+  it("shows the notes as plain text under the state", async () => {
+    const { runs } = mount(app(START, true));
+    runs.mockResolvedValue([{ runId: "42", startedAt: "2026-12-01T08:00:00Z", status: "completed", notes: { result: "Abgeschlossen.\nDanke.", raw: "<b>no markup</b>" } }]);
+    await flush();
+    root.querySelector<HTMLButtonElement>(".pb-data-refresh")?.click();
+    await flush();
+    const notes = root.querySelectorAll('[data-block-id="mine"] .pb-run-note');
+    expect([...notes].map((n) => n.textContent)).toEqual(["Abgeschlossen.\nDanke.", "<b>no markup</b>"]);
+    expect(root.querySelector('[data-block-id="mine"] b')).toBeNull();
+    expect((await axe.run(root)).violations).toEqual([]);
+  });
+});

@@ -422,7 +422,8 @@ exposes:
   # only, each caller its own few routes: the task routes for papaia-me,
   # papaia-work and flow-console, the app list for flow-console alone (exactly
   # with limit=200; it answers id, name and description). The gateway and the
-  # control plane both check this. Data's handover is not declared: no network
+  # control plane both check this. The one write, `assign_entry`, is the
+  # gateway's own route for steps of runs (`flow-engine`, ADR-0113). Data's handover is not declared: no network
   # path leads from Data to Studio yet.
   - id: studio.api
     kind: rest
@@ -510,6 +511,42 @@ exposes:
                   name: {type: string, maxLength: 200}
                   description: {type: string, maxLength: 2000}
         data_class_max: internal
+        rights_check: server
+        timeout: 10s
+      # A step of a workflow run, as the person the run belongs to, gives an
+      # entry to somebody or takes it back (ADR-0113). Only the run client
+      # `flow-engine` reaches it, with the person's token and groups in it; the
+      # gateway decides as for the console: grant `assign`, row scope, the rule
+      # against writing down, trail and the driver's task.
+      - name: assign_entry
+        version: 1
+        title: {de: "Eintrag zuteilen", en: "Assign entry"}
+        description:
+          de: "Teilt einen Eintrag einer App einer Person zu oder nimmt ihn zurück, mit dem Recht der Person, der der Ablauf gehört."
+          en: "Assigns an entry of an app to a person or takes it back, with the right of the person the run belongs to."
+        via: rest
+        method: POST
+        path: /api/v1/apps/{app}/tables/{table}/entries/{entry}/assignment
+        effect: write
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [app, table, entry, person, data_class]
+          properties:
+            app: {type: string, pattern: "^[a-z0-9-]{3,40}$"}
+            table: {type: string, pattern: "^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127}$"}
+            entry: {type: string, format: uuid}
+            person: {type: [string, "null"], minLength: 1, maxLength: 255}
+            data_class:
+              enum: [public, internal, partner_contact, personal, employee, confidential, special, professional_secret]
+        output_schema:
+          type: object
+          required: [count]
+          properties:
+            count: {type: integer, minimum: 0, maximum: 1}
+        data_class_max: personal
+        resource: {type: entry, id_field: entry}
         rights_check: server
         timeout: 10s
 

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "../../src/api/http";
 import type { AppLaunch, Session } from "../../src/api/types";
+import { SESSION_ENDING } from "../../src/features/kiosk/idle";
 import { levelOf } from "../../src/features/runner/recorder";
 import { RunnerView } from "../../src/features/runner/RunnerPage";
 import { speakLocally, speechRefusal } from "../../src/features/runner/speech";
@@ -326,6 +327,92 @@ describe("recording dialog", () => {
     const { port } = await mount(LAUNCH, heard);
     expect(await request(port, "l1", "media.listen", {})).toMatchObject({ ok: false, error: { code: "undeclared" } });
     expect(screen.queryByRole("dialog")).toBeNull();
+    port.close();
+  });
+});
+
+describe("at a shared terminal", () => {
+  const KIOSK: Session = { ...SESSION, kiosk: { device_name: "Hall 3", idle_seconds: 30, max_session_minutes: 60 } };
+  const IDLE_TITLE = "Session ending soon";
+
+  // The idle timer ticks with `setInterval` and reads `Date`; both are the test's from the start.
+  const clock = (): void => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+  };
+
+  it("a person who speaks is not signed out while recording", async () => {
+    clock();
+    const { port, calls } = await mount(VOICE_LAUNCH, heard, KIOSK);
+    void request(port, "l1", "media.listen", { max_seconds: 60 });
+    await start();
+    await screen.findByRole("button", { name: "Stop recording" });
+    try {
+      // Forty seconds of speaking, no touch: longer than the idle time of the terminal.
+      for (let second = 0; second < 40; second += 1) {
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+      }
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.getByRole("dialog", { name: TITLE })).toBeInTheDocument();
+      // The server session is kept as well, at most every third of the idle time.
+      const kept = calls.filter((c) => c.url === "/gw/v1/session").length;
+      expect(kept).toBeGreaterThanOrEqual(2);
+    } finally {
+      vi.useRealTimers();
+    }
+    port.close();
+  });
+
+  it("without a recording the idle time runs as before", async () => {
+    clock();
+    const { port } = await mount(VOICE_LAUNCH, heard, KIOSK);
+    void request(port, "l1", "media.listen", { max_seconds: 60 });
+    await screen.findByRole("dialog", { name: TITLE });
+    try {
+      for (let second = 0; second < 12; second += 1) {
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+      }
+      expect(screen.getByRole("alertdialog", { name: IDLE_TITLE })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+    port.close();
+  });
+
+  it("drops the recording when the person is switched", async () => {
+    const { port, calls } = await mount(VOICE_LAUNCH, heard, KIOSK);
+    const answer = request(port, "l1", "media.listen", {});
+    await start();
+    await screen.findByRole("button", { name: "Stop recording" });
+    act(() => {
+      window.dispatchEvent(new Event(SESSION_ENDING));
+    });
+    expect(await answer).toMatchObject({ ok: false, error: { code: "media_cancelled" } });
+    expect(stopTrack).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull();
+    expect(calls.some((c) => c.url.startsWith("/gw/v1/speech"))).toBe(false);
+    port.close();
+  });
+
+  it("never hands a late text to the app after the person was switched", async () => {
+    let answerSpeech: (response: Response) => void = () => undefined;
+    const { port } = await mount(VOICE_LAUNCH, () => new Promise<Response>((resolve) => (answerSpeech = resolve)), KIOSK);
+    const answer = request(port, "l1", "media.listen", {});
+    await start();
+    await userEvent.click(await screen.findByRole("button", { name: "Stop recording" }));
+    await screen.findByText(/Turning speech into text/u);
+    act(() => {
+      window.dispatchEvent(new Event(SESSION_ENDING));
+    });
+    expect(await answer).toMatchObject({ ok: false, error: { code: "media_cancelled" } });
+    answerSpeech(heard());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull();
     port.close();
   });
 });

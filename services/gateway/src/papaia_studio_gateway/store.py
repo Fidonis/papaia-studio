@@ -88,6 +88,7 @@ import asyncio
 import base64
 import binascii
 import contextlib
+import dataclasses
 import datetime as dt
 import functools
 import hashlib
@@ -204,11 +205,15 @@ class StoreWriteDownError(RuntimeError):
 class WriteResult:
     """Outcome of an update or delete: the row count plus the label it depends on."""
 
-    __slots__ = ("count", "label")
+    __slots__ = ("count", "due", "label")
 
-    def __init__(self, count: int, label: Label) -> None:
+    def __init__(
+        self, count: int, label: Label, due: Mapping[str, tuple[str, ...]] | None = None
+    ) -> None:
         self.count = count
         self.label = label
+        #: ``{row id: confirmation columns}`` whose hand-over this update marked (ADR-0113).
+        self.due: Mapping[str, tuple[str, ...]] = due or {}
 
 
 _APP_ID_PATTERN = re.compile(r"^[a-z0-9-]{1,58}$")
@@ -984,6 +989,8 @@ class Assignment:
     owner_sub: str | None
     assignee_sub: str | None
     trail: tuple[TrailStep, ...]
+    #: Hand-overs of confirmations to a process, by column (ADR-0113).
+    handovers: Mapping[str, FlowMark] = dataclasses.field(default_factory=dict)
 
 
 #: Whether a step ``ty_t.e`` gives the entry to somebody or takes it back.
@@ -998,6 +1005,24 @@ _TRAIL_ADD = sql.SQL(
     "FROM jsonb_array_elements(COALESCE(_trail, '[]'::jsonb)) WITH ORDINALITY AS ty_t(e, n)"
     ") AS ty_s WHERE ty_s.given OR ty_s.place < {most}) || %s::jsonb"
 ).format(given=_GIVEN, most=sql.Literal(MAX_TRAIL))
+
+
+def _step_marks(due: Sequence[tuple[str, FlowMark]]) -> sql.Composable:
+    """``_step_flow`` with a fresh mark for every column the update confirms.
+
+    The values of an ``UPDATE`` see the row as it was: a column already filled,
+    or a row assigned to somebody else, keeps its mark as it is.
+    """
+    parts = [
+        sql.SQL(
+            "CASE WHEN {} IS NULL AND _assignee_sub = %s "
+            "THEN jsonb_build_object(%s::text, %s::jsonb) ELSE '{{}}'::jsonb END"
+        ).format(sql.Identifier(column))
+        for column, _ in due
+    ]
+    return sql.SQL("_step_flow = COALESCE(_step_flow, '{{}}'::jsonb) || {}").format(
+        sql.SQL(" || ").join(parts)
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -1239,7 +1264,12 @@ class AppStore:
         if not present:
             return
         qualified = sql.Identifier(schema, table.name)
-        for name, kind in (("_flow", "jsonb"), ("_assignee_sub", "text"), ("_trail", "jsonb")):
+        for name, kind in (
+            ("_flow", "jsonb"),
+            ("_assignee_sub", "text"),
+            ("_trail", "jsonb"),
+            ("_step_flow", "jsonb"),
+        ):
             if name not in present:
                 await conn.execute(
                     sql.SQL("ALTER TABLE {} ADD COLUMN {} {}").format(
@@ -1302,6 +1332,7 @@ class AppStore:
                 sql.SQL("_flow jsonb"),
                 sql.SQL("_assignee_sub text"),
                 sql.SQL("_trail jsonb"),
+                sql.SQL("_step_flow jsonb"),
             ] + [
                 sql.SQL("{} {}").format(sql.Identifier(c.name), sql.SQL(PG_TYPES[c.type]))
                 for c in table.columns
@@ -1937,6 +1968,7 @@ class AppStore:
         access: RowAccess,
         label: Label,
         step: TrailStep | None = None,
+        due: Sequence[tuple[str, FlowMark]] = (),
     ) -> WriteResult:
         """Update matching rows the writer may see; their labels rise to include the label.
 
@@ -1945,6 +1977,11 @@ class AppStore:
         own label is below that are refused (:class:`StoreWriteDownError`):
         changing them would signal the frame's data to their readers.
         ``step`` is written into the trail of every changed row.
+
+        ``due`` names confirmation columns with a hand-over and the mark each
+        gets (ADR-0113), in the same statement as the confirmation: only where
+        the column was empty and the row is assigned to the person of the mark.
+        Nothing between the confirmation and its mark can be lost.
         """
         prepared = _row_values(table, dict(values))
         compile_where(table, where, [], required=True)  # validate before reading labels
@@ -1978,18 +2015,40 @@ class AppStore:
                         "UNION SELECT jsonb_array_elements(%s::jsonb)) AS ty_e(e))"
                     ),
                     *([] if step is None else [_TRAIL_ADD]),
+                    *([_step_marks(due)] if due else []),
                 ]
             )
             if step is not None:
                 params.append(Jsonb([step.to_json()]))
+            for column, mark in due:
+                params.extend([mark.by, column, Jsonb(mark.to_json())])
             params.append(tenant)
             condition = compile_where(table, where, params, required=True)
             visible = access.predicate(params)
-            statement = sql.SQL("UPDATE {} SET {} WHERE _tenant = %s AND {} AND {}").format(
-                sql.Identifier(schema_name(app_id), table.name), assignments, condition, visible
+            returning: sql.Composable = sql.SQL("")
+            if due:
+                returning = sql.SQL(" RETURNING id::text, {}").format(
+                    sql.SQL(", ").join(
+                        sql.SQL("COALESCE(_step_flow->%s->>'since' = %s, false)") for _ in due
+                    )
+                )
+                for column, mark in due:
+                    params.extend([column, None if mark.since is None else mark.since.isoformat()])
+            statement = sql.SQL("UPDATE {} SET {} WHERE _tenant = %s AND {} AND {}{}").format(
+                sql.Identifier(schema_name(app_id), table.name),
+                assignments,
+                condition,
+                visible,
+                returning,
             )
             result = await conn.execute(statement, params)
-            return WriteResult(int(result.rowcount), probe)
+            marked: dict[str, tuple[str, ...]] = {}
+            if due:
+                for row_id, *flags in await result.fetchall():
+                    columns = tuple(c for (c, _), f in zip(due, flags, strict=True) if f)
+                    if columns:
+                        marked[str(row_id)] = columns
+            return WriteResult(int(result.rowcount), probe, marked)
 
     async def claim_flow(  # noqa: PLR0913 - one argument per part of the request
         self,
@@ -2000,8 +2059,12 @@ class AppStore:
         row_id: str,
         access: RowAccess,
         decide: Callable[[RowClaim], FlowMark | None],
+        step: str | None = None,
     ) -> FlowMark | None:
         """Lock one row and let ``decide`` set its mark before anything is sent.
+
+        ``step`` takes the mark of the hand-over of that confirmation column
+        (ADR-0113) instead of the row's own.
 
         ``decide`` gets the row and its mark and returns the mark to write, or
         ``None`` to leave the row as it is; whatever it raises leaves the row
@@ -2011,16 +2074,18 @@ class AppStore:
         Returns ``None`` when the caller may not see the row.
         """
         source = sql.Identifier(schema_name(app_id), table.name)
-        params: list[Any] = [tenant, _row_id(row_id)]
+        params: list[Any] = [] if step is None else [step]
+        params.extend([tenant, _row_id(row_id)])
         visible = access.predicate(params)
         columns = sql.SQL(", ").join([sql.Identifier(c.name) for c in table.columns])
+        stored_mark = sql.SQL("_flow" if step is None else "_step_flow->%s")
         async with self._pool.connection() as conn, conn.transaction():
             await access.bind(conn)
             result = await conn.execute(
                 sql.SQL(
-                    "SELECT _label, _readers, _flow, {} FROM {} "
+                    "SELECT _label, _readers, {}, {} FROM {} "
                     "WHERE _tenant = %s AND id = %s AND {} FOR UPDATE"
-                ).format(columns, source, visible),
+                ).format(stored_mark, columns, source, visible),
                 params,
             )
             found = await result.fetchone()
@@ -2036,20 +2101,44 @@ class AppStore:
             wanted = decide(claim)
             if wanted is None:
                 return mark
-            await conn.execute(
-                sql.SQL("UPDATE {} SET _flow = %s WHERE _tenant = %s AND id = %s").format(source),
-                (Jsonb(wanted.to_json()), tenant, _row_id(row_id)),
-            )
+            if step is None:
+                await conn.execute(
+                    sql.SQL("UPDATE {} SET _flow = %s WHERE _tenant = %s AND id = %s").format(
+                        source
+                    ),
+                    (Jsonb(wanted.to_json()), tenant, _row_id(row_id)),
+                )
+            else:
+                await conn.execute(
+                    sql.SQL(
+                        "UPDATE {} SET _step_flow = COALESCE(_step_flow, '{{}}'::jsonb) "
+                        "|| jsonb_build_object(%s::text, %s::jsonb) WHERE _tenant = %s AND id = %s"
+                    ).format(source),
+                    (step, Jsonb(wanted.to_json()), tenant, _row_id(row_id)),
+                )
             return wanted
 
-    async def settle_flow(
-        self, *, tenant: str, app_id: str, table: StoreTable, row_id: str, mark: FlowMark
+    async def settle_flow(  # noqa: PLR0913 - one argument per part of the request
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        row_id: str,
+        mark: FlowMark,
+        step: str | None = None,
     ) -> None:
         """Write the outcome of an attempt; a started row never changes again.
 
         A refusal counts only for the attempt it belongs to (``mark.at``): a late
-        one must not open a row that a newer attempt has sent.
+        one must not open a row that a newer attempt has sent. The outcome of a
+        confirmation's hand-over counts only for that confirmation (``since``).
         """
+        if step is not None:
+            await self._settle_step(
+                tenant=tenant, app_id=app_id, table=table, row_id=row_id, mark=mark, step=step
+            )
+            return
         async with self._pool.connection() as conn:
             await conn.execute(
                 sql.SQL(
@@ -2062,6 +2151,32 @@ class AppStore:
                     tenant,
                     _row_id(row_id),
                     mark.state == "started",
+                    mark.at.isoformat(),
+                ),
+            )
+
+    async def _settle_step(  # noqa: PLR0913 - one argument per part of the request
+        self, *, tenant: str, app_id: str, table: StoreTable, row_id: str, mark: FlowMark, step: str
+    ) -> None:
+        async with self._pool.connection() as conn:
+            await conn.execute(
+                sql.SQL(
+                    "UPDATE {} SET _step_flow = _step_flow "
+                    "|| jsonb_build_object(%s::text, %s::jsonb) WHERE _tenant = %s AND id = %s "
+                    "AND _step_flow->%s->>'state' IS DISTINCT FROM 'started' "
+                    "AND _step_flow->%s->>'since' = %s "
+                    "AND (%s OR _step_flow->%s->>'at' = %s)"
+                ).format(sql.Identifier(schema_name(app_id), table.name)),
+                (
+                    step,
+                    Jsonb(mark.to_json()),
+                    tenant,
+                    _row_id(row_id),
+                    step,
+                    step,
+                    None if mark.since is None else mark.since.isoformat(),
+                    mark.state == "started",
+                    step,
                     mark.at.isoformat(),
                 ),
             )
@@ -2178,7 +2293,7 @@ class AppStore:
             await access.bind(conn)
             result = await conn.execute(
                 sql.SQL(
-                    "SELECT id::text, _owner_sub, _assignee_sub, _trail FROM {} "
+                    "SELECT id::text, _owner_sub, _assignee_sub, _trail, _step_flow FROM {} "
                     "WHERE _tenant = %s AND id = ANY(%s) AND {}"
                 ).format(sql.Identifier(schema_name(app_id), table.name), visible),
                 params,
@@ -2189,9 +2304,16 @@ class AppStore:
             )
         return {
             str(row_id): Assignment(
-                owner, assignee, tuple(TrailStep.from_json(step) for step in trail or ())
+                owner,
+                assignee,
+                tuple(TrailStep.from_json(step) for step in trail or ()),
+                {
+                    str(column): mark
+                    for column, value in (marks or {}).items()
+                    if (mark := FlowMark.from_json(value)) is not None
+                },
             )
-            for row_id, owner, assignee, trail in rows
+            for row_id, owner, assignee, trail, marks in rows
         }, label
 
     async def references(

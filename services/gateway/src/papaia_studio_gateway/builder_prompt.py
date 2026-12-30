@@ -116,8 +116,10 @@ platform; never edit them by hand in a block app.
   sources?, tables?}` for hand-written code, `documents {source, titleField, textField?,
   dateField?, linkField?, searchArg?, pageSize?}` for a document list (with `searchArg` the
   search text goes to that tool argument), `page {source, field, titleField?}` for the text of
-  one entry, `ask {source, questionArg, answerField, citationsField?, label?}` for a question
-  box. `searchArg` and `ask` need a tool source.
+  one entry, `ask {source, questionArg, answerField, citationsField?, label?, unanswered?:
+  {table, column}}` for a question box; with `unanswered` the person can leave a question the
+  answer did not help with in a `text` or `longtext` column of an app table. `searchArg` and
+  `ask` need a tool source.
 - `workflow {target, title?, label?, fields?: [{name, label?, type: text|longtext|number|date|
   boolean|choice, required?, options?}], successMessage?}` sends a request to a papaia Flow process
   and shows its state; `requests {target, title?}` lists the person's own requests with date and

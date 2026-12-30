@@ -13,7 +13,7 @@ import { asReleaseStatus } from "../../src/api/contract02";
 import { AppStatusBadge, PlatformIdentityNote } from "../../src/components/Governance";
 import { BuildRulesDrawer } from "../../src/features/builder/BuildRules";
 import { delegableRoles, DeputiesSection, deputyInput, lastDeputyDay, ReviewCapacityCard } from "../../src/features/deputies/Deputies";
-import { createActivitySource, keepAliveInterval, secondsLeftAt, throttled } from "../../src/features/kiosk/idle";
+import { createActivitySource, keepAliveInterval, secondsLeftAt, SESSION_ENDING, throttled } from "../../src/features/kiosk/idle";
 import { KioskIdleGuard } from "../../src/features/kiosk/KioskIdle";
 import { deviceLine, kioskPublicView, normaliseCode } from "../../src/features/kiosk/KioskPages";
 import { AuditRelevantCard } from "../../src/features/myapps/AuditRelevant";
@@ -130,6 +130,34 @@ describe("kiosk", () => {
     // Glove-size buttons (UI-12).
     for (const name of ["Continue", "Switch person"]) {
       expect(within(dialog).getByRole("button", { name })).toHaveClass("btn--kiosk");
+    }
+  });
+
+  it("lets the shell drop what it holds before the person is signed out (ADR-0115)", async () => {
+    const session = { ...SESSION, kiosk: { device_name: "Hall 3", idle_seconds: 30, max_session_minutes: 60 } };
+    const order: string[] = [];
+    const ending = (): void => {
+      order.push("ending");
+    };
+    window.addEventListener(SESSION_ENDING, ending);
+    try {
+      const { calls } = renderWithProviders(<KioskIdleGuard />, { session, routes: { "POST /gw/v1/auth/logout": () => (order.push("logout"), new Response(null, { status: 204 })) } });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      for (let i = 0; i < 25 && screen.queryByRole("alertdialog") === null; i += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+      }
+      await act(async () => {
+        within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Switch person" }).click();
+        await Promise.resolve();
+      });
+      await waitFor(() => {
+        expect(calls.some((c) => c.url.endsWith("/logout"))).toBe(true);
+      });
+      expect(order[0]).toBe("ending");
+    } finally {
+      window.removeEventListener(SESSION_ENDING, ending);
     }
   });
 

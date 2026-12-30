@@ -29813,7 +29813,7 @@
     },
     "/internal/v1/releases/resolve": {
       "get": {
-        "description": "The current release of an app if the requesting user may see it.\n\n``release`` is the release id the shell was started with; only the app's\ncurrent release resolves, so a promotion or rollback (which also bumps\n``policy_version``) sends running shells to the new version. Owners always\nsee their own app, also while it is private.",
+        "description": "The current release of an app if the requesting user may see it.\n\n``release`` is the release id the shell was started with, or ``current`` for\na call of a workflow run that names only the app; only the app's\ncurrent release resolves, so a promotion or rollback (which also bumps\n``policy_version``) sends running shells to the new version. Owners always\nsee their own app, also while it is private.",
         "operationId": "resolve_release_internal_v1_releases_resolve_get",
         "parameters": [
           {

@@ -15,16 +15,17 @@ import type { ExportFile, ScreensV1 } from "./types.js";
 export type StarterKind = "dashboard" | "form" | "checklist" | "list" | "display" | "voice" | "document" | "orders";
 
 /**
-/**
  * Ready-made apps: every kind has one, `lab` reads laboratory reports against
  * the author's own limits (ADR-0103), `notes` files dictated notes to a
- * customer and a site picked from a list (ADR-0114) and `acceptance` checks the
- * acceptance routes of mineral waste with example limits (ADR-0112).
+ * customer and a site picked from a list (ADR-0114), `acceptance` checks the
+ * acceptance routes of mineral waste with example limits (ADR-0112) and `help`
+ * answers questions at a terminal or on the phone from the wiki and keeps the
+ * ones it cannot answer (ADR-0115).
  */
-export type TemplateKind = StarterKind | "lab" | "notes" | "acceptance";
+export type TemplateKind = StarterKind | "lab" | "notes" | "acceptance" | "help";
 
 export const STARTER_KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list", "display", "voice", "document", "orders"];
-export const TEMPLATE_KINDS: readonly TemplateKind[] = [...STARTER_KINDS, "lab", "notes", "acceptance"];
+export const TEMPLATE_KINDS: readonly TemplateKind[] = [...STARTER_KINDS, "lab", "notes", "acceptance", "help"];
 
 export interface StarterOptions {
   /** Title of the first screen. */
@@ -39,6 +40,8 @@ export interface StarterOptions {
   booking?: boolean;
   /** Language of the texts; default German. */
   locale?: "de" | "en";
+  /** For `help`: the function of a connector that answers a question from the wiki; default `wiki/answer_question`. */
+  knowledge?: { readonly connector: string; readonly tool: string };
 }
 
 type Texts = Readonly<Record<string, string>>;
@@ -293,6 +296,16 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "file.check": "prüfen",
     "file.no": "nein",
     "file.filename": "buchungsvorschlag",
+    "help.title": "Hilfe am Terminal",
+    "help.ask": "Frage stellen",
+    "help.intro": "Fragen Sie in eigenen Worten, zum Beispiel: „Wie buche ich eine Wägung?“ Die Antwort kommt aus dem Wiki, mit den Seiten, auf denen sie steht. Hilft sie nicht, geben Sie die Frage weiter: Jemand schreibt die Antwort ins Wiki.",
+    "help.table": "Weitergegebene Fragen",
+    "help.mine": "Fragen an mich",
+    "help.mine_intro": "Diese Fragen hat das Wiki nicht beantwortet. Schreiben Sie die Antwort ins Wiki und bestätigen Sie es hier.",
+    "help.assign": "Fragen zuweisen",
+    "help.answered": "Antwort steht im Wiki",
+    "col.question": "Frage",
+    "col.answered_at": "Antwort im Wiki seit",
     "lab.title": "Laborwerte prüfen",
     "lab.table": "Geprüfte Laborberichte",
     "lab.intro": "Fotografieren Sie einen Laborbericht oder wählen Sie ein PDF, und vergleichen Sie jeden Wert und jede Einheit mit dem Bericht. Diese Vorlage enthält keine Grenzwerte: Bis Sie im Baukasten eigene eintragen, ist jedes Ergebnis „nicht entscheidbar“.",
@@ -608,6 +621,16 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "file.check": "check",
     "file.no": "no",
     "file.filename": "booking-proposal",
+    "help.title": "Help at the terminal",
+    "help.ask": "Ask a question",
+    "help.intro": "Ask in your own words, for example: “How do I book a weighing?” The answer comes from the wiki, with the pages it is taken from. If it does not help, pass the question on: somebody writes the answer into the wiki.",
+    "help.table": "Questions passed on",
+    "help.mine": "Questions for me",
+    "help.mine_intro": "The wiki did not answer these questions. Write the answer into the wiki and confirm it here.",
+    "help.assign": "Assign questions",
+    "help.answered": "Answer is in the wiki",
+    "col.question": "Question",
+    "col.answered_at": "Answer in the wiki since",
     "lab.title": "Check laboratory values",
     "lab.table": "Checked laboratory reports",
     "lab.intro": "Photograph a laboratory report or choose a PDF, and compare every value and every unit with the report. This template holds no limits: until you enter your own in the builder, every result is \"not decidable\".",
@@ -1573,7 +1596,13 @@ function orders(x: (key: string) => string, title: string): ScreensV1 {
         assignment: {
           steps: [
             { label: x("orders.accepted"), column: "accepted_at" },
-            { label: x("orders.done"), column: "done_at", photo: "done_photo" },
+            {
+              label: x("orders.done"),
+              column: "done_at",
+              photo: "done_photo",
+              // The confirmation goes on to dispatch as the driver, once (ADR-0113).
+              process: { target: "driver-order-done", fields: [{ name: "customer", column: "customer" }, { name: "delivery", column: "delivery" }, { name: "due_on", column: "due_on" }, { name: "done_at", column: "done_at" }], link: "order_link" },
+            },
           ],
         },
       },
@@ -1642,13 +1671,68 @@ function orders(x: (key: string) => string, title: string): ScreensV1 {
   };
 }
 
-const BUILDERS: Readonly<Record<TemplateKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean, handOver: boolean, booking: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, orders, lab, notes, acceptance };
-const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", orders: "orders.title", lab: "lab.title", notes: "notes.title", acceptance: "acc.title" };
+/**
+ * Help at a terminal or on the phone (ADR-0115): the question goes to a function
+ * of the wiki that answers with its sources; a question the answer did not help
+ * with is kept, assigned to somebody who writes the answer into the wiki and
+ * confirms it. Nothing here goes to a process, so it works on a shared terminal,
+ * where Flow is closed (S9).
+ */
+function help(x: (key: string) => string, title: string, knowledge: { readonly connector: string; readonly tool: string }): ScreensV1 {
+  return {
+    version: 1,
+    sources: { wiki: { kind: "tool", connector: knowledge.connector, tool: knowledge.tool } },
+    tables: [
+      {
+        name: "questions",
+        label: x("help.table"),
+        class: "internal",
+        columns: [
+          { name: "question", label: x("col.question"), type: "longtext", required: true },
+          { name: "answered_at", label: x("col.answered_at"), type: "datetime" },
+        ],
+        assignment: { steps: [{ label: x("help.answered"), column: "answered_at" }] },
+      },
+    ],
+    screens: [
+      {
+        id: "ask",
+        title,
+        blocks: [
+          { id: "intro", type: "text", text: x("help.intro") },
+          { id: "help", type: "ask", source: "wiki", label: x("help.ask"), questionArg: "question", answerField: "answer", citationsField: "sources", unanswered: { table: "questions", column: "question" } },
+        ],
+      },
+      {
+        id: "mine",
+        title: x("help.mine"),
+        // Those who answer read the questions; a terminal that only adds them does not see this screen.
+        onlyFor: { table: "questions", right: "read" },
+        blocks: [
+          { id: "mine-intro", type: "text", text: x("help.mine_intro") },
+          { id: "my-questions", type: "assignments", table: "questions", view: "mine", title: x("help.mine"), labelColumn: "question" },
+        ],
+      },
+      {
+        id: "assign",
+        title: x("help.assign"),
+        onlyFor: { table: "questions", right: "assign" },
+        blocks: [{ id: "assign-questions", type: "assignments", table: "questions", view: "all", title: x("help.assign"), labelColumn: "question" }],
+      },
+    ],
+  };
+}
+
+const KNOWLEDGE = { connector: "wiki", tool: "answer_question" } as const;
+
+const BUILDERS: Readonly<Record<Exclude<TemplateKind, "help">, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean, handOver: boolean, booking: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, orders, lab, notes, acceptance };
+const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", orders: "orders.title", lab: "lab.title", notes: "notes.title", acceptance: "acc.title", help: "help.title" };
 
 /** A complete, valid starter app of the given kind. */
 export function starterScreens(kind: TemplateKind, opts: StarterOptions = {}): ScreensV1 {
   const texts = TEXT[opts.locale ?? "de"];
   const x = (key: string): string => texts[key] ?? key;
   const title = opts.title !== undefined && opts.title.trim() !== "" ? opts.title.trim().slice(0, 120) : x(TITLES[kind]);
+  if (kind === "help") return help(x, title, opts.knowledge ?? KNOWLEDGE);
   return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default", opts.waste === true, opts.handOver === true, opts.booking === true);
 }

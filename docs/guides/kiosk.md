@@ -84,7 +84,28 @@ Kiosk mode signs people out after a short time without input and has no display 
 that only shows figures use a display app on a device that is not registered as a kiosk:
 [display.md](display.md).
 
-Voice input works on kiosk devices when the app has the permission for it.
+Voice input works on kiosk devices when the app has the permission for it. While a person records or
+the recording is being turned into text, the terminal counts that as activity, so nobody is signed
+out in mid-sentence. "Switch person" and the end of the idle time first stop the recording, the
+recognition and anything read aloud; a text that comes back afterwards is dropped and never reaches
+the next person ([ADR-0115](../adr/0115-voice-and-help-at-a-shared-terminal-and-a-manifest-by-address.md)).
+
+## Help at the terminal
+
+The template **Help at the terminal** answers questions from the wiki, with the pages the answer is
+taken from. A question it cannot answer, the person passes on with a button; only the question is
+kept, and the box is empty again for the next person. People who may assign hand the question to
+somebody on their own device, who writes the answer into the wiki. For a terminal:
+
+- give a **group** the right to add questions to the table "Questions passed on"; a grant to
+  everybody the app is shared with does not count at a terminal;
+- add the app to the device's apps;
+- the integration function the app asks (by default `wiki/answer_question`) must be released for the
+  app, and the questions table must have at least the class of that integration.
+
+Nothing of this goes to a process of papaia Flow: terminals cannot reach Flow. At a terminal the app
+shows only the question box; "Questions for me" and "Assign questions" are for personal devices.
+Nobody is told about a new question yet: whoever assigns looks into "Assign questions".
 
 ## Limits
 

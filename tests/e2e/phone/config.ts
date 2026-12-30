@@ -22,3 +22,5 @@ export const SESSION = "phone_session";
 export const ORDERS = { id: "8d6f1c2e-0000-4000-8000-00000000000a", slug: "orders" } as const;
 export const STOCK = { id: "8d6f1c2e-0000-4000-8000-00000000000b", slug: "orders-stock" } as const;
 export const HIDDEN = { id: "8d6f1c2e-0000-4000-8000-00000000000c", slug: "secret-plan" } as const;
+/** The builder's starter "driver orders" as it is, with hand-over and assignments (ADR-0104). */
+export const DRIVERS = { id: "8d6f1c2e-0000-4000-8000-00000000000d", slug: "driver-orders" } as const;

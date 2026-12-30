@@ -56,7 +56,7 @@ import { COMPACT_QUERY, distinctPageTitle, FrameBar } from "./FrameBar";
 import { HomeScreenDialog } from "./HomeScreenDialog";
 import { useHomeScreenLinks, useInstallOffer, useStandalone } from "./homeScreen";
 import { useFrameSource } from "./frameToken";
-import { createActivitySource } from "../kiosk/idle";
+import { createActivitySource, SESSION_ENDING } from "../kiosk/idle";
 import { KioskIdleGuard, useKiosk, useSwitchPerson } from "../kiosk/KioskIdle";
 import { KillNotice } from "./KillNotice";
 import { useOffline } from "../offline/OfflineProvider";
@@ -315,7 +315,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   usePhoneDocument(useMediaQuery(COMPACT_QUERY) && !display);
   // A shared terminal and a single task of Flow are nothing for somebody's home screen.
   const installable = displayable && !killed && launch.bundle_path !== null;
-  useHomeScreenLinks(launch, installable, { api: config.apiBase, gateway: config.gatewayBase });
+  useHomeScreenLinks(launch, installable, { gateway: config.gatewayBase });
   const installOffer = useInstallOffer(installable);
   const standalone = useStandalone();
   const [homeScreenOpen, setHomeScreenOpen] = useState(false);
@@ -633,6 +633,21 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
     return true;
   };
 
+  // A kiosk session ends: the recording, its recognition and speech end first (ADR-0115).
+  useEffect(() => {
+    const ending = (): void => {
+      stopSpeaking();
+      setPendingListen((current) => {
+        current?.resolve({ status: "cancelled" });
+        return null;
+      });
+    };
+    window.addEventListener(SESSION_ENDING, ending);
+    return () => {
+      window.removeEventListener(SESSION_ENDING, ending);
+    };
+  }, []);
+
   // Nothing is read aloud for an app that is no longer shown.
   useEffect(
     () => () => {
@@ -811,6 +826,9 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
         request={pendingListen}
         appName={launch.name}
         onRecorded={sendRecording}
+        onActive={() => {
+          activity.emit();
+        }}
         onCancel={() => {
           listenClosedAt.current = performance.now();
           pendingListen?.resolve({ status: "cancelled" });

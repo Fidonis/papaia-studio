@@ -30,8 +30,27 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   never go to the model. A table block can write an import file for another system with its own columns, separator,
   decimal sign, date format, encoding and header, only of entries that meet given values, with values looked up in a
   source. New template "Voice notes"; the delivery-note template offers a booking proposal.
+- **Help at the terminal:** a question box can keep a question nobody could answer in an app table,
+  on the person's press and without the answer; the new template "Hilfe am Terminal" / "Help at the
+  terminal" asks the wiki and has such questions assigned to somebody who writes the answer down
+  (ADR-0115).
 - **What the company keeps, on the review page:** the summary of a review names every model of the version that
   gets what the company keeps (ADR-0102), not only the comparison of versions that switches it on.
+- **Dispatching orders with papaia Flow (ADR-0113):**
+  - A confirmation step of an assigned entry can go on to a process (`assignment.handover`): once per
+    confirmation, as the confirming person, never lost, with its state in the row. The starter "orders" hands
+    "done" over to `driver-order-done`.
+  - A step of a workflow run can assign an entry or take it back as its person (`assign_entry` of
+    `studio.api`), with every check of the console. Flow calls it once it runs REST operations of the catalog.
+  - The person who started a run reads its notes under the state, in apps and in "My requests".
+
+### Fixed
+
+- **Speaking at a shared terminal:** a recording counts as activity, so nobody is signed out while
+  speaking, and "Switch person" drops a recording, its recognition and anything read aloud before the
+  next person signs in (ADR-0115).
+- **Apps on an iPhone home screen** get their name, symbol and colour: the manifest comes from an
+  address that holds all of it and needs no session (ADR-0115, amends ADR-0105).
 
 ## [0.3.0] - 2026-12-29
 

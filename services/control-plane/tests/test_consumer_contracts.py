@@ -180,6 +180,32 @@ async def test_release_document_matches_gateway_model(flow: Any) -> None:
     assert document.number == 1
 
 
+async def test_a_workflow_run_resolves_the_release_in_force(flow: Any) -> None:
+    """``current`` names the app's release in force, with the same visibility (ADR-0113)."""
+    app = await flow.create_app("calc")
+    release = (await flow.request_release(app["id"])).json()
+    params = {"tenant": "acme", "slug": "calc", "release": "current"}
+    owner = await flow.api.client.get(
+        "/internal/v1/releases/resolve",
+        params=params,
+        headers={**INTERNAL, **flow.api.as_(flow.AUTHOR, **flow.author_claims())},
+    )
+    assert owner.status_code == 200, owner.text
+    assert owner.json()["release_id"] == release["id"]
+    stranger = await flow.api.client.get(
+        "/internal/v1/releases/resolve",
+        params=params,
+        headers={**INTERNAL, **flow.api.as_("u-stranger")},
+    )
+    assert stranger.status_code == 404
+    unknown = await flow.api.client.get(
+        "/internal/v1/releases/resolve",
+        params={**params, "slug": "nothing-here"},
+        headers={**INTERNAL, **flow.api.as_(flow.AUTHOR, **flow.author_claims())},
+    )
+    assert unknown.status_code == 404
+
+
 async def test_resolve_answers_killed_only_to_people_who_see_the_app(flow: Any) -> None:
     """A killed app answers 423 ``killed`` so the shell can say "paused".
 

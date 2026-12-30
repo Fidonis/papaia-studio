@@ -6,6 +6,13 @@
 # photo is. The link carries no right: whoever opens it signs in and needs the
 # right to see the entry in the app.
 #
+# Once the order is approved, dispatch gives it to a driver in the app. The
+# driver's "done" goes on to flow-driver-order-done.yaml (ADR-0113). A step that
+# assigns the order itself calls the operation assign_entry of studio.api as
+# the person the run belongs to; that needs `run_as: {mode: caller}` and a
+# Flow that runs REST operations of the catalog (see ADR-0113, "What Flow
+# still needs"), so this example leaves it to dispatch.
+#
 # Before you use it: put in your folder, service account and groups, and
 # translate the texts people read if you need another language.
 apiVersion: flow.papaia/v1beta1

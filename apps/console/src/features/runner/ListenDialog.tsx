@@ -14,6 +14,12 @@
  * page, a closed dialog and unmounting discard it. The audio lives in memory
  * until the platform has answered and is never offered again: after a failure
  * the person records anew.
+ *
+ * A person who speaks touches nothing, so at a shared terminal an open
+ * recording and its recognition count as activity (`onActive`, ADR-0115):
+ * otherwise the idle warning would cover the dialog after ten seconds and the
+ * session could end before the recording arrives. It is bounded, because a
+ * recording stops at `maxSeconds` and each one needs a press.
  */
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
@@ -21,6 +27,7 @@ import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Alert } from "../../components/Feedback";
 import { useI18n } from "../../i18n";
+import { RECORDING_ACTIVITY_MS } from "../kiosk/idle";
 import { browserRecorder, type RecorderDeps, RecordError, type RecordFailure, type Recording, startRecording } from "./recorder";
 
 export interface ListenDialogProps {
@@ -34,6 +41,8 @@ export interface ListenDialogProps {
    */
   readonly onRecorded: (audio: Blob, signal: AbortSignal) => Promise<boolean>;
   readonly onCancel: () => void;
+  /** Called while a recording or its recognition is under way (kiosk idle timer). */
+  readonly onActive?: (() => void) | undefined;
   /** Microphone access; tests inject a fake. */
   readonly deps?: RecorderDeps | undefined;
 }
@@ -46,7 +55,7 @@ const ARM_MS = 500;
 
 const LEVEL_STEPS = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95];
 
-export function ListenDialog({ request, appName, onRecorded, onCancel, deps }: ListenDialogProps): ReactNode {
+export function ListenDialog({ request, appName, onRecorded, onCancel, onActive, deps }: ListenDialogProps): ReactNode {
   const { t } = useI18n();
   const open = request !== null;
   const maxSeconds = request?.maxSeconds ?? 15;
@@ -105,6 +114,21 @@ export function ListenDialog({ request, appName, onRecorded, onCancel, deps }: L
       document.removeEventListener("visibilitychange", onHide);
     };
   }, [open, phase, release]);
+
+  // Speaking is working: the kiosk idle timer must not run out meanwhile.
+  const active = useRef(onActive);
+  useEffect(() => {
+    active.current = onActive;
+  }, [onActive]);
+  const busy = open && phase !== "ready";
+  useEffect(() => {
+    if (!busy) return undefined;
+    active.current?.();
+    const timer = setInterval(() => active.current?.(), RECORDING_ACTIVITY_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [busy]);
 
   useEffect(() => {
     if (phase !== "recording") return undefined;

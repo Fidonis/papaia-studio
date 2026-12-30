@@ -101,6 +101,12 @@ _ID_REF = re.compile(
 )
 _SLUG_REF = re.compile(r"^(?P<slug>[a-z0-9-]{3,40})(?::(?P<min>[0-9]{1,6}))?$")
 _WORD = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+#: Notes of a run (Flow ADR 0187): at most ten, each at most 1000 characters.
+NOTES_MAX: Final = 10
+NOTE_MAX: Final = 1000
+_NOTE_NAME = re.compile(r"^[a-z][a-z0-9_-]{0,62}$")
+#: Control characters except line breaks and tabs.
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
 _TIMEOUT = 10.0
 _MAX_ANSWER = 256 * 1024
 _MAX_TEXT = 300
@@ -448,11 +454,18 @@ class FlowRun:
     status: Literal["running", "waiting", "approved", "rejected", "completed", "ended"]
     #: The word of the last decision (one of the step's outcomes), once made.
     decision: str | None = None
+    #: The run's notes (Flow ADR 0187) as plain text, ``(name, text)``; only
+    #: when Flow showed the caller the run's payload in full (ADR-0113).
+    notes: tuple[tuple[str, str], ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """What ``flow.run`` hands to the app: no input, no output, no steps, no names."""
-        found = {"run_id": self.run_id, "state": self.state, "status": self.status}
-        return found if self.decision is None else {**found, "decision": self.decision}
+        found: dict[str, Any] = {"run_id": self.run_id, "state": self.state, "status": self.status}
+        if self.decision is not None:
+            found["decision"] = self.decision
+        if self.notes:
+            found["notes"] = dict(self.notes)
+        return found
 
 
 def _word(value: Any) -> str | None:
@@ -487,6 +500,29 @@ def _last_decision(document: Mapping[str, Any]) -> str | None:
     return _word(last.get("outcome")) if isinstance(last, dict) else None
 
 
+def _notes(document: Mapping[str, Any]) -> tuple[tuple[str, str], ...]:
+    """The run's notes as plain text, when Flow showed the payload in full.
+
+    A redacted or withheld payload (another person's run, a restricted run)
+    gives none. Names follow Flow's pattern, at most :data:`NOTES_MAX` notes of
+    at most :data:`NOTE_MAX` characters each; control characters are dropped,
+    the text is never markup.
+    """
+    notes = document.get("notes")
+    if document.get("payload_view") != "full" or not isinstance(notes, dict):
+        return ()
+    found: list[tuple[str, str]] = []
+    for name, value in list(notes.items())[:NOTES_MAX]:
+        if not isinstance(name, str) or not _NOTE_NAME.fullmatch(name):
+            continue
+        if not isinstance(value, str):
+            continue
+        text = _CONTROL.sub("", value).strip()[:NOTE_MAX]
+        if text:
+            found.append((name, text))
+    return tuple(found)
+
+
 def parse_run(document: Any) -> FlowRun | None:
     """Flow's ``GET /api/v1/runs/{run}`` answer reduced to its state."""
     if not isinstance(document, dict):
@@ -513,7 +549,7 @@ def parse_run(document: Any) -> FlowRun | None:
         status = "approved" if meaning in _APPROVED else "completed"
     else:
         status = "ended"
-    return FlowRun(run_id, workflow, started_by, state, status, decision)
+    return FlowRun(run_id, workflow, started_by, state, status, decision, _notes(document))
 
 
 # ------------------------------------------------------------------ processes

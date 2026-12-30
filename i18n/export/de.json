@@ -12375,6 +12375,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templates.help",
+    "text": "Fragen am Terminal oder auf dem Handy aus dem Wiki beantworten, mit den Quellen. Fragen ohne Antwort gehen an jemanden, der die Antwort ins Wiki schreibt.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templates.lab",
     "text": "Laborbericht auslesen und Werte mit eigenen Grenzwerten vergleichen. Grenzwerte tragen Sie selbst ein.",
     "kind": "text"
