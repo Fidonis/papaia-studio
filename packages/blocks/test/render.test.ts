@@ -2,7 +2,7 @@ import type { StudioClient } from "@papaia-studio/sdk";
 import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renderApp, type AppHandle, type RenderOptions } from "../src/render/app.js";
+import { ANNOUNCEMENT_HOLD_MS, renderApp, type AppHandle, type RenderOptions } from "../src/render/app.js";
 import type { CustomBlockContext } from "../src/render/env.js";
 import { periodKey } from "../src/render/format.js";
 import { sampleClient } from "../src/sample.js";
@@ -355,6 +355,26 @@ describe("renderApp", () => {
     expect((labelled(form, "Pieces") as HTMLInputElement).value).toBe("1");
     expect(block("tbl").querySelector(".pb-count")?.textContent).toBe("9 entries");
     expect(block("k-count").querySelector(".pb-kpi-value")?.textContent).toBe("9");
+  });
+
+  it("form: \"Photo added.\" is said once and does not stay in the live region", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const screens = everyBlock();
+      await mount(screens, {}, sampleClient(screens));
+      const region = root.querySelector(".pb-visually-hidden[role=status]");
+      button(block("f"), "Take photo").click();
+      await flush();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(region?.textContent).toBe("Photo added.");
+      await vi.advanceTimersByTimeAsync(ANNOUNCEMENT_HOLD_MS);
+      expect(region?.textContent).toBe("");
+      expect(region?.getAttribute("aria-live")).toBe("polite");
+      // The field itself still says that the entry holds a photo.
+      expect(block("f").querySelector(".pb-photo-status")?.textContent).toBe("Photo added.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("form: a cancelled photo is no error; a failed insert is", async () => {

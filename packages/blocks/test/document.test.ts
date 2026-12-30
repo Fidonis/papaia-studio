@@ -213,6 +213,18 @@ describe("document block", () => {
     expect(input("Number").value).toBe("4711");
   });
 
+  it("says plainly that nothing was saved when the entry would be above the person's clearance", async () => {
+    open(fakeClient({ insert: failure("data_class", "gateway.ifc_store_above_clearance") }), {}, "de");
+    await click("Dokument auslesen");
+    await submit();
+    const alert = root.querySelector(".pb-document [role=alert]")?.textContent ?? "";
+    expect(alert).toContain("Ihre Freigabe reicht für diese Daten nicht.");
+    expect(alert).toContain("nicht gespeichert");
+    // No "saved" anywhere: the success line stays empty and the values stay for another try.
+    expect(root.querySelector(".pb-document .pb-status")?.textContent).toBe("");
+    expect(input("Number").value).toBe("4711");
+  });
+
   it("asks for a required field before it saves", async () => {
     const fakes = fakeClient();
     open(fakes);
@@ -535,6 +547,33 @@ describe("a dictated or typed text", () => {
     expect(row).not.toHaveProperty("page");
     // The next text starts empty.
     expect(root.querySelector("textarea")?.value).toBe("");
+  });
+
+  it("does not leave \"being filled in\" in the live region once the fields are filled", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let answer: (value: DocumentReading) => void = () => undefined;
+      const fakes = fakeClient({ reading });
+      fakes.read.mockImplementation(() => new Promise<DocumentReading>((resolve) => (answer = resolve)));
+      start(fakes, TEXT_BLOCK);
+      await flush();
+      const region = (): string => root.querySelector(".pb-visually-hidden[role=status]")?.textContent ?? "missing";
+      await say(words);
+      await submit();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(region()).toBe("The fields are being filled in …");
+      answer(reading);
+      await flush();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(root.textContent).toContain("compare every field with your text");
+      // The findings take its place, and they are said once, then gone; the live region stays.
+      expect(region()).toBe("Dangerous goods: no indication found.");
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(region()).toBe("");
+      expect(root.querySelector(".pb-visually-hidden[role=status]")?.getAttribute("aria-live")).toBe("polite");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("takes dictated words into the text and reads nothing by itself", async () => {

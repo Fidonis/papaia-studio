@@ -258,6 +258,8 @@ export function errorKey(error: unknown, fallback: MessageKey): MessageKey {
   if (messageKey === "gateway.data_export_refused") return "error.data_export";
   // Writes wait while the platform is being updated.
   if (messageKey === "gateway.platform_update") return "error.update";
+  // The entry would be above the person's own clearance: nothing was saved (ADR-0104).
+  if (messageKey === "gateway.ifc_store_above_clearance") return "error.above_clearance";
   const reason = typeof messageKey === "string" ? (FLOW_REASONS[messageKey] ?? DOCUMENT_REASONS[messageKey]) : undefined;
   if (reason !== undefined) return reason;
   switch (code) {

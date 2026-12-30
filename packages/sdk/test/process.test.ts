@@ -205,4 +205,30 @@ describe("confirmations handed over to a process (ADR-0113)", () => {
       },
     ]);
   });
+
+  it("reads the state, decision and notes of the person's own run, and nobody else's", async () => {
+    const run = { status: "approved", run_id: "4", decision: "approve", notes: { dispatch: "Invoice tomorrow.", "Bad Name": "x" } };
+    const transport = answering({
+      items: [
+        {
+          id: ROW,
+          assignee: null,
+          created_by: null,
+          steps: [],
+          handovers: [
+            { step: "done_at", mine: true, ...run },
+            { step: "accepted_at", mine: false, ...run },
+            { step: "later", mine: true, status: "unknown", run_id: "5", decision: null },
+          ],
+        },
+      ],
+    });
+    h = harness({ bridge: { transport } });
+    const [state] = await h.client.store.assignments("orders", [ROW]);
+    expect(state?.handovers).toEqual([
+      { step: "done_at", mine: true, status: "approved", runId: "4", decision: "approve", notes: { dispatch: "Invoice tomorrow." } },
+      { step: "accepted_at", mine: false, status: "approved" },
+      { step: "later", mine: true, status: "unknown", runId: "5" },
+    ]);
+  });
 });

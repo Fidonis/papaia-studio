@@ -543,7 +543,7 @@ function toStepSubmitResult(value: unknown): StepSubmitResult {
   return { ...toSubmitResult(r), id: asString(r["id"]), step: asString(r["step"]) };
 }
 
-const HANDOVER_STATUS: ReadonlySet<string> = new Set(["open", "unclear", "submitted"]);
+const HANDOVER_STATUS: ReadonlySet<string> = new Set(["open", "unclear", "submitted", "unknown"]);
 
 function toStepHandovers(value: unknown): { handovers?: StepHandoverState[] } {
   if (!Array.isArray(value)) return {};
@@ -551,8 +551,21 @@ function toStepHandovers(value: unknown): { handovers?: StepHandoverState[] } {
     handovers: value.map(asRecord).flatMap((r): StepHandoverState[] => {
       const status = asString(r["status"]);
       // Anything this version does not know may have started something.
-      const known = HANDOVER_STATUS.has(status) ? (status as StepHandoverState["status"]) : "unclear";
-      return [{ step: asString(r["step"]), mine: r["mine"] === true, status: known, ...(known === "unclear" ? { repeatable: r["repeatable"] === true } : {}) }];
+      const known = HANDOVER_STATUS.has(status) || RUN_STATUS.has(status) ? (status as StepHandoverState["status"]) : "unclear";
+      const mine = r["mine"] === true;
+      const runId = r["run_id"];
+      return [
+        {
+          step: asString(r["step"]),
+          mine,
+          status: known,
+          ...(known === "unclear" ? { repeatable: r["repeatable"] === true } : {}),
+          // What Flow says about a run is only ever the confirming person's.
+          ...(mine && typeof runId === "string" && FLOW_ID.test(runId) ? { runId } : {}),
+          ...(mine ? decisionOf(r["decision"]) : {}),
+          ...(mine ? notesOf(r["notes"]) : {}),
+        },
+      ];
     }),
   };
 }

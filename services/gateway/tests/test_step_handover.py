@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
+import httpx
 import pytest
 import respx
 from assistant_keys import AssistKeys
@@ -31,6 +32,7 @@ from test_postgres import database, pool  # noqa: F401 - shared fixtures
 from test_task_source import _auth
 
 from papaia_studio_core.channels import RUN_CALLER
+from papaia_studio_core.classes import DataClass
 from papaia_studio_gateway.store import AppStore, schema_name
 from papaia_studio_gateway.task_source import TaskSourceSurface
 
@@ -164,7 +166,9 @@ async def test_done_goes_on_to_the_process_as_the_driver_once(rig: Rig) -> None:
     assert again["result"] == {"status": "started", "run_id": "1"}
     assert len(rig.flow.runs) == 1
     (state,) = await rig.handovers(row)
-    assert (state["step"], state["status"], state["mine"]) == ("done_at", "submitted", True)
+    # The driver reads what Flow says about their run now.
+    assert (state["step"], state["status"], state["mine"]) == ("done_at", "waiting", True)
+    assert state["run_id"] == "1"
     # Who sees the list sees that it went on, not whose run it is.
     await rig.h.login(DISPATCHER)
     (state,) = await rig.handovers(row)
@@ -386,3 +390,90 @@ async def test_the_route_is_off_without_the_channel(rig: Rig, idp: Any) -> None:
     row = await rig.order()
     answer = await _run_assign(rig, idp, row, "u-ben")
     assert answer.status_code == 404
+
+
+APPROVED = {
+    "state": "succeeded",
+    "steps": [{"type": "approval", "output": {"decision": "approve"}}],
+    "payload_view": "full",
+    "notes": {"dispatch": "Rechnung geht morgen raus."},
+}
+
+
+async def test_the_driver_reads_the_outcome_and_notes_of_their_run(rig: Rig) -> None:
+    row = await _given_to_ben(rig)
+    await rig.confirm(row)
+    rig.flow.view = APPROVED
+    (state,) = await rig.handovers(row)
+    assert state["status"] == "approved"
+    assert state["decision"] == "approve"
+    assert state["notes"] == {"dispatch": "Rechnung geht morgen raus."}
+    assert state["mine"] is True
+    reads = rig.flow.requests
+    # Nobody else reads the run, its decision or its notes, not even the dispatcher;
+    # Flow is not even asked for it.
+    await rig.h.login(DISPATCHER)
+    (state,) = await rig.handovers(row)
+    assert state == {"step": "done_at", "mine": False, "at": state["at"], "status": "submitted"}
+    assert rig.flow.requests == reads
+
+
+async def test_without_flow_the_state_of_the_run_is_unknown_and_the_list_stays(
+    rig: Rig,
+    network: respx.MockRouter,  # noqa: F811
+) -> None:
+    row = await _given_to_ben(rig)
+    await rig.confirm(row)
+    network.get(url__regex=rf"{FLOW_API}/api/v1/runs/\d+").mock(
+        side_effect=httpx.ConnectError("no route")
+    )
+    (state,) = await rig.handovers(row)
+    assert (state["status"], state["mine"], state["run_id"]) == ("unknown", True, "1")
+    assert "decision" in state and state["decision"] is None
+
+
+async def test_after_reading_the_notes_the_driver_still_confirms_the_next_order(rig: Rig) -> None:
+    first = await rig.order("Muster GmbH")
+    second = await rig.order("Beispiel AG")
+    await rig.give(first, "u-ben")
+    await rig.give(second, "u-ben")
+    await rig.h.login(DRIVER_B)
+    await rig.confirm(first)
+    rig.flow.view = APPROVED
+    (state,) = await rig.handovers(first)
+    assert state["notes"]
+    # The notes raised the frame to the target's ceiling (``internal``), which the
+    # driver may read: the next confirmation is no row above their clearance.
+    done = await rig.confirm(second)
+    assert done["count"] == 1
+    assert done["handovers"][0]["status"] == "started"
+
+
+@pytest.mark.parametrize("ceiling", [None, "personal"])
+async def test_a_run_above_the_drivers_clearance_is_not_read_and_does_not_lock_them_out(
+    rig: Rig, ceiling: str | None
+) -> None:
+    """Drivers at ``internal``, a target whose runs may say more: loading the list
+    must not lift the frame above the driver, or every next confirmation would be
+    a row they could not read back (ADR-0104)."""
+    target = rig.h.control_plane.bundle["egress_targets"][0]
+    if ceiling is None:
+        target.pop("max_class", None)
+    else:
+        target["max_class"] = ceiling
+    rig.h.control_plane.bundle["clearances"] = [{"groups": ["dispatch"], "max_class": "personal"}]
+    rig.h.reload_bundle()
+    first = await rig.order("Muster GmbH")
+    second = await rig.order("Beispiel AG")
+    await rig.give(first, "u-ben")
+    await rig.give(second, "u-ben")
+    await rig.h.login(DRIVER_B)
+    assert (await rig.confirm(first))["handovers"][0]["status"] == "started"
+    rig.flow.view = APPROVED
+    (state,) = await rig.handovers(first)
+    # Even the state of such a run counts as ``personal`` (the class of a Flow step):
+    # it is not read, and the step says "handed over" as for anybody else.
+    assert state == {"step": "done_at", "mine": True, "at": state["at"], "status": "submitted"}
+    assert (await rig.h.label("u-ben")).data_class <= DataClass.INTERNAL
+    done = await rig.confirm(second)
+    assert done["count"] == 1

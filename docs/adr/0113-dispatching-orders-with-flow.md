@@ -70,7 +70,13 @@ Option 2, option 2 and option 2.
 - The answer of the update carries `handovers`; a confirmation Flow did not get stays `open`, and the list of
   the person shows "Hand over" (`flow.submitStep`). After a model answer the dialog of ADR-0104 applies.
 - `store.assignments` shows per step `open`, `unclear` or `submitted`, and "you" or "somebody else", never whose
-  run it is.
+  run it is. For the person who confirmed, a step Flow got is read back from Flow as that person, the way
+  `flow.entries` reads the runs of a form: the state of the run now (`running`, `waiting`, `approved`,
+  `rejected`, `completed`, `ended`, or `unknown` while Flow does not answer), its decision and its notes,
+  under the same label. Nobody else's run is read; for them the step stays `submitted`. Neither is a run whose
+  label is above the person's own clearance (a target without a ceiling counts as the class of a Flow step,
+  `personal`), and notes above it are left out: loading the list must not lift the frame above the driver, or
+  their next confirmation would be a row they could not read back, which ADR-0104 refuses.
 
 ### A run assigns an entry
 
@@ -93,7 +99,7 @@ Option 2, option 2 and option 2.
 - `output` of Flow's run view is the engine's own summary, not a business result. Flow has no workflow-level
   outputs. A workflow's `notes` (up to ten templated texts of up to 1000 characters) are rendered at the end and
   returned as payload: in full to the person who started the run, redacted or withheld for everybody else.
-- Studio passes them on in `flow.run`, `flow.runs` and `flow.entries` only for the person's own runs and only
+- Studio passes them on in `flow.run`, `flow.runs`, `flow.entries` and `store.assignments` only for the person's own runs and only
   when `payload_view` is `full`: plain text, names as Flow allows them, control characters dropped. They are
   content of the run, so the frame is raised to the start target's ceiling (without one, to the installation's
   `egress_max_class`), not to the capped class of a state. The blocks show them as text under the state.

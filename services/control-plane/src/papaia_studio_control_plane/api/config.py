@@ -52,7 +52,7 @@ from typing import Annotated, Any, Literal
 
 import yaml
 from fastapi import APIRouter, Path, Query, Response, status
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -249,6 +249,14 @@ class ClearanceSpec(_Spec):
         min_length=1, max_length=64
     )
     max_class: Annotated[str, Field(min_length=1, max_length=32)]
+
+    @field_validator("max_class")
+    @classmethod
+    def _known_class(cls, value: str) -> str:
+        # An unknown class would be read by the gateway in a way nobody chose.
+        if value not in {member.value for member in DataClass}:
+            raise ValueError(f"unknown data class: {value}")
+        return value
 
 
 class PresetSpec(_Spec):

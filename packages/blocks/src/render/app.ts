@@ -142,6 +142,8 @@ export const BAR_PLACES = 5;
 
 /** Choices of the automatic refresh: off, 1, 5 or 15 minutes (S-16 Nr. 3). */
 const AUTO_REFRESH = [0, 60, 300, 900] as const;
+/** How long an announcement stays in the live region after it was said. */
+export const ANNOUNCEMENT_HOLD_MS = 5000;
 
 /**
  * A title in words, each a box of its own on phones: a line of the narrow bar
@@ -239,8 +241,16 @@ class App extends Component<AppProps, AppState> {
     // Clear first so that the same text is announced again.
     this.setState({ announcement: "" });
     if (this.announceTimer !== undefined) clearTimeout(this.announceTimer);
+    this.announceTimer = undefined;
+    if (message === "") return;
     this.announceTimer = setTimeout(() => {
       this.setState({ announcement: message });
+      // Said once, then gone: a status such as "the fields are being filled in" must not stay
+      // behind for whoever reads the page later. Emptying a polite region announces nothing.
+      this.announceTimer = setTimeout(() => {
+        this.announceTimer = undefined;
+        this.setState({ announcement: "" });
+      }, ANNOUNCEMENT_HOLD_MS);
     }, 50);
   }
 

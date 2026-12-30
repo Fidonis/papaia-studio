@@ -194,11 +194,30 @@ function grantSentence(tr: Translator, labels: PlainLabels, change: CapabilityCh
   return tr.t("share.plain.grantAdded", { who, table: name, rights: rightsWords(tr, after.ops, after.rows, after.assign) });
 }
 
-/** Which value a process gets, or no longer gets (ADR-0104): `<target>:<field>` and `<table>.<column>`. */
-function handoverSentence(tr: Translator, change: CapabilityChange): string {
-  const cut = change.subject.lastIndexOf(":");
-  const values = { process: change.subject.slice(0, cut), field: change.subject.slice(cut + 1) };
-  return change.op === "removed" ? tr.t("share.plain.handoverRemoved", values) : tr.t("share.plain.handover", { ...values, value: change.after ?? "" });
+/** The confirmation step behind a field of a step's hand-over: `<field> (<table>.<column>)` (ADR-0113). */
+const STEP_SUFFIX = /^(.*) \(([^.()\s]+)\.([^.()\s]+)\)$/u;
+
+/**
+ * Which value a process gets, or no longer gets (ADR-0104): `<target>:<field>` and `<table>.<column>`.
+ * A confirmation that goes on to a process (ADR-0113) adds its step, ` (<table>.<column>)`; its start
+ * has no field of the process, so it gets a sentence of its own.
+ */
+function handoverSentence(tr: Translator, labels: PlainLabels, change: CapabilityChange): string {
+  const cut = change.subject.indexOf(":");
+  const process = change.subject.slice(0, cut);
+  const rest = change.subject.slice(cut + 1);
+  const removed = change.op === "removed";
+  const value = change.after === null ? "" : (labels.columns?.[change.after] ?? change.after);
+  const step = STEP_SUFFIX.exec(rest);
+  if (step === null) {
+    const values = { process, field: rest };
+    return removed ? tr.t("share.plain.handoverRemoved", values) : tr.t("share.plain.handover", { ...values, value });
+  }
+  const [, field = "", table = "", column = ""] = step;
+  const stepName = labels.columns?.[`${table}.${column}`] ?? `${table}.${column}`;
+  if (field === "") return tr.t(removed ? "share.plain.handoverStepRemoved" : "share.plain.handoverStep", { process, step: stepName });
+  const values = { process, field, step: stepName };
+  return removed ? tr.t("share.plain.handoverAtStepRemoved", values) : tr.t("share.plain.handoverAtStep", { ...values, value });
 }
 
 function changeSentence(tr: Translator, labels: PlainLabels, change: CapabilityChange): string | null {
@@ -215,7 +234,7 @@ function changeSentence(tr: Translator, labels: PlainLabels, change: CapabilityC
     case "store_grant":
       return grantSentence(tr, labels, change);
     case "handover":
-      return handoverSentence(tr, change);
+      return handoverSentence(tr, labels, change);
     case "screen_rule":
       return tr.t(`share.plain.rule.${change.op}`, { rule: tr.label("share.plain.ruleName", change.subject.slice(change.subject.lastIndexOf(":") + 1)) });
     case "document_reading":

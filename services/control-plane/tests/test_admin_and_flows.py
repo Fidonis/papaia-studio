@@ -1147,3 +1147,16 @@ async def test_pin_observed_tool_definition(api: Any) -> None:
     for path in ("crm/tools/nope:pin", "nope/tools/customers:pin"):
         missing = await api.request("POST", f"/api/v1/connectors/{path}", "u-cadm", claims=admin)
         assert missing.status_code == 404
+
+
+async def test_a_clearance_names_a_known_data_class(flow: Any) -> None:
+    """A clearance up to a class nobody knows would be read by the gateway in a way nobody chose."""
+    await flow.touch(ADMIN, **ADMIN_CLAIMS)
+    refused = await flow.api.request(
+        "PUT",
+        "/api/v1/config/clearances/typo",
+        ADMIN,
+        claims=ADMIN_CLAIMS,
+        json={"spec": {"groups": ["hr"], "max_class": "persnal"}},
+    )
+    assert refused.status_code == 422

@@ -350,6 +350,8 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     const drafts = Object.fromEntries(this.fields().map(({ column }) => [column.name, this.draftOf(column, reading?.fields[column.name])]));
     this.abort = undefined;
     void this.loadLists(this.generation);
+    // "The fields are being filled in" is over; it must not stay behind in the live region.
+    this.props.env.announce("");
     this.setState({ phase: "review", reading, articles, drafts, touched: {}, errors: {}, failure: undefined, unread: failure }, () => {
       // The sentence that gets the focus is read anyway; the results are said once after it.
       this.reviewRef.current?.focus();
