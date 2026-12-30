@@ -16275,6 +16275,86 @@
     "kind": "title"
   },
   {
+    "key": "features/security/i18n:securitySheet.fileKind.image",
+    "text": "Bilder (PNG, JPEG, WebP, neu gespeichert ohne Metadaten)",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fileKind.office",
+    "text": "Word, Excel und PowerPoint ohne Makros",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fileKind.pdf",
+    "text": "PDF ohne aktive Inhalte",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fileKind.text",
+    "text": "Text und CSV",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesClass",
+    "text": "Schutzklasse jeder Datei",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesDays.one",
+    "text": "{count} Tag, längstens bis der Eintrag gelöscht wird",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesDays.other",
+    "text": "{count} Tage, längstens bis der Eintrag gelöscht wird",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesIntro",
+    "text": "Die App nimmt Dateien an, die Sie selbst auswählen. Die Plattform prüft jede Datei am Inhalt, nicht am Namen, und gibt sie nur als Download heraus.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesKeptWithEntry",
+    "text": "Bis der Eintrag gelöscht wird; nicht gespeicherte Dateien nach einem Tag.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesKinds",
+    "text": "Erlaubte Arten",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesMax",
+    "text": "Größte Datei",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesMegabytes",
+    "text": "{size} MB",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesRetention",
+    "text": "Aufbewahrung",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesScanner",
+    "text": "Virenscanner",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesTitle",
+    "text": "Dateien",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesUnknown",
+    "text": "Noch nicht gemeldet",
+    "kind": "text"
+  },
+  {
     "key": "features/security/i18n:securitySheet.fullNote",
     "text": "Sie sehen das vollständige Blatt, weil Sie für die App verantwortlich sind oder sie prüfen.",
     "kind": "text"
@@ -16378,6 +16458,26 @@
     "key": "features/security/i18n:securitySheet.runsTitle",
     "text": "Wo die App läuft",
     "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.scanner.off",
+    "text": "Nicht eingerichtet; die Plattform prüft nur den Inhalt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.scanner.on",
+    "text": "Jede Datei wird vor dem Speichern geprüft.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.scanner.unknown",
+    "text": "Noch nicht gemeldet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.scannerRequired",
+    "text": "Ohne Scanner nimmt die Plattform keine Dateien an.",
+    "kind": "text"
   },
   {
     "key": "features/security/i18n:securitySheet.selfApproval",

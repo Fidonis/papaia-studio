@@ -504,7 +504,7 @@ a `gateway.*` key of a known code. `accept` narrows what the chooser offers and 
 `files.info` and `files.open` raise the frame's label to the file's label. `files.open` answers the
 shell with a one-time, session-bound download URL, like an export (4.3); the shell starts the download and
 the app receives only name, size and type. Only `clean` files open: a file still being checked is
-`conflict` with `gateway.file_not_ready`; kiosk sessions are refused with `kiosk_not_allowed`. The file is served as a download (`Content-Disposition: attachment`) with
+`conflict` with `gateway.file_not_ready`; a kiosk session opens files only where the kiosk allows exports. The file is served as a download (`Content-Disposition: attachment`) with
 `X-Content-Type-Options: nosniff` and a sandboxing `Content-Security-Policy`, under the type found from the
 content.
 

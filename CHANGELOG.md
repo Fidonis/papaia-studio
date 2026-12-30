@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **Files people pick are checked by content before they are stored (ADR-0117):** PDFs with scripts, launch actions,
+  embedded files or encryption, Office documents with macros, ActiveX, OLE objects, remote templates or DDE, archive
+  bombs and odd entry names, SVG, HTML and other markup are refused; pictures are saved again without metadata. Files
+  are served only as downloads (`attachment`, `nosniff`, sandboxing CSP) under the type found from the content. With a
+  malware scanner (`PAPAIA_STUDIO_CLAMAV_URL`, clamd INSTREAM) a file is readable only after it was found clean; a
+  finding refuses it, stores nothing and records the security event `file_infected`; a scanner that does not answer
+  stops uploads. The security profile `kritis` takes no file without a scanner.
 - **Kiosk sessions reach only what a terminal needs:** below `/gw/v1/` a kiosk session reaches the routes that run the
   device's apps and nothing else (deny by default); other routes answer as without a session.
 - **App text in a table export takes the frame label:** a table export that carries the app's own text (title,
@@ -41,6 +48,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Files in apps (ADR-0117):** `studio.files.pick()`, `files.info()` and `files.open()` with the permission
+  `{kind: media, capture: [file], class}`; the shell opens its own file dialog and uploads to `POST /gw/v1/files`. The
+  block builder offers the field type "File" beside "Photo"; forms pick a file, lists and entries show name, size, check
+  state and a download. The largest file is `PAPAIA_STUDIO_FILE_MAX_BYTES` (20 MiB by default). The app's security
+  sheet names that the app keeps files, the permitted kinds, the largest file, the scanner and the retention. Opt-in
+  overlay `deploy/compose/docker-compose.clamav.yml` with the official ClamAV image pinned by digest. Guides:
+  [docs/guides/files.md](docs/guides/files.md), [docs/guides/de/dateien.md](docs/guides/de/dateien.md).
 - **Workflows: which apps use which workflows of papaia Flow.** The section **Workflows** in an app's settings and on
   the review page lists every link of the app with Flow, derived from the release: workflows it starts (request with
   approval, entries and confirmations handed over), lists that read the person's own runs back, tables a workflow may

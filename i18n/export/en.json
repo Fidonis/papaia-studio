@@ -16275,6 +16275,86 @@
     "kind": "title"
   },
   {
+    "key": "features/security/i18n:securitySheet.fileKind.image",
+    "text": "Pictures (PNG, JPEG, WebP, saved again without metadata)",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fileKind.office",
+    "text": "Word, Excel and PowerPoint without macros",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fileKind.pdf",
+    "text": "PDF without active content",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fileKind.text",
+    "text": "Text and CSV",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesClass",
+    "text": "Class of each file",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesDays.one",
+    "text": "{count} day, at most until the entry is deleted",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesDays.other",
+    "text": "{count} days, at most until the entry is deleted",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesIntro",
+    "text": "The app takes files you pick yourself. The platform checks each file by its content, not by its name, and hands it out only as a download.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesKeptWithEntry",
+    "text": "Until the entry is deleted; files never saved after one day.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesKinds",
+    "text": "Permitted kinds",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesMax",
+    "text": "Largest file",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesMegabytes",
+    "text": "{size} MB",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesRetention",
+    "text": "Kept",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesScanner",
+    "text": "Virus scanner",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesTitle",
+    "text": "Files",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesUnknown",
+    "text": "Not reported yet",
+    "kind": "text"
+  },
+  {
     "key": "features/security/i18n:securitySheet.fullNote",
     "text": "You see the full sheet because you are responsible for the app or review it.",
     "kind": "text"
@@ -16378,6 +16458,26 @@
     "key": "features/security/i18n:securitySheet.runsTitle",
     "text": "Where the app runs",
     "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.scanner.off",
+    "text": "Not set up; the platform checks the content only.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.scanner.on",
+    "text": "Every file is checked before it is stored.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.scanner.unknown",
+    "text": "Not reported yet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.scannerRequired",
+    "text": "Without a scanner the platform takes no files.",
+    "kind": "text"
   },
   {
     "key": "features/security/i18n:securitySheet.selfApproval",

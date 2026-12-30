@@ -143,6 +143,17 @@ plane and the migration job: missing connectors, data sources, views and model a
 `./file-sources/` (`PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR`) is the read-only drop folder for
 file-backed data views (C3).
 
+### Malware scanner (optional)
+
+[docker-compose.clamav.yml](docker-compose.clamav.yml) adds ClamAV (official image, pinned by digest) and points the
+gateway at it (`PAPAIA_STUDIO_CLAMAV_URL`): every file a person picks in an app is scanned before it is stored
+(ADR-0117). clamd sits on the internal network `scanner`; freshclam needs outbound access for its signatures. The first
+start downloads about 300 MB and takes several minutes; plan about 2 GB of memory for clamd.
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.clamav.yml up -d --wait
+```
+
 ### Test overlays
 
 | Overlay | Purpose | Start |

@@ -58,6 +58,34 @@ export const securitySheetDe = {
   deviceOffline:
     "Neue Einträge in {tables} können ohne Verbindung verschlüsselt auf dem Gerät warten, bis sie gesendet sind.",
   deviceMedia: "Fotos und Aufnahmen entstehen nur, wenn Sie zustimmen.",
+  filesTitle: "Dateien",
+  filesIntro:
+    "Die App nimmt Dateien an, die Sie selbst auswählen. Die Plattform prüft jede Datei am Inhalt, nicht am Namen, und gibt sie nur als Download heraus.",
+  filesClass: "Schutzklasse jeder Datei",
+  filesKinds: "Erlaubte Arten",
+  filesMax: "Größte Datei",
+  filesMegabytes: "{size} MB",
+  filesScanner: "Virenscanner",
+  filesRetention: "Aufbewahrung",
+  filesKeptWithEntry:
+    "Bis der Eintrag gelöscht wird; nicht gespeicherte Dateien nach einem Tag.",
+  filesDays: {
+    one: "{count} Tag, längstens bis der Eintrag gelöscht wird",
+    other: "{count} Tage, längstens bis der Eintrag gelöscht wird",
+  },
+  filesUnknown: "Noch nicht gemeldet",
+  fileKind: {
+    pdf: "PDF ohne aktive Inhalte",
+    image: "Bilder (PNG, JPEG, WebP, neu gespeichert ohne Metadaten)",
+    text: "Text und CSV",
+    office: "Word, Excel und PowerPoint ohne Makros",
+  },
+  scanner: {
+    on: "Jede Datei wird vor dem Speichern geprüft.",
+    off: "Nicht eingerichtet; die Plattform prüft nur den Inhalt.",
+    unknown: "Noch nicht gemeldet.",
+  },
+  scannerRequired: "Ohne Scanner nimmt die Plattform keine Dateien an.",
   approvalsTitle: "Geprüft und freigegeben",
   approvalsNone: "Keine Freigabe durch eine prüfende Person aufgezeichnet.",
   approvalLine: "Version {version}: freigegeben am {when} ({role})",

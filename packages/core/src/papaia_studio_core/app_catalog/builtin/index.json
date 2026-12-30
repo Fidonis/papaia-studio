@@ -16,8 +16,8 @@
       ],
       "icon": "wrench",
       "bundle": "bundles/defect-report-1.0.0.zip",
-      "sha256": "851449316cedca31877c2a59e43e4444405e10bdf18f44b6ee3aeccd6145dcfa",
-      "size": 405043,
+      "sha256": "be5570a6521606a64681269adf6a89f64daacf023e333da6dd432d463ca8f3a1",
+      "size": 408281,
       "requires": {
         "connectors": {},
         "views": [],
@@ -47,8 +47,8 @@
       ],
       "icon": "file-text",
       "bundle": "bundles/delivery-note-booking-1.0.0.zip",
-      "sha256": "4693ce7d80db56f9227ae349cd0a9fdea339eabe37dad8b70076f301b6832637",
-      "size": 407731,
+      "sha256": "390d550bfb375f292c41e539f40314adb9bab7b1f61c834c1958c175b8f69b18",
+      "size": 410969,
       "requires": {
         "connectors": {},
         "views": [],
@@ -81,8 +81,8 @@
       ],
       "icon": "send",
       "bundle": "bundles/driver-orders-1.0.0.zip",
-      "sha256": "dc23715e1e54aec214a8d965abdb0fea7bc46fdf70b1ab0d47d9d9ee7bccd360",
-      "size": 406451,
+      "sha256": "e3b23f344a5c280bd8bec5a1ac3c0bf3c6eeb7016668be633ad9a8b1d3f9cf7c",
+      "size": 409689,
       "requires": {
         "connectors": {},
         "views": [],
@@ -114,8 +114,8 @@
       ],
       "icon": "boxes",
       "bundle": "bundles/goods-receipt-1.0.0.zip",
-      "sha256": "e42daa1c62b38f42ef48bad39a623b8b6511fa0901429285fdc61de55c5e10ae",
-      "size": 405137,
+      "sha256": "59b811fb7a970b77c1a2e8584841acb8f2235eaace3f58f9bd8df0d2ff3c8f29",
+      "size": 408375,
       "requires": {
         "connectors": {},
         "views": [],
@@ -146,8 +146,8 @@
       ],
       "icon": "layout-grid",
       "bundle": "bundles/kpi-dashboard-1.0.0.zip",
-      "sha256": "ff56f1116b9d302e2b8edecd1fc6a8076038947e5cdf3a56cb2ce4ce88da6a23",
-      "size": 406483,
+      "sha256": "66598377dd5633f5379e067fe5ecab02a13681e1c9f3dd199c767d94d4e0f9e4",
+      "size": 409721,
       "requires": {
         "connectors": {
           "demo": [
@@ -177,8 +177,8 @@
       ],
       "icon": "calendar",
       "bundle": "bundles/leave-request-1.0.0.zip",
-      "sha256": "2180ca4873acb30dc2b2b4a296efd9e752fb5646ed15f563e7fadd261e394077",
-      "size": 405246,
+      "sha256": "d7d57f52fa1dade26262362960100c4e0c6d8af5f2a7ef7dee34656ff3a3e64a",
+      "size": 408484,
       "requires": {
         "connectors": {},
         "views": [],
@@ -207,8 +207,8 @@
       ],
       "icon": "clipboard-check",
       "bundle": "bundles/mineral-waste-acceptance-1.0.0.zip",
-      "sha256": "b03121e9046eacca25d5345f98384184b1bb17cc6b8040dacd1a0fc3b65b3ffb",
-      "size": 408713,
+      "sha256": "4beb8174c7b2168e13f2b8c14f376a12b79c0b82f5f1fb646af8eecfb16627e2",
+      "size": 411951,
       "requires": {
         "connectors": {},
         "views": [],
@@ -239,8 +239,8 @@
       ],
       "icon": "circle-help",
       "bundle": "bundles/terminal-help-1.0.0.zip",
-      "sha256": "486b32b152386a9ec369dae3d4b3a4b50264a65942449518819cb401555562d4",
-      "size": 405060,
+      "sha256": "e66ee99bef7bd3da3c6efaa7c2600701ed5b8c31c82de84fc9bb73c706102395",
+      "size": 408298,
       "requires": {
         "connectors": {
           "wiki": [
@@ -271,8 +271,8 @@
       ],
       "icon": "users",
       "bundle": "bundles/visitor-registration-1.0.0.zip",
-      "sha256": "eb99adc91f16fcf07ac8eb4d6009459fe68db81041e55a71b4248d06257f4957",
-      "size": 405130,
+      "sha256": "61dfa2d165824336fb8b22585e0e2a92e0062141e1223ee441ad1d922211598e",
+      "size": 408368,
       "requires": {
         "connectors": {},
         "views": [],
@@ -300,8 +300,8 @@
       ],
       "icon": "pencil",
       "bundle": "bundles/voice-notes-1.0.0.zip",
-      "sha256": "32a0e4c2b2f1576318f691e9b2ed655d434e021cb1751fbc2eb6374fd9f7c607",
-      "size": 406241,
+      "sha256": "b17cd01e2b3e7e22f1f1a246f4e8d8d50ff797e90c692021e3f29ff97884009c",
+      "size": 409479,
       "requires": {
         "connectors": {},
         "views": [],

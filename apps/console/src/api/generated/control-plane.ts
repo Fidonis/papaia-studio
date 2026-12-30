@@ -4753,6 +4753,26 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/internal/v1/tenants/{tenant}/file-safety": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Report File Safety
+         * @description Keep the latest report; the app's security sheet names it.
+         */
+        readonly put: operations["report_file_safety_internal_v1_tenants__tenant__file_safety_put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/internal/v1/tenants/{tenant}/flow-observations": {
         readonly parameters: {
             readonly query?: never;
@@ -7240,6 +7260,23 @@ export interface components {
             readonly content_base64: string;
             /** Path */
             readonly path: string;
+        };
+        /**
+         * FileSafetyIn
+         * @description The gateway's handling of picked files; unknown fields of a newer gateway are ignored.
+         */
+        readonly FileSafetyIn: {
+            /** Kinds */
+            readonly kinds: readonly string[];
+            /** Max Bytes */
+            readonly max_bytes: number;
+            /** Scanner */
+            readonly scanner?: string | null;
+            /**
+             * Scanner Required
+             * @default false
+             */
+            readonly scanner_required?: boolean;
         };
         /**
          * FileViewIn
@@ -11039,6 +11076,7 @@ export interface components {
             readonly egress: readonly components["schemas"]["SheetEgressOut"][];
             /** Exports */
             readonly exports: readonly string[];
+            readonly files?: components["schemas"]["SheetFilesOut"] | null;
             /**
              * Generated At
              * Format: date-time
@@ -11269,6 +11307,34 @@ export interface components {
             readonly count: number;
             /** Targets */
             readonly targets?: readonly string[];
+        };
+        /**
+         * SheetFilesOut
+         * @description How the app keeps files people pick (ADR-0117); ``None`` on the sheet without files.
+         */
+        readonly SheetFilesOut: {
+            /**
+             * Data Class
+             * @enum {string}
+             */
+            readonly data_class: "public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret";
+            /** Kinds */
+            readonly kinds?: readonly string[];
+            /** Max Bytes */
+            readonly max_bytes?: number | null;
+            /** Retention Days */
+            readonly retention_days?: number | null;
+            /**
+             * Scanner
+             * @default unknown
+             * @enum {string}
+             */
+            readonly scanner?: "on" | "off" | "unknown";
+            /**
+             * Scanner Required
+             * @default false
+             */
+            readonly scanner_required?: boolean;
         };
         /**
          * SimilarAppOut
@@ -20505,6 +20571,39 @@ export interface operations {
                 content: {
                     readonly "application/json": components["schemas"]["BuilderClientsDocument"];
                 };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly report_file_safety_internal_v1_tenants__tenant__file_safety_put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["FileSafetyIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             readonly 422: {

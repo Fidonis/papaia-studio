@@ -57,6 +57,34 @@ export const securitySheetEn = {
   deviceOffline:
     "New entries in {tables} can wait encrypted on the device while offline until they are sent.",
   deviceMedia: "Photos and recordings are only made when you agree.",
+  filesTitle: "Files",
+  filesIntro:
+    "The app takes files you pick yourself. The platform checks each file by its content, not by its name, and hands it out only as a download.",
+  filesClass: "Class of each file",
+  filesKinds: "Permitted kinds",
+  filesMax: "Largest file",
+  filesMegabytes: "{size} MB",
+  filesScanner: "Virus scanner",
+  filesRetention: "Kept",
+  filesKeptWithEntry:
+    "Until the entry is deleted; files never saved after one day.",
+  filesDays: {
+    one: "{count} day, at most until the entry is deleted",
+    other: "{count} days, at most until the entry is deleted",
+  },
+  filesUnknown: "Not reported yet",
+  fileKind: {
+    pdf: "PDF without active content",
+    image: "Pictures (PNG, JPEG, WebP, saved again without metadata)",
+    text: "Text and CSV",
+    office: "Word, Excel and PowerPoint without macros",
+  },
+  scanner: {
+    on: "Every file is checked before it is stored.",
+    off: "Not set up; the platform checks the content only.",
+    unknown: "Not reported yet.",
+  },
+  scannerRequired: "Without a scanner the platform takes no files.",
   approvalsTitle: "Checked and approved",
   approvalsNone: "No approval by a reviewer recorded.",
   approvalLine: "Version {version}: approved on {when} ({role})",

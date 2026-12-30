@@ -27,6 +27,10 @@ import { PageHeader } from "../../components/PageHeader";
 import { useI18n } from "../../i18n";
 import "./security.css";
 
+/** Groups of permitted file types the gateway reports (ADR-0117). */
+const FILE_KINDS = ["pdf", "image", "text", "office"] as const;
+type FileKind = (typeof FILE_KINDS)[number];
+
 type Model = SecuritySheet["models"][number];
 
 function download(sheet: SecuritySheet): void {
@@ -233,6 +237,60 @@ export function SecuritySheetView({
           <p>{t("securitySheet.deviceMedia")}</p>
         )}
       </Section>
+
+      {sheet.files == null ? null : (
+        <Section id="files" title={t("securitySheet.filesTitle")}>
+          <p>{t("securitySheet.filesIntro")}</p>
+          <dl className="dl">
+            <div className="dl__row">
+              <dt>{t("securitySheet.filesClass")}</dt>
+              <dd>
+                <DataClassBadge value={sheet.files.data_class} />
+              </dd>
+            </div>
+            <div className="dl__row">
+              <dt>{t("securitySheet.filesKinds")}</dt>
+              <dd>
+                {(sheet.files.kinds ?? []).length === 0
+                  ? t("securitySheet.filesUnknown")
+                  : (sheet.files.kinds ?? [])
+                      .filter((kind): kind is FileKind =>
+                        FILE_KINDS.includes(kind as FileKind),
+                      )
+                      .map((kind) => t(`securitySheet.fileKind.${kind}`))
+                      .join(", ")}
+              </dd>
+            </div>
+            <div className="dl__row">
+              <dt>{t("securitySheet.filesMax")}</dt>
+              <dd>
+                {sheet.files.max_bytes == null
+                  ? t("securitySheet.filesUnknown")
+                  : t("securitySheet.filesMegabytes", {
+                      size: Math.round(sheet.files.max_bytes / (1024 * 1024)),
+                    })}
+              </dd>
+            </div>
+            <div className="dl__row">
+              <dt>{t("securitySheet.filesScanner")}</dt>
+              <dd>
+                {t(`securitySheet.scanner.${sheet.files.scanner ?? "unknown"}`)}
+                {sheet.files.scanner_required === true
+                  ? ` ${t("securitySheet.scannerRequired")}`
+                  : ""}
+              </dd>
+            </div>
+            <div className="dl__row">
+              <dt>{t("securitySheet.filesRetention")}</dt>
+              <dd>
+                {sheet.files.retention_days == null
+                  ? t("securitySheet.filesKeptWithEntry")
+                  : tp("securitySheet.filesDays", sheet.files.retention_days)}
+              </dd>
+            </div>
+          </dl>
+        </Section>
+      )}
 
       <Section id="approvals" title={t("securitySheet.approvalsTitle")}>
         {sheet.approvals.length === 0 ? (

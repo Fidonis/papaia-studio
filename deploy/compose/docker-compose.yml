@@ -319,6 +319,8 @@ services:
       # control plane composed. Keep equal to PAPAIA_STUDIO_WC_DIGEST_ENABLED.
       PAPAIA_STUDIO_NOTICE_MAIL_ENABLED: ${PAPAIA_STUDIO_WC_DIGEST_ENABLED:-false}
       PAPAIA_STUDIO_NOTICE_MAIL_INTERVAL: ${PAPAIA_STUDIO_NOTICE_MAIL_INTERVAL:-60}
+      # Largest file a person picks in an app (ADR-0117); the proxy allows 25 MB.
+      PAPAIA_STUDIO_FILE_MAX_BYTES: ${PAPAIA_STUDIO_FILE_MAX_BYTES:-20971520}
     volumes:
       - sts-keys:/var/lib/papaia-studio/sts-keys
       - ${PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR:-./file-sources}:/var/lib/papaia-studio/file-sources:ro
