@@ -172,7 +172,7 @@ describe("the import file of a table block", () => {
     const question = root.querySelector(".pb-confirm");
     expect(question?.getAttribute("role")).toBe("group");
     expect(question?.textContent).toContain("The entry “LS-2” has no match in the list to look up. Its columns would stay empty in the file.");
-    expect(document.activeElement?.textContent?.trim()).toBe("Create without these entries");
+    expect(document.activeElement?.textContent.trim()).toBe("Create without these entries");
     expect(await violations()).toEqual([]);
     await pressed("Create without these entries");
     const request = fakes.create.mock.calls[0]?.[0];

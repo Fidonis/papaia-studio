@@ -280,23 +280,18 @@ def _render_csv(
 
 def _number_text(value: Any, decimal: str) -> str | None:
     """A number as plain digits with the decimal sign, or ``None`` when it is none."""
-    if isinstance(value, bool):
+    if isinstance(value, bool) or not isinstance(value, int | float | str | Decimal):
         return None
     if isinstance(value, int):
         return str(value)
-    if isinstance(value, Decimal):
-        return format(value, "f").replace(".", decimal) if value.is_finite() else None
-    if isinstance(value, float | str):
-        text = repr(value) if isinstance(value, float) else value.strip()
-        try:
-            number = Decimal(text)
-        except InvalidOperation:
-            return None
-        if not number.is_finite() or (isinstance(value, str) and not _PLAIN_NUMBER.match(text)):
-            return None
-        plain = format(number, "f")
-        return plain.replace(".", decimal)
-    return None
+    text = repr(value) if isinstance(value, float) else str(value).strip()
+    try:
+        number = value if isinstance(value, Decimal) else Decimal(text)
+    except InvalidOperation:
+        return None
+    if not number.is_finite() or (isinstance(value, str) and not _PLAIN_NUMBER.match(text)):
+        return None
+    return format(number, "f").replace(".", decimal)
 
 
 def _date_text(value: Any, kind: str, pattern: str) -> str | None:
