@@ -328,16 +328,17 @@ describe("PublishDialog", () => {
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
   });
 
-  it("says why the platform refused to save the audience", async () => {
+  it("says why the audience could not be saved when the platform names a reason", async () => {
     const OPTIONS = { author: { level: "Q3", state: "valid", attribute_names: [] }, teams: [], views: [], connectors: [], llm_models: [], export_formats: [], egress_targets: [] };
-    const refused = new ApiError(403, { status: 403, code: "attribute_required", reason_code: "attribute_required" });
+    const refused = new ApiError(403, { status: 403, code: "attribute_required", message_key: "policy.attribute_required" });
     const writeManifest = vi.fn(() => Promise.reject(refused));
     open(PREVIEW, { "GET /api/v1/builder/manifest-options": OPTIONS }, { simple: true, reach: "private", writeManifest, teamLabel: "Purchasing" });
     const group = await screen.findByRole("group", { name: "Who should use the app?" });
     await userEvent.click(within(group).getByRole("radio", { name: "My team (Purchasing)" }));
     await next();
-    expect(await screen.findByText(/this kind of data needs a special permission/u)).toBeInTheDocument();
-    expect(screen.queryByText(/The audience could not be saved/u)).toBeNull();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/could not be saved/u);
+    expect(alert).toHaveTextContent(/needs an additional authorisation/u);
   });
 
   describe("rights to the entries (ADR-0093)", () => {

@@ -41,7 +41,7 @@ import { publishOutcomeOf, type PublishPreview, type PublishRequestResult } from
 import { ApprovalSentence } from "../../components/Approval";
 import { Button, LinkButton } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
-import { Alert, ErrorState, LoadingBlock } from "../../components/Feedback";
+import { Alert, ErrorState, errorMessage, LoadingBlock } from "../../components/Feedback";
 import { Checkbox, TextArea, TextField } from "../../components/Form";
 import { Ampel, DataSheetView } from "../../components/Governance";
 import { Stepper } from "../../components/Stepper";
@@ -54,7 +54,7 @@ import { ChangesPanel, ChecksPanel } from "./ChecksPanel";
 import { changesGrants, type GrantFacts, initialRights, needsPersonalConsent, ownTables, type OwnTable, type RightsChoice, rightsOf, setTableRights, sharedWith } from "./manifest/shareRights";
 import { type Reach, readGroups, readMetadata, setMetadata, setReach } from "./manifestEdit";
 import { ShareRights, type TableQuestion } from "./ShareRights";
-import { type PlainLabels, plainChanges, problemsOf, type Refusal, refusalOf, saveRefusalOf, STORE_UNREACHABLE, teamName } from "./shareText";
+import { type PlainLabels, plainChanges, problemsOf, type Refusal, refusalOf, STORE_UNREACHABLE, teamName } from "./shareText";
 
 export interface PublishDialogProps {
   readonly open: boolean;
@@ -315,8 +315,8 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   const [reach, setReachChoice] = useState<Reach>(initialReach);
   const [savedReach, setSavedReach] = useState<Reach>(initialReach);
   const [audienceBusy, setAudienceBusy] = useState(false);
-  /** Why the audience was not saved: the platform's refusal in plain words, or the general sentence. */
-  const [audienceError, setAudienceError] = useState<string | undefined>();
+  // `cause` is what the platform answered, when it answered (the reason, for example a missing authorisation).
+  const [audienceError, setAudienceError] = useState<{ readonly cause?: unknown } | undefined>(undefined);
   // Answers per reach and table: another audience is another question.
   const [rights, setRights] = useState<Readonly<Record<string, RightsChoice>>>({});
   const [consents, setConsents] = useState<Readonly<Record<string, boolean>>>({});
@@ -390,15 +390,14 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
         return setTableRights(reached, Object.fromEntries(questions.map((q) => [q.table.name, q.choice])), people);
       });
       if (head === undefined) {
-        setAudienceError(t("share.audience.error"));
+        setAudienceError({});
         return;
       }
       setCommit(head);
       setSavedReach(reach);
       next();
     } catch (error) {
-      // A refused save names its reason (for example a kind of data that needs a permission), as the editor does.
-      setAudienceError(saveRefusalOf(tr, error)?.text ?? t("share.audience.error"));
+      setAudienceError({ cause: error });
     } finally {
       setAudienceBusy(false);
     }
@@ -482,9 +481,10 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
             }}
           />
           {reach !== "private" && writeManifest !== undefined && texts === undefined ? <p className="meta">{t("share.rights.unreadable")}</p> : null}
-          {audienceError !== undefined ? (
+          {audienceError ? (
             <Alert tone="danger" live="assertive">
-              <p>{audienceError}</p>
+              <p>{t("share.audience.error")}</p>
+              {audienceError.cause === undefined ? null : <p>{errorMessage(tr, audienceError.cause)}</p>}
             </Alert>
           ) : null}
         </section>
