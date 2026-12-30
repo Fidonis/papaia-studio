@@ -5,7 +5,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { renderApp } from "../utils";
+import { axe, renderApp, sessionWith } from "../utils";
 
 describe("search page", () => {
   it("finds pages the person may open and hands the words to the catalog", async () => {
@@ -30,5 +30,19 @@ describe("search page", () => {
   it("says when no page matches", async () => {
     renderApp("/search?q=zzzzqqq");
     expect(await screen.findByText("No page matches “zzzzqqq”.")).toBeInTheDocument();
+  });
+});
+
+describe("search page, pages the role does not open (usability review)", () => {
+  it("names them on demand with the roles that open them", async () => {
+    const { container } = renderApp("/search?q=audit", { session: sessionWith(["iso"], 2) });
+    const pages = await screen.findByRole("region", { name: "Pages" });
+    const more = within(pages).getByText(/more matching pages? (is|are) not open to your role/u);
+    const details = more.closest("details");
+    expect(details).not.toHaveAttribute("open");
+    expect(within(details as HTMLElement).getByText(/Audit log/u)).toBeInTheDocument();
+    expect(within(details as HTMLElement).getByText(/only with one of these roles: .*Audit/u)).toBeInTheDocument();
+    expect(within(pages).queryByRole("link", { name: /Audit log/u })).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

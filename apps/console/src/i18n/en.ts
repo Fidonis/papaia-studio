@@ -189,6 +189,8 @@ const base = {
     pages: "Pages",
     noPages: "No page matches “{query}”.",
     inCatalog: "Search the app catalog for “{query}”",
+    lockedSummary: { one: "{count} more matching page is not open to your role", other: "{count} more matching pages are not open to your role" },
+    lockedNeeds: "only with one of these roles: {roles}",
   },
   header: {
     signedInAs: "Signed in as {name}",

@@ -192,6 +192,8 @@ const base = {
     pages: "Seiten",
     noPages: "Keine Seite passt zu „{query}“.",
     inCatalog: "„{query}“ im App-Katalog suchen",
+    lockedSummary: { one: "{count} weitere passende Seite öffnet Ihre Rolle nicht", other: "{count} weitere passende Seiten öffnet Ihre Rolle nicht" },
+    lockedNeeds: "nur mit einer dieser Rollen: {roles}",
   },
   header: {
     signedInAs: "Angemeldet als {name}",
