@@ -83,6 +83,28 @@ describe("key figures", () => {
     expect(texts(block("k"), ".pb-kpi-line")).toEqual(["This month: 50% higher, a change for the worse"]);
   });
 
+  it("costs are neither better nor worse unless the app says so, in the words and the announcement", async () => {
+    const costs = (extra: Partial<Extract<Block, { type: "kpi" }>>): ScreensV1 => app([{ id: "k", type: "kpi", source: "v", label: "Materialkosten", aggregate: "sum", field: "material_kosten", ...extra }]);
+    const rows = { v: [{ d: "2026-05-02", material_kosten: 120 }, { d: "2026-04-02", material_kosten: 100 }] };
+    await mount(costs({ compare }), rows, undefined, "de");
+    const line = block("k").querySelector(".pb-kpi-compare .pb-kpi-line");
+    expect(line?.textContent.trim()).toBe("Dieser Monat: 20\u00a0% höher");
+    expect(line?.classList.contains("pb-kpi-good")).toBe(false);
+    expect(line?.classList.contains("pb-kpi-bad")).toBe(false);
+    handle?.destroy();
+    await mount(costs({ compare, target: 100 }), rows);
+    expect(texts(block("k"), ".pb-kpi-target p")).toEqual(["Target 100: 120 away"]);
+    expect(block("k").querySelector(".pb-kpi-target .pb-tone")).toBeNull();
+    handle?.destroy();
+    await mount(costs({ compare, better: "down" }), rows);
+    expect(texts(block("k"), ".pb-kpi-compare .pb-kpi-line")).toEqual(["This month: 20% higher, a change for the worse"]);
+    handle?.destroy();
+    // Chosen on purpose, also for a figure that is no cost.
+    await mount(kpi({ compare, better: "neutral" }), { v: [{ d: "2026-05-02", n: 80 }, { d: "2026-04-02", n: 100 }] });
+    expect(texts(block("k"), ".pb-kpi-compare .pb-kpi-line")).toEqual(["This month: 20% lower"]);
+    expect(await violations()).toEqual([]);
+  });
+
   it("never shows 0 % or infinity where nothing can be compared", async () => {
     const line = async (rows: DataRow[], extra: Partial<Extract<Block, { type: "kpi" }>> = {}): Promise<string> => {
       handle?.destroy();
@@ -545,7 +567,7 @@ describe("custom blocks next to filters", () => {
 });
 
 describe("table block with filters", () => {
-  it("says that the file of an app table is not filtered", async () => {
+  it("asks before the download whether the file holds the filtered entries or all", async () => {
     const screens: ScreensV1 = {
       version: 1,
       sources: { o: { kind: "table", table: "orders" } },
@@ -556,7 +578,8 @@ describe("table block with filters", () => {
     expect(block("t").querySelector(".pb-notes")).toBeNull();
     expect(texts(block("f"), "option")).toEqual(["All", "No", "Yes"]);
     await set(block("f").querySelector("select"), "true");
-    expect(texts(block("t"), ".pb-notes li")).toEqual(["The file will contain all entries, also those that the filter hides."]);
+    expect(block("t").querySelector(".pb-export-scope legend")?.textContent).toBe("Which entries go into the file?");
+    expect(texts(block("t"), ".pb-export-scope label")).toEqual(["Only the 5 shown entries", "All entries, also those the search or filter hides"]);
     expect(block("f").querySelector("label")?.textContent).toBe("Done");
   });
 });

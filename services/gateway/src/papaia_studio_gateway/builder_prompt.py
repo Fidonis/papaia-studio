@@ -105,7 +105,8 @@ platform; never edit them by hand in a block app.
 - `screens`: `[{id, title, mode?: "normal"|"floor", blocks: [...]}]`. Every block has a unique
   `id`, a `type` and a `width` (`full`, `half`, `third`, `quarter`).
 - Blocks: `heading {text, level}`, `text {text}`, `kpi {source, label, aggregate, field?,
-  format?, unit?, target?, better?: up|down, compare?: {field, period}, spark?: {field, period}}`,
+  format?, unit?, target?, better?: up|down|neutral (left out: neutral for costs),
+  compare?: {field, period}, spark?: {field, period}}`,
   `chart {source, x, y?, aggregate, chart: bar|horizontal_bar|stacked_bar|line|area|pie|donut,
   title?, series?, dateGroup?, limit?, drill?}`,
   `table {source, columns?: [{field, label?}], search?, editable?, export?, file?, pageSize?}`,

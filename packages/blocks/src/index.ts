@@ -118,3 +118,5 @@ export type { SampleClientOptions } from "./sample.js";
 export { bootBlockApp, screensModule, SCREENS_MODULE } from "./boot.js";
 export type { BootOptions } from "./boot.js";
 export { VERSION } from "./version.js";
+export { betterOf, namesCosts } from "./better.js";
+export type { Better } from "./better.js";

@@ -8,6 +8,7 @@
  * from the columns of the table or, where the catalog names them, of the
  * view.
  */
+import { betterOf } from "@papaia-studio/blocks";
 import { type ReactNode, useId, useState } from "react";
 
 import { Button, IconButton } from "../../../components/Button";
@@ -193,8 +194,8 @@ function KpiInspector({ block }: { readonly block: KpiBlock }): ReactNode {
         {block.target === undefined && block.compare === undefined ? null : (
           <SelectField
             label={t("simple.inspector.better")}
-            value={block.better ?? "up"}
-            options={(["up", "down"] as const).map((b) => ({ value: b, label: t(`simple.inspector.betterOptions.${b}`) }))}
+            value={block.better ?? betterOf(block)}
+            options={(["up", "down", "neutral"] as const).map((b) => ({ value: b, label: t(`simple.inspector.betterOptions.${b}`) }))}
             onChange={(v) => { patch(t("simple.inspector.better"), { better: v }); }}
           />
         )}
