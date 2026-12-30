@@ -400,8 +400,12 @@ function QuotaRow({ quota }: { readonly quota: Quota }): ReactNode {
   const api = useApi();
   const client = useQueryClient();
   const unit = quotaUnit(quota);
-  const shown = (value: number): string =>
-    unit === 1 ? number(value) : t("admin.quotas.megabytes", { size: number(Math.round((value / unit) * 10) / 10) });
+  const shown = (value: number): string => {
+    if (unit === 1) return number(value);
+    // Small files would read "0 MB": below a megabyte the size is given in kilobytes.
+    if (value > 0 && value < MEGABYTE) return t("admin.quotas.kilobytes", { size: number(Math.max(1, Math.round(value / 1024))) });
+    return t("admin.quotas.megabytes", { size: number(Math.round((value / unit) * 10) / 10) });
+  };
   const [limit, setLimit] = useState(quota.limit === null ? "" : String(quota.limit / unit));
   const [error, setError] = useState<string | undefined>();
   const save = useMutation({
@@ -410,6 +414,14 @@ function QuotaRow({ quota }: { readonly quota: Quota }): ReactNode {
       await client.invalidateQueries({ queryKey: ["quotas"] });
     },
   });
+  const reset = useMutation({
+    mutationFn: () => api.resetQuota(quota.id),
+    onSuccess: async () => {
+      setLimit("");
+      await client.invalidateQueries({ queryKey: ["quotas"] });
+    },
+  });
+  const storage = quota.kind === "store_rows" || quota.kind === "file_bytes";
   // Storage budgets always have a limit: the app's own or the default.
   const applies = quota.limit ?? quota.effective_limit ?? null;
   const percent = applies === null ? 0 : applies === 0 ? 100 : Math.min(100, Math.round((quota.used / applies) * 100));
@@ -459,8 +471,22 @@ function QuotaRow({ quota }: { readonly quota: Quota }): ReactNode {
           <Button type="submit" small busy={save.isPending}>
             {t("common.save")}
           </Button>
+          {storage && quota.limit !== null ? (
+            <Button
+              small
+              variant="secondary"
+              busy={reset.isPending}
+              aria-label={t("admin.quotas.resetFor", { target: quota.target })}
+              onClick={() => {
+                reset.mutate();
+              }}
+            >
+              {t("admin.quotas.reset")}
+            </Button>
+          ) : null}
         </form>
         {save.isError ? <ErrorState error={save.error} triggered /> : null}
+        {reset.isError ? <ErrorState error={reset.error} triggered /> : null}
       </td>
     </tr>
   );

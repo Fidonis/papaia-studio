@@ -32,7 +32,7 @@ import asyncio
 import contextlib
 import json
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
@@ -142,6 +142,7 @@ from papaia_studio_gateway.rpc import RpcEnvelope, RpcService, browser_language
 from papaia_studio_gateway.sessions import Session, SessionStore, seal_tokens
 from papaia_studio_gateway.share_notices import StudioNotifier, is_decision_route
 from papaia_studio_gateway.state import PolicyState
+from papaia_studio_gateway.storage_budget import STORAGE_REPORT_SECONDS
 from papaia_studio_gateway.store import AppStore
 from papaia_studio_gateway.sts import TokenService
 from papaia_studio_gateway.suite_links import SuiteLinks
@@ -714,9 +715,9 @@ class Gateway:
             )
         return found
 
-    async def report_storage_usage(self) -> None:
+    async def report_storage_usage(self, tenants: Iterable[str] | None = None) -> None:
         """Tell the control plane what each app keeps, for the quotas page."""
-        for tenant in self.state.tenants():
+        for tenant in self.state.tenants() if tenants is None else tenants:
             apps = await self.storage_usage(tenant)
             if not apps:
                 continue
@@ -791,6 +792,14 @@ class Gateway:
                     await self.report_storage_usage()
 
                 jobs.append((self.config.usage_report_interval, report_usage, "usage-report"))
+
+                async def report_changed_storage() -> None:
+                    # Within a minute of a write, not only with the next usage report.
+                    changed = self.rpc.storage.take_changed()
+                    if changed:
+                        await self.report_storage_usage(sorted(changed))
+
+                jobs.append((STORAGE_REPORT_SECONDS, report_changed_storage, "storage-report"))
             if self.store is not None:
                 jobs.append(
                     (self.config.retention_interval, self.store.enforce_retention, "retention")

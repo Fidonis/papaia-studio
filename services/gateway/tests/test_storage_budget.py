@@ -162,6 +162,22 @@ async def test_the_gateway_reports_what_each_app_keeps() -> None:
         await _close(h)
 
 
+async def test_a_write_marks_its_tenant_for_the_next_quick_report() -> None:
+    h = await _harness()
+    try:
+        assert h.gateway.rpc.storage.take_changed() == set()
+        assert (await _upload(h, PDF)).status_code == 201
+        changed = h.gateway.rpc.storage.take_changed()
+        assert changed == {TENANT}
+        assert h.gateway.rpc.storage.take_changed() == set()
+        await h.gateway.report_storage_usage(sorted(changed))
+        assert [tenant for tenant, _ in h.control_plane.storage_reports] == [TENANT]
+        h.gateway.rpc.storage.forget(TENANT, "app-1")
+        assert h.gateway.rpc.storage.take_changed() == {TENANT}
+    finally:
+        await _close(h)
+
+
 async def test_an_older_control_plane_without_the_usage_route_is_no_error() -> None:
     status = {"code": 404}
 

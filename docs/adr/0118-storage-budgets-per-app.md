@@ -45,8 +45,10 @@ restore).
 - Ids `store_rows:default_app`, `store_rows:app:<app id>` and the same for `file_bytes`, on
   `PUT /api/v1/quotas/{id}` (platform administrators; trail event `quota.changed` with the kind).
 - Without a row the platform default applies: 1,000,000 entries and 1 GiB per app. Removing a
-  default returns to it; removing an app's limit returns the app to the default. Storage budgets
-  are never unlimited; a large number serves the same purpose.
+  default returns to it; removing an app's limit returns the app to the default
+  (`DELETE /api/v1/quotas/{id}`, the button "Reset to default" on the quotas page; removing a
+  limit that is not set is no error). Storage budgets are never unlimited; a large number serves
+  the same purpose.
 - The route is direct like the LLM budgets, not four-eyes: a budget limits volume and cost, not
   what data goes where. Lowering a limit never deletes anything; it only stops new writes.
 
@@ -71,11 +73,12 @@ restore).
 
 ### Use
 
-With its usage report the gateway sends the absolute numbers per app to
-`PUT /internal/v1/tenants/{tenant}/storage-usage` (table `app_storage_usage`, alembic 0041); an
-older control plane answers 404, which the gateway ignores. The quotas page lists the defaults and
-every app with a limit of its own or reported use: use, the limit that applies, whether it comes
-from the default; file budgets in megabytes.
+With its usage report, and within a minute of a write or delete of an organisation's apps, the
+gateway sends the absolute numbers per app to `PUT /internal/v1/tenants/{tenant}/storage-usage`
+(table `app_storage_usage`, alembic 0041); an older control plane answers 404, which the gateway
+ignores. The quotas page lists the defaults and every app with a limit of its own or reported use:
+use, the limit that applies, whether it comes from the default; file budgets in megabytes, below
+one megabyte in kilobytes.
 
 ### Consequences
 

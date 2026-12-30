@@ -151,10 +151,9 @@ request context; if none qualifies, the call is denied.
 keeps: **Stored entries** and **Photos and files**, against the limit that applies
 ([ADR-0118](../adr/0118-storage-budgets-per-app.md)). Every app gets 1,000,000 entries and 1 GB of
 photos and files unless you set another default (**Every app (default)**) or a limit for one app.
-An empty field returns to the default. A full app takes no new entries or files; people see that
-the app has reached its storage, and nothing is half saved. Lowering a limit deletes nothing. The
-numbers come from the gateway's usage report (every 15 minutes by default); the limits apply within
-a minute.
+**Reset to default** removes an app's own limit. A full app takes no new entries or files; people
+see that the app has reached its storage, and nothing is half saved. Lowering a limit deletes
+nothing. The numbers follow within a minute of a change; the limits apply within a minute.
 
 ## Reading documents
 

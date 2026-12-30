@@ -25,10 +25,12 @@
       "breadcrumb_keys": [{ "key": "myApps.title", "href": "/apps" }],
       "object": { "kind": "app", "param": "appId", "title_key": "routes.appNamed" }
     },
+    { "pattern": "/build/catalog", "title_key": "appCatalog.title", "breadcrumb_keys": [] },
     { "pattern": "/*", "title_key": "routes.notFound", "breadcrumb_keys": [] }
   ],
   "messages": {
     "de": {
+      "appCatalog.title": "Fertige Apps",
       "catalog.title": "App-Katalog",
       "myApps.title": "Meine Apps",
       "newApp.title": "Neue App",
@@ -40,6 +42,7 @@
       "routes.runner": "App"
     },
     "en": {
+      "appCatalog.title": "Ready-made apps",
       "catalog.title": "App catalog",
       "myApps.title": "My apps",
       "newApp.title": "New app",

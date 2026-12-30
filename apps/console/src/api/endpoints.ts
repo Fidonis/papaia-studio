@@ -322,6 +322,8 @@ export interface Api {
   llmModels(): R<"/api/v1/llm-models", "get">;
   quotas(): R<"/api/v1/quotas", "get">;
   updateQuota(quotaId: string, limit: number | null): R<"/api/v1/quotas/{quota_id}", "put">;
+  /** Removes a budget: a storage budget returns to the default (ADR-0118). */
+  resetQuota(quotaId: string): R<"/api/v1/quotas/{quota_id}", "delete">;
 
   // Policies, presets, config as code
   /** Policy versions, oldest first; `status: "proposed"` lists every open proposal. */
@@ -726,6 +728,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     llmModels: () => cp.call("get", "/api/v1/llm-models", {}),
     quotas: () => cp.call("get", "/api/v1/quotas", {}),
     updateQuota: (quotaId, limit) => cp.call("put", "/api/v1/quotas/{quota_id}", { path: { quota_id: quotaId }, body: { limit } }),
+    resetQuota: (quotaId) => cp.call("delete", "/api/v1/quotas/{quota_id}", { path: { quota_id: quotaId } }),
 
     policies: (pageToken, status, order) =>
       cp.call("get", "/api/v1/policies", { query: { ...token(pageToken), ...(status === undefined ? {} : { status }), ...ordered(order) } }),

@@ -11,7 +11,7 @@
  */
 import type { SecurityEvent } from "../../../api/types";
 
-export const EVENT_CATEGORIES = ["exfiltration", "flow", "anomaly", "auth", "integrity", "other"] as const;
+export const EVENT_CATEGORIES = ["exfiltration", "flow", "anomaly", "auth", "integrity", "malware", "other"] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
 /** Bridge and prelude observations: an app trying to get data out of the sandbox. */
@@ -48,6 +48,9 @@ const AUTH = new Set(["csrf_failure", "bearer_rejected", "oauth_refresh_reuse", 
 /** Platform integrity (schema drift, proxy path tampering, suspicious reports). */
 const INTEGRITY = new Set(["schema_drift", "proxy_path_rejected", "problem_report_suspicious", "decision_log_read"]);
 
+/** A file people picked that the virus scanner refused (ADR-0117). */
+const MALWARE = new Set(["file_infected"]);
+
 /** Category of an event kind. */
 export function categoryOf(kind: string): EventCategory {
   if (EXFILTRATION.has(kind)) return "exfiltration";
@@ -55,6 +58,7 @@ export function categoryOf(kind: string): EventCategory {
   if (kind.startsWith(ANOMALY_PREFIX) || ANOMALY.has(kind)) return "anomaly";
   if (AUTH.has(kind)) return "auth";
   if (INTEGRITY.has(kind)) return "integrity";
+  if (MALWARE.has(kind)) return "malware";
   return "other";
 }
 

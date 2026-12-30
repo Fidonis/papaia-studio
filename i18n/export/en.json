@@ -5215,6 +5215,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.security.categories.malware",
+    "text": "Harmful file",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.security.categories.other",
     "text": "Other",
     "kind": "text"
@@ -5355,6 +5360,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.security.explain.malware",
+    "text": "The virus scanner found harmful content in a file someone picked in an app. The file was not stored; check the person's device.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.security.explain.other",
     "text": "Another security-relevant event.",
     "kind": "text"
@@ -5437,6 +5447,11 @@
   {
     "key": "features/admin/i18n:adminArea.security.kinds.deny_burst",
     "text": "Many denials in a short time",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.security.kinds.file_infected",
+    "text": "Harmful file refused",
     "kind": "text"
   },
   {
@@ -22985,6 +23000,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.kilobytes",
+    "text": "{size} KB",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.kind",
     "text": "Kind",
     "kind": "text"
@@ -23042,6 +23062,16 @@
   {
     "key": "i18n:base.admin.quotas.periods.total",
     "text": "in total per app",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.reset",
+    "text": "Reset to default",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.resetFor",
+    "text": "Reset {target} to the default",
     "kind": "text"
   },
   {

@@ -94,6 +94,17 @@ async def put_quota(
     return _quota_out(await quotas.set_quota(ctx, session, actor, quota_id, body.limit))
 
 
+@router.delete("/quotas/{quota_id}", status_code=204, tags=["quotas"])
+async def delete_quota(
+    quota_id: str, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> None:
+    """Remove a budget: a storage budget returns to the default, an LLM budget to none.
+
+    Removing a budget that is not set is no error (ADR-0118).
+    """
+    await quotas.remove_quota(ctx, session, actor, quota_id)
+
+
 # -- works council -----------------------------------------------------------------------------
 
 _CATEGORY = {"info": "allowed", "approval": "case_by_case", "forbidden": "forbidden"}

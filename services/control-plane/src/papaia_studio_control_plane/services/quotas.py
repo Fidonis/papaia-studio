@@ -278,6 +278,39 @@ async def set_quota(
     return QuotaView(quota_id, scope, stored_target, limit, 0, kind=kind)
 
 
+async def remove_quota(ctx: AppContext, session: AsyncSession, actor: Actor, quota_id: str) -> None:
+    """Remove a budget: LLM tokens become unlimited, storage returns to the default (ADR-0118)."""
+    actor.require_role(Role.PLATFORM_ADMIN)
+    kind, scope, target = _parse_id(quota_id)
+    row = (
+        await session.execute(
+            select(Quota)
+            .where(
+                Quota.tenant_id == actor.tenant,
+                Quota.scope == scope,
+                Quota.target == target,
+                Quota.kind == kind,
+            )
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        return
+    before = row.limit_value
+    await session.delete(row)
+    await session.flush()
+    now = ctx.clock()
+    await ctx.trail.append(
+        session,
+        tenant=actor.tenant,
+        event_type=TrailEventType.QUOTA_CHANGED,
+        actor_sub=actor.sub,
+        now=now,
+        subject={"quota_id": quota_id},
+        data={"before": before, "after": None, "kind": kind, "removed": True},
+    )
+
+
 async def budgets_document(session: AsyncSession, tenant: str) -> dict[str, object]:
     """The ``budgets`` section of the policy bundle (gateway ``Budgets`` model)."""
     apps: dict[str, int] = {}

@@ -241,6 +241,7 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   llmModels: (a) => a.llmModels(),
   quotas: (a) => a.quotas(),
   updateQuota: (a) => a.updateQuota(ARG, 1),
+  resetQuota: (a) => a.resetQuota(ARG),
   policies: (a) => a.policies(),
   policyDetail: (a) => a.policyDetail(ARG),
   presets: (a) => a.presets(),

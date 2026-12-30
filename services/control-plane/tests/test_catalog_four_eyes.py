@@ -248,6 +248,7 @@ _NO_STEP_UP = {
     "POST admin/security-events:acknowledge",
     # LLM token and storage budgets (ADR-0118) limit cost and volume, not data flows.
     "PUT quotas/{quota_id}",
+    "DELETE quotas/{quota_id}",
 }
 
 

@@ -3450,7 +3450,13 @@ export interface paths {
          */
         readonly put: operations["put_quota_api_v1_quotas__quota_id__put"];
         readonly post?: never;
-        readonly delete?: never;
+        /**
+         * Delete Quota
+         * @description Remove a budget: a storage budget returns to the default, an LLM budget to none.
+         *
+         *     Removing a budget that is not set is no error (ADR-0118).
+         */
+        readonly delete: operations["delete_quota_api_v1_quotas__quota_id__delete"];
         readonly options?: never;
         readonly head?: never;
         readonly patch?: never;
@@ -18558,6 +18564,35 @@ export interface operations {
                 content: {
                     readonly "application/json": components["schemas"]["QuotaOut"];
                 };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly delete_quota_api_v1_quotas__quota_id__delete: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly quota_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             readonly 422: {
