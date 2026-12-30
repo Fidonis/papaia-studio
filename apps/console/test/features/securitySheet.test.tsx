@@ -2,8 +2,9 @@ import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { SecuritySheet } from "../../src/api/types";
+import { FrameBar } from "../../src/features/runner/FrameBar";
 import { SecuritySheetPage } from "../../src/features/security/SecuritySheetPage";
-import { axe, renderWithProviders } from "../utils";
+import { axe, LAUNCH, renderWithProviders } from "../utils";
 
 const BASE: SecuritySheet = {
   view: "user",
@@ -57,7 +58,7 @@ describe("SecuritySheetPage", () => {
     const { container } = render(BASE);
     expect(await screen.findByRole("heading", { level: 1, name: /Visitor log/u })).toBeInTheDocument();
     expect(screen.getByText("The app processes personal data.")).toBeInTheDocument();
-    expect(screen.getByText("All data stays in your own infrastructure.")).toBeInTheDocument();
+    expect(screen.getByText("The models run in your own infrastructure.")).toBeInTheDocument();
     expect(screen.getByText("2 connected sources")).toBeInTheDocument();
     expect(screen.getByText(/Email to fixed recipients: 1/u)).toBeInTheDocument();
     expect(screen.getByText(/can wait encrypted on the device/u)).toBeInTheDocument();
@@ -85,8 +86,26 @@ describe("SecuritySheetPage", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("names no inside or outside without models", async () => {
+    render({ ...BASE, models: [] });
+    expect(await screen.findByText("The app uses no language model.")).toBeInTheDocument();
+    expect(screen.queryByText(/your own infrastructure/u)).toBeNull();
+  });
+
   it("says so when there is no sheet to show", async () => {
     render(null);
     expect(await screen.findByText(/no approved version yet/u)).toBeInTheDocument();
+  });
+});
+
+describe("FrameBar entry", () => {
+  it("offers Security & data protection in the app menu, not on shared terminals", async () => {
+    const { container, unmount } = renderWithProviders(<FrameBar app={LAUNCH} onReportProblem={() => undefined} securityPath="/apps/app-123/security" />);
+    expect(await screen.findByRole("link", { name: "Security & data protection" })).toHaveAttribute("href", "/apps/app-123/security");
+    expect(await axe(container)).toHaveNoViolations();
+    unmount();
+    renderWithProviders(<FrameBar app={LAUNCH} onReportProblem={() => undefined} onSwitchPerson={() => undefined} />);
+    await screen.findByRole("region", { name: "Purchase requests" });
+    expect(screen.queryByRole("link", { name: "Security & data protection" })).toBeNull();
   });
 });

@@ -28,9 +28,9 @@ export const securitySheetEn = {
   modelsNone: "The app uses no language model.",
   modelWithData: "receives the app's data",
   modelWithoutData: "receives text only, without the app's data",
-  staysInside: "All data stays in your own infrastructure.",
+  staysInside: "The models run in your own infrastructure.",
   leaves:
-    "At least one language model that receives data runs outside your own infrastructure. The administration set this up.",
+    "At least one model that receives the app's data runs outside your own infrastructure or has no known location. The administration sets up models.",
   outsideTitle: "Passing data on",
   outsideNone: "The app passes no data on to other places.",
   egress: {

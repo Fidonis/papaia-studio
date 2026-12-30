@@ -442,8 +442,8 @@ async def test_kiosk_session_reaches_only_the_gateway_routes_of_its_apps(
     ):
         before = len(kiosk.sink.events("kiosk_route_refused"))
         response = await kiosk.client.request(method, path, headers=headers, json={})
-        # Answered as a request without a session (login redirect or 401), never served.
-        assert not 200 <= response.status_code < 300, (path, response.status_code)  # noqa: PLR2004
+        # Refused with 403: the terminal stays signed in, the route is never served.
+        assert response.status_code == 403, (path, response.status_code)  # noqa: PLR2004
         assert len(kiosk.sink.events("kiosk_route_refused")) > before, path
     # The session itself stays: what the terminal needs still works.
     assert (await kiosk.client.get("/gw/v1/session")).status_code == 200

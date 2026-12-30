@@ -33,6 +33,7 @@ from papaia_studio_gateway.sessions import KioskInfo
 
 __all__ = [
     "DEVICE_COOKIE",
+    "KioskRouteRefusedError",
     "DEVICE_COOKIE_MAX_AGE",
     "ENROL_CODE_PATTERN",
     "device_cookie_value",
@@ -101,6 +102,10 @@ _KIOSK_GATEWAY = re.compile(
     r"^/gw/v1/(?:rpc|frames|session|halt|security-events|speech|attachments(?:/[^/]+)?"
     r"|exports/[^/]+|auth/[a-z-]+|kiosk/[a-z]+|home-screen-[a-z/.{}0-9-]+)$"
 )
+
+
+class KioskRouteRefusedError(Exception):
+    """A kiosk session asked for a gateway route outside :data:`_KIOSK_GATEWAY` (answered 403)."""
 
 
 def kiosk_gateway_route_allowed(path: str) -> bool:

@@ -462,8 +462,7 @@ async def test_a_kiosk_session_has_no_task_list(control_plane: Any) -> None:
     )
     await harness.sessions.create(kiosk)
     response = await harness.client.get(URL)
-    # Refused before the route: the kiosk allowlist answers as without a session.
-    assert response.status_code == 401
+    assert response.status_code == 403
 
 
 def test_the_exchanger_asks_only_for_task_sources() -> None:

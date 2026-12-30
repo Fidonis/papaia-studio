@@ -93,7 +93,8 @@ class SecuritySheetOut(Output):
     groups: list[str] = Field(default_factory=list)
     data_sheet: ReviewDataSheetOut
     models: list[ReviewModelOut]
-    #: Some model with data runs outside the platform's own infrastructure (configured).
+    #: Some model that gets data runs outside the own infrastructure (configured) or has
+    #: no known location. Channels to the outside are listed in ``egress``.
     data_leaves_infrastructure: bool
     #: ``<connector>/<tool>`` and views the app reads; empty in the user view.
     connectors: list[str] = Field(default_factory=list)
@@ -221,7 +222,11 @@ async def get_security_sheet(
     connectors = sorted(
         format_scope(s) for s in scopes if s.kind in {ScopeKind.TOOL, ScopeKind.VIEW}
     )
-    personal = any(t.personal_columns for t in data_sheet_of(release).tables)
+    # The builder's rule (``DataSheetOut.personal_data``): a class above "internal" is
+    # personal, also when it comes from a source rather than a table column.
+    personal = release.data_class not in {"public", "internal"} or any(
+        t.personal_columns for t in data_sheet_of(release).tables
+    )
     return SecuritySheetOut(
         view="full" if full else "user",
         app_id=app.id,
@@ -236,8 +241,10 @@ async def get_security_sheet(
         groups=sorted(manifest.spec.visibility.groups) if full else [],
         data_sheet=sheet,
         models=models,
+        # A model without a known location counts as outside: nothing proves it is inside.
         data_leaves_infrastructure=any(
-            m.with_data and any(loc != "local" for loc in m.locations) for m in models
+            m.with_data and (not m.locations or any(loc != "local" for loc in m.locations))
+            for m in models
         ),
         connectors=connectors if full else [],
         connector_count=len(connectors),

@@ -492,6 +492,5 @@ async def test_a_shared_terminal_is_refused(console: Harness) -> None:
         await console.client.get(REQUESTS),
         await _post(console, REQUESTS, {"workflow": "purchase"}),
     ):
-        # Below /gw/v1/ a kiosk session reaches only the routes of its apps: the
-        # request is answered as one without a session.
-        assert response.status_code == 401
+        assert response.status_code == 403
+        assert response.json()["error"]["code"] == "forbidden_or_not_found"

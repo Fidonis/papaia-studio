@@ -15476,7 +15476,7 @@
   },
   {
     "key": "features/security/i18n:securitySheet.leaves",
-    "text": "Mindestens ein Modell mit Daten läuft außerhalb der eigenen Infrastruktur. Das hat die Verwaltung so eingerichtet.",
+    "text": "Mindestens ein Modell, das Daten der App erhält, läuft außerhalb der eigenen Infrastruktur oder hat keinen bekannten Standort. Die Verwaltung richtet Modelle ein.",
     "kind": "text"
   },
   {
@@ -15586,7 +15586,7 @@
   },
   {
     "key": "features/security/i18n:securitySheet.staysInside",
-    "text": "Alle Daten bleiben in der eigenen Infrastruktur.",
+    "text": "Die Modelle laufen in der eigenen Infrastruktur.",
     "kind": "text"
   },
   {

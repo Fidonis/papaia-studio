@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Apps with an offline queue never read group-restricted data:** a queued entry keeps only the class of its frame, so
   in such an app a read that would add reader clauses to the frame is refused (`offline_not_allowed`, ADR-0057).
 - **Assigning an entry is audited** as a write on the row.
+- **Delegating a review role needs a fresh sign-in**, like reassigning it.
 - Review of the app runtime: [docs/security/review-2026-12-30.md](docs/security/review-2026-12-30.md).
 - **Personal data is never lowered without a reason:** in the simple builder a column whose name names people is marked
   personal when it is added or renamed (as it already was at the start), and the table's protection level shows the
@@ -38,8 +39,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Security sheet per app ("Security & data protection"):** generated from the manifest of the current release and the
   platform's settings: data, tables, classes and personal columns, who sees which entries, models with location and
   host, whether data leaves the own infrastructure, sources, channels to the outside, exports, what stays on the device
-  and the approval history. Users open the short view from the app information; owners, reviewers and administrators
-  open the full view from the app's management page, print it or save it as a file
+  and the approval history. Users open the short view from the app menu of the running app; owners, reviewers and
+  administrators open the full view from the app's management page or the inventory, print it or save it as a file
   (`GET /api/v1/apps/{app_id}/security-sheet`). It reuses the review's data sheet.
 - **Clearances page:** Administration -> Clearances lists up to which data class members of a group see data,
   proposes new and changed clearances and lets a second administrator approve or reject them. A clearance can now be

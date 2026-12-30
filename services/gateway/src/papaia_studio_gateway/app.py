@@ -103,6 +103,7 @@ from papaia_studio_gateway.home_screen import register_home_screen_routes
 from papaia_studio_gateway.keys import KeyRing
 from papaia_studio_gateway.kiosk import (
     DEVICE_COOKIE,
+    KioskRouteRefusedError,
     filter_catalog,
     kiosk_gateway_route_allowed,
     kiosk_info,
@@ -556,7 +557,7 @@ class Gateway:
             # back to a personal sign-in silently; the login answers 503.
             raise
 
-    async def load_session(self, request: Request) -> Session | None:  # noqa: PLR0911
+    async def load_session(self, request: Request) -> Session | None:
         """Session of the request's cookie, if valid.
 
         A request the console made by itself reads it without renewing the
@@ -578,9 +579,9 @@ class Gateway:
             return None
         if session.is_kiosk and not kiosk_gateway_route_allowed(request.url.path):
             # Deny by default: a shared terminal reaches only the gateway routes that
-            # run the device's apps. The request is answered as one without a session.
+            # run the device's apps. A 403, not a 401: the terminal stays signed in.
             self.security.emit("kiosk_route_refused", tenant=session.identity.tenant)
-            return None
+            raise KioskRouteRefusedError
         refreshed = await self._refresh(session)
         if refreshed is None:
             return None
@@ -969,6 +970,13 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
         lifespan=gateway.lifespan,
     )
     app.state.gateway = gateway
+
+    async def _kiosk_refused(_request: Request, _exc: Exception) -> JSONResponse:
+        # The protocol envelope with 403, as the routes' own kiosk refusals answered.
+        error = RpcError.gateway(ErrorCode.FORBIDDEN_OR_NOT_FOUND)
+        return JSONResponse(error.envelope(), status_code=403, headers=dict(_NO_STORE))
+
+    app.add_exception_handler(KioskRouteRefusedError, _kiosk_refused)
     # Innermost: a write from an app origin is refused as such, also during an
     # update, and the answer carries request and correlation id (ADR-0100).
     app.add_middleware(WriteLock, halt=gateway.halt)

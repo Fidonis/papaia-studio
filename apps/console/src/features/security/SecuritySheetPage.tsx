@@ -163,11 +163,14 @@ export function SecuritySheetView({
             ))}
           </ul>
         )}
-        <p>
-          {sheet.data_leaves_infrastructure
-            ? t("securitySheet.leaves")
-            : t("securitySheet.staysInside")}
-        </p>
+        {/* About the models only: channels to the outside follow under "Weitergabe". */}
+        {sheet.models.length === 0 ? null : (
+          <p>
+            {sheet.data_leaves_infrastructure
+              ? t("securitySheet.leaves")
+              : t("securitySheet.staysInside")}
+          </p>
+        )}
       </Section>
 
       <Section id="outside" title={t("securitySheet.outsideTitle")}>

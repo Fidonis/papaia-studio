@@ -163,11 +163,6 @@ export function AppInfoDrawer({ open, launch, onClose, onRequestAccess, onReport
           <p className="meta">{t("frameUi.descriptorValid", { until: dateTime(launch.expires_at) })}</p>
         </section>
         <p>
-          <Link to={`/apps/${encodeURIComponent(launch.app_id)}/security`}>
-            <Icon name="shield-check" /> {t("securitySheet.menu")}
-          </Link>
-        </p>
-        <p>
           <Link to="/about/manager-visibility">{t("frameUi.privacyLink")}</Link>
         </p>
       </div>

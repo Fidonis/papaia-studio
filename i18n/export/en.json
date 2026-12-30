@@ -15476,7 +15476,7 @@
   },
   {
     "key": "features/security/i18n:securitySheet.leaves",
-    "text": "At least one language model that receives data runs outside your own infrastructure. The administration set this up.",
+    "text": "At least one model that receives the app's data runs outside your own infrastructure or has no known location. The administration sets up models.",
     "kind": "text"
   },
   {
@@ -15586,7 +15586,7 @@
   },
   {
     "key": "features/security/i18n:securitySheet.staysInside",
-    "text": "All data stays in your own infrastructure.",
+    "text": "The models run in your own infrastructure.",
     "kind": "text"
   },
   {

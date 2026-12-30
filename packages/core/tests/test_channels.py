@@ -267,6 +267,7 @@ STEP_UP_REQUIRED = [
     ("POST", "apps/a1/releases/r1:promote"),
     ("POST", "apps/a1/releases/r1:rollback"),
     ("POST", "reviews/rv1:reassign"),
+    ("POST", "reviews/rv1:delegate"),
     ("POST", "reviews/rv1:approve"),
     ("POST", "policies/p1:approve"),
     ("POST", "connectors/c1/tools/t1:approve-change"),

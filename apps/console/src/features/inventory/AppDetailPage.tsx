@@ -145,6 +145,7 @@ function AppDetail({ appId }: { readonly appId: string }): ReactNode {
             meta={<span className="row">{a.tier === null ? null : <TierBadge tier={a.tier} />}<ClassPill value={a.data_class} /><Badge tone={a.state === "active" ? "success" : "warning"}>{label("lifecycle", a.state)}</Badge></span>}
             actions={
               <div className="btn-row">
+                {a.current_release_id === null ? null : <Link className="btn btn--secondary btn--sm" to={`/apps/${encodeURIComponent(a.id)}/security`}>{t("securitySheet.menu")}</Link>}
                 {can("adminRead") ? <Link className="btn btn--secondary btn--sm" to={`/admin/data-paths?app=${encodeURIComponent(a.id)}`}>{t("inventoryArea.detail.openFlows")}</Link> : null}
                 {can("simulateAccess") ? <Link className="btn btn--secondary btn--sm" to={`/admin/access?app=${encodeURIComponent(a.id)}`}>{t("adminArea.flows.simulate")}</Link> : null}
                 {can("killWrite") ? <Link className="btn btn--danger btn--sm" to={`/admin/emergency-stop?level=app&target=${encodeURIComponent(a.id)}`}>{t("adminArea.flows.kill")}</Link> : null}

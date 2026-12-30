@@ -41,6 +41,7 @@ async def test_owner_reads_the_full_sheet_with_named_approvals(flow: Any) -> Non
     assert sheet["connector_count"] == 1
     assert sheet["groups"] == ["controlling"]
     assert sheet["data_leaves_infrastructure"] is False
+    assert sheet["personal_data"] is False  # an internal view, no personal columns
     assert sheet["approvals"] and sheet["approvals"][0]["role"] == "team_reviewer"
     assert sheet["approvals"][0]["approver"] is not None
 

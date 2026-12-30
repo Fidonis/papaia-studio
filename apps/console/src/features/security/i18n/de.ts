@@ -29,9 +29,9 @@ export const securitySheetDe = {
   modelsNone: "Die App nutzt kein Modell.",
   modelWithData: "erhält Daten der App",
   modelWithoutData: "erhält nur Text ohne Daten der App",
-  staysInside: "Alle Daten bleiben in der eigenen Infrastruktur.",
+  staysInside: "Die Modelle laufen in der eigenen Infrastruktur.",
   leaves:
-    "Mindestens ein Modell mit Daten läuft außerhalb der eigenen Infrastruktur. Das hat die Verwaltung so eingerichtet.",
+    "Mindestens ein Modell, das Daten der App erhält, läuft außerhalb der eigenen Infrastruktur oder hat keinen bekannten Standort. Die Verwaltung richtet Modelle ein.",
   outsideTitle: "Weitergabe",
   outsideNone: "Die App gibt keine Daten an andere Stellen weiter.",
   egress: {
