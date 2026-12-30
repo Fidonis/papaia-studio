@@ -480,7 +480,14 @@ function KillSwitches(): ReactNode {
       <PageHeader eyebrow={t("nav.sections.admin")} title={t("adminArea.kill.title")} intro={t("kill.intro")} />
       <div className="stack-lg">
         {can("killWrite") && me.data !== undefined ? <Trigger tenant={me.data.tenant} /> : null}
-        {can("killWrite") ? null : <Alert tone="info"><p>{t("adminArea.kill.readOnly")}</p></Alert>}
+        {can("killWrite") ? null : (
+          <Alert tone="info">
+            <p>
+              {t("adminArea.kill.readOnly")}
+              {can("adminRead") ? <> <Link to="/admin/role-mapping">{t("adminArea.roleMapping.title")}</Link></> : null}
+            </p>
+          </Alert>
+        )}
         <ActiveSwitches />
       </div>
     </>

@@ -780,6 +780,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/clearances:clearances.kinds.added",
+    "text": "Neu",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clearances:clearances.kinds.change",
     "text": "Ändern",
     "kind": "text"
@@ -3771,7 +3776,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.readOnly",
-    "text": "Sie sehen die Abschaltungen, können aber keine auslösen.",
+    "text": "Sie sehen die Abschaltungen, können aber keine auslösen. Auslösen dürfen nur Personen mit der Rolle „Not-Aus“ (killswitch). Sie wird beim Identitätsanbieter oder im Manager vergeben; wer sie hat, zeigt die Rollen-Zuordnung.",
     "kind": "text"
   },
   {
@@ -26467,6 +26472,21 @@
   {
     "key": "i18n:base.search.label",
     "text": "Suchbegriff",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.search.lockedNeeds",
+    "text": "nur mit einer dieser Rollen: {roles}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.search.lockedSummary.one",
+    "text": "{count} weitere passende Seite öffnet Ihre Rolle nicht",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.search.lockedSummary.other",
+    "text": "{count} weitere passende Seiten öffnet Ihre Rolle nicht",
     "kind": "text"
   },
   {

@@ -780,6 +780,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/clearances:clearances.kinds.added",
+    "text": "New",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clearances:clearances.kinds.change",
     "text": "Change",
     "kind": "text"
@@ -3771,7 +3776,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.readOnly",
-    "text": "You can see the emergency stops but cannot trigger one.",
+    "text": "You can see the emergency stops but cannot trigger one. Only people with the role “Emergency stop” (killswitch) can. It is assigned at the identity provider or in the manager; the role mapping shows who holds it.",
     "kind": "text"
   },
   {
@@ -26467,6 +26472,21 @@
   {
     "key": "i18n:base.search.label",
     "text": "Search term",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.search.lockedNeeds",
+    "text": "only with one of these roles: {roles}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.search.lockedSummary.one",
+    "text": "{count} more matching page is not open to your role",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.search.lockedSummary.other",
+    "text": "{count} more matching pages are not open to your role",
     "kind": "text"
   },
   {

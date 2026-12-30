@@ -664,7 +664,7 @@ export const adminAreaEn: Widen<typeof adminAreaDe> = {
     liftedOn: "Lifted on {date}",
     showLifted: "Show lifted ones too",
     noneTitle: "No emergency stops",
-    readOnly: "You can see the emergency stops but cannot trigger one.",
+    readOnly: "You can see the emergency stops but cannot trigger one. Only people with the role “Emergency stop” (killswitch) can. It is assigned at the identity provider or in the manager; the role mapping shows who holds it.",
     propagationHeader: "Effect",
     propagationAuto: "Takes effect within 2 seconds",
     checkPropagation: "Check",
