@@ -209,11 +209,11 @@ export interface Api {
   restoreRelease(appId: string, releaseId: string): R<"/api/v1/apps/{app_id}/releases/{release_id}:restore", "post">;
   /** Capability changes and changed files from one version to another (spec S-12). */
   compareReleases(appId: string, releaseId: string, otherId: string): R<"/api/v1/apps/{app_id}/releases/{release_id}/compare/{other_id}", "get">;
+  /** The app's security and data-protection sheet; the server decides the user or the full view. */
+  appSecuritySheet(appId: string): R<"/api/v1/apps/{app_id}/security-sheet", "get">;
   /** Download link: the files of one version as a ZIP archive that the import reads (owners). */
   releaseArchiveUrl(appId: string, releaseId: string): string;
   appDataFlows(appId: string): R<"/api/v1/apps/{app_id}/data-flows", "get">;
-  /** The app's security and data-protection sheet; the server decides the user or the full view. */
-  appSecuritySheet(appId: string): R<"/api/v1/apps/{app_id}/security-sheet", "get">;
 
   // Builder
   draft(appId: string): R<"/api/v1/apps/{app_id}/drafts/current", "get">;
@@ -589,6 +589,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
       cp.call("post", "/api/v1/apps/{app_id}/releases/{release_id}:rollback", { path: { app_id: appId, release_id: releaseId } }),
     withdrawRelease: (appId, releaseId) =>
       cp.call("post", "/api/v1/apps/{app_id}/releases/{release_id}:withdraw", { path: { app_id: appId, release_id: releaseId } }),
+    appSecuritySheet: (appId) => cp.call("get", "/api/v1/apps/{app_id}/security-sheet", { path: { app_id: appId } }),
     restoreRelease: (appId, releaseId) =>
       cp.call("post", "/api/v1/apps/{app_id}/releases/{release_id}:restore", { path: { app_id: appId, release_id: releaseId } }),
     compareReleases: (appId, releaseId, otherId) =>
@@ -598,7 +599,6 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     releaseArchiveUrl: (appId, releaseId) =>
       cp.url("/api/v1/apps/{app_id}/releases/{release_id}/archive", { path: { app_id: appId, release_id: releaseId } }),
     appDataFlows: (appId) => cp.call("get", "/api/v1/apps/{app_id}/data-flows", { path: { app_id: appId } }),
-    appSecuritySheet: (appId) => cp.call("get", "/api/v1/apps/{app_id}/security-sheet", { path: { app_id: appId } }),
 
     draft: (appId) => cp.call("get", "/api/v1/apps/{app_id}/drafts/current", { path: { app_id: appId } }),
     // The `?path=` form, because a file path contains slashes that a path

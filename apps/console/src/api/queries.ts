@@ -89,10 +89,10 @@ const READ_POLICY = {
   reviewCodeDiff: MINUTE,
   releases: 30 * SECOND,
   release: MINUTE,
+  appSecuritySheet: MINUTE,
   // Two immutable releases always compare the same.
   compareReleases: 10 * MINUTE,
   appDataFlows: 30 * SECOND,
-  appSecuritySheet: MINUTE,
   draft: 0,
   readFile: 0,
   publishPreview: 0,
