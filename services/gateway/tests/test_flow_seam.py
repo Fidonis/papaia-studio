@@ -864,7 +864,7 @@ async def test_without_a_token_for_flow_the_refusal_is_a_reason(
     assert sent["error"]["reason_codes"][0] == reason
     assert (opened.status_code, opened.json()["error"]["reason_codes"][0]) == (503, reason)
     state = "absent" if reason == "flow_not_connected" else "unavailable"
-    assert processes == {"state": state, "items": []}
+    assert processes == {"state": state, "items": [], "console": None}
 
 
 async def test_a_storage_failure_never_fails_the_start(

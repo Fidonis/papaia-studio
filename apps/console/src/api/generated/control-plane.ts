@@ -1245,6 +1245,26 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/apps/{app_id}/flow-links": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Links of one app with papaia Flow
+         * @description Owners, administrators, reviewers and compliance readers.
+         */
+        readonly get: operations["app_flow_links_api_v1_apps__app_id__flow_links_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/apps/{app_id}/handover": {
         readonly parameters: {
             readonly query?: never;
@@ -2265,6 +2285,26 @@ export interface paths {
          * @description Records of processing activities (GDPR Art. 30), JSON or CSV.
          */
         readonly get: operations["export_vvt_api_v1_exports_vvt_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/flow-links": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Which apps use which workflows
+         * @description Every app the caller may see that has a link with Flow, release in force.
+         */
+        readonly get: operations["flow_links_overview_api_v1_flow_links_get"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -5091,6 +5131,29 @@ export interface components {
             readonly via?: "ui" | "cli" | "builder" | "api";
         };
         /**
+         * AppFlowLinksOut
+         * @description The links of one release of one app.
+         */
+        readonly AppFlowLinksOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Links */
+            readonly links: readonly components["schemas"]["FlowLinkOut"][];
+            /** Manifest Only */
+            readonly manifest_only: boolean;
+            /** Name */
+            readonly name: string;
+            /** Release Id */
+            readonly release_id: string | null;
+            /** Release Number */
+            readonly release_number: number | null;
+            /** Slug */
+            readonly slug: string;
+        };
+        /**
          * AppFlowsOut
          * @description Information flows of one app (current release).
          */
@@ -7024,6 +7087,64 @@ export interface components {
         readonly FlowEnableRequestsOut: {
             /** Items */
             readonly items: readonly components["schemas"]["FlowEnableRequestOut"][];
+        };
+        /**
+         * FlowLinkFieldOut
+         * @description One value that crosses.
+         */
+        readonly FlowLinkFieldOut: {
+            /** Column */
+            readonly column: string | null;
+            /** Label */
+            readonly label: string | null;
+            /** Name */
+            readonly name: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            readonly source: "column" | "typed" | "link" | "person";
+        };
+        /**
+         * FlowLinkOut
+         * @description One link between an app and Flow.
+         */
+        readonly FlowLinkOut: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            readonly direction: "app_starts" | "flow_uses";
+            /** Enabled */
+            readonly enabled: boolean;
+            /** Fields */
+            readonly fields: readonly components["schemas"]["FlowLinkFieldOut"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "start" | "handover" | "step_handover" | "runs" | "assign" | "task";
+            /** Max Class */
+            readonly max_class: string | null;
+            /** Mode */
+            readonly mode: string | null;
+            /** Reads Runs */
+            readonly reads_runs: boolean;
+            /**
+             * Runs As
+             * @enum {string}
+             */
+            readonly runs_as: "person" | "run_person" | "assignee";
+            /** Step */
+            readonly step: string | null;
+            /** Table */
+            readonly table: string | null;
+            /** Table Class */
+            readonly table_class: string | null;
+            /** Target */
+            readonly target: string | null;
+            /** Workflow */
+            readonly workflow: string | null;
         };
         /**
          * FlowObservationBatch
@@ -14422,6 +14543,40 @@ export interface operations {
             };
         };
     };
+    readonly app_flow_links_api_v1_apps__app_id__flow_links_get: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description A release of this app; default: in force */
+                readonly release_id?: string | null;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppFlowLinksOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     readonly handover_banner_api_v1_apps__app_id__handover_get: {
         readonly parameters: {
             readonly query?: never;
@@ -16125,6 +16280,26 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly flow_links_overview_api_v1_flow_links_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["AppFlowLinksOut"][];
                 };
             };
         };

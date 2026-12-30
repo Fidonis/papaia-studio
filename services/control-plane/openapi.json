@@ -400,6 +400,69 @@
         "title": "AppCreate",
         "type": "object"
       },
+      "AppFlowLinksOut": {
+        "description": "The links of one release of one app.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/FlowLinkOut"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "manifest_only": {
+            "title": "Manifest Only",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "release_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Id"
+          },
+          "release_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Number"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_id",
+          "slug",
+          "name",
+          "release_id",
+          "release_number",
+          "manifest_only",
+          "links"
+        ],
+        "title": "AppFlowLinksOut",
+        "type": "object"
+      },
       "AppFlowsOut": {
         "description": "Information flows of one app (current release).",
         "properties": {
@@ -5360,6 +5423,198 @@
           "items"
         ],
         "title": "FlowEnableRequestsOut",
+        "type": "object"
+      },
+      "FlowLinkFieldOut": {
+        "description": "One value that crosses.",
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "column",
+              "typed",
+              "link",
+              "person"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "source",
+          "column",
+          "label"
+        ],
+        "title": "FlowLinkFieldOut",
+        "type": "object"
+      },
+      "FlowLinkOut": {
+        "description": "One link between an app and Flow.",
+        "properties": {
+          "direction": {
+            "enum": [
+              "app_starts",
+              "flow_uses"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FlowLinkFieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "start",
+              "handover",
+              "step_handover",
+              "runs",
+              "assign",
+              "task"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "max_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Class"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "reads_runs": {
+            "title": "Reads Runs",
+            "type": "boolean"
+          },
+          "runs_as": {
+            "enum": [
+              "person",
+              "run_person",
+              "assignee"
+            ],
+            "title": "Runs As",
+            "type": "string"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table"
+          },
+          "table_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Class"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow"
+          }
+        },
+        "required": [
+          "kind",
+          "direction",
+          "target",
+          "workflow",
+          "enabled",
+          "mode",
+          "runs_as",
+          "table",
+          "step",
+          "table_class",
+          "max_class",
+          "reads_runs",
+          "fields"
+        ],
+        "title": "FlowLinkOut",
         "type": "object"
       },
       "FlowObservationBatch": {
@@ -22163,6 +22418,69 @@
         ]
       }
     },
+    "/api/v1/apps/{app_id}/flow-links": {
+      "get": {
+        "description": "Owners, administrators, reviewers and compliance readers.",
+        "operationId": "app_flow_links_api_v1_apps__app_id__flow_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A release of this app; default: in force",
+            "in": "query",
+            "name": "release_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A release of this app; default: in force",
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppFlowLinksOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Links of one app with papaia Flow",
+        "tags": [
+          "flow-links"
+        ]
+      }
+    },
     "/api/v1/apps/{app_id}/handover": {
       "get": {
         "description": "Banner of a draft made from a Data handover; 404 for non-owners or other apps.",
@@ -24997,6 +25315,32 @@
         "summary": "Export Vvt",
         "tags": [
           "exports"
+        ]
+      }
+    },
+    "/api/v1/flow-links": {
+      "get": {
+        "description": "Every app the caller may see that has a link with Flow, release in force.",
+        "operationId": "flow_links_overview_api_v1_flow_links_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AppFlowLinksOut"
+                  },
+                  "title": "Response Flow Links Overview Api V1 Flow Links Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Which apps use which workflows",
+        "tags": [
+          "flow-links"
         ]
       }
     },

@@ -156,6 +156,21 @@ def register_flow_routes(  # noqa: PLR0915 - route table
                 found.setdefault(target.workflow, target.target)
         return found
 
+    def flow_console(state: State) -> str | None:
+        """Flow's console for links to a workflow or a run; only an https address."""
+        if state != "ready":
+            return None
+        links = gateway.links
+        if links is None:
+            url = gateway.rpc.flow_console_url
+        else:
+            configured = links.flow()
+            url = None if configured is None else configured.console_url
+        if url is None:
+            return None
+        url = url.rstrip("/")
+        return url if url.startswith("https://") else None
+
     @app.get("/gw/v1/flow/processes", include_in_schema=False)
     async def flow_processes(request: Request) -> Response:
         """The person's processes with their fields; empty with a state when Flow is not there."""
@@ -186,7 +201,9 @@ def register_flow_routes(  # noqa: PLR0915 - route table
             )
             for p in processes
         ]
-        return JSONResponse({"state": state, "items": items}, headers=_NO_STORE)
+        return JSONResponse(
+            {"state": state, "items": items, "console": flow_console(state)}, headers=_NO_STORE
+        )
 
     @app.get("/gw/v1/flow/delegation", include_in_schema=False)
     async def flow_delegation(request: Request) -> Response:

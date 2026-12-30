@@ -14825,6 +14825,301 @@
     "kind": "title"
   },
   {
+    "key": "features/processes/i18n:processes.app",
+    "text": "App",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.data",
+    "text": "What goes over",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.dataClass",
+    "text": "Data class",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.direction",
+    "text": "Direction",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.directions.app_starts",
+    "text": "App starts workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.directions.flow_uses",
+    "text": "Workflow uses app",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.entryLink",
+    "text": "link to the entry",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.intro",
+    "text": "Studio keeps pages and data, papaia Flow the workflows. This lists which workflows this app uses and which data goes over. The list follows from the app's version and is not kept by hand.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.introReview",
+    "text": "Which workflows of papaia Flow this version uses and which data goes over.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.assign",
+    "text": "Workflow assigns entries",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.handover",
+    "text": "Entries go on to a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.runs",
+    "text": "Reads own requests back",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.start",
+    "text": "Request with approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.step_handover",
+    "text": "Confirmation goes on to a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.task",
+    "text": "App shows a step of a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.manifestOnly",
+    "text": "The files of this version are no longer available, so the fields that go over are unknown.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.none",
+    "text": "This app uses no workflow of papaia Flow.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.notEnabled",
+    "text": "not enabled yet",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.openInFlow",
+    "text": "Open in papaia Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.openInFlowLabel",
+    "text": "Open workflow {name} in papaia Flow (new tab)",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.allDirections",
+    "text": "All directions",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.allWorkflows",
+    "text": "All workflows",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.count",
+    "text": "{count} links",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.empty",
+    "text": "No app uses a workflow that matches the selection.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.intro",
+    "text": "Which apps use which workflows of papaia Flow, in which direction. Shows what a change to a workflow affects. Derived from the versions in force; runs and people do not appear here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.search",
+    "text": "Search",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.searchHint",
+    "text": "App, target or workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.title",
+    "text": "Workflows",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.person",
+    "text": "person the entry is assigned to",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.readsRuns",
+    "text": "shows the state",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAs",
+    "text": "Runs as",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAsValues.assignee",
+    "text": "the person the step is assigned to",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAsValues.person",
+    "text": "the person who sends",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAsValues.run_person",
+    "text": "the person the workflow runs for (who started it or its owner)",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.setInFlow",
+    "text": "set in papaia Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.table",
+    "text": "Table {table}",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.title",
+    "text": "Workflows",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.typed",
+    "text": "typed in",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.action",
+    "text": "Request a workflow",
+    "kind": "button"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.copied",
+    "text": "Text copied.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.copy",
+    "text": "Copy text",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.existing",
+    "text": "Existing workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.existingEmpty",
+    "text": "Choose a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.flowAbsent",
+    "text": "papaia Flow cannot be reached right now.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.inputs",
+    "text": "What the workflow gets",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.inputsHint",
+    "text": "Fields, for example customer, date, amount",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.intro",
+    "text": "Workflows are set up by the administration of papaia Flow. If the workflow exists, ask here for it to be enabled for apps; the platform administration gets a task.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.library",
+    "text": "Workflows in papaia Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.missingIntro",
+    "text": "Describe what the workflow should get and give back. Pass the text on to the administration of papaia Flow.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.missingTitle",
+    "text": "The workflow does not exist yet",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.noneToEnable",
+    "text": "Every workflow you may start is enabled or requested already.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.note",
+    "text": "What for",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.outputs",
+    "text": "What should come back",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.outputsHint",
+    "text": "For example approval or rejection, a note to the person",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.question",
+    "text": "Your workflow is missing?",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.request",
+    "text": "Request enabling",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.requested",
+    "text": "Requested. The platform administration gets a task.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.title",
+    "text": "Request a workflow",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.workflow",
+    "text": "Workflow",
+    "kind": "text"
+  },
+  {
     "key": "features/runner/i18n:device.capture.cameraPreview",
     "text": "Camera preview",
     "kind": "text"
