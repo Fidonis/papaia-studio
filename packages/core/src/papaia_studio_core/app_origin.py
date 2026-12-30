@@ -203,11 +203,18 @@ def site_relation(host_a: str, host_b: str) -> SiteRelation:
 
 
 def origin_mode(public_url: str, app_origin: str) -> OriginMode:
-    """Single domain when the app host lies below the studio host's base domain."""
+    """Single domain when the app host lies below the studio host's base domain.
+
+    A base of one label is a top-level domain (``localhost``, ``internal``): by
+    the default rule of the public suffix list two names below it are separate
+    sites (``studio.localhost`` and ``studio-apps.localhost``). Only an app host
+    below the studio host itself shares the site then.
+    """
     studio = (urlsplit(public_url).hostname or "").lower()
     app = (urlsplit(app_origin).hostname or "").lower()
     base = _parent(studio)
-    if base != studio and (app == base or app.endswith("." + base)):
+    site = base if "." in base else studio
+    if base != studio and (app == site or app.endswith("." + site)):
         return OriginMode.SINGLE_DOMAIN
     return OriginMode.TWO_ORIGINS
 

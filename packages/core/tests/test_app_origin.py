@@ -112,6 +112,15 @@ def test_site_relation(console: str, app: str, relation: SiteRelation) -> None:
             "https://apps.itest.papaia.localhost:8443",
             OriginMode.SINGLE_DOMAIN,
         ),
+        # Below a top-level domain of one label two names are separate sites.
+        (
+            "https://papaia-studio.localhost",
+            "https://papaia-studio-apps.localhost",
+            OriginMode.TWO_ORIGINS,
+        ),
+        ("https://studio.x.localhost", "https://apps.x.localhost", OriginMode.SINGLE_DOMAIN),
+        ("https://studio.localhost", "https://apps.studio.localhost", OriginMode.SINGLE_DOMAIN),
+        ("https://studio.internal", "https://apps.internal", OriginMode.TWO_ORIGINS),
     ],
 )
 def test_origin_mode(public: str, app: str, mode: OriginMode) -> None:
