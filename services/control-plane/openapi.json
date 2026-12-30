@@ -12658,6 +12658,35 @@
         "title": "ReviewCodeDiffOut",
         "type": "object"
       },
+      "ReviewDataSheetOut": {
+        "description": "The data sheet of a reviewed release: its tables and how long rows are kept.",
+        "properties": {
+          "retention_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Days"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewTableOut"
+            },
+            "title": "Tables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "retention_days",
+          "tables"
+        ],
+        "title": "ReviewDataSheetOut",
+        "type": "object"
+      },
       "ReviewDecisionOut": {
         "description": "One approver decision on a review.\n\n``decided_by_name`` is the display name of the person who decided (never\nthe subject id): the next approver must know whom to ask (ADR-0065).\n``reason`` is what the person wrote; everybody who may read the review reads it.",
         "properties": {
@@ -12769,6 +12798,16 @@
             "title": "Counts",
             "type": "object"
           },
+          "data_sheet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDataSheetOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "findings": {
             "items": {
               "$ref": "#/components/schemas/CheckFindingOut"
@@ -12829,6 +12868,65 @@
           "company_memory_models"
         ],
         "title": "ReviewDiffOut",
+        "type": "object"
+      },
+      "ReviewGrantOut": {
+        "description": "Who may do what with the rows of one app table.",
+        "properties": {
+          "assign": {
+            "default": false,
+            "title": "Assign",
+            "type": "boolean"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "operations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Operations",
+            "type": "array"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "string"
+          },
+          "who": {
+            "enum": [
+              "owner",
+              "group",
+              "audience"
+            ],
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "who",
+          "operations",
+          "rows"
+        ],
+        "title": "ReviewGrantOut",
         "type": "object"
       },
       "ReviewModelOut": {
@@ -13144,6 +13242,56 @@
           "role"
         ],
         "title": "ReviewRoleIn",
+        "type": "object"
+      },
+      "ReviewTableOut": {
+        "description": "One app table of a reviewed release in words: class, personal columns, rights.",
+        "properties": {
+          "columns": {
+            "title": "Columns",
+            "type": "integer"
+          },
+          "data_class": {
+            "enum": [
+              "public",
+              "internal",
+              "partner_contact",
+              "personal",
+              "employee",
+              "confidential",
+              "special",
+              "professional_secret"
+            ],
+            "title": "Data Class",
+            "type": "string"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewGrantOut"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "personal_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Personal Columns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "data_class",
+          "columns",
+          "personal_columns",
+          "grants"
+        ],
+        "title": "ReviewTableOut",
         "type": "object"
       },
       "ReviewTierOut": {

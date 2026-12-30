@@ -25790,6 +25790,51 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.sheet.group",
+    "text": "Gruppe {group}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.noTables",
+    "text": "Die App legt keine eigenen Tabellen an.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.personal",
+    "text": "Personenbezogene Spalten",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.retention",
+    "text": "Einträge werden aufbewahrt",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.rights",
+    "text": "Wer darf was",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.table",
+    "text": "Tabelle „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.tableFacts.one",
+    "text": "{class}, {count} Spalte",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.tableFacts.other",
+    "text": "{class}, {count} Spalten",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.title",
+    "text": "Datenblatt",
+    "kind": "title"
+  },
+  {
     "key": "i18n:base.review.summary.audience",
     "text": "Personenkreis",
     "kind": "text"

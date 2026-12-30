@@ -349,3 +349,36 @@ describe("ReviewDetailView order on a small screen (usability review)", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe("ReviewDetailView data sheet (usability review)", () => {
+  it("reads the tables in words", async () => {
+    const detail: ReviewDetail = {
+      ...REVIEW,
+      diff: {
+        ...REVIEW.diff,
+        data_sheet: {
+          retention_days: 90,
+          tables: [
+            {
+              name: "entries",
+              data_class: "personal",
+              columns: 3,
+              personal_columns: ["driver"],
+              grants: [
+                { who: "owner", group: null, label: null, operations: ["read", "insert"], rows: "all", assign: false },
+                { who: "group", group: "purchasing", label: "Purchasing", operations: ["read"], rows: "all", assign: false },
+              ],
+            },
+          ],
+        },
+      },
+    };
+    const { container } = renderWithProviders(<ReviewDetailView detail={detail} />, { routes: CODE_ROUTES });
+    const sheet = await screen.findByRole("region", { name: "Data sheet" });
+    expect(within(sheet).getByText("90 days")).toBeInTheDocument();
+    expect(within(sheet).getByRole("heading", { level: 3, name: /Table “entries” Personal data, 3 columns/u })).toBeInTheDocument();
+    expect(within(sheet).getByText("driver")).toBeInTheDocument();
+    expect(within(sheet).getByText(/^Purchasing: /u)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

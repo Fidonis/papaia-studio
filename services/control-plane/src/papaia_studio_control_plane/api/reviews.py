@@ -26,8 +26,11 @@ from papaia_studio_control_plane.api.schemas_console import (
     CheckFindingOut,
     FileDiffOut,
     ReviewCodeDiffOut,
+    ReviewDataSheetOut,
     ReviewDiffOut,
+    ReviewGrantOut,
     ReviewModelOut,
+    ReviewTableOut,
 )
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import ActorDep, AppContext, ContextDep, SessionDep
@@ -281,7 +284,34 @@ async def get_diff(
         approved_scopes=[str(s) for s in release.approved_scopes],
         company_memory_models=sorted(memory_models(manifest_from_mapping(release.manifest))),
         models=await _models(session, actor.tenant, release),
+        data_sheet=_data_sheet(release),
     )
+
+
+def _data_sheet(release: Release) -> ReviewDataSheetOut:
+    """The release's tables in words (usability review): what a reviewer reads before code."""
+    manifest = manifest_from_mapping(release.manifest)
+    tables = [
+        ReviewTableOut(
+            name=table.name,
+            data_class=table.class_.value,
+            columns=len(table.columns),
+            personal_columns=[c.name for c in table.columns if c.personal],
+            grants=[
+                ReviewGrantOut(
+                    who=grant.who.kind.value,
+                    group=grant.who.id,
+                    label=grant.who.label,
+                    operations=sorted(op.value for op in grant.operations),
+                    rows=grant.rows.value,
+                    assign=grant.assign,
+                )
+                for grant in table.grants
+            ],
+        )
+        for table in manifest.spec.store.tables
+    ]
+    return ReviewDataSheetOut(retention_days=manifest.metadata.retention_days, tables=tables)
 
 
 _LOCATIONS = frozenset({"local", "eu", "third_country"})
@@ -309,14 +339,16 @@ async def _models(session: AsyncSession, tenant: str, release: Release) -> list[
     for alias in sorted(with_data):
         model = catalog.get(alias)
         backends = [b for b in (model.backends if model is not None else []) if isinstance(b, dict)]
-        locations = [str(b.get("location")) for b in backends if b.get("location") in _LOCATIONS]
+        # One entry per backend in both lists, so the console can pair them by index.
+        backends = [b for b in backends if b.get("location") in _LOCATIONS]
+        locations = [str(b["location"]) for b in backends]
         hosts = [urlsplit(str(b.get("base_url", ""))).hostname or "" for b in backends]
         out.append(
             ReviewModelOut(
                 alias=alias,
                 with_data=with_data[alias],
                 locations=locations,  # type: ignore[arg-type]
-                hosts=[h for h in hosts if h],
+                hosts=hosts,
                 max_class=None if model is None else model.max_class,
             )
         )

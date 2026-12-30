@@ -25790,6 +25790,51 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.sheet.group",
+    "text": "Group {group}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.noTables",
+    "text": "The app keeps no tables of its own.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.personal",
+    "text": "Personal columns",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.retention",
+    "text": "Entries are kept for",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.rights",
+    "text": "Who may do what",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.table",
+    "text": "Table “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.tableFacts.one",
+    "text": "{class}, {count} column",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.tableFacts.other",
+    "text": "{class}, {count} columns",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.title",
+    "text": "Data sheet",
+    "kind": "title"
+  },
+  {
     "key": "i18n:base.review.summary.audience",
     "text": "Audience",
     "kind": "text"

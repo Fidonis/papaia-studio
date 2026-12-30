@@ -511,6 +511,35 @@ class ReviewModelOut(Output):
     max_class: str | None = None
 
 
+class ReviewGrantOut(Output):
+    """Who may do what with the rows of one app table."""
+
+    who: Literal["owner", "group", "audience"]
+    group: str | None = None
+    #: Display name of the group as the builder stored it; never used for decisions.
+    label: str | None = None
+    operations: list[str]
+    rows: str
+    assign: bool = False
+
+
+class ReviewTableOut(Output):
+    """One app table of a reviewed release in words: class, personal columns, rights."""
+
+    name: str
+    data_class: DataClassName
+    columns: int
+    personal_columns: list[str]
+    grants: list[ReviewGrantOut]
+
+
+class ReviewDataSheetOut(Output):
+    """The data sheet of a reviewed release: its tables and how long rows are kept."""
+
+    retention_days: int | None
+    tables: list[ReviewTableOut]
+
+
 class ReviewDiffOut(Output):
     """What a reviewer needs to decide: typed changes and findings of the release."""
 
@@ -528,6 +557,7 @@ class ReviewDiffOut(Output):
         description="Model aliases that get what the company keeps (ADR-0102).",
     )
     models: list[ReviewModelOut] = Field(default_factory=list)
+    data_sheet: ReviewDataSheetOut | None = None
 
 
 class DataSheetOut(Output):

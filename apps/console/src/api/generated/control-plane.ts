@@ -9902,6 +9902,16 @@ export interface components {
             readonly release_number: number;
         };
         /**
+         * ReviewDataSheetOut
+         * @description The data sheet of a reviewed release: its tables and how long rows are kept.
+         */
+        readonly ReviewDataSheetOut: {
+            /** Retention Days */
+            readonly retention_days: number | null;
+            /** Tables */
+            readonly tables: readonly components["schemas"]["ReviewTableOut"][];
+        };
+        /**
          * ReviewDecisionOut
          * @description One approver decision on a review.
          *
@@ -9959,6 +9969,7 @@ export interface components {
             readonly counts: {
                 readonly [key: string]: number;
             };
+            readonly data_sheet?: components["schemas"]["ReviewDataSheetOut"] | null;
             /** Findings */
             readonly findings: readonly components["schemas"]["CheckFindingOut"][];
             /** Models */
@@ -9981,6 +9992,30 @@ export interface components {
             };
             /** Tier */
             readonly tier: string;
+        };
+        /**
+         * ReviewGrantOut
+         * @description Who may do what with the rows of one app table.
+         */
+        readonly ReviewGrantOut: {
+            /**
+             * Assign
+             * @default false
+             */
+            readonly assign?: boolean;
+            /** Group */
+            readonly group?: string | null;
+            /** Label */
+            readonly label?: string | null;
+            /** Operations */
+            readonly operations: readonly string[];
+            /** Rows */
+            readonly rows: string;
+            /**
+             * Who
+             * @enum {string}
+             */
+            readonly who: "owner" | "group" | "audience";
         };
         /**
          * ReviewModelOut
@@ -10103,6 +10138,25 @@ export interface components {
         readonly ReviewRoleIn: {
             /** Role */
             readonly role: string;
+        };
+        /**
+         * ReviewTableOut
+         * @description One app table of a reviewed release in words: class, personal columns, rights.
+         */
+        readonly ReviewTableOut: {
+            /** Columns */
+            readonly columns: number;
+            /**
+             * Data Class
+             * @enum {string}
+             */
+            readonly data_class: "public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret";
+            /** Grants */
+            readonly grants: readonly components["schemas"]["ReviewGrantOut"][];
+            /** Name */
+            readonly name: string;
+            /** Personal Columns */
+            readonly personal_columns: readonly string[];
         };
         /**
          * ReviewTierOut
