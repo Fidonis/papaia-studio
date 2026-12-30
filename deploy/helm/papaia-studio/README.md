@@ -87,6 +87,7 @@ All values are documented inline in [values.yaml](values.yaml) and validated by
 | `outbound.tokenEndpointAllowlist` / `outbound.allowHosts` | `[]` | One list feeds gateway and control plane (ADR-0035) |
 | `oidc.claims.subject` / `oidc.graphBaseUrl` | `sub` / Graph v1.0 | `oid` for Entra ID directly (S7) |
 | `identity.grantRefreshSeconds`, `connectors.contextAssertionTtl`, `kiosk.acrValues`, `knowledgeMap.url`, `dataSources.*` | see values.yaml | Release 0.2 features (M6, S1, S9, KM-5, C3, C9) |
+| `files.maxBytes` / `files.clamavUrl` / `files.clamavTimeoutSeconds` | `20971520` / `""` / `60` | Files people pick in apps (ADR-0117): largest file (the Ingress must let it through), clamd that scans every file (empty: no scanner; under `kritis` no file is taken then), longest scan |
 | `speech.model` / `speech.maxBytes` / `speech.timeoutSeconds` | `""` / `1048576` / `60` | Speech recognition (ADR-0090): alias of the model catalog whose backends serve `/audio/transcriptions`; empty: apps offer typing only |
 | `documents.maxTokens` / `documents.timeoutSeconds` | `8192` / `120` | Reading documents (ADR-0103): longest answer in tokens, longest reading in seconds |
 | `mail.*` | off | Outbound mail as a checked sink (ADR-0043); password key `smtp-password`, egress rule `mail.egress` |

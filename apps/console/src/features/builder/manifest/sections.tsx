@@ -317,7 +317,7 @@ export function LlmSection(): ReactNode {
   );
 }
 
-/** Photos and speech are separate choices with a class each; a file may still list both in one entry. */
+/** Photos, files and speech are separate choices with a class each; a manifest may still list several in one entry. */
 export function MediaSection(): ReactNode {
   const { data, edit, issue, readOnly } = useForm();
   const tr = useI18n();
@@ -325,7 +325,7 @@ export function MediaSection(): ReactNode {
   const media = permissions(data, ["media"]);
   return (
     <FormSection title={t("manifestForm.section.media")} description={t("manifestForm.section.mediaIntro")}>
-      {(["photo", "speech"] as const).map((capture) => {
+      {(["photo", "file", "speech"] as const).map((capture) => {
         const entries = media.filter((p) => strings(p.value, ["capture"]).includes(capture));
         return (
           <div key={capture} className="stack-sm">
@@ -354,8 +354,8 @@ export function MediaSection(): ReactNode {
                 <div key={index} className="manifest-card">
                   <At path={path}>
                     <SelectField
-                      label={t(capture === "photo" ? "manifestForm.media.class" : "manifestForm.media.speechClass")}
-                      hint={t(capture === "photo" ? "manifestForm.media.classHint" : "manifestForm.media.speechClassHint")}
+                      label={t(capture === "photo" ? "manifestForm.media.class" : capture === "file" ? "manifestForm.media.fileClass" : "manifestForm.media.speechClass")}
+                      hint={t(capture === "photo" ? "manifestForm.media.classHint" : capture === "file" ? "manifestForm.media.fileClassHint" : "manifestForm.media.speechClassHint")}
                       required
                       value={text(value, ["class"])}
                       emptyLabel={t("manifestForm.none")}

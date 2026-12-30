@@ -47,6 +47,7 @@ console. Write code only for what blocks cannot do.
 | Photos or a PDF of a document | `studio.media.captureDocument({maxPages: 4})` | as for a photo |
 | Read a document into fields | `studio.documents.read({model: "<alias>", pages, fields})`; let the person check every value before saving | as for a photo, plus `{kind: llm, models: [<alias>], with_data: true}`; the model must read images |
 | Turn a dictated or typed text into fields | `studio.documents.read({model: "<alias>", text, fields})`; let the person check every value before saving | `{kind: llm, models: [<alias>], with_data: true}` |
+| Keep a file a person picks (PDF, picture, text/CSV, Word/Excel/PowerPoint without macros) | `studio.files.pick()`, `studio.files.info(id)`, `studio.files.open(id)`; store the id in an `attachment` column | `{kind: media, capture: [file], class: <class>}` |
 | Speech to text | `studio.media.listen({maxSeconds: 15})` | `{kind: media, capture: [speech], class: <class>}` |
 | Send a request to a papaia Flow process, see its state | `studio.flow.start("<target>", input)`, `studio.flow.runs("<target>")` | `{kind: egress, channel: flow, targets: [<target>]}` |
 | Save an entry and hand it over to a process in one step | `studio.store.insert("<table>", row, {process: {target, fields, key}})`, `studio.flow.submit(…)`, `studio.flow.entries(…)` | `store` and `egress` as above |

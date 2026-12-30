@@ -138,6 +138,7 @@ const TYPE_WORDS: readonly (readonly [ColumnType, RegExp])[] = [
   ["date", /(?<!\p{L})(?:am|von|bis|ab|on|from|until)$/iu],
   ["boolean", whole("erledigt|genehmigt|abgegeben|vorhanden|bezahlt|erhalten|geprüft|geprueft|bestätigt|bestaetigt|anwesend|zugestimmt|ja/nein|ja oder nein|done|approved|paid|present|confirmed|returned|yes/no|ok\\?")],
   ["photo", /(foto|bild|photo|picture|image)/iu],
+  ["file", /(datei|anhang|attachment|(?<!\p{L})file(?!\p{L}))/iu],
   ["longtext", /(notiz|bemerkung|beschreibung|kommentar|hinweis|note|remark|description|comment)/iu],
   // Planned and actual figures of controlling (CT-1).
   // "Plan", "Ist" and "Soll" are also ordinary words ("Was ist passiert"): only a label of two words at most.

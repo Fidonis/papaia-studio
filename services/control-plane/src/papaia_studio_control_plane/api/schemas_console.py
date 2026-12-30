@@ -205,6 +205,9 @@ class LaunchOut(Output):
     #: Class of the ``media`` permission (S6): the shell's photo dialog names
     #: it, and every photo is labelled with it. ``None`` without photo capture.
     media_class: DataClassName | None = None
+    #: Class of the ``media`` entry that lets the app take files (ADR-0117): the
+    #: shell's file dialog names it. ``None`` without file capture.
+    file_class: DataClassName | None = None
     #: Store tables whose inserts the shell may queue offline (C2,
     #: ``spec.offline.tables``); the gateway still decides every insert.
     offline_tables: list[str] = []
@@ -734,15 +737,18 @@ class KillImpactOut(Output):
 
 
 class QuotaOut(Output):
-    """An LLM token budget and its use in the current period."""
+    """A budget and its use: LLM tokens per month, or what an app keeps (ADR-0118)."""
 
     id: str
     scope: Literal["app", "team", "default_app", "default_team"]
     target: str
-    kind: Literal["llm_tokens"]
+    kind: Literal["llm_tokens", "store_rows", "file_bytes"]
+    #: The limit set here; ``None``: none of its own (the default applies, or none).
     limit: int | None
+    #: The limit that applies, also when it comes from the default.
+    effective_limit: int | None = None
     used: int
-    period: Literal["month"]
+    period: Literal["month", "total"]
     enforced_by: Literal["gateway"]
 
 

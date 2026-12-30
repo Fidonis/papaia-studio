@@ -145,6 +145,12 @@ read before, whichever is higher. The app gets an attachment id; `studio.media.r
 the picture, and `export.create({format: "pdf", layout: "form", ...})` puts it into the PDF.
 Everything in the dialog works with the keyboard and in German and English.
 
+### Files
+
+A field of the type **File** keeps a document a person picks (PDF, picture, text or CSV, Word, Excel,
+PowerPoint without macros). The platform checks it by its content, can scan it for malware and hands
+it out only as a download. See [files.md](files.md).
+
 ## Where the figures come from
 
 After **Dashboard** or **Display** the builder asks for the source. Nothing is created until you choose

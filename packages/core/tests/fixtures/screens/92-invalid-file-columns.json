@@ -1,0 +1,78 @@
+{
+  "description": "A file column cannot be handed over to a process or be read from a document.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "note",
+            "type": "file"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "form",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "customer"
+              }
+            ],
+            "process": {
+              "target": "driver-orders",
+              "fields": [
+                {
+                  "name": "customer",
+                  "column": "customer"
+                },
+                {
+                  "name": "note",
+                  "column": "note"
+                }
+              ]
+            }
+          },
+          {
+            "id": "read",
+            "type": "document",
+            "table": "orders",
+            "model": "documents",
+            "fields": [
+              {
+                "column": "customer"
+              },
+              {
+                "column": "note"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "process_file",
+      "path": "/screens/0/blocks/0/process/fields/1/column"
+    },
+    {
+      "code": "document_field_file",
+      "path": "/screens/0/blocks/1/fields/1/column"
+    }
+  ]
+}

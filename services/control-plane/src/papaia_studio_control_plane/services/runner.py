@@ -88,6 +88,7 @@ from papaia_studio_core.manifest import (
     HomeScreenColor,
     HomeScreenSpec,
     Manifest,
+    MediaCapture,
     MediaPermission,
     TableOperation,
     table_access,
@@ -450,11 +451,21 @@ def ceiling(verdicts: Sequence[ScopeVerdict]) -> str:
 
 
 def media_class(manifest: Manifest) -> str | None:
-    """Class of the app's ``media`` permission (S6), as a wire value."""
+    """Class of the app's ``media`` permission for photos and speech (S6), as a wire value."""
     for permission in manifest.permissions_of(MediaPermission):
-        if permission.class_ is not None:
+        if permission.class_ is not None and set(permission.capture) != {MediaCapture.FILE}:
             return permission.class_.value
     return None
+
+
+def file_class(manifest: Manifest) -> str | None:
+    """Highest class of the ``media`` entries that take files (ADR-0117), as a wire value."""
+    classes = [
+        p.class_
+        for p in manifest.permissions_of(MediaPermission)
+        if p.class_ is not None and MediaCapture.FILE in p.capture
+    ]
+    return max(classes).value if classes else None
 
 
 def offline_tables(manifest: Manifest) -> list[str]:

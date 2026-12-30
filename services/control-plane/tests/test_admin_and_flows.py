@@ -834,6 +834,86 @@ async def test_quotas_usage_and_bundle(flow: Any) -> None:
     }
 
 
+async def test_storage_budgets_usage_and_bundle(flow: Any) -> None:
+    """Rows and file bytes per app (ADR-0118): defaults, overrides, use and bundle."""
+    await flow.touch(ADMIN, **ADMIN_CLAIMS)
+    app = await flow.create_app("receipts")
+    other = str(uuid.uuid4())
+    reported = await flow.api.client.put(
+        "/internal/v1/tenants/acme/storage-usage",
+        headers=INTERNAL,
+        json={
+            "apps": [
+                {"app_id": app["id"], "store_rows": 120, "file_bytes": 5_000_000, "later": 1},
+                {"app_id": other, "store_rows": 1, "file_bytes": 1},
+                {"app_id": "app-1", "store_rows": 1, "file_bytes": 1},
+            ]
+        },
+    )
+    assert reported.json() == {"accepted": 1}
+    again = await flow.api.client.put(
+        "/internal/v1/tenants/acme/storage-usage",
+        headers=INTERNAL,
+        json={"apps": [{"app_id": app["id"], "store_rows": 130, "file_bytes": 6_000_000}]},
+    )
+    assert again.json() == {"accepted": 1}
+
+    listed = await flow.api.request("GET", "/api/v1/quotas", ADMIN, claims=ADMIN_CLAIMS)
+    by_id = {q["id"]: q for q in listed.json()}
+    rows = by_id[f"store_rows:app:{app['id']}"]
+    assert (rows["used"], rows["limit"], rows["effective_limit"]) == (130, None, 1_000_000)
+    assert rows["kind"] == "store_rows" and rows["period"] == "total"
+    files = by_id[f"file_bytes:app:{app['id']}"]
+    assert (files["used"], files["effective_limit"]) == (6_000_000, 1 << 30)
+    assert by_id["store_rows:default_app"]["effective_limit"] == 1_000_000
+
+    bundle = await flow.api.client.get(
+        "/internal/v1/policy-bundle", params={"tenant": "acme"}, headers=INTERNAL
+    )
+    # Nothing set: the bundle stays as before (no storage keys at all).
+    assert "store_rows" not in bundle.json()["budgets"]
+    assert "app_store_rows" not in bundle.json()["budgets"]
+
+    for quota_id, limit in (
+        ("file_bytes:default_app", 2 << 30),
+        (f"store_rows:app:{app['id']}", 500),
+        ("store_rows:default_app", 1_000_000),  # the platform default: not in the bundle
+    ):
+        response = await flow.api.request(
+            "PUT", f"/api/v1/quotas/{quota_id}", ADMIN, claims=ADMIN_CLAIMS, json={"limit": limit}
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["limit"] == limit
+    for bad in ("store_rows:team:x", "store_rows:default_team", "file_bytes:app:nope"):
+        missing = await flow.api.request(
+            "PUT", f"/api/v1/quotas/{bad}", ADMIN, claims=ADMIN_CLAIMS, json={"limit": 1}
+        )
+        assert missing.status_code == 404, bad
+    denied = await flow.api.request(
+        "PUT",
+        "/api/v1/quotas/store_rows:default_app",
+        flow.AUTHOR,
+        claims=flow.author_claims(),
+        json={"limit": 1},
+    )
+    assert denied.status_code == 403
+    bundle = await flow.api.client.get(
+        "/internal/v1/policy-bundle", params={"tenant": "acme"}, headers=INTERNAL
+    )
+    budgets = bundle.json()["budgets"]
+    assert budgets["app_file_bytes"] == 2 << 30
+    assert budgets["store_rows"] == {app["id"]: 500}
+    assert "app_store_rows" not in budgets and "file_bytes" not in budgets
+    listed = await flow.api.request("GET", "/api/v1/quotas", ADMIN, claims=ADMIN_CLAIMS)
+    by_id = {q["id"]: q for q in listed.json()}
+    assert by_id[f"file_bytes:app:{app['id']}"]["effective_limit"] == 2 << 30
+    assert by_id[f"store_rows:app:{app['id']}"]["effective_limit"] == 500
+    # The LLM budget of the same app is a different quota.
+    assert (
+        by_id.get(f"app:{app['id']}") is None or by_id[f"app:{app['id']}"]["kind"] == "llm_tokens"
+    )
+
+
 async def test_a_clearance_is_removed_only_after_a_second_approval(flow: Any) -> None:
     """Removing a clearance can widen access (without rules the gateway derives clearances
     from the catalog), so it waits for another administrator like any power-granting change."""

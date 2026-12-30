@@ -5,15 +5,19 @@
 ``POST /gw/v1/kiosk/enrol``                    redeem an enrolment code (no session), S9
 ``POST /gw/v1/attachments``                    upload a JPEG photo (session, CSRF, frame), S6
 ``GET /gw/v1/attachments/{id}``                read a photo (session, frame), S6
+``POST /gw/v1/files``                          upload a picked file (session, CSRF, frame), ADR-0117
+``GET /gw/v1/files/{id}``                      read a picked file (session, frame), ADR-0117
 ``POST /gw/v1/speech``                         text of a recording (session, CSRF, frame), ADR-0090
 ``POST /gw/v1/builder/knowledge-hints``        where data for a purpose lives (session), KM-5
 ``GET /gw/v1/me/tasks``                        "Meine Aufgaben" of every module, PLT-81
 ``GET /gw/v1/tasks/{task_id}``                 which app serves a Flow task (session), S-18
 =============================================  ==============================================
 
-Photo and speech routes name the app and the frame in headers rather than in the URL so
-frame tokens never appear in proxy access logs: ``X-Papaia-Studio-App``
-(slug), ``X-Papaia-Studio-Version`` (release id) and ``X-Papaia-Studio-Frame``.
+Photo, file and speech routes name the app and the frame in headers rather than in the URL
+so frame tokens never appear in proxy access logs: ``X-Papaia-Studio-App``
+(slug), ``X-Papaia-Studio-Version`` (release id) and ``X-Papaia-Studio-Frame``. A file's
+name travels percent-encoded in ``X-Papaia-Studio-File-Name``; the type the browser
+names is ignored, the gateway decides it from the content.
 """
 
 from __future__ import annotations
@@ -21,7 +25,7 @@ from __future__ import annotations
 import logging
 import re
 from typing import TYPE_CHECKING, Annotated
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, quote, unquote
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
@@ -30,7 +34,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from papaia_studio_core.metrics import Counter
 from papaia_studio_core.observability import current_request_id
-from papaia_studio_gateway.attachments import MAX_ATTACHMENT_BYTES
+from papaia_studio_gateway.attachments import MAX_ATTACHMENT_BYTES, AttachmentRecord
 from papaia_studio_gateway.controlplane import ControlPlaneError
 from papaia_studio_gateway.correlation import current_correlation_id
 from papaia_studio_gateway.errors import ErrorCode, RpcError, reason_error
@@ -57,7 +61,7 @@ from papaia_studio_gateway.web import (
 if TYPE_CHECKING:
     from papaia_studio_gateway.app import Gateway
 
-__all__ = ["register_device_routes", "rest_error"]
+__all__ = ["file_headers", "register_device_routes", "rest_error"]
 
 _LOG = logging.getLogger("papaia_studio.gateway.devices")
 _NO_STORE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
@@ -105,6 +109,30 @@ def rest_error(error: RpcError) -> JSONResponse:
     if status == 200:  # noqa: PLR2004
         status = _REST_STATUS.get(error.code, 403)
     return JSONResponse(error.envelope(), status_code=status, headers=headers)
+
+
+#: Longest percent-encoded file name header (255 characters, each up to 12 encoded bytes).
+_MAX_NAME_HEADER = 3_072
+
+
+def file_headers(record: AttachmentRecord) -> dict[str, str]:
+    """Headers of a served file (ADR-0117).
+
+    The type is the one found in the content and the browser may not guess
+    another (``nosniff``). A picture encoded again by the gateway may be shown
+    in a page; everything else is a download. The sandbox CSP keeps even a
+    file opened directly from running anything on this origin.
+    """
+    name = record.name or "file"
+    ascii_name = name.encode("ascii", "replace").decode("ascii").replace('"', "_")
+    disposition = "inline" if record.mime.startswith("image/") else "attachment"
+    return {
+        **_NO_STORE,
+        "Content-Disposition": f'{disposition}; filename="{ascii_name}"; '
+        f"filename*=UTF-8''{quote(name)}",
+        "Content-Security-Policy": "sandbox; default-src 'none'",
+        "Cross-Origin-Resource-Policy": "same-origin",
+    }
 
 
 def _bad_request() -> Response:
@@ -288,6 +316,68 @@ def register_device_routes(  # noqa: PLR0915 - route table
                 "Cross-Origin-Resource-Policy": "same-origin",
             },
         )
+
+    # ----------------------------------------------------------------- files
+    @app.post("/gw/v1/files")
+    async def upload_file(request: Request) -> Response:  # noqa: PLR0911 - one exit per failure
+        """Store a file the shell's file dialog picked (ADR-0117) after the content checks."""
+        session = await gateway.load_session(request)
+        if session is None:
+            return rest_error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
+        if is_cross_site(request, config.public_url) or not gateway.csrf_ok(request, session):
+            gateway.security.emit("csrf_failure", tenant=session.identity.tenant, path="files")
+            return rest_error(RpcError.gateway(ErrorCode.CSRF_FAILED))
+        target = _app_headers(request)
+        if target is None:
+            return rest_error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "app headers"))
+        raw_name = request.headers.get("x-papaia-studio-file-name", "")
+        try:
+            name = unquote(raw_name, errors="strict") if len(raw_name) <= _MAX_NAME_HEADER else ""
+        except UnicodeDecodeError:
+            name = ""
+        if not name:
+            return rest_error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "file name"))
+        limit = gateway.rpc.settings.files.max_bytes
+        try:
+            data = await read_body(request, limit)
+        except BodyTooLargeError:
+            return rest_error(reason_error("file_too_large", ErrorCode.PAYLOAD_TOO_LARGE))
+        slug, version, frame = target
+        try:
+            record = await gateway.rpc.upload_file(
+                session, slug=slug, version=version, frame=frame, data=data, name=name
+            )
+        except RpcError as exc:
+            return rest_error(exc)
+        return JSONResponse(
+            {
+                "id": record.id,
+                "name": record.name,
+                "bytes": record.size_bytes,
+                "mime": record.mime.split(";")[0],
+                "status": record.status,
+            },
+            status_code=201,
+            headers=_NO_STORE,
+        )
+
+    @app.get("/gw/v1/files/{attachment_id}")
+    async def read_file(attachment_id: str, request: Request) -> Response:
+        """Serve one of the app's files: a download, never a page of this origin."""
+        session = await gateway.load_session(request)
+        if session is None:
+            return rest_error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
+        target = _app_headers(request)
+        if target is None or not _UUID.fullmatch(attachment_id):
+            return rest_error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "attachment"))
+        slug, version, frame = target
+        try:
+            record = await gateway.rpc.read_file(
+                session, slug=slug, version=version, frame=frame, attachment_id=attachment_id
+            )
+        except RpcError as exc:
+            return rest_error(exc)
+        return Response(record.data, media_type=record.mime, headers=file_headers(record))
 
     # ---------------------------------------------------------------- speech
     @app.post("/gw/v1/speech")

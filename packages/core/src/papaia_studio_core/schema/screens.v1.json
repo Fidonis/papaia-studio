@@ -485,9 +485,10 @@
             "date",
             "datetime",
             "choice",
-            "photo"
+            "photo",
+            "file"
           ],
-          "description": "choice and longtext are stored as text, photo as an attachment (captured through the shell)."
+          "description": "choice and longtext are stored as text, photo and file as an attachment (captured or chosen through the shell; a file is checked by content, ADR-0117)."
         },
         "options": {
           "type": "array",

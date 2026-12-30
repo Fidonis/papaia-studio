@@ -17,8 +17,8 @@ export const SCREENS_PATH = "app.screens.json";
 
 export type Width = "full" | "half" | "third" | "quarter";
 export const WIDTHS: readonly Width[] = ["full", "half", "third", "quarter"];
-export type ColumnType = "text" | "longtext" | "integer" | "decimal" | "boolean" | "date" | "datetime" | "choice" | "photo";
-export const COLUMN_TYPES: readonly ColumnType[] = ["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice", "photo"];
+export type ColumnType = "text" | "longtext" | "integer" | "decimal" | "boolean" | "date" | "datetime" | "choice" | "photo" | "file";
+export const COLUMN_TYPES: readonly ColumnType[] = ["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice", "photo", "file"];
 export const DATA_CLASSES = ["public", "internal", "partner_contact", "personal", "employee", "confidential", "special", "professional_secret"] as const;
 export type DataClass = (typeof DATA_CLASSES)[number];
 
@@ -623,7 +623,7 @@ export function screenFields(screens: Screens, screen: Screen, viewFields: Field
   const found = new Map<string, KnownField>();
   for (const block of screen.blocks) {
     if (!("source" in block)) continue;
-    for (const field of sourceFields(screens, block.source, viewFields)) if (field.type !== "photo" && !found.has(field.name)) found.set(field.name, field);
+    for (const field of sourceFields(screens, block.source, viewFields)) if (field.type !== "photo" && field.type !== "file" && !found.has(field.name)) found.set(field.name, field);
   }
   return [...found.values()];
 }
@@ -776,8 +776,8 @@ export function addColumn(screens: Screens, name: string, column: Column): Scree
     screens: next.screens.map((s) => ({
       ...s,
       blocks: s.blocks.map((b) => {
-        // A photo cannot be read from a document.
-        const asks = b.type === "form" || (b.type === "document" && column.type !== "photo");
+        // A photo or a file cannot be read from a document.
+        const asks = b.type === "form" || (b.type === "document" && column.type !== "photo" && column.type !== "file");
         return asks && b.table === name && !b.fields.some((f) => f.column === column.name) ? { ...b, fields: [...b.fields, { column: column.name }] } : b;
       }),
     })),
@@ -1229,12 +1229,12 @@ export function addBlock(screens: Screens, screenId: string, type: PaletteType, 
       break;
     }
     case "document": {
-      let table = tables(next).find((t) => !isChecklistTable(t) && t.columns.some((c) => c.type !== "photo"));
+      let table = tables(next).find((t) => !isChecklistTable(t) && t.columns.some((c) => c.type !== "photo" && c.type !== "file"));
       if (table === undefined) {
         table = newTable(next, texts.entries);
         next = upsertTable(next, table);
       }
-      block = { id, type, title: texts.document, model: texts.imageModel ?? "default", table: table.name, fields: table.columns.filter((c) => c.type !== "photo").slice(0, 40).map((c) => ({ column: c.name })), maxPages: 4 };
+      block = { id, type, title: texts.document, model: texts.imageModel ?? "default", table: table.name, fields: table.columns.filter((c) => c.type !== "photo" && c.type !== "file").slice(0, 40).map((c) => ({ column: c.name })), maxPages: 4 };
       if (texts.document === undefined) block = compact(block);
       break;
     }
@@ -1436,7 +1436,7 @@ export function tidyVoice(screens: Screens): Screens {
 /** Form fields that take spoken words. */
 export function spokenColumns(screens: Screens, form: FormBlock): readonly Column[] {
   const columns = findTable(screens, form.table)?.columns ?? [];
-  return form.fields.flatMap((f) => columns.find((c) => c.name === f.column) ?? []).filter((c) => c.type !== "photo" && c.type !== "boolean");
+  return form.fields.flatMap((f) => columns.find((c) => c.name === f.column) ?? []).filter((c) => c.type !== "photo" && c.type !== "file" && c.type !== "boolean");
 }
 
 /** Changes the voice section; an app without one gets it. */

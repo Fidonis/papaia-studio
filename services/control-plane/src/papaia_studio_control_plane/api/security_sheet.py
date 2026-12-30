@@ -38,7 +38,13 @@ from papaia_studio_control_plane.api.schemas_console import (
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import ActorDep, ContextDep, SessionDep
 from papaia_studio_control_plane.errors import not_found
-from papaia_studio_control_plane.models import App, Release, Review, ReviewDecision
+from papaia_studio_control_plane.models import (
+    App,
+    FileSafetyReport,
+    Release,
+    Review,
+    ReviewDecision,
+)
 from papaia_studio_control_plane.roles import COMPLIANCE_READERS, Role
 from papaia_studio_control_plane.services import apps as app_service
 from papaia_studio_control_plane.services.common import get_app, owner_subs
@@ -47,6 +53,9 @@ from papaia_studio_core.manifest import (
     EgressChannel,
     EgressPermission,
     GrantSubjectKind,
+    Manifest,
+    MediaCapture,
+    MediaPermission,
     manifest_from_mapping,
 )
 from papaia_studio_core.scopes import ScopeKind, format_scope, scopes_from_manifest
@@ -74,6 +83,23 @@ class SheetApprovalOut(Output):
     #: Display name of the approver; ``None`` in the user view.
     approver: str | None = None
     self_approval: bool = False
+
+
+class SheetFilesOut(Output):
+    """How the app keeps files people pick (ADR-0117); ``None`` on the sheet without files."""
+
+    #: Class every stored file is labelled with (at least; the frame's label joins it).
+    data_class: DataClassName
+    #: Groups of permitted types as the gateway last reported them; empty when unknown.
+    kinds: list[str] = Field(default_factory=list)
+    #: Largest file in bytes; ``None`` when the gateway has not reported yet.
+    max_bytes: int | None = None
+    #: ``on`` (a malware scanner reads every file), ``off`` or ``unknown``.
+    scanner: Literal["on", "off", "unknown"] = "unknown"
+    #: The security profile takes no file without a scanner.
+    scanner_required: bool = False
+    #: Files are deleted with the app's entries after this many days; ``None``: no limit.
+    retention_days: int | None = None
 
 
 class SecuritySheetOut(Output):
@@ -104,6 +130,8 @@ class SecuritySheetOut(Output):
     #: Tables whose new entries may wait encrypted on the device while offline.
     offline_tables: list[str]
     media: list[str]
+    #: Files people pick in the app, with the platform's checks (ADR-0117).
+    files: SheetFilesOut | None = None
     approvals: list[SheetApprovalOut]
     generated_at: datetime
 
@@ -189,6 +217,25 @@ async def _approvals(
     ]
 
 
+async def _files(session: SessionDep, tenant: str, manifest: Manifest) -> SheetFilesOut | None:
+    classes = [
+        p.class_
+        for p in manifest.permissions_of(MediaPermission)
+        if MediaCapture.FILE in p.capture and p.class_ is not None
+    ]
+    if not classes:
+        return None
+    report = await session.get(FileSafetyReport, tenant)
+    return SheetFilesOut(
+        data_class=max(classes).value,
+        kinds=[] if report is None else [str(k) for k in report.kinds],
+        max_bytes=None if report is None else report.max_bytes,
+        scanner="unknown" if report is None else ("on" if report.scanner else "off"),
+        scanner_required=False if report is None else report.scanner_required,
+        retention_days=manifest.metadata.retention_days,
+    )
+
+
 @router.get("/{app_id}/security-sheet", response_model=SecuritySheetOut)
 async def get_security_sheet(
     app_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
@@ -256,6 +303,7 @@ async def get_security_sheet(
             if full or t in {table.name for table in sheet.tables}
         ],
         media=sorted(s.resource for s in scopes if s.kind is ScopeKind.MEDIA),
+        files=await _files(session, actor.tenant, manifest),
         approvals=await _approvals(session, actor, app, named=full),
         generated_at=ctx.clock(),
     )

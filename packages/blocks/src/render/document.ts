@@ -375,7 +375,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
 
   private requests(): DocumentFieldRequest[] {
     return this.fields().flatMap(({ field, column, label }) =>
-      column.type === "photo"
+      column.type === "photo" || column.type === "file"
         ? []
         : [{ name: column.name, label, type: column.type satisfies DocumentFieldType, ...(column.type === "choice" ? { options: column.options ?? [] } : {}), ...(field.hint === undefined || field.hint === "" ? {} : { hint: field.hint }) }],
     );

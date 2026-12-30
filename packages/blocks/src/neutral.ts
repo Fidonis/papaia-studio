@@ -152,7 +152,7 @@ function columnsOf(fields: readonly NeutralField[]): Column[] {
       name: columnName(label, taken),
       label,
       type,
-      ...(index === 0 && type !== "boolean" && type !== "photo" ? { required: true } : {}),
+      ...(index === 0 && type !== "boolean" && type !== "photo" && type !== "file" ? { required: true } : {}),
       ...(field.personal === true ? { personal: true } : {}),
     };
   });
@@ -201,7 +201,7 @@ function voiceCommands(say: (typeof TEXT)["de" | "en"]["say"], columns: readonly
     else add(`only-${String(i + 1)}`, [say.only.replace("{field}", label)], { kind: "filter", filter: "filter", field: f.field });
   });
   columns.forEach((c, i) => {
-    if (c.type !== "photo" && c.type !== "boolean") add(`fill-${String(i + 1)}`, [c.label ?? c.name], { kind: "fill", block: "entry-form", column: c.name });
+    if (c.type !== "photo" && c.type !== "file" && c.type !== "boolean") add(`fill-${String(i + 1)}`, [c.label ?? c.name], { kind: "fill", block: "entry-form", column: c.name });
   });
   return commands;
 }
@@ -247,7 +247,7 @@ export function neutralScreens(kind: NeutralKind, opts: NeutralOptions = {}): Sc
     dashboard: [{ label: f.name, type: "text" }, { label: f.category, type: "choice" }, { label: f.value, type: "decimal" }, { label: f.date, type: "date" }],
   };
   // Pictures cannot be read from a document; an app that only names pictures starts with the usual fields.
-  const named = kind === "document" ? fields.filter((field) => field.type !== "photo") : fields;
+  const named = kind === "document" ? fields.filter((field) => field.type !== "photo" && field.type !== "file") : fields;
   const columns = columnsOf(named.length > 0 ? named : defaults[kind]);
   // The neutral dashboard and display group by a category with two generic choices.
   const withChoices = fields.length === 0 && (kind === "dashboard" || kind === "display") ? columns.map((col) => (col.label === f.category ? { ...col, type: "choice" as const, options: [f.categoryA, f.categoryB] } : col)) : columns;

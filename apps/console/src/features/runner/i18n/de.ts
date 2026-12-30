@@ -26,6 +26,20 @@ export const deviceDe = {
       upload: "Das Foto konnte nicht gespeichert werden. Bitte Verbindung prüfen und erneut versuchen.",
     },
   },
+  file: {
+    title: "Datei für {app}",
+    intro: "{app} bittet um eine Datei. Die Plattform prüft sie vor dem Speichern, entfernt bei Bildern Standort- und Gerätedaten und speichert sie unter der Datenklasse der App: {class}.",
+    choose: "Datei auswählen",
+    chooseOther: "Andere Datei auswählen",
+    hint: "PDF, Bild (PNG, JPEG, WebP), Text oder CSV, Word, Excel oder PowerPoint. Dateien mit Makros, Skripten oder Passwortschutz werden nicht angenommen.",
+    chosen: "{name}, {size}",
+    upload: "Hochladen",
+    uploading: "Datei wird geprüft und gespeichert …",
+    cancel: "Abbrechen",
+    errors: {
+      upload: "Die Datei konnte nicht gespeichert werden. Bitte Verbindung prüfen und erneut versuchen.",
+    },
+  },
   document: {
     title: "Dokument für {app}",
     intro: "{app} bittet um ein Dokument. Die App erhält nur Bilder der Seiten, ohne Standort- und Gerätedaten, und speichert sie unter ihrer eigenen Datenklasse: {class}.",

@@ -49,6 +49,7 @@ nur für das, was Bausteine nicht können.
 | Fotos oder PDF eines Dokuments | `studio.media.captureDocument({maxPages: 4})` | wie beim Foto |
 | Dokument in Felder auslesen | `studio.documents.read({model: "<Alias>", pages, fields})`; die Person prüft jeden Wert, bevor gespeichert wird | wie beim Foto, dazu `{kind: llm, models: [<Alias>], with_data: true}`; das Modell muss Bilder lesen |
 | Diktierten oder getippten Text in Felder übernehmen | `studio.documents.read({model: "<Alias>", text, fields})`; die Person prüft jeden Wert, bevor gespeichert wird | `{kind: llm, models: [<Alias>], with_data: true}` |
+| Datei einer Person speichern (PDF, Bild, Text/CSV, Word/Excel/PowerPoint ohne Makros) | `studio.files.pick()`, `studio.files.info(id)`, `studio.files.open(id)`; die Kennung in einer Spalte vom Typ `attachment` speichern | `{kind: media, capture: [file], class: <klasse>}` |
 | Gesprochenes als Text | `studio.media.listen({maxSeconds: 15})` | `{kind: media, capture: [speech], class: <klasse>}` |
 | Antrag an einen Ablauf in papaia Flow senden, Stand sehen | `studio.flow.start("<ziel>", eingaben)`, `studio.flow.runs("<ziel>")` | `{kind: egress, channel: flow, targets: [<ziel>]}` |
 | Eintrag speichern und in einem Schritt an einen Ablauf übergeben | `studio.store.insert("<tabelle>", eintrag, {process: {target, fields, key}})`, `studio.flow.submit(…)`, `studio.flow.entries(…)` | `store` und `egress` wie oben |

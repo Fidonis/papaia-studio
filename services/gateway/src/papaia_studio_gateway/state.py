@@ -187,6 +187,10 @@ class PolicyState:
         return self._last_ok is not None and self._now() - self._last_ok <= self._max_staleness
 
     # -- bundles and releases ----------------------------------------------
+    def tenants(self) -> list[str]:
+        """Tenants whose policy bundle this gateway has loaded (the ones it serves)."""
+        return sorted(self._bundles)
+
     async def bundle(self, tenant: str) -> PolicyBundle:
         """Policy bundle of ``tenant`` (cached until the policy version changes)."""
         cached = self._bundles.get(tenant)

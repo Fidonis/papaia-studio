@@ -50,6 +50,9 @@ const RETRY_CODES: ReadonlySet<string> = new Set([
   "session_expired",
   "csrf_failed",
   "internal",
+  // The app's storage budget is full (ADR-0118): the entry waits until there is
+  // room again instead of being dropped.
+  "quota_exceeded",
 ]);
 
 /** Whether the answer to an entry with a process says that the process runs. */

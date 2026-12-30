@@ -490,6 +490,16 @@ export interface AttachmentReceipt {
   readonly bytes: number;
 }
 
+/** A file the gateway checked and stored (ADR-0117, `POST /gw/v1/files`). */
+export interface FileReceipt {
+  readonly id: string;
+  readonly name: string;
+  readonly bytes: number;
+  /** Type found from the content. */
+  readonly mime: string;
+  readonly status: "pending" | "clean" | "infected";
+}
+
 // --- Field readers for new fields on existing answers ----------------------------------
 
 function field(value: unknown, name: string): unknown {

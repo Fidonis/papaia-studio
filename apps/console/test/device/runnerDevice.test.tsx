@@ -330,6 +330,20 @@ describe("offline replay rules", () => {
     expect(await store.all()).toEqual([]);
   });
 
+  it("keeps entries while the app's storage budget is full (ADR-0118)", async () => {
+    const sender = vi.fn<OfflineSender>(() =>
+      Promise.resolve({ ok: false, error: { code: "quota_exceeded", message_key: "gateway.storage_quota_exceeded" } }),
+    );
+    const store = renderProbe(sender);
+    await userEvent.click(await screen.findByRole("button", { name: "queue" }));
+    await screen.findByRole("button", { name: /1 entry waiting/u });
+    await userEvent.click(screen.getByRole("button", { name: "flush" }));
+    await waitFor(() => {
+      expect(sender).toHaveBeenCalled();
+    });
+    expect((await store.all()).length).toBe(1);
+  });
+
   it("drops all entries of a stopped app", async () => {
     const sender = vi.fn<OfflineSender>(() => Promise.resolve({ ok: false, error: { code: "killed", message_key: "x" } }));
     const store = renderProbe(sender);

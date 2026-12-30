@@ -1201,6 +1201,35 @@ class ConfigChange(Base):
     created_at: Mapped[datetime] = _created()
 
 
+class AppStorageUsage(Base):
+    """What an app keeps, as the gateway last reported it (ADR-0118)."""
+
+    __tablename__ = "app_storage_usage"
+
+    app_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("apps.id", ondelete="CASCADE"), primary_key=True
+    )
+    tenant_id: Mapped[str] = _tenant()
+    store_rows: Mapped[int] = mapped_column(BigInteger)
+    file_bytes: Mapped[int] = mapped_column(BigInteger)
+    reported_at: Mapped[datetime]
+
+
+class FileSafetyReport(Base):
+    """How the gateway handles picked files, as it last reported (ADR-0117)."""
+
+    __tablename__ = "file_safety_reports"
+
+    tenant_id: Mapped[str] = mapped_column(String(TENANT_LEN), primary_key=True)
+    max_bytes: Mapped[int] = mapped_column(BigInteger)
+    #: Groups of permitted types (``pdf``, ``image``, ``text``, ``office``).
+    kinds: Mapped[list[Any]]
+    #: Name of the configured scanner (``clamav``); ``None`` without one.
+    scanner: Mapped[str | None] = mapped_column(String(32))
+    scanner_required: Mapped[bool] = mapped_column(Boolean)
+    reported_at: Mapped[datetime]
+
+
 class Quota(Base):
     """An LLM token budget for one app, one team, or the default for all of them."""
 

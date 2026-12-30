@@ -246,7 +246,7 @@ _NO_STEP_UP = {
     "POST admin/access-simulations",
     "POST admin/security-events/{event_id}:acknowledge",
     "POST admin/security-events:acknowledge",
-    # LLM token budgets limit cost, not data flows.
+    # LLM token and storage budgets (ADR-0118) limit cost and volume, not data flows.
     "PUT quotas/{quota_id}",
 }
 

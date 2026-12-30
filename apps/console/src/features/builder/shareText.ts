@@ -114,6 +114,7 @@ function scopeSentence(tr: Translator, labels: PlainLabels, subject: string, add
   switch (kind) {
     case "media":
       if (resource === "speech") return tr.t(added ? "simple.speechScope.added" : "simple.speechScope.removed");
+      if (resource === "file") return tr.t(added ? "share.plain.fileAdded" : "share.plain.fileRemoved");
       return resource === "photo" ? tr.t(added ? "share.plain.photoAdded" : "share.plain.photoRemoved") : undefined;
     case "store":
       return tr.t(added ? "share.plain.storeAdded" : "share.plain.storeRemoved", { table: tableName(labels, resource) });

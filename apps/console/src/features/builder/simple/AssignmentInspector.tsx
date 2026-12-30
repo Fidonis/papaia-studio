@@ -77,7 +77,7 @@ export function AssignmentsInspector({ block }: { readonly block: AssignmentsBlo
   const patch = usePatch(block);
   const table = findTable(screens, block.table);
   const choices = tables(screens).filter((x) => x.name === block.table || !isChecklistTable(x));
-  const label = table?.columns.find((c) => c.name === block.labelColumn) ?? table?.columns.find((c) => c.type !== "photo");
+  const label = table?.columns.find((c) => c.name === block.labelColumn) ?? table?.columns.find((c) => c.type !== "photo" && c.type !== "file");
   const steps = new Set((table?.assignment?.steps ?? []).flatMap((s) => [s.column, s.photo]));
   const own = (table?.columns ?? []).filter((c) => !steps.has(c.name));
   const facts = own.filter((c) => c.name !== label?.name);
@@ -112,7 +112,7 @@ export function AssignmentsInspector({ block }: { readonly block: AssignmentsBlo
         id={fieldId(block.id, "labelColumn")}
         label={t("simple.handOver.labelColumn")}
         value={label?.name ?? ""}
-        options={own.filter((c) => c.type !== "photo").map((c) => ({ value: c.name, label: c.label ?? c.name }))}
+        options={own.filter((c) => c.type !== "photo" && c.type !== "file").map((c) => ({ value: c.name, label: c.label ?? c.name }))}
         onChange={(value) => {
           patch(t("simple.handOver.labelColumn"), { labelColumn: value });
         }}

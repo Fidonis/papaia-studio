@@ -8436,7 +8436,7 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.issue.maxBytesOnlyAttachment",
-    "text": "Eine Größengrenze gibt es nur für Foto-Spalten.",
+    "text": "Eine Größengrenze gibt es nur für Foto- und Datei-Spalten.",
     "kind": "text"
   },
   {
@@ -8592,6 +8592,26 @@
   {
     "key": "features/builder/manifest/i18n:manifestForm.media.classHint",
     "text": "Die Klasse kennzeichnet jedes Foto. Ohne Angabe gilt die höchste Klasse.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.file",
+    "text": "Dateien annehmen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.fileClass",
+    "text": "Wie sensibel sind die Dateien?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.fileClassHint",
+    "text": "Die Klasse kennzeichnet jede Datei. Ohne Angabe gilt die höchste Klasse.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.fileHint",
+    "text": "Die App darf die Plattform bitten, eine Datei auswählen zu lassen: PDF, Bild, Text oder CSV, Word, Excel oder PowerPoint. Die Plattform prüft jede Datei vor dem Speichern; sie wird in einer Datei-Spalte gespeichert.",
     "kind": "text"
   },
   {
@@ -8961,7 +8981,7 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.storage.columnTypes.attachment",
-    "text": "Foto",
+    "text": "Foto oder Datei",
     "kind": "text"
   },
   {
@@ -10010,6 +10030,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.data.types.file",
+    "text": "Datei",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.data.types.integer",
     "text": "Ganze Zahl",
     "kind": "text"
@@ -10887,6 +10912,11 @@
   {
     "key": "features/builder/simple/i18n:simple.handOver.fieldsHint",
     "text": "Wählen Sie zu jedem Feld des Ablaufs die passende Spalte.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.file",
+    "text": "Eine Datei lässt sich nicht übergeben. Mit dem Link zum Eintrag öffnet sie, wer ihn sehen darf.",
     "kind": "text"
   },
   {
@@ -15805,6 +15835,56 @@
     "kind": "text"
   },
   {
+    "key": "features/runner/i18n:device.file.cancel",
+    "text": "Abbrechen",
+    "kind": "button"
+  },
+  {
+    "key": "features/runner/i18n:device.file.choose",
+    "text": "Datei auswählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.chooseOther",
+    "text": "Andere Datei auswählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.chosen",
+    "text": "{name}, {size}",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.errors.upload",
+    "text": "Die Datei konnte nicht gespeichert werden. Bitte Verbindung prüfen und erneut versuchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.hint",
+    "text": "PDF, Bild (PNG, JPEG, WebP), Text oder CSV, Word, Excel oder PowerPoint. Dateien mit Makros, Skripten oder Passwortschutz werden nicht angenommen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.intro",
+    "text": "{app} bittet um eine Datei. Die Plattform prüft sie vor dem Speichern, entfernt bei Bildern Standort- und Gerätedaten und speichert sie unter der Datenklasse der App: {class}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.title",
+    "text": "Datei für {app}",
+    "kind": "title"
+  },
+  {
+    "key": "features/runner/i18n:device.file.upload",
+    "text": "Hochladen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.uploading",
+    "text": "Datei wird geprüft und gespeichert …",
+    "kind": "text"
+  },
+  {
     "key": "features/runner/i18n:device.homeScreen.action",
     "text": "Als App auf dem Handy speichern",
     "kind": "button"
@@ -16195,6 +16275,86 @@
     "kind": "title"
   },
   {
+    "key": "features/security/i18n:securitySheet.fileKind.image",
+    "text": "Bilder (PNG, JPEG, WebP, neu gespeichert ohne Metadaten)",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fileKind.office",
+    "text": "Word, Excel und PowerPoint ohne Makros",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fileKind.pdf",
+    "text": "PDF ohne aktive Inhalte",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fileKind.text",
+    "text": "Text und CSV",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesClass",
+    "text": "Schutzklasse jeder Datei",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesDays.one",
+    "text": "{count} Tag, längstens bis der Eintrag gelöscht wird",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesDays.other",
+    "text": "{count} Tage, längstens bis der Eintrag gelöscht wird",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesIntro",
+    "text": "Die App nimmt Dateien an, die Sie selbst auswählen. Die Plattform prüft jede Datei am Inhalt, nicht am Namen, und gibt sie nur als Download heraus.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesKeptWithEntry",
+    "text": "Bis der Eintrag gelöscht wird; nicht gespeicherte Dateien nach einem Tag.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesKinds",
+    "text": "Erlaubte Arten",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesMax",
+    "text": "Größte Datei",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesMegabytes",
+    "text": "{size} MB",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesRetention",
+    "text": "Aufbewahrung",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesScanner",
+    "text": "Virenscanner",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesTitle",
+    "text": "Dateien",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.filesUnknown",
+    "text": "Noch nicht gemeldet",
+    "kind": "text"
+  },
+  {
     "key": "features/security/i18n:securitySheet.fullNote",
     "text": "Sie sehen das vollständige Blatt, weil Sie für die App verantwortlich sind oder sie prüfen.",
     "kind": "text"
@@ -16298,6 +16458,26 @@
     "key": "features/security/i18n:securitySheet.runsTitle",
     "text": "Wo die App läuft",
     "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.scanner.off",
+    "text": "Nicht eingerichtet; die Plattform prüft nur den Inhalt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.scanner.on",
+    "text": "Jede Datei wird vor dem Speichern geprüft.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.scanner.unknown",
+    "text": "Noch nicht gemeldet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.scannerRequired",
+    "text": "Ohne Scanner nimmt die Plattform keine Dateien an.",
+    "kind": "text"
   },
   {
     "key": "features/security/i18n:securitySheet.selfApproval",
@@ -20920,6 +21100,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.plain.fileAdded",
+    "text": "Die App darf Dateien annehmen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.fileRemoved",
+    "text": "Die App nimmt keine Dateien mehr an.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.plain.governance",
     "text": "Angaben zu Zweck oder Aufbewahrung ändern sich.",
     "kind": "text"
@@ -22780,6 +22970,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.fromDefault",
+    "text": "Standard",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.intro",
     "text": "Kontingente je App und Team",
     "kind": "text"
@@ -22800,13 +22995,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.kinds.file_bytes",
+    "text": "Fotos und Dateien",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.kinds.llm_tokens",
     "text": "Modellnutzung (Textmenge)",
     "kind": "text"
   },
   {
     "key": "i18n:base.admin.quotas.kinds.store_rows",
-    "text": "Gespeicherte Zeilen",
+    "text": "Gespeicherte Einträge",
     "kind": "text"
   },
   {
@@ -22820,6 +23020,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.limitForMegabytes",
+    "text": "Grenze für {target} in MB",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.megabytes",
+    "text": "{size} MB",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.periods.day",
     "text": "pro Tag",
     "kind": "text"
@@ -22830,8 +23040,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.periods.total",
+    "text": "insgesamt je App",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.scopes.app",
     "text": "App",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.scopes.default_app",
+    "text": "Jede App (Standard)",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.scopes.default_team",
+    "text": "Jedes Team (Standard)",
     "kind": "text"
   },
   {

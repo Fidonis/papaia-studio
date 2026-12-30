@@ -21,14 +21,23 @@ themselves, so nobody gains a photo by writing its id into an own row. Reading
 one through ``media.read`` or ``GET /gw/v1/attachments/{id}`` raises the frame
 label.
 Erasure requests and table retention cover them (``owner_sub``, ``expires_at``).
+
+Since ADR-0117 the same table holds files the person picked in the shell
+(``kind = 'file'``): a PDF, a picture, a text or an Office document that
+passed the content checks of :mod:`papaia_studio_gateway.file_safety`. A file
+has a ``status``: ``pending`` while the scanner reads it, ``clean`` when it may
+be read; an infected file is deleted at once and never readable. Only clean
+records leave the gateway. A file nobody put into an entry within a day is
+removed (``purge``), and deleting the last entry that holds a file deletes the
+file (:meth:`AttachmentStore.delete_ids`).
 """
 
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, replace
-from datetime import datetime
-from typing import Any, Protocol
+from datetime import datetime, timedelta
+from typing import Any, Final, Literal, Protocol
 
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
@@ -38,6 +47,8 @@ from papaia_studio_gateway.ifc import Label
 __all__ = [
     "MAX_ATTACHMENT_BYTES",
     "MAX_EDGE",
+    "PENDING_GRACE",
+    "UNATTACHED_GRACE",
     "AttachmentError",
     "AttachmentRecord",
     "AttachmentStore",
@@ -48,6 +59,13 @@ __all__ = [
 
 MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
 MAX_EDGE = 4096
+#: A file still ``pending`` after this long lost its scan (a restart): removed.
+PENDING_GRACE: Final = timedelta(hours=1)
+#: A file that no entry holds after this long was picked and never saved: removed.
+UNATTACHED_GRACE: Final = timedelta(days=1)
+
+AttachmentKind = Literal["photo", "file"]
+AttachmentStatus = Literal["pending", "clean"]
 _SOF_MARKERS = frozenset(range(0xC0, 0xD0)) - {0xC4, 0xC8, 0xCC}
 _STANDALONE = frozenset({0x01, *range(0xD0, 0xD8)})
 
@@ -73,6 +91,20 @@ class AttachmentRecord:
     data: bytes
     created_at: datetime
     expires_at: datetime | None = None
+    #: ``photo`` (shell camera, S6) or ``file`` (shell file dialog, ADR-0117).
+    kind: AttachmentKind = "photo"
+    #: The person's file name, cleaned, with the extension of the found type.
+    name: str | None = None
+    status: AttachmentStatus = "clean"
+    #: Name of the scanner that read the file; ``None`` when none is configured.
+    scanned_by: str | None = None
+    #: When an entry first held it; ``None`` until then.
+    attached_at: datetime | None = None
+
+    @property
+    def readable(self) -> bool:
+        """Only clean records are handed out."""
+        return self.status == "clean"
 
 
 def inspect_jpeg(data: bytes) -> tuple[bytes, int, int]:  # noqa: PLR0912 - one branch per marker
@@ -155,7 +187,27 @@ class AttachmentStore(Protocol):
         ...
 
     async def purge(self, now: datetime) -> int:
-        """Remove attachments past their retention."""
+        """Remove attachments past their retention, lost scans and files never saved."""
+        ...
+
+    async def mark_clean(self, tenant: str, attachment_id: str, scanned_by: str | None) -> None:
+        """A pending file passed the scan."""
+        ...
+
+    async def attach(self, tenant: str, app_id: str, ids: list[str], now: datetime) -> None:
+        """Entries hold these attachments now (first time only)."""
+        ...
+
+    async def delete_ids(self, tenant: str, app_id: str, ids: list[str], kind: str) -> int:
+        """Delete attachments of one kind by id (an infected file, a deleted entry's file)."""
+        ...
+
+    async def usage(self, tenant: str, app_id: str) -> int:
+        """Bytes of the app's attachments."""
+        ...
+
+    async def usage_by_app(self, tenant: str) -> dict[str, int]:
+        """Bytes of attachments per app of ``tenant``."""
         ...
 
 
@@ -198,16 +250,72 @@ class MemoryAttachmentStore:
         return len(gone)
 
     async def purge(self, now: datetime) -> int:
-        """Remove expired attachments."""
-        gone = [k for k, v in self.rows.items() if v.expires_at is not None and v.expires_at <= now]
+        """Remove expired attachments, lost scans and files never saved."""
+        gone = [k for k, v in self.rows.items() if _expired(v, now)]
         for key in gone:
             del self.rows[key]
         return len(gone)
 
+    async def mark_clean(self, tenant: str, attachment_id: str, scanned_by: str | None) -> None:
+        """Mark a pending file clean."""
+        row = self.rows.get(attachment_id)
+        if row is not None and row.tenant == tenant:
+            self.rows[attachment_id] = replace(row, status="clean", scanned_by=scanned_by)
+
+    async def attach(self, tenant: str, app_id: str, ids: list[str], now: datetime) -> None:
+        """Record the first entry that holds each id."""
+        for i in ids:
+            row = self.rows.get(i)
+            if (
+                row is not None
+                and row.tenant == tenant
+                and row.app_id == app_id
+                and row.attached_at is None
+            ):
+                self.rows[i] = replace(row, attached_at=now)
+
+    async def delete_ids(self, tenant: str, app_id: str, ids: list[str], kind: str) -> int:
+        """Delete by id within the app and kind."""
+        gone = [
+            i
+            for i in ids
+            if (r := self.rows.get(i)) is not None
+            and r.tenant == tenant
+            and r.app_id == app_id
+            and r.kind == kind
+        ]
+        for key in gone:
+            del self.rows[key]
+        return len(gone)
+
+    async def usage(self, tenant: str, app_id: str) -> int:
+        """Bytes of the app's attachments."""
+        return sum(
+            r.size_bytes for r in self.rows.values() if r.tenant == tenant and r.app_id == app_id
+        )
+
+    async def usage_by_app(self, tenant: str) -> dict[str, int]:
+        """Bytes of attachments per app of ``tenant`` (storage report, ADR-0118)."""
+        found: dict[str, int] = {}
+        for r in self.rows.values():
+            if r.tenant == tenant:
+                found[r.app_id] = found.get(r.app_id, 0) + r.size_bytes
+        return found
+
+
+def _expired(row: AttachmentRecord, now: datetime) -> bool:
+    if row.expires_at is not None and row.expires_at <= now:
+        return True
+    if row.status == "pending" and row.created_at <= now - PENDING_GRACE:
+        return True
+    return (
+        row.kind == "file" and row.attached_at is None and row.created_at <= now - UNATTACHED_GRACE
+    )
+
 
 _COLUMNS = (
     "id, tenant_id, app_id, release_id, owner_sub, mime, size_bytes, width, height, label, "
-    "data, created_at, expires_at"
+    "data, created_at, expires_at, kind, name, status, scanned_by, attached_at"
 )
 
 
@@ -226,11 +334,16 @@ def _from_row(row: Any) -> AttachmentRecord:
         data=bytes(row[10]),
         created_at=row[11],
         expires_at=row[12],
+        kind="file" if row[13] == "file" else "photo",
+        name=row[14],
+        status="clean" if row[15] == "clean" else "pending",
+        scanned_by=row[16],
+        attached_at=row[17],
     )
 
 
 class PostgresAttachmentStore:
-    """Table ``gateway.app_attachments`` (migration 4)."""
+    """Table ``gateway.app_attachments`` (migration 4, files since migration 9)."""
 
     def __init__(self, pool: AsyncConnectionPool[Any]) -> None:
         self._pool = pool
@@ -240,7 +353,7 @@ class PostgresAttachmentStore:
         async with self._pool.connection() as conn:
             await conn.execute(
                 f"INSERT INTO gateway.app_attachments ({_COLUMNS}) "  # noqa: S608 - fixed list
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     record.id,
                     record.tenant,
@@ -255,6 +368,11 @@ class PostgresAttachmentStore:
                     record.data,
                     record.created_at,
                     record.expires_at,
+                    record.kind,
+                    record.name,
+                    record.status,
+                    record.scanned_by,
+                    record.attached_at,
                 ),
             )
 
@@ -312,9 +430,67 @@ class PostgresAttachmentStore:
             return int(result.rowcount)
 
     async def purge(self, now: datetime) -> int:
-        """Remove expired attachments."""
+        """Remove expired attachments, lost scans and files never saved."""
         async with self._pool.connection() as conn:
             result = await conn.execute(
-                "DELETE FROM gateway.app_attachments WHERE expires_at <= %s", (now,)
+                "DELETE FROM gateway.app_attachments WHERE expires_at <= %s"
+                " OR (status = 'pending' AND created_at <= %s)"
+                " OR (kind = 'file' AND attached_at IS NULL AND created_at <= %s)",
+                (now, now - PENDING_GRACE, now - UNATTACHED_GRACE),
             )
             return int(result.rowcount)
+
+    async def mark_clean(self, tenant: str, attachment_id: str, scanned_by: str | None) -> None:
+        """Mark a pending file clean."""
+        async with self._pool.connection() as conn:
+            await conn.execute(
+                "UPDATE gateway.app_attachments SET status = 'clean', scanned_by = %s "
+                "WHERE tenant_id = %s AND id = %s",
+                (scanned_by, tenant, uuid.UUID(attachment_id)),
+            )
+
+    async def attach(self, tenant: str, app_id: str, ids: list[str], now: datetime) -> None:
+        """Record the first entry that holds each id."""
+        if not ids:
+            return
+        async with self._pool.connection() as conn:
+            await conn.execute(
+                "UPDATE gateway.app_attachments SET attached_at = %s "
+                "WHERE tenant_id = %s AND app_id = %s AND id::text = ANY(%s) "
+                "AND attached_at IS NULL",
+                (now, tenant, app_id, ids),
+            )
+
+    async def delete_ids(self, tenant: str, app_id: str, ids: list[str], kind: str) -> int:
+        """Delete by id within the app and kind."""
+        if not ids:
+            return 0
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                "DELETE FROM gateway.app_attachments "
+                "WHERE tenant_id = %s AND app_id = %s AND kind = %s AND id::text = ANY(%s)",
+                (tenant, app_id, kind, ids),
+            )
+            return int(result.rowcount)
+
+    async def usage_by_app(self, tenant: str) -> dict[str, int]:
+        """Bytes of attachments per app of ``tenant`` (storage report, ADR-0118)."""
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                "SELECT app_id, SUM(size_bytes) FROM gateway.app_attachments "
+                "WHERE tenant_id = %s GROUP BY app_id",
+                (tenant,),
+            )
+            rows = await result.fetchall()
+        return {str(r[0]): int(r[1]) for r in rows}
+
+    async def usage(self, tenant: str, app_id: str) -> int:
+        """Bytes of the app's attachments."""
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                "SELECT COALESCE(SUM(size_bytes), 0) FROM gateway.app_attachments "
+                "WHERE tenant_id = %s AND app_id = %s",
+                (tenant, app_id),
+            )
+            row = await result.fetchone()
+        return int(row[0]) if row is not None else 0

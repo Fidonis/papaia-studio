@@ -19,14 +19,16 @@
  * - `spec.store.tables` holds every declared table, so that removing a block
  *   for a moment never drops a table definition; the `store` permission names
  *   only the tables a block uses;
- * - column types: choice and longtext are stored as text, photo as an
- *   attachment; personal columns stay `personal: true` and raise the table
+ * - column types: choice and longtext are stored as text, photo and file as
+ *   an attachment; personal columns stay `personal: true` and raise the table
  *   class to at least `personal`; a declaration `notPersonal` of a column or
  *   table that holds no personal data goes on as `not_personal` (ADR-0061);
  * - a table block with `export` adds `{kind: export, formats: [csv]}`;
  * - a photo column in a form, a list of entries or a step adds
  *   `{kind: media, capture: [photo], class}` with the most sensitive class of
- *   the tables involved;
+ *   the tables involved; a file column likewise adds
+ *   `{kind: media, capture: [file], class}` as an entry of its own after the
+ *   photo one (ADR-0117);
  * - a table with `assignment` names the columns of its steps as
  *   `assignment.confirm`; who may assign is a grant, which the author chooses;
  * - forms with `offline: true` name their tables in `spec.offline`;
@@ -74,7 +76,7 @@ export interface ToolPermissionSpec { kind: "tool"; connector: string; tools: st
 export interface FlowPermissionSpec { kind: "egress"; channel: "flow"; targets: string[] }
 export interface StorePermissionSpec { kind: "store"; tables: string[] }
 export interface ExportPermissionSpec { kind: "export"; formats: ["csv"] }
-export interface MediaPermissionSpec { kind: "media"; capture: ["photo"] | ["speech"]; class: DataClass }
+export interface MediaPermissionSpec { kind: "media"; capture: ["photo"] | ["file"] | ["speech"]; class: DataClass }
 export interface LlmPermissionSpec { kind: "llm"; models: string[]; with_data: true }
 export type DerivedPermission = LlmPermissionSpec | ViewPermissionSpec | ToolPermissionSpec | FlowPermissionSpec | StorePermissionSpec | ExportPermissionSpec | MediaPermissionSpec;
 
@@ -101,6 +103,7 @@ const STORE_TYPES: Readonly<Record<ColumnType, StoreColumnType>> = {
   date: "date",
   datetime: "datetime",
   photo: "attachment",
+  file: "attachment",
 };
 
 /** Store column type of a screens column type. */
@@ -206,7 +209,7 @@ export function targetsOf(block: Block): string[] {
   }
 }
 
-/** Columns whose photos a block takes or shows, with their table. */
+/** Columns whose photos or files a block takes or shows, with their table. */
 function photoColumns(block: Block): { readonly table: string; readonly columns: readonly string[] | undefined } | undefined {
   if (block.type === "form" || block.type === "document") return { table: block.table, columns: block.fields.map((f) => f.column) };
   if (block.type === "requests" && block.table !== undefined) return { table: block.table, columns: block.columns };
@@ -309,6 +312,7 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
   }
 
   let mediaClass: DataClass | undefined;
+  let fileClass: DataClass | undefined;
   for (const block of blocks) {
     const shown = photoColumns(block);
     const table = shown === undefined ? undefined : declared.get(shown.table);
@@ -321,10 +325,21 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
       const tableClass = effectiveTableClass(table);
       mediaClass = mediaClass === undefined ? tableClass : maxClass(mediaClass, tableClass);
     }
+    // Files are never pages of a document and never a step's photo.
+    const file = table.columns.some((c) => c.type === "file" && (shown.columns?.includes(c.name) ?? true));
+    if (file) {
+      const tableClass = effectiveTableClass(table);
+      fileClass = fileClass === undefined ? tableClass : maxClass(fileClass, tableClass);
+    }
   }
   if (mediaClass !== undefined) {
     const media: MediaPermissionSpec = { kind: "media", capture: ["photo"], class: mediaClass };
     permissions.push(media);
+  }
+  if (fileClass !== undefined) {
+    // An entry of its own: photos and files can differ in class.
+    const files: MediaPermissionSpec = { kind: "media", capture: ["file"], class: fileClass };
+    permissions.push(files);
   }
   if (screens.voice !== undefined) {
     // An entry of its own: photos and spoken words can differ in class.

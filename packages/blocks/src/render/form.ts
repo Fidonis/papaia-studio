@@ -21,7 +21,7 @@ import type { Column, FormBlock, FormField } from "../types.js";
 import { draftFromWords, withoutFullStop } from "./commands.js";
 import { isUnanswered, outcomeText, processRequest, refusedOutcome } from "./entries.js";
 import { html, tableByName, uid, type Env } from "./env.js";
-import { errorKey, isKilled } from "./format.js";
+import { errorKey, fileSize, isKilled } from "./format.js";
 import type { MessageKey } from "./i18n.js";
 import { MicMark } from "./marks.js";
 import { columnInput, defaultDraft, rowFromDrafts, type Draft } from "./inputs.js";
@@ -351,6 +351,46 @@ export class Form extends Component<Props, State> {
     </div>`;
   }
 
+  /** Name and size of the files picked in this form, by column (the draft keeps only the id). */
+  private picked = new Map<string, { readonly id: string; readonly name: string; readonly bytes: number }>();
+
+  private async pick(column: string): Promise<void> {
+    const { env } = this.props;
+    try {
+      const file = await env.hub.client.files.pick();
+      this.picked.set(column, { id: file.attachmentId, name: file.name, bytes: file.bytes });
+      this.set(column, file.attachmentId);
+      env.announce(env.t("form.file_added", { name: file.name, size: fileSize(file.bytes, env.locale) }));
+    } catch (error) {
+      const code = typeof error === "object" && error !== null && "code" in error ? (error).code : undefined;
+      if (code === "media_cancelled" || code === "cancelled") return;
+      if (isKilled(error)) env.killed();
+      this.setState({ result: { kind: "error", text: env.t(errorKey(error, "error.generic")) } });
+    }
+  }
+
+  private fileField(bound: BoundField, errorId: string | undefined, helpId: string | undefined): ComponentChild {
+    const { env } = this.props;
+    const name = bound.column.name;
+    const value = this.state.drafts[name];
+    const has = typeof value === "string" && value !== "";
+    const known = this.picked.get(name);
+    const shown = has && known?.id === value ? known : undefined;
+    const statusId = `${this.fieldId(name)}-file`;
+    const describedBy = [statusId, helpId, errorId].filter((x) => x !== undefined).join(" ");
+    return html`<div class="pb-photo">
+      <button type="button" class="pb-button" id=${this.fieldId(name)} aria-describedby=${describedBy} aria-invalid=${errorId === undefined ? undefined : "true"} disabled=${this.locked() || env.isKilled} onClick=${() => void this.pick(name)}>
+        ${env.t(has ? "form.file_repick" : "form.file_pick")}
+      </button>
+      <span class="pb-photo-status" id=${statusId}>${has ? (shown === undefined ? env.t("value.file") : `${shown.name}, ${fileSize(shown.bytes, env.locale)}`) : env.t("form.file_none")}</span>
+      ${has
+        ? html`<button type="button" class="pb-button pb-button-quiet" disabled=${this.locked()} onClick=${() => {
+            this.set(name, "");
+          }}>${env.t("form.file_remove")}</button>`
+        : null}
+    </div>`;
+  }
+
   private photoField(bound: BoundField, errorId: string | undefined, helpId: string | undefined): ComponentChild {
     const { env } = this.props;
     const name = bound.column.name;
@@ -387,6 +427,12 @@ export class Form extends Component<Props, State> {
       return html`<div class="pb-field">
         <span class="pb-label" id=${`${id}-label`}>${label}${required}</span>
         ${this.photoField(bound, errorId, helpId)} ${help} ${errorText}
+      </div>`;
+    }
+    if (column.type === "file") {
+      return html`<div class="pb-field">
+        <span class="pb-label" id=${`${id}-label`}>${label}${required}</span>
+        ${this.fileField(bound, errorId, helpId)} ${help} ${errorText}
       </div>`;
     }
     if (column.type === "boolean") {

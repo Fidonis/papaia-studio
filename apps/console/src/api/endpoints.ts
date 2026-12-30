@@ -40,6 +40,7 @@ import type {
 } from "./gateway";
 import type {
   AttachmentReceipt,
+  FileReceipt,
   Deputy,
   DeputyCandidate,
   DeputyInput,
@@ -471,6 +472,21 @@ export interface Api {
    * headers, never in the URL, so the frame token stays out of proxy logs.
    */
   uploadAttachment(photo: Blob, target: { readonly appSlug: string; readonly releaseId: string; readonly frame: string }): Promise<AttachmentReceipt>;
+  /**
+   * ADR-0117: stores a file the person chose in the shell's file dialog. The
+   * gateway decides the type by content; the name travels percent-encoded in a
+   * header, the body as plain bytes.
+   */
+  uploadFile(file: Blob, name: string, target: { readonly appSlug: string; readonly releaseId: string; readonly frame: string }): Promise<FileReceipt>;
+}
+
+/** Header with the chosen file name, percent-encoded (ADR-0117). */
+export const FILE_NAME_HEADER = "X-Papaia-Studio-File-Name";
+
+/** The file name for the header: the last part of the name, at most 255 characters before encoding. */
+export function fileNameHeader(name: string): string {
+  const base = name.split(/[\\/]/u).pop() ?? "";
+  return encodeURIComponent(Array.from(base).slice(0, 255).join(""));
 }
 
 /**
@@ -853,6 +869,11 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
       gateway.request("POST", "v1/attachments", {
         raw: { data: photo, type: "image/jpeg" },
         headers: { [APP_HEADER]: target.appSlug, [VERSION_HEADER]: target.releaseId, [FRAME_HEADER]: target.frame },
+      }),
+    uploadFile: (file, name, target) =>
+      gateway.request("POST", "v1/files", {
+        raw: { data: file, type: "application/octet-stream" },
+        headers: { [APP_HEADER]: target.appSlug, [VERSION_HEADER]: target.releaseId, [FRAME_HEADER]: target.frame, [FILE_NAME_HEADER]: fileNameHeader(name) },
       }),
   };
 }

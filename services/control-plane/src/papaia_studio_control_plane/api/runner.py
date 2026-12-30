@@ -211,6 +211,7 @@ async def launch(app_ref: str, ctx: ContextDep, session: SessionDep, actor: Acto
             allow_unlisted=settings.link_allow_unlisted,
         ),
         media_class=runner.media_class(manifest),  # type: ignore[arg-type]
+        file_class=runner.file_class(manifest),  # type: ignore[arg-type]
         offline_tables=runner.offline_tables(manifest),
         home_screen=HomeScreenOut.model_validate(runner.home_screen(app.name, manifest)),
         issued_at=result.issued_at,

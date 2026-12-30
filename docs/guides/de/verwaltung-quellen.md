@@ -181,6 +181,18 @@ Backend.** Einrichten und ein Modell messen: [dokumente.md](dokumente.md).
 Auch das Modell, das gesprochene Worte in Text umwandelt, steht in diesem Katalog und unterliegt
 denselben Grenzen. Einrichten: [sprache.md](sprache.md).
 
+## Speicherplatz je App
+
+**Verwaltung > Einstellungen > Kontingente** zeigt neben den monatlichen Modellbudgets, wie viel jede
+App aufbewahrt: **Gespeicherte Einträge** sowie **Fotos und Dateien**, jeweils gegen die geltende
+Grenze ([ADR-0118](../../adr/0118-storage-budgets-per-app.md), Englisch). Jede App darf 1.000.000
+Einträge und 1 GB Fotos und Dateien aufbewahren, sofern Sie keinen anderen Standard (**Jede App
+(Standard)**) oder eine Grenze für eine App festlegen. Ein leeres Feld kehrt zum Standard zurück. Eine
+volle App nimmt keine neuen Einträge oder Dateien an; die Personen sehen, dass der Speicherplatz der
+App erreicht ist, und nichts wird halb gespeichert. Eine gesenkte Grenze löscht nichts. Die Zahlen
+kommen mit dem Nutzungsbericht des Gateways (standardmäßig alle 15 Minuten); die Grenzen gelten
+innerhalb einer Minute.
+
 ## Mein Bereich und Datenschutzanfragen
 
 - **Mail-Erinnerung des Betriebsrats.** „Mein Bereich“ bietet diese Einstellungen nur an, solange die

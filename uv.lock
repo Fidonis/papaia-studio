@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -1596,6 +1596,7 @@ dependencies = [
     { name = "openpyxl" },
     { name = "papaia-kit" },
     { name = "papaia-studio-core" },
+    { name = "pillow" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pydantic" },
     { name = "pyjwt", extra = ["crypto"] },
@@ -1624,6 +1625,7 @@ requires-dist = [
     { name = "openpyxl", specifier = ">=3.1.5,<4" },
     { name = "papaia-kit", path = "vendor/papaia-kit/0.6.0/papaia_kit-0.6.0-py3-none-any.whl" },
     { name = "papaia-studio-core", editable = "packages/core" },
+    { name = "pillow", specifier = ">=13,<14" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.9,<4" },
     { name = "pydantic", specifier = ">=2.14.4,<3" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.10,<3" },

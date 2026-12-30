@@ -76,6 +76,11 @@ export interface MockFixtures {
    */
   readonly media?: Readonly<Record<string, MockPhoto>>;
   /**
+   * Stored files for `files.info` and `files.open`, keyed by attachment id. A
+   * mock file dialog adds more with {@link MockFileStore.addFile}.
+   */
+  readonly files?: Readonly<Record<string, MockFile>>;
+  /**
    * What the person "says", for {@link createMockSpeech}: one entry per
    * `media.listen`, in order; the last one repeats. Without it speech
    * recognition is not set up.
@@ -100,6 +105,15 @@ export interface MockPhoto {
   readonly height: number;
 }
 
+/** A stored file of the mock gateway (wire format of `files.info`, without the id). */
+export interface MockFile {
+  readonly name: string;
+  readonly bytes: number;
+  readonly mime: string;
+  /** Default `clean`; only clean files open. */
+  readonly status?: "pending" | "clean" | "infected";
+}
+
 /** The mock transport plus test helpers. */
 export interface MockTransport extends BridgeTransport {
   /** Every call received, in order. */
@@ -112,6 +126,12 @@ export interface MockTransport extends BridgeTransport {
 export interface MockPhotoStore {
   /** Stores a photo as the gateway's attachment upload would; returns its id. */
   addPhoto(photo: MockPhoto): string;
+}
+
+/** File storage of the mock gateway, for a mock file dialog. */
+export interface MockFileStore {
+  /** Stores a file as the gateway's file upload would; returns its id. */
+  addFile(file: MockFile): string;
 }
 
 /** The mock's own person and a colleague. */
@@ -195,6 +215,9 @@ function requiredScope(call: GatewayCall): string | undefined {
       return `export:${String(p["format"])}`;
     case "media.read":
       return "media:photo";
+    case "files.info":
+    case "files.open":
+      return "media:file";
     case "egress.send":
       return `egress:${String(p["channel"])}/${String(p["target"])}`;
     case "flow.run":
@@ -283,7 +306,7 @@ function newestPage(rows: readonly Row[], matches: (row: Row) => boolean, limit:
  *
  * @param fixtures answers per tool/view, store seed data and optional scope list.
  */
-export function createMockTransport(fixtures: MockFixtures = {}): MockTransport & MockPhotoStore {
+export function createMockTransport(fixtures: MockFixtures = {}): MockTransport & MockPhotoStore & MockFileStore {
   const calls: GatewayCall[] = [];
   const tables = new Map<string, Row[]>(
     Object.entries(fixtures.store ?? {}).map(([name, rows]) => [name, rows.map((r) => ({ ...r }))]),
@@ -306,6 +329,7 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
   };
   const insertKeys = new Map<string, string>();
   const photos = new Map<string, MockPhoto>(Object.entries(fixtures.media ?? {}));
+  const files = new Map<string, MockFile>(Object.entries(fixtures.files ?? {}));
   let exportCount = 0;
   const people = fixtures.people ?? MOCK_PEOPLE;
   /** Person of each assigned row, and what happened to it. The mock's own person is the first one. */
@@ -510,6 +534,20 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
           ? fail(ERROR_CODES.notFound)
           : ok({ attachment_id: id, mime: "image/jpeg", width: photo.width, height: photo.height, bytes: Math.floor((photo.data.length * 3) / 4), data: photo.data });
       }
+      case "files.info": {
+        const id = String(p["attachment_id"]);
+        const file = files.get(id);
+        return file === undefined ? fail(ERROR_CODES.notFound) : ok({ attachment_id: id, name: file.name, bytes: file.bytes, mime: file.mime, status: file.status ?? "clean" });
+      }
+      case "files.open": {
+        const id = String(p["attachment_id"]);
+        const file = files.get(id);
+        if (file === undefined) return fail(ERROR_CODES.notFound);
+        // Like the gateway: a file still being checked is not ready yet.
+        if ((file.status ?? "clean") !== "clean") return fail(ERROR_CODES.conflict);
+        // Nothing is served: the mock has no download route, the host decides what to do with the URL.
+        return ok({ download_url: `/gw/v1/exports/mock-file-${id}`, filename: file.name, mime: file.mime, bytes: file.bytes });
+      }
       case "export.create": {
         if (p["format"] !== "csv") {
           // Producing real XLSX/PDF needs the server-side exporter; the mock only
@@ -559,6 +597,12 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
       const n = String(nextId++).padStart(12, "0");
       const id = `00000000-0000-4000-8000-${n}`;
       photos.set(id, photo);
+      return id;
+    },
+    addFile: (file) => {
+      const n = String(nextId++).padStart(12, "0");
+      const id = `00000000-0000-4000-8000-${n}`;
+      files.set(id, file);
       return id;
     },
     call: handle,
@@ -744,6 +788,23 @@ export function parseMockFixtures(json: unknown): MockFixtures {
         typeof photo["height"] !== "number"
       ) {
         throw fixtureError(`$.media["${id}"]`, "{data, width, height}");
+      }
+    }
+  }
+  const stored = json["files"];
+  if (stored !== undefined) {
+    if (!isPlainObject(stored)) {
+      throw fixtureError("$.files", "an object of files");
+    }
+    for (const [id, file] of Object.entries(stored)) {
+      if (
+        !isPlainObject(file) ||
+        typeof file["name"] !== "string" ||
+        typeof file["bytes"] !== "number" ||
+        typeof file["mime"] !== "string" ||
+        (file["status"] !== undefined && !["pending", "clean", "infected"].includes(file["status"] as string))
+      ) {
+        throw fixtureError(`$.files["${id}"]`, "{name, bytes, mime, status?}");
       }
     }
   }

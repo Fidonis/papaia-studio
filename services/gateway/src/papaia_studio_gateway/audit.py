@@ -437,6 +437,7 @@ _SEVERITY: dict[str, str] = {
     "ifc_denied": "warn",
     "ifc_frame_unknown": "warn",
     "ifc_frame_missing": "warn",
+    "file_infected": "warn",
     "channel_forbidden": "warn",
     "csrf_failure": "warn",
     "app_origin_write": "warn",

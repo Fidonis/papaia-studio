@@ -54,11 +54,13 @@ from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import (
     App,
     AppOwner,
+    AppStorageUsage,
     AppUsageDaily,
     Connector,
     ConnectorTool,
     DataSource,
     DataView,
+    FileSafetyReport,
     KillSwitch,
     LlmModel,
     Preview,
@@ -999,6 +1001,95 @@ async def report_usage(
                     app.inactivity_reminded_at = None
         accepted += 1
     return {"accepted": accepted}
+
+
+# -- storage use (ADR-0118) -------------------------------------------------------------------
+
+
+class StorageUseIn(BaseModel):
+    """What one app keeps now; unknown fields of a newer gateway are ignored."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    #: The control plane's app id; anything else is skipped, not refused.
+    app_id: str = Field(max_length=64)
+    store_rows: int = Field(ge=0, le=1 << 62)
+    file_bytes: int = Field(ge=0, le=1 << 62)
+
+
+class StorageUseReport(BaseModel):
+    """Absolute numbers per app, as the gateway counted them."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    apps: list[StorageUseIn] = Field(max_length=10_000)
+
+
+@router.put("/tenants/{tenant}/storage-usage")
+async def report_storage_usage(
+    tenant: TenantPath, body: StorageUseReport, ctx: ContextDep, session: SessionDep
+) -> dict[str, int]:
+    """Keep the latest numbers per app; apps of other tenants are ignored."""
+    known = set((await session.execute(select(App.id).where(App.tenant_id == tenant))).scalars())
+    accepted = 0
+    now = ctx.clock()
+    for use in body.apps:
+        try:
+            app_id = uuid.UUID(use.app_id)
+        except ValueError:
+            continue
+        if app_id not in known:
+            continue
+        values = {"store_rows": use.store_rows, "file_bytes": use.file_bytes, "reported_at": now}
+        await session.execute(
+            insert(AppStorageUsage)
+            .values(tenant_id=tenant, app_id=app_id, **values)
+            .on_conflict_do_update(index_elements=["app_id"], set_=values)
+        )
+        accepted += 1
+    return {"accepted": accepted}
+
+
+# -- picked files (ADR-0117) ------------------------------------------------------------------
+
+
+class FileSafetyIn(BaseModel):
+    """The gateway's handling of picked files; unknown fields of a newer gateway are ignored."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    max_bytes: int = Field(ge=1, le=1 << 40)
+    kinds: list[Annotated[str, Field(pattern=r"^[a-z]{1,16}$")]] = Field(max_length=16)
+    scanner: Annotated[str, Field(pattern=r"^[a-z0-9-]{1,32}$")] | None = None
+    scanner_required: bool = False
+
+
+@router.put("/tenants/{tenant}/file-safety", status_code=204)
+async def report_file_safety(
+    tenant: TenantPath, body: FileSafetyIn, ctx: ContextDep, session: SessionDep
+) -> None:
+    """Keep the latest report; the app's security sheet names it."""
+    await session.execute(
+        insert(FileSafetyReport)
+        .values(
+            tenant_id=tenant,
+            max_bytes=body.max_bytes,
+            kinds=sorted(set(body.kinds)),
+            scanner=body.scanner,
+            scanner_required=body.scanner_required,
+            reported_at=ctx.clock(),
+        )
+        .on_conflict_do_update(
+            index_elements=["tenant_id"],
+            set_={
+                "max_bytes": body.max_bytes,
+                "kinds": sorted(set(body.kinds)),
+                "scanner": body.scanner,
+                "scanner_required": body.scanner_required,
+                "reported_at": ctx.clock(),
+            },
+        )
+    )
 
 
 # -- security events and information flows (ADR-0023) ----------------------------------------

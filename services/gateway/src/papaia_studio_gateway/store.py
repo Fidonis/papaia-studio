@@ -124,6 +124,7 @@ __all__ = [
     "RowClaim",
     "StoreBusyError",
     "StoreConflictError",
+    "StoreFullError",
     "StoreLimitError",
     "StoreParamError",
     "StoreWriteDownError",
@@ -187,6 +188,10 @@ class StoreLimitError(RuntimeError):
     """The row was assigned as often as a row can be (:data:`MAX_ASSIGNMENT_STEPS`)."""
 
 
+class StoreFullError(RuntimeError):
+    """New rows of an app whose storage budget is full (ADR-0118)."""
+
+
 class StoreWriteDownError(RuntimeError):
     """An update or delete would change rows that readers below the frame label can see.
 
@@ -205,15 +210,21 @@ class StoreWriteDownError(RuntimeError):
 class WriteResult:
     """Outcome of an update or delete: the row count plus the label it depends on."""
 
-    __slots__ = ("count", "due", "label")
+    __slots__ = ("attachments", "count", "due", "label")
 
     def __init__(
-        self, count: int, label: Label, due: Mapping[str, tuple[str, ...]] | None = None
+        self,
+        count: int,
+        label: Label,
+        due: Mapping[str, tuple[str, ...]] | None = None,
+        attachments: tuple[str, ...] = (),
     ) -> None:
         self.count = count
         self.label = label
         #: ``{row id: confirmation columns}`` whose hand-over this update marked (ADR-0113).
         self.due: Mapping[str, tuple[str, ...]] = due or {}
+        #: Attachment ids the deleted rows held (ADR-0117: a file goes with its entry).
+        self.attachments = attachments
 
 
 _APP_ID_PATTERN = re.compile(r"^[a-z0-9-]{1,58}$")
@@ -1825,6 +1836,7 @@ class AppStore:
         owner_sub: str,
         key: uuid.UUID,
         now: dt.datetime,
+        only_existing: bool = False,
     ) -> tuple[list[str], bool]:
         """Insert at most once per ``(tenant, app, person, key)``; ``(ids, duplicate)``.
 
@@ -1836,6 +1848,9 @@ class AppStore:
         and then answers with the first request's ids instead of inserting.
         A key reused for different rows is refused (``StoreParamError``). The
         key counts for one person: whoever learns it finds nobody else's entry.
+        With ``only_existing`` (the app's storage budget is full, ADR-0118) a
+        resend still gets its ids, and new rows raise :class:`StoreFullError`
+        without leaving a receipt.
         """
         prepared = [_row_values(table, row) for row in rows]
         digest = _rows_digest(table.name, rows)
@@ -1873,6 +1888,9 @@ class AppStore:
                 if stored_digest is not None and bytes(stored_digest) != digest:
                     raise StoreParamError("idempotency key reused for different rows")
                 return [str(i) for i in (stored_ids or [])], True
+            if only_existing:
+                # Rolls the claim back with the transaction: no receipt, no rows.
+                raise StoreFullError("the app's storage budget is full")
             ids = await self._insert_rows(
                 conn,
                 tenant=tenant,
@@ -2371,11 +2389,82 @@ class AppStore:
             params: list[Any] = [tenant]
             condition = compile_where(table, where, params, required=True)
             visible = access.predicate(params)
-            statement = sql.SQL("DELETE FROM {} WHERE _tenant = %s AND {} AND {}").format(
-                sql.Identifier(schema_name(app_id), table.name), condition, visible
+            held = [c.name for c in table.columns if c.type is ColumnType.ATTACHMENT]
+            returning = (
+                sql.SQL(" RETURNING {}").format(
+                    sql.SQL(", ").join(sql.Identifier(name) for name in held)
+                )
+                if held
+                else sql.SQL("")
+            )
+            statement = sql.SQL("DELETE FROM {} WHERE _tenant = %s AND {} AND {}{}").format(
+                sql.Identifier(schema_name(app_id), table.name), condition, visible, returning
             )
             result = await conn.execute(statement, params)
-            return WriteResult(int(result.rowcount), probe)
+            count = int(result.rowcount)
+            gone: set[str] = set()
+            if held:
+                for row in await result.fetchall():
+                    gone.update(str(value) for value in row if value is not None)
+            return WriteResult(count, probe, attachments=tuple(sorted(gone)))
+
+    async def held_attachments(
+        self, *, tenant: str, app_id: str, table: StoreTable, ids: Sequence[str]
+    ) -> set[str]:
+        """Which of ``ids`` any row of ``table`` still holds, whoever may see it.
+
+        Used only to decide whether a file is still needed after a delete; no
+        row content is returned.
+        """
+        held = [c.name for c in table.columns if c.type is ColumnType.ATTACHMENT]
+        if not held or not ids:
+            return set()
+        found: set[str] = set()
+        async with self._pool.connection() as conn:
+            for name in held:
+                result = await conn.execute(
+                    sql.SQL(
+                        "SELECT DISTINCT {col}::text FROM {tbl} "
+                        "WHERE _tenant = %s AND {col}::text = ANY(%s)"
+                    ).format(
+                        col=sql.Identifier(name),
+                        tbl=sql.Identifier(schema_name(app_id), table.name),
+                    ),
+                    (tenant, list(ids)),
+                )
+                found.update(str(r[0]) for r in await result.fetchall())
+        return found
+
+    async def row_count(self, tenant: str, app_id: str) -> int:
+        """Rows the app keeps for ``tenant`` in all its tables (storage budget, ADR-0118)."""
+        return (await self._row_counts(tenant, schema_name(app_id))).get(app_id, 0)
+
+    async def row_usage(self, tenant: str) -> dict[str, int]:
+        """Rows per app of ``tenant`` (storage report, ADR-0118)."""
+        return await self._row_counts(tenant, None)
+
+    async def _row_counts(self, tenant: str, schema: str | None) -> dict[str, int]:
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                "SELECT schema_name, table_name FROM gateway.app_tables "
+                "WHERE tenant_id = %s AND (%s::text IS NULL OR schema_name = %s)",
+                (tenant, schema, schema),
+            )
+            tables = await result.fetchall()
+        counts: dict[str, int] = {}
+        for schema_, table in tables:
+            # ``app_<id with - as _>``: ids never contain ``_`` (schema_name()).
+            app_id = str(schema_).removeprefix("app_").replace("_", "-")
+            statement = sql.SQL("SELECT count(*) FROM {} WHERE _tenant = %s").format(
+                sql.Identifier(schema_, table)
+            )
+            async with self._pool.connection() as conn:
+                try:
+                    found = await (await conn.execute(statement, (tenant,))).fetchone()
+                except pg_errors.UndefinedTable:
+                    continue
+            counts[app_id] = counts.get(app_id, 0) + (int(found[0]) if found else 0)
+        return counts
 
     async def enforce_retention(self) -> int:
         """Delete rows older than their app's retention period; returns rows deleted."""

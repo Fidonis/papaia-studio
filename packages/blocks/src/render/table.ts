@@ -192,7 +192,7 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     const table = tableOfSource(env.screens, block.source);
     const editing = this.state.editing;
     if (table === undefined || editing === undefined) return;
-    const editableColumns = table.columns.filter((c) => c.type !== "photo");
+    const editableColumns = table.columns.filter((c) => c.type !== "photo" && c.type !== "file");
     const { row, errors } = rowFromDrafts(editableColumns, editing.drafts, env.locale);
     if (Object.keys(errors).length > 0) {
       this.setState({ editing: { ...editing, errors }, failure: "form.errors" });
@@ -273,7 +273,7 @@ export class Table extends SourceBlock<TableBlock, TableState> {
       return;
     }
     const table = tableOfSource(env.screens, block.source);
-    const kept = columns.filter((c) => c.column?.type !== "photo");
+    const kept = columns.filter((c) => c.column?.type !== "photo" && c.column?.type !== "file");
     const fields = kept.map((c) => c.field);
     const rows = scope.all ? this.state.rows : scope.rows;
     // Labels, choices, numbers and dates as the table shows them, in the notation of the language.
@@ -471,7 +471,7 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     if (editing === undefined) return null;
     return html`<tr role="row" class="pb-row-editing">
       ${columns.map((c) => {
-        if (c.column === undefined || c.column.type === "photo") {
+        if (c.column === undefined || c.column.type === "photo" || c.column.type === "file") {
           return html`<td role="cell" data-label=${c.label}>${this.text(row, c)}</td>`;
         }
         const column = c.column;

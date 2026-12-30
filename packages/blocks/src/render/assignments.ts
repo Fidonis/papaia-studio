@@ -10,7 +10,7 @@ import { Component, type ComponentChild } from "preact";
 
 import type { AssignmentsBlock, AssignmentStepDef, Column } from "../types.js";
 import { formatAsOf } from "./data-facts.js";
-import { outcomeText, Photo, refusedOutcome } from "./entries.js";
+import { attachmentCell, outcomeText, refusedOutcome } from "./entries.js";
 import { cellText, html, tableByName, uid, type Env } from "./env.js";
 import { errorKey, isKilled, localDate, type DataRow } from "./format.js";
 import { REFRESH_ALL } from "./hub.js";
@@ -430,7 +430,7 @@ export class Assignments extends Component<Props, State> {
   private entry(row: DataRow): ComponentChild {
     const { env, block } = this.props;
     const all = this.allColumns();
-    const label = all.find((c) => c.name === block.labelColumn) ?? all.find((c) => c.type !== "photo");
+    const label = all.find((c) => c.name === block.labelColumn) ?? all.find((c) => c.type !== "photo" && c.type !== "file");
     // The times of the steps are in the state line; their photos are worth showing.
     const times = new Set(this.steps.map((s) => s.column));
     const photos = this.steps.flatMap((s) => (s.photo === undefined ? [] : [s.photo]));
@@ -451,7 +451,7 @@ export class Assignments extends Component<Props, State> {
             ${facts.map((c) => {
               const text = c.label ?? c.name;
               const value = row[c.name];
-              return html`<div key=${c.name}><dt>${text}</dt><dd>${c.type === "photo" && typeof value === "string" ? html`<${Photo} key=${value} id=${value} name=${name} label=${text} env=${env} />` : cellText(env, c.name, value, c.type)}</dd></div>`;
+              return html`<div key=${c.name}><dt>${text}</dt><dd>${attachmentCell(c, value, name, text, env) ?? cellText(env, c.name, value, c.type)}</dd></div>`;
             })}
           </dl>`}
       ${this.handovers(id, name, state)}

@@ -52,7 +52,7 @@ export const manifestFormEn: Widen<typeof manifestFormDe> = {
     constraintEmpty: "A restriction needs at least one value.",
     constraintInAndEq: "“Exactly this value” and “One of these values” exclude each other.",
     bindingExactlyOne: "Choose either an account detail or a fixed value.",
-    maxBytesOnlyAttachment: "Only photo columns have a size limit.",
+    maxBytesOnlyAttachment: "Only photo and file columns have a size limit.",
   },
   patternHint: {
     slug: "3–40 characters: lowercase letters, digits and hyphens.",
@@ -326,6 +326,10 @@ export const manifestFormEn: Widen<typeof manifestFormDe> = {
   media: {
     photo: "Take photos",
     photoHint: "The app may ask the platform to take a photo. Photos are stored in a photo column.",
+    file: "Accept files",
+    fileHint: "The app may ask the platform to let the person choose a file: PDF, picture, text or CSV, Word, Excel or PowerPoint. The platform checks every file before storing it in a file column.",
+    fileClass: "How sensitive are the files?",
+    fileClassHint: "The class labels every file. Without it the highest class applies.",
     speech: "Turn spoken words into text",
     speechHint: "The app may ask the platform to record up to 60 seconds at the press of a button. It receives only the text; the recording is not stored.",
     class: "How sensitive are the photos?",

@@ -284,6 +284,7 @@ const INVALIDATES = {
   validatePreset: [],
   previewPresetDiff: [],
   uploadAttachment: [],
+  uploadFile: [],
   requestIntegration: [],
 } as const satisfies Partial<Record<keyof ApiFunctions, readonly ReadName[]>>;
 

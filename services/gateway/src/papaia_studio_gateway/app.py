@@ -95,6 +95,7 @@ from papaia_studio_gateway.crypto import (
 from papaia_studio_gateway.downloads import DownloadStore
 from papaia_studio_gateway.egress import EgressGate
 from papaia_studio_gateway.errors import ErrorCode, RpcError
+from papaia_studio_gateway.file_safety import FILE_KINDS
 from papaia_studio_gateway.flow_steps import TASK_ID_PATTERN
 from papaia_studio_gateway.halt import POLL_SECONDS as HALT_POLL_SECONDS
 from papaia_studio_gateway.halt import REASON as HALT_REASON
@@ -686,6 +687,55 @@ class Gateway:
             except Exception:
                 _LOG.exception("background task failed", extra={"task": name})
 
+    def file_safety(self) -> dict[str, Any]:
+        """How picked files are handled, for the app's security sheet (ADR-0117)."""
+        files = self.rpc.settings.files
+        scanner = self.rpc.scanner
+        return {
+            "max_bytes": files.max_bytes,
+            "kinds": list(FILE_KINDS),
+            "scanner": None if scanner is None else scanner.name,
+            "scanner_required": files.require_scanner,
+        }
+
+    async def storage_usage(self, tenant: str) -> list[dict[str, Any]]:
+        """Rows and attachment bytes per app of ``tenant`` (ADR-0118)."""
+        rows = {} if self.store is None else await self.store.row_usage(tenant)
+        attachments = self.rpc.attachments
+        files = {} if attachments is None else await attachments.usage_by_app(tenant)
+        found = []
+        for app_id in sorted(set(rows) | set(files)):
+            found.append(
+                {
+                    "app_id": app_id,
+                    "store_rows": rows.get(app_id, 0),
+                    "file_bytes": files.get(app_id, 0),
+                }
+            )
+        return found
+
+    async def report_storage_usage(self) -> None:
+        """Tell the control plane what each app keeps, for the quotas page."""
+        for tenant in self.state.tenants():
+            apps = await self.storage_usage(tenant)
+            if not apps:
+                continue
+            try:
+                await self.control_plane.report_storage_usage(tenant, apps)
+            except ControlPlaneError:
+                _LOG.warning("storage usage report failed")
+                return
+
+    async def report_file_safety(self) -> None:
+        """Tell the control plane, for every tenant this gateway serves."""
+        report = self.file_safety()
+        for tenant in self.state.tenants():
+            try:
+                await self.control_plane.report_file_safety(tenant, report)
+            except ControlPlaneError:
+                _LOG.warning("file safety report failed")
+                return
+
     @asynccontextmanager
     async def lifespan(self, _: FastAPI) -> AsyncIterator[None]:  # noqa: PLR0912, PLR0915 - job table
         """Start pollers and housekeeping; stop and close everything on shutdown."""
@@ -737,6 +787,8 @@ class Gateway:
 
                 async def report_usage() -> None:
                     await usage.report(self.control_plane)
+                    await self.report_file_safety()
+                    await self.report_storage_usage()
 
                 jobs.append((self.config.usage_report_interval, report_usage, "usage-report"))
             if self.store is not None:

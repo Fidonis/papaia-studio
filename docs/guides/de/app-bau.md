@@ -308,6 +308,12 @@ in der Vorschau eintippen; sie arbeitet mit Beispieldaten und nimmt nie auf.
 
 Es sind Web-Apps: Man fügt sie im Browser hinzu, nicht über einen App-Store.
 
+## Dateien aufbewahren
+
+Ein Feld vom Typ **Datei** bewahrt ein Dokument auf, das eine Person auswählt (PDF, Bild, Text oder CSV,
+Word, Excel, PowerPoint ohne Makros). Die Plattform prüft es am Inhalt, kann es auf Schadsoftware
+prüfen und gibt es nur als Download heraus. Mehr in [dateien.md](dateien.md).
+
 ## Hilfe am Terminal oder auf dem Handy
 
 Die Vorlage **Hilfe am Terminal** fragt eine Funktion der Wiki-Anbindung und zeigt die Antwort mit

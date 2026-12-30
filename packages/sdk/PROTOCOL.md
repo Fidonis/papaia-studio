@@ -146,6 +146,8 @@ Parameters and results use snake_case. Unless stated otherwise, results are JSON
 | `user.me` | `{}` | `{display_name, locale}` | gateway |
 | `app.info` | `{}` | `{slug, name, version, status: "draft"\|"team"\|"reviewed", speech: boolean, image_models: Identifier[], tables: {name: ("read"\|"insert"\|"update"\|"delete"\|"assign")[]}}` (`image_models`: declared models that read images; `tables`: what the person may do in each table, a hint for the interface and never the decision) | gateway |
 | `media.read` | `attachment_id: uuid` | `{attachment_id, mime: "image/jpeg", width, height, bytes, data: base64}` | gateway (4.6) |
+| `files.info` | `attachment_id: uuid` | `{attachment_id, name, bytes, mime, status: "pending"\|"clean"\|"infected"}` | gateway (4.14) |
+| `files.open` | `attachment_id: uuid` | to the app `{name, bytes, mime}`; the gateway answers the shell `{download_url, filename, mime, bytes}` | gateway, delivered by shell (4.14) |
 | `document.read` | `model: Identifier`, either `attachments: uuid[1..8]` or `text: string(1..12000)`, `fields: DocumentField[1..40]`, `checks?: ("dangerous_goods"\|"hazardous_waste")[]`, each once | `{pages: string[], complete: boolean, fields, opinions, model}` | gateway (4.12, ADR-0103) |
 | `egress.send` | `channel: "mail"\|"workflow"`, `target: string(^[a-z0-9][a-z0-9:_.-]{0,127}$)`, `payload: object`; for mail exactly `{subject: string(1..200), text: string(≤20000, plain text), attachments?: string[≤20]}` (export ids of this session or photo ids of this app) | mail `{delivered, recipients}`; workflow `{delivered, status}` | gateway (S12, ADR-0043) |
 | `flow.run` | `target: string(^[a-z0-9][a-z0-9:_.-]{0,127}$)` (a declared `flow` start target), `run_id: string(^[0-9]{1,18}$)` (Flow's integer run id) | `{run_id, state, status: "running"\|"waiting"\|"approved"\|"rejected"\|"completed"\|"ended", decision?}`; runs of other people `not_found` | gateway (4.8) |
@@ -163,6 +165,7 @@ Parameters and results use snake_case. Unless stated otherwise, results are JSON
 | `media.listen` | `language?: "de"\|"en"`, `max_seconds?: int 1..60` (default 15) | `{text, language}` | shell dialog, recognition through the gateway (4.10) |
 | `media.capture` | `max_edge?: int 640..4096` (default 2048) | `{attachment_id, width, height, bytes, mime: "image/jpeg"}` | shell dialog, upload to the gateway (4.6) |
 | `media.document` | `max_edge?: int 640..4096` (default 2048), `max_pages?: int 1..8` (default 4) | `{pages: [{attachment_id, width, height, bytes, mime: "image/jpeg"}]}`, at least one | shell dialog, one upload per page (4.12) |
+| `files.pick` | `accept?: ("pdf"\|"image"\|"text"\|"office")[]`, each once (default all) | `{attachment_id, name, bytes, mime, status}` | shell dialog, upload to the gateway (4.14) |
 
 Any other method MUST be answered with `method_not_allowed`. A shell MAY restrict the set
 further by policy (for example disable `ui.copy`), never extend it.
@@ -483,6 +486,28 @@ assign, and `name` is empty for somebody the directory no longer knows. `steps` 
 `where` of the `store` methods and of `export.create` takes the key `_assigned` for such a table: `"me"`, `"nobody"` or
 `"somebody"`.
 
+### 4.14 Files (`files.pick`, `files.info`, `files.open`, ADR-0117)
+
+`files.pick` needs the manifest permission `{kind: media, capture: [file], class}` (scope `media:file`).
+The shell answers it with its own dialog on the shell origin; the app frame keeps no file input that
+reaches the device. The shell uploads the chosen file to `POST /gw/v1/files` (frame token, app and release
+in headers, the name percent-encoded in `X-Papaia-Studio-File-Name`). The gateway decides the type by
+content, never by name or browser type: PDF, PNG, JPEG, WebP, plain text and CSV, Word, Excel and
+PowerPoint documents. It refuses macros, scripts and embedded files in PDFs, encrypted files, archive
+tricks and markup (SVG, HTML), re-encodes pictures without their metadata, and scans the file when the
+platform has a scanner. Refusals are the gateway's own reasons: `invalid_params` with
+`gateway.file_type_refused`, `gateway.file_unsafe` or `gateway.file_infected`, `payload_too_large` with
+`gateway.file_too_large`, `unavailable` with `gateway.file_scanner_required` or
+`gateway.file_scanner_unavailable`. The bridge passes a refusal's `message_key` to the app only when it is
+a `gateway.*` key of a known code. `accept` narrows what the chooser offers and is a convenience only.
+
+`files.info` and `files.open` raise the frame's label to the file's label. `files.open` answers the
+shell with a one-time, session-bound download URL, like an export (4.3); the shell starts the download and
+the app receives only name, size and type. Only `clean` files open: a file still being checked is
+`conflict` with `gateway.file_not_ready`; a kiosk session opens files only where the kiosk allows exports. The file is served as a download (`Content-Disposition: attachment`) with
+`X-Content-Type-Options: nosniff` and a sandboxing `Content-Security-Policy`, under the type found from the
+content.
+
 ## 5. Gateway binding (`POST /gw/v1/rpc`)
 
 Only the shell calls the gateway. Request:
@@ -534,7 +559,7 @@ value or a text of Flow. The SDK exposes them as `PapaiaStudioError.fields` and 
 | `constraint` | gateway | `ScopeMissingError` | arguments violate a manifest constraint |
 | `forbidden_or_not_found` | gateway | `ScopeMissingError` | no grant of the app table allows this operation to the user (`store.*`, table export); the answer does not say whether the right or the rows are missing. The envelope may carry `module_code` (`STUDIO-STORE-001`) |
 | `rate_limited` | gateway, bridge | `RateLimitedError` | too many requests; honour `retry_after` |
-| `quota_exceeded` | gateway | `QuotaError` | budget exhausted (for example LLM tokens) |
+| `quota_exceeded` | gateway | `QuotaError` | budget exhausted (LLM tokens; `gateway.storage_quota_exceeded`: the app's storage budget for entries or photos and files, ADR-0118) |
 | `invalid_params` | gateway, bridge | `ValidationError` | malformed parameters |
 | `schema_drift` | gateway | `PapaiaStudioError` | connector tool schema changed since pinning |
 | `not_found` | gateway | `PapaiaStudioError` | resource does not exist or is not visible |

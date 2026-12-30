@@ -928,6 +928,8 @@ export const userEn: Shape<typeof userDe> = {
       empty: "No changes to what the app may do.",
       photoAdded: "The app may take photos.",
       photoRemoved: "The app no longer takes photos.",
+      fileAdded: "The app may accept files.",
+      fileRemoved: "The app no longer accepts files.",
       storeAdded: "The app stores entries in the table “{table}”.",
       storeRemoved: "The app no longer stores entries in the table “{table}”.",
       viewAdded: "The app reads data from “{name}”.",

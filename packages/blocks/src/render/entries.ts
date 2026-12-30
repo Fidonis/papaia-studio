@@ -5,13 +5,13 @@
  * nobody handed over yet: the person who entered one can do that here, as
  * often as they like, because one entry starts at most one process.
  */
-import type { EntryState, ProcessRequest, SubmitResult } from "@papaia-studio/sdk";
+import type { EntryState, ProcessRequest, StoredFile, SubmitResult } from "@papaia-studio/sdk";
 import { Component, type ComponentChild } from "preact";
 
 import type { Column, DocumentBlock, FormBlock, FormProcess, RequestsBlock, StatusTone } from "../types.js";
 import { formatAsOf } from "./data-facts.js";
 import { cellText, html, tableByName, uid, type Env } from "./env.js";
-import { errorKey, isKilled, type DataRow } from "./format.js";
+import { errorKey, fileSize, isKilled, type DataRow } from "./format.js";
 import { REFRESH_ALL, requestKey } from "./hub.js";
 import type { MessageKey, Translate } from "./i18n.js";
 import { ToneMark } from "./marks.js";
@@ -128,6 +128,73 @@ export class Photo extends Component<{ readonly id: string; readonly name: strin
       ${status === "loading" ? html`<${Loading} env=${env} />` : null}
       ${status === "shown" ? html`<img class="pb-entry-image" src=${url} alt=${alt} />` : null}
       <p class=${status === "failed" ? "pb-field-error" : undefined} role="alert">${status === "failed" ? env.t("entry.photo_failed") : ""}</p>
+    </div>`;
+  }
+}
+
+/** The control of a photo or a file kept in an entry; `undefined` for any other value. */
+export function attachmentCell(column: Column, value: unknown, name: string, label: string, env: Env): ComponentChild | undefined {
+  if (typeof value !== "string" || value === "") return undefined;
+  if (column.type === "photo") return html`<${Photo} key=${value} id=${value} name=${name} label=${label} env=${env} />`;
+  if (column.type === "file") return html`<${FileEntry} key=${value} id=${value} label=${label} env=${env} />`;
+  return undefined;
+}
+
+interface FileEntryState {
+  readonly status: "loading" | "ready" | "failed";
+  readonly file?: StoredFile;
+  readonly opening?: boolean;
+  readonly openFailed?: boolean;
+}
+
+/** A file kept in an entry: name, size and check status from the platform, and a download (ADR-0117). */
+export class FileEntry extends Component<{ readonly id: string; readonly label: string; readonly env: Env }, FileEntryState> {
+  override state: FileEntryState = { status: "loading" };
+  private mounted = false;
+
+  override componentDidMount(): void {
+    this.mounted = true;
+    void this.load();
+  }
+
+  override componentWillUnmount(): void {
+    this.mounted = false;
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const file = await this.props.env.hub.client.files.info(this.props.id);
+      if (this.mounted) this.setState({ status: "ready", file });
+    } catch (error) {
+      if (isKilled(error)) this.props.env.killed();
+      if (this.mounted) this.setState({ status: "failed" });
+    }
+  }
+
+  private async open(): Promise<void> {
+    if (this.state.opening === true) return;
+    this.setState({ opening: true, openFailed: false });
+    try {
+      await this.props.env.hub.client.files.open(this.props.id);
+      if (this.mounted) this.setState({ opening: false });
+    } catch (error) {
+      if (isKilled(error)) this.props.env.killed();
+      if (this.mounted) this.setState({ opening: false, openFailed: true });
+    }
+  }
+
+  override render(): ComponentChild {
+    const { env, label } = this.props;
+    const { status, file, opening, openFailed } = this.state;
+    if (status === "loading") return html`<${Loading} env=${env} />`;
+    if (status === "failed" || file === undefined) return html`<p class="pb-field-error" role="alert">${env.t("entry.file_failed")}</p>`;
+    const size = fileSize(file.bytes, env.locale);
+    return html`<div class="pb-entry-file">
+      <span class="pb-file-name">${file.name}</span> <span class="pb-help">${size}</span>
+      ${file.status === "clean"
+        ? html`<button type="button" class="pb-button" aria-label=${`${label}: ${env.t("entry.file_open")} (${file.name})`} aria-disabled=${opening === true ? "true" : undefined} onClick=${() => void this.open()}>${env.t("entry.file_open")}</button>`
+        : html`<span class="pb-help">${env.t(file.status === "pending" ? "entry.file_pending" : "entry.file_infected")}</span>`}
+      <p class=${openFailed === true ? "pb-field-error" : undefined} role="alert">${openFailed === true ? env.t("entry.file_open_failed") : ""}</p>
     </div>`;
   }
 }
@@ -266,7 +333,7 @@ export class Entries extends Component<{ readonly block: RequestsBlock; readonly
   private columns(): { readonly label: Column | undefined; readonly shown: readonly Column[] } {
     const { block, env } = this.props;
     const all = tableByName(env.screens, block.table)?.columns ?? [];
-    const label = all.find((c) => c.name === block.labelColumn) ?? all.find((c) => c.type !== "photo");
+    const label = all.find((c) => c.name === block.labelColumn) ?? all.find((c) => c.type !== "photo" && c.type !== "file");
     const shown = block.columns === undefined ? all.filter((c) => c !== label) : block.columns.flatMap((name) => all.find((c) => c.name === name) ?? []);
     return { label, shown };
   }
@@ -291,7 +358,7 @@ export class Entries extends Component<{ readonly block: RequestsBlock; readonly
             ${filled.map((c) => {
               const text = c.label ?? c.name;
               const value = row[c.name];
-              return html`<div key=${c.name}><dt>${text}</dt><dd>${c.type === "photo" && typeof value === "string" ? html`<${Photo} key=${value} id=${value} name=${name} label=${text} env=${env} />` : cellText(env, c.name, value, c.type)}</dd></div>`;
+              return html`<div key=${c.name}><dt>${text}</dt><dd>${attachmentCell(c, value, name, text, env) ?? cellText(env, c.name, value, c.type)}</dd></div>`;
             })}
           </dl>`}
       ${state?.runId === undefined ? null : html`<p class="pb-help">${state.at === undefined ? "" : `${env.t("entry.at", { date: formatAsOf(state.at, env) })} · `}${env.t("workflow.other_run", { run: state.runId })}</p>`}

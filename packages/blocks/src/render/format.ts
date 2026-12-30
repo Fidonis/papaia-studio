@@ -188,6 +188,14 @@ function formatDateTime(text: string, locale: Locale): string {
   return Number.isNaN(date.getTime()) ? text : new Intl.DateTimeFormat(localeTag(locale), { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
+/** File size in words: bytes, KB or MB in the notation of the language. */
+export function fileSize(bytes: number, locale: Locale): string {
+  const format = (value: number, digits: number): string => new Intl.NumberFormat(locale === "de" ? "de-DE" : "en-GB", { maximumFractionDigits: digits }).format(value);
+  if (bytes < 1024) return `${format(bytes, 0)} B`;
+  if (bytes < 1024 * 1024) return `${format(bytes / 1024, 0)} KB`;
+  return `${format(bytes / (1024 * 1024), 1)} MB`;
+}
+
 /**
  * Text for one cell. With a column type (app tables) the type decides; for
  * data views the value itself does (numbers, ISO dates, booleans).
@@ -195,6 +203,7 @@ function formatDateTime(text: string, locale: Locale): string {
 export function formatCell(value: Value, type: ColumnType | undefined, locale: Locale, t: Translate): string {
   if (value === null || value === undefined || value === "") return "";
   if (type === "photo") return t("value.photo");
+  if (type === "file") return t("value.file");
   if (typeof value === "boolean") return t(value ? "value.yes" : "value.no");
   if (typeof value === "number") return formatNumber(value, locale);
   if (typeof value === "object") return JSON.stringify(value);

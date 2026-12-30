@@ -43,6 +43,8 @@ export const GATEWAY_METHODS = [
   "user.me",
   "app.info",
   "media.read",
+  "files.info",
+  "files.open",
   "document.read",
   "egress.send",
   "flow.run",
@@ -64,6 +66,7 @@ export const SHELL_METHODS = [
   "media.capture",
   "media.document",
   "media.listen",
+  "files.pick",
 ] as const;
 
 /** A method the gateway answers. */
@@ -116,7 +119,7 @@ export const ERROR_CODES = {
   unsupported: "unsupported",
   timeout: "timeout",
   cancelled: "cancelled",
-  /** The person closed the shell's dialog without a photo or a spoken text (`media.capture`, `media.document`, `media.listen`). */
+  /** The person closed the shell's dialog without a photo, a file or a spoken text (`media.capture`, `media.document`, `media.listen`, `files.pick`). */
   mediaCancelled: "media_cancelled",
   notEmbedded: "not_embedded",
   protocolError: "protocol_error",

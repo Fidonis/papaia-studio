@@ -5585,6 +5585,49 @@
         "title": "FileOut",
         "type": "object"
       },
+      "FileSafetyIn": {
+        "description": "The gateway's handling of picked files; unknown fields of a newer gateway are ignored.",
+        "properties": {
+          "kinds": {
+            "items": {
+              "pattern": "^[a-z]{1,16}$",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Kinds",
+            "type": "array"
+          },
+          "max_bytes": {
+            "maximum": 1099511627776.0,
+            "minimum": 1.0,
+            "title": "Max Bytes",
+            "type": "integer"
+          },
+          "scanner": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9-]{1,32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scanner"
+          },
+          "scanner_required": {
+            "default": false,
+            "title": "Scanner Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "max_bytes",
+          "kinds"
+        ],
+        "title": "FileSafetyIn",
+        "type": "object"
+      },
       "FileViewIn": {
         "additionalProperties": false,
         "description": "Declarative view over a CSV or DATEV file (C3): no query language.",
@@ -7883,6 +7926,27 @@
             "format": "date-time",
             "title": "Expires At",
             "type": "string"
+          },
+          "file_class": {
+            "anyOf": [
+              {
+                "enum": [
+                  "public",
+                  "internal",
+                  "partner_contact",
+                  "personal",
+                  "employee",
+                  "confidential",
+                  "special",
+                  "professional_secret"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Class"
           },
           "frame_policy": {
             "$ref": "#/components/schemas/FramePolicyOut"
@@ -12545,8 +12609,19 @@
         "type": "object"
       },
       "QuotaOut": {
-        "description": "An LLM token budget and its use in the current period.",
+        "description": "A budget and its use: LLM tokens per month, or what an app keeps (ADR-0118).",
         "properties": {
+          "effective_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Limit"
+          },
           "enforced_by": {
             "const": "gateway",
             "title": "Enforced By",
@@ -12557,7 +12632,11 @@
             "type": "string"
           },
           "kind": {
-            "const": "llm_tokens",
+            "enum": [
+              "llm_tokens",
+              "store_rows",
+              "file_bytes"
+            ],
             "title": "Kind",
             "type": "string"
           },
@@ -12573,7 +12652,10 @@
             "title": "Limit"
           },
           "period": {
-            "const": "month",
+            "enum": [
+              "month",
+              "total"
+            ],
             "title": "Period",
             "type": "string"
           },
@@ -15211,6 +15293,16 @@
             "title": "Exports",
             "type": "array"
           },
+          "files": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SheetFilesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "generated_at": {
             "format": "date-time",
             "title": "Generated At",
@@ -15778,6 +15870,74 @@
         "title": "SheetEgressOut",
         "type": "object"
       },
+      "SheetFilesOut": {
+        "description": "How the app keeps files people pick (ADR-0117); ``None`` on the sheet without files.",
+        "properties": {
+          "data_class": {
+            "enum": [
+              "public",
+              "internal",
+              "partner_contact",
+              "personal",
+              "employee",
+              "confidential",
+              "special",
+              "professional_secret"
+            ],
+            "title": "Data Class",
+            "type": "string"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "max_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Bytes"
+          },
+          "retention_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention Days"
+          },
+          "scanner": {
+            "default": "unknown",
+            "enum": [
+              "on",
+              "off",
+              "unknown"
+            ],
+            "title": "Scanner",
+            "type": "string"
+          },
+          "scanner_required": {
+            "default": false,
+            "title": "Scanner Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data_class"
+        ],
+        "title": "SheetFilesOut",
+        "type": "object"
+      },
       "SimilarAppOut": {
         "description": "A visible app that looks like the one being planned (duplicate hint).",
         "properties": {
@@ -15935,6 +16095,53 @@
           "obligations"
         ],
         "title": "SinkCheckOut",
+        "type": "object"
+      },
+      "StorageUseIn": {
+        "description": "What one app keeps now; unknown fields of a newer gateway are ignored.",
+        "properties": {
+          "app_id": {
+            "maxLength": 64,
+            "title": "App Id",
+            "type": "string"
+          },
+          "file_bytes": {
+            "maximum": 4.611686018427388e+18,
+            "minimum": 0.0,
+            "title": "File Bytes",
+            "type": "integer"
+          },
+          "store_rows": {
+            "maximum": 4.611686018427388e+18,
+            "minimum": 0.0,
+            "title": "Store Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "app_id",
+          "store_rows",
+          "file_bytes"
+        ],
+        "title": "StorageUseIn",
+        "type": "object"
+      },
+      "StorageUseReport": {
+        "description": "Absolute numbers per app, as the gateway counted them.",
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/StorageUseIn"
+            },
+            "maxItems": 10000,
+            "title": "Apps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "apps"
+        ],
+        "title": "StorageUseReport",
         "type": "object"
       },
       "StudioNoticeOut": {
@@ -28648,7 +28855,7 @@
     },
     "/api/v1/quotas": {
       "get": {
-        "description": "LLM token budgets and their use this month (administrators and compliance readers).",
+        "description": "LLM token budgets this month and storage budgets with what each app keeps.",
         "operationId": "list_quotas_api_v1_quotas_get",
         "responses": {
           "200": {
@@ -28674,7 +28881,7 @@
     },
     "/api/v1/quotas/{quota_id}": {
       "put": {
-        "description": "Set a budget (``null`` removes it); ids ``default_app``, ``app:<id>``, ``team:<name>``.",
+        "description": "Set a budget (``null`` removes it).\n\nIds ``default_app``, ``app:<id>``, ``team:<name>`` (LLM tokens) and\n``store_rows:default_app``, ``store_rows:app:<id>``, ``file_bytes:\u2026`` (ADR-0118).",
         "operationId": "put_quota_api_v1_quotas__quota_id__put",
         "parameters": [
           {
@@ -31945,6 +32152,53 @@
         ]
       }
     },
+    "/internal/v1/tenants/{tenant}/file-safety": {
+      "put": {
+        "description": "Keep the latest report; the app's security sheet names it.",
+        "operationId": "report_file_safety_internal_v1_tenants__tenant__file_safety_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileSafetyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report File Safety",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
     "/internal/v1/tenants/{tenant}/flow-observations": {
       "post": {
         "description": "Upsert daily flow counts (the latest report for a key wins).",
@@ -32294,6 +32548,64 @@
           }
         },
         "summary": "Report Security Events",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/v1/tenants/{tenant}/storage-usage": {
+      "put": {
+        "description": "Keep the latest numbers per app; apps of other tenants are ignored.",
+        "operationId": "report_storage_usage_internal_v1_tenants__tenant__storage_usage_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageUseReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Report Storage Usage Internal V1 Tenants  Tenant  Storage Usage Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Storage Usage",
         "tags": [
           "internal"
         ]

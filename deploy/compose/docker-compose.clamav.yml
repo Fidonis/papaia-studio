@@ -1,0 +1,74 @@
+# Malware scanner overlay (ADR-0117): files people pick in apps are scanned by
+# ClamAV before they are stored.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.clamav.yml up -d --wait
+#
+# Opt-in. Without it the gateway takes a file after its content checks alone;
+# with the security profile `kritis` it takes no file without a scanner.
+#
+# - `clamav` runs clamd and freshclam from the official image (the Debian
+#   variant, built for amd64 and arm64), pinned by
+#   digest. The first start downloads the signatures (about 300 MB) and can take
+#   several minutes; the health check waits for clamd to answer.
+# - The gateway reaches clamd on the internal network `scanner` only, through
+#   the INSTREAM command on port 3310. clamd has no host port.
+# - freshclam needs the network `scanner-updates` to reach the signature
+#   mirrors (database.clamav.net). Without outbound access, add
+#   `FRESHCLAM_CONF_PrivateMirror: <host>` to the service's environment for a
+#   mirror of your own, or remove that network and keep the signatures current
+#   yourself.
+# - The scanner's own limits must be at least the gateway's largest file
+#   (`PAPAIA_STUDIO_FILE_MAX_BYTES`, 20 MiB by default): clamd answers a larger
+#   stream with an error, and the gateway refuses the file (fail closed).
+
+services:
+  gateway:
+    environment:
+      PAPAIA_STUDIO_CLAMAV_URL: tcp://clamav:3310
+      PAPAIA_STUDIO_CLAMAV_TIMEOUT: ${PAPAIA_STUDIO_CLAMAV_TIMEOUT:-60}
+    networks:
+      scanner: {}
+    depends_on:
+      clamav: {condition: service_healthy}
+
+  clamav:
+    image: ${CLAMAV_IMAGE:-docker.io/clamav/clamav-debian:1.5.5@sha256:e5e9d956ed5e67841bb82c082f65ffd0057b15d70cbcf3a4524ce2f2ce8fd72e}
+    environment:
+      # Streams up to 64 MiB, the gateway's highest setting for the largest file.
+      CLAMD_CONF_StreamMaxLength: 64M
+      CLAMD_CONF_MaxFileSize: 64M
+      CLAMD_CONF_MaxScanSize: 256M
+      # A stream above the limits is an error, never a clean answer.
+      CLAMD_CONF_AlertExceedsMax: "yes"
+    volumes:
+      - clamav-db:/var/lib/clamav
+    networks:
+      scanner: {}
+      scanner-updates: {}
+    cap_drop: [ALL]
+    # The entrypoint prepares its folders as root, then clamd and freshclam run as `clamav`.
+    cap_add: [CHOWN, FOWNER, SETUID, SETGID, DAC_OVERRIDE]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    init: true
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15m
+    deploy:
+      resources:
+        # clamd keeps the signatures in memory (about 1.5 GB, twice while it reloads).
+        limits: {cpus: "1.0", memory: 4G}
+
+networks:
+  scanner:
+    internal: true
+  scanner-updates: {}
+
+volumes:
+  clamav-db: {}

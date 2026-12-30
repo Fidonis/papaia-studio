@@ -61,7 +61,7 @@ export function isDateColumn(column: Column | undefined): column is Column {
 
 /** Whether the platform can group by a column. */
 export function isGroupable(column: Column | undefined): column is Column {
-  return column !== undefined && column.type !== "photo";
+  return column !== undefined && column.type !== "photo" && column.type !== "file";
 }
 
 /** A chosen value as the column stores it; `undefined` when only the browser can compare the two. */

@@ -18,6 +18,10 @@ import type {
   CapturedPhoto,
   CaptureDocumentOptions,
   CapturePhotoOptions,
+  FileStatus,
+  OpenedFile,
+  PickFileOptions,
+  StoredFile,
   ChatDelta,
   ChatMessage,
   ChatRequest,
@@ -258,6 +262,30 @@ export interface StudioClient {
      * has no speech recognition: offer typing then.
      */
     listen(options?: ListenOptions): Promise<SpokenText>;
+  };
+  /**
+   * Files a person picks in the shell (ADR-0117): PDF, pictures, plain text and
+   * CSV, Word, Excel and PowerPoint files. Needs the manifest permission
+   * `{kind: media, capture: [file], class: <class>}`. The frame never gets a
+   * file chooser or the bytes; it keeps the attachment id in a column of type
+   * `attachment`.
+   */
+  readonly files: {
+    /**
+     * Opens the shell's file dialog. Resolves with the stored file; rejects with
+     * `MediaCancelledError` when the person closes the dialog, `KilledError`
+     * under a kill switch, `ScopeMissingError` without the permission and a
+     * `ValidationError` (`messageKey` `gateway.file_*`) when the gateway refused
+     * the file, for example because of its type, a macro or its size.
+     */
+    pick(options?: PickFileOptions): Promise<StoredFile>;
+    /** Name, size, type and check status of one of this app's files; raises the frame's label. */
+    info(attachmentId: string, options?: CallOptions): Promise<StoredFile>;
+    /**
+     * Hands the file to the person's browser as a download; raises the frame's
+     * label. Only `clean` files open.
+     */
+    open(attachmentId: string, options?: CallOptions): Promise<OpenedFile>;
   };
   /** Documents read by a model that sees images (ADR-0103). */
   readonly documents: {
@@ -740,6 +768,23 @@ function toCapturedPhoto(value: unknown): CapturedPhoto {
   };
 }
 
+const FILE_STATES: ReadonlySet<unknown> = new Set<FileStatus>(["pending", "clean", "infected"]);
+
+/** Maps a wire `files.pick` or `files.info` result to {@link StoredFile}. */
+function toStoredFile(value: unknown): StoredFile {
+  const r = asRecord(value);
+  if (!FILE_STATES.has(r["status"])) {
+    throw protocolError();
+  }
+  return {
+    attachmentId: asString(r["attachment_id"]),
+    name: asString(r["name"]),
+    bytes: asCount(r["bytes"]),
+    mime: asString(r["mime"]),
+    status: r["status"] as FileStatus,
+  };
+}
+
 const FIELD_STATES: ReadonlySet<unknown> = new Set(["read", "not_read", "unusable"]);
 const DOCUMENT_CHECKS: ReadonlySet<unknown> = new Set(["dangerous_goods", "hazardous_waste"]);
 const OPINIONS: ReadonlySet<unknown> = new Set(["yes", "no", "unclear"]);
@@ -1125,6 +1170,23 @@ export function createClient(options: ClientOptions = {}): StudioClient {
         };
         const r = asRecord(await call("media.listen", compact({ language: o?.language, max_seconds: o?.maxSeconds }), options));
         return { text: asString(r["text"]), language: asString(r["language"]) };
+      },
+    },
+    files: {
+      async pick(o?: PickFileOptions): Promise<StoredFile> {
+        // The person chooses and uploads in a dialog; allow as much time as for a photo.
+        const options: CallOptions = {
+          timeoutMs: o?.timeoutMs ?? OPEN_LINK_TIMEOUT_MS,
+          ...(o?.signal === undefined ? {} : { signal: o.signal }),
+        };
+        return toStoredFile(await call("files.pick", compact({ accept: o?.accept }), options));
+      },
+      async info(attachmentId: string, o?: CallOptions): Promise<StoredFile> {
+        return toStoredFile(await call("files.info", { attachment_id: attachmentId }, o));
+      },
+      async open(attachmentId: string, o?: CallOptions): Promise<OpenedFile> {
+        const r = asRecord(await call("files.open", { attachment_id: attachmentId }, o));
+        return { name: asString(r["name"]), bytes: asCount(r["bytes"]), mime: asString(r["mime"]) };
       },
     },
     documents: {

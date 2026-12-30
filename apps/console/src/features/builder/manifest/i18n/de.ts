@@ -56,7 +56,7 @@ export const manifestFormDe = {
     constraintEmpty: "Eine Einschränkung braucht mindestens einen Wert.",
     constraintInAndEq: "„Genau dieser Wert“ und „Einer dieser Werte“ schließen sich aus.",
     bindingExactlyOne: "Wählen Sie entweder eine Angabe aus dem Konto oder einen festen Wert.",
-    maxBytesOnlyAttachment: "Eine Größengrenze gibt es nur für Foto-Spalten.",
+    maxBytesOnlyAttachment: "Eine Größengrenze gibt es nur für Foto- und Datei-Spalten.",
   },
   patternHint: {
     slug: "3–40 Zeichen: Kleinbuchstaben, Ziffern und Bindestriche.",
@@ -308,7 +308,7 @@ export const manifestFormDe = {
       datetime: "Datum und Uhrzeit",
       principal: "Person",
       json: "Strukturierte Daten (JSON)",
-      attachment: "Foto",
+      attachment: "Foto oder Datei",
     },
     grants: {
       owner: "Verantwortliche der App",
@@ -330,6 +330,10 @@ export const manifestFormDe = {
   media: {
     photo: "Fotos aufnehmen",
     photoHint: "Die App darf die Plattform bitten, ein Foto aufzunehmen. Fotos werden in einer Foto-Spalte gespeichert.",
+    file: "Dateien annehmen",
+    fileHint: "Die App darf die Plattform bitten, eine Datei auswählen zu lassen: PDF, Bild, Text oder CSV, Word, Excel oder PowerPoint. Die Plattform prüft jede Datei vor dem Speichern; sie wird in einer Datei-Spalte gespeichert.",
+    fileClass: "Wie sensibel sind die Dateien?",
+    fileClassHint: "Die Klasse kennzeichnet jede Datei. Ohne Angabe gilt die höchste Klasse.",
     speech: "Gesprochenes in Text umwandeln",
     speechHint: "Die App darf die Plattform bitten, auf Knopfdruck bis zu 60 Sekunden aufzunehmen. Sie erhält nur den Text; die Aufnahme wird nicht gespeichert.",
     class: "Wie sensibel sind die Fotos?",
