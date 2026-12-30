@@ -613,6 +613,9 @@ const base = {
   diff: {
     empty: "No changes to permissions.",
     beforeAfter: "(before: {before}, after: {after})",
+    details: "Show the settings",
+    before: "Before",
+    after: "After",
     op: { added: "New", removed: "Removed", changed: "Changed" },
     kind: {
       permission: "Permission",

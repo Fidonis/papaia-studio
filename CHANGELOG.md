@@ -46,6 +46,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Review page:** the rights of a table read in words ("read, add, change, delete (all entries)") instead of JSON, and long settings such as acceptance routes or the fields of a document reading open on demand.
 - **A refused reading says why:** when the model of a document block may not take the data class of the app (for
   example a dictated note into a personal table), the block says so in one sentence where the fields begin, instead of
   only asking to fill them in.
