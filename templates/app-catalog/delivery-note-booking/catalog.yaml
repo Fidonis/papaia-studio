@@ -1,0 +1,13 @@
+name: Lieferschein mit Buchungsvorschlag
+summary: Liest Lieferscheine, prüft sie auf Gefahrgut und erstellt einen Buchungsvorschlag als Importdatei.
+description: >-
+  Ein Foto des Lieferscheins genügt: ein Sprachmodell liest Nummer, Lieferant und Positionen,
+  die App gleicht sie mit Ihren Bestellungen ab und markiert Gefahrgut. Die geprüften
+  Lieferscheine laden Sie als CSV-Datei für Ihr Warenwirtschaftssystem herunter.
+version: 1.0.0
+categories: [Lager, Büro]
+icon: file-text
+metadata:
+  purpose: Lieferscheine erfassen, auf Gefahrgut prüfen und zur Buchung vorbereiten
+  criticality: low
+  labels: [catalog, blocks, document]

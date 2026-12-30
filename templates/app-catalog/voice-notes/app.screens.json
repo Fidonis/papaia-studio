@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "sources": {
+    "notes": {
+      "kind": "table",
+      "table": "site_notes"
+    },
+    "customers": {
+      "kind": "table",
+      "table": "customers"
+    },
+    "sites": {
+      "kind": "table",
+      "table": "sites"
+    }
+  },
+  "tables": [
+    {
+      "name": "site_notes",
+      "label": "Vermerke",
+      "class": "personal",
+      "columns": [
+        {
+          "name": "customer",
+          "label": "Kunde",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "customer_no",
+          "label": "Kunden-Nr.",
+          "type": "text"
+        },
+        {
+          "name": "site",
+          "label": "Baustelle",
+          "type": "text"
+        },
+        {
+          "name": "site_no",
+          "label": "Baustellen-Nr.",
+          "type": "text"
+        },
+        {
+          "name": "process_no",
+          "label": "Vorgang oder Auftrag",
+          "type": "text"
+        },
+        {
+          "name": "category",
+          "label": "Art",
+          "type": "choice",
+          "options": [
+            "Mangel",
+            "Absprache",
+            "Material",
+            "Sonstiges"
+          ]
+        },
+        {
+          "name": "note",
+          "label": "Vermerk",
+          "type": "longtext",
+          "required": true,
+          "personal": true
+        }
+      ]
+    },
+    {
+      "name": "customers",
+      "label": "Kunden",
+      "class": "internal",
+      "columns": [
+        {
+          "name": "customer_no",
+          "label": "Kunden-Nr.",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "sites",
+      "label": "Baustellen",
+      "class": "internal",
+      "columns": [
+        {
+          "name": "site_no",
+          "label": "Baustellen-Nr.",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "customer_no",
+          "label": "Kunden-Nr.",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "label": "Bezeichnung",
+          "type": "text",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "dictate",
+      "title": "Vermerke per Sprache",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "text",
+          "text": "Sagen oder schreiben Sie den Vermerk, zum Beispiel: „Kunde Musterbau, Baustelle Lindenweg, Auftrag 4711: Gerüst bleibt bis Freitag.“ Kunde und Baustelle wählen Sie aus den Vorschlägen; was in keiner Liste steht, bleibt sichtbar ohne Zuordnung."
+        },
+        {
+          "id": "note",
+          "type": "document",
+          "title": "Vermerke per Sprache",
+          "model": "default",
+          "table": "site_notes",
+          "input": "text",
+          "fields": [
+            {
+              "column": "customer",
+              "hint": "Name oder Nummer des Kunden, wie gesagt",
+              "lookup": {
+                "source": "customers",
+                "labelField": "name",
+                "keyField": "customer_no",
+                "keyColumn": "customer_no"
+              }
+            },
+            {
+              "column": "site",
+              "hint": "Bezeichnung oder Ort der Baustelle, wie gesagt",
+              "lookup": {
+                "source": "sites",
+                "labelField": "name",
+                "keyField": "site_no",
+                "keyColumn": "site_no",
+                "within": {
+                  "field": "customer_no",
+                  "column": "customer_no"
+                }
+              }
+            },
+            {
+              "column": "process_no",
+              "hint": "Nur wenn eine Nummer genannt wird"
+            },
+            {
+              "column": "category"
+            },
+            {
+              "column": "note",
+              "hint": "Der eigentliche Vermerk, ohne Kunde und Baustelle"
+            }
+          ],
+          "successMessage": "Der Vermerk ist gespeichert."
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "title": "Vermerke nach Kunde und Baustelle",
+      "blocks": [
+        {
+          "id": "filter",
+          "type": "filter",
+          "fields": [
+            {
+              "field": "customer",
+              "control": "select"
+            },
+            {
+              "field": "site",
+              "control": "select"
+            },
+            {
+              "field": "category",
+              "control": "multi"
+            }
+          ]
+        },
+        {
+          "id": "notes-table",
+          "type": "table",
+          "source": "notes",
+          "title": "Vermerke",
+          "columns": [
+            {
+              "field": "customer"
+            },
+            {
+              "field": "site"
+            },
+            {
+              "field": "process_no"
+            },
+            {
+              "field": "category"
+            },
+            {
+              "field": "note"
+            }
+          ],
+          "search": true,
+          "pageSize": 25
+        }
+      ]
+    },
+    {
+      "id": "lists",
+      "title": "Kunden und Baustellen",
+      "blocks": [
+        {
+          "id": "lists-intro",
+          "type": "text",
+          "text": "Diese Listen sind der Vorrat für die Vorschläge. Ist ein Warenwirtschaftssystem angebunden, liest die App die Kunden und Baustellen besser von dort."
+        },
+        {
+          "id": "customer-form",
+          "type": "form",
+          "width": "half",
+          "table": "customers",
+          "title": "Kunden eintragen",
+          "fields": [
+            {
+              "column": "customer_no"
+            },
+            {
+              "column": "name"
+            }
+          ],
+          "successMessage": "Der Kunde steht in der Liste."
+        },
+        {
+          "id": "site-form",
+          "type": "form",
+          "width": "half",
+          "table": "sites",
+          "title": "Baustelle eintragen",
+          "fields": [
+            {
+              "column": "site_no"
+            },
+            {
+              "column": "customer_no"
+            },
+            {
+              "column": "name"
+            }
+          ],
+          "successMessage": "Die Baustelle steht in der Liste."
+        },
+        {
+          "id": "customers-table",
+          "type": "table",
+          "width": "half",
+          "source": "customers",
+          "title": "Kunden",
+          "search": true,
+          "pageSize": 25
+        },
+        {
+          "id": "sites-table",
+          "type": "table",
+          "width": "half",
+          "source": "sites",
+          "title": "Baustellen",
+          "search": true,
+          "pageSize": 25
+        }
+      ]
+    }
+  ],
+  "voice": {
+    "class": "personal",
+    "dictation": true
+  }
+}

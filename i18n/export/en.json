@@ -680,6 +680,241 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.add",
+    "text": "New app catalog",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.addTitle",
+    "text": "Add an entry",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.approveFor",
+    "text": "Approve: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.caption",
+    "text": "App catalogs",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.edit",
+    "text": "Change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.editFor",
+    "text": "Change: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.editTitle",
+    "text": "Change “{name}”",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.empty",
+    "text": "People only see the app catalog that comes with Studio.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.emptyTitle",
+    "text": "Nothing added yet",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.formIntro",
+    "text": "The app catalog takes effect only after an approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpBuiltin",
+    "text": "The catalog “Fidonis Mikro-Apps” comes with Studio and is always there. Add further app catalogs with an https address here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpChecks",
+    "text": "An app taken over is a private draft. Its files are pinned by a checksum, and it goes through every check and the approval like any uploaded app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpFourEyes",
+    "text": "New, changed and removed app catalogs take effect only after an approval, by a second person while the four-eyes principle is on.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpToggle",
+    "text": "How do app catalogs work?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.inForce",
+    "text": "In force",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.intro",
+    "text": "The catalogs people may take ready-made apps over from as their own draft.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.kind",
+    "text": "Kind",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.kinds.added",
+    "text": "New",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.kinds.change",
+    "text": "Change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.kinds.removal",
+    "text": "Removal",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.name",
+    "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.pendingCaption",
+    "text": "Proposed changes to app catalogs",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.pendingEmpty",
+    "text": "Nothing waits for an approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.pendingTitle",
+    "text": "Proposed changes",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.proposedAt",
+    "text": "Proposed",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.proposer",
+    "text": "By",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.rejectFor",
+    "text": "Reject: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.rejectedBy",
+    "text": "“{name}” was rejected by {by} ({when}).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.rejectedReason",
+    "text": "Reason: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.rejectedTitle",
+    "text": "Rejected proposals",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removalWaiting",
+    "text": "Removal waiting",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.remove",
+    "text": "Remove",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removeFor",
+    "text": "Remove: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removeProposed",
+    "text": "The removal waits for an approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removeText",
+    "text": "It stays in force until the removal is approved. Apps already taken over stay.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removeTitle",
+    "text": "Remove “{name}”?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.show",
+    "text": "Show change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.showFor",
+    "text": "Show change: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.someoneElse",
+    "text": "another person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.sourceTitle",
+    "text": "Title",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.state",
+    "text": "State",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.title",
+    "text": "App catalogs",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.url",
+    "text": "Address",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.urlHint",
+    "text": "https address of the app catalog's index file, without credentials.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.urlInvalid",
+    "text": "Enter the https address of the index file.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.waiting",
+    "text": "Change waiting",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.you",
+    "text": "you",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clearances:clearances.add",
     "text": "New clearance",
     "kind": "text"
@@ -7132,6 +7367,221 @@
   {
     "key": "features/admin/i18n:adminArea.visibility.testgroup_member",
     "text": "Visible as a test group member",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.allCategories",
+    "text": "All areas",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.byVendor",
+    "text": "{vendor} · version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.category",
+    "text": "Area",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.empty",
+    "text": "No app catalog is set up.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.emptyTitle",
+    "text": "Nothing set up",
+    "kind": "title"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.fromCatalog",
+    "text": "From the catalog",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.fromCatalogHint",
+    "text": "Take ready-made apps over and adapt them.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.help",
+    "text": "The app becomes a private draft that belongs to you. It goes through the same checks as any uploaded app. Then you adapt it, share it and submit it for approval as usual.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.helpToggle",
+    "text": "What happens when I take an app over?",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.intro",
+    "text": "Take a ready-made app over as your own draft and adapt it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.connector",
+    "text": "reads through “{name}” (functions: {functions})",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.egress",
+    "text": "passes data on ({name})",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.export",
+    "text": "export as {formats}",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.flow",
+    "text": "uses the Flow process “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.model",
+    "text": "uses a model",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.personal",
+    "text": "personal data",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.photo",
+    "text": "photos",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.speech",
+    "text": "speech input",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.view",
+    "text": "uses the data source “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needsLabel",
+    "text": "What “{name}” needs",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.noMatch",
+    "text": "No app matches the search and area.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.adapted",
+    "text": "adapted",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.apply",
+    "text": "Take over version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.from",
+    "text": "From the catalog {catalog}, version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.hash",
+    "text": "Checksum",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.newer",
+    "text": "The catalog has version {version}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.title",
+    "text": "Taken-over app",
+    "kind": "title"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.unchanged",
+    "text": "unchanged",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.updateHint",
+    "text": "The upgrade becomes a new state of the draft. Under “Versions” you see every change and restore your own adaptations.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.updated",
+    "text": "The upgrade is in the draft. The check ran again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.versions",
+    "text": "Versions",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.remoteLater",
+    "text": "Studio loads catalogs from other addresses in a later version.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.result.blocked",
+    "text": "“{name}” is your draft. The check found points to settle before the approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.result.next",
+    "text": "Adapt the app, share it and submit it once it fits.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.result.ok",
+    "text": "“{name}” is your draft. The check found nothing that prevents an approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.result.open",
+    "text": "Open the app",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.search",
+    "text": "Search",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.takeOver",
+    "text": "Take over",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.takeOverFor",
+    "text": "Take over: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.takenOver",
+    "text": "Taken over as “{name}” (version {version})",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.title",
+    "text": "Ready-made apps",
+    "kind": "title"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.unavailable",
+    "text": "This catalog cannot be read right now.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.updateAvailable",
+    "text": "Upgrade available",
     "kind": "text"
   },
   {

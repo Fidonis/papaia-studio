@@ -39,6 +39,7 @@ import { ReassignReview } from "./ReassignReview";
 import { ProcessesSection } from "../processes/ProcessesSection";
 import { rightsWords } from "../builder/shareText";
 import { type Decision, ReviewDecisionDialog } from "./ReviewDecisionDialog";
+import { CatalogOriginBlock } from "../appcatalog/CatalogOrigin";
 
 export interface RiskTriggerView {
   readonly tier: string;
@@ -251,6 +252,14 @@ function DataSheetCard({ detail }: { readonly detail: ReviewDetail }): ReactNode
 }
 
 /** Who asked, for what, with which data and for whom: what a reviewer judges first (ADR-0065). */
+/** Where the reviewed version came from, when the app was taken over from a catalog (ADR-0116). */
+function ReviewCatalogOrigin({ appId, releaseId }: { readonly appId: string; readonly releaseId: string }): ReactNode {
+  const release = useRead("release", [appId, releaseId]);
+  if (release.isError) return <CatalogOriginBlock appId={appId} />;
+  if (release.data === undefined) return null;
+  return <CatalogOriginBlock appId={appId} commit={release.data.commit_sha} />;
+}
+
 function ReviewSummaryCard({ detail }: { readonly detail: ReviewDetail }): ReactNode {
   const { t, tp, label } = useI18n();
   const { review } = detail;
@@ -394,6 +403,7 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
       {claim.isError ? <ErrorState error={claim.error} triggered /> : null}
 
       <ReviewSummaryCard detail={detail} />
+      <ReviewCatalogOrigin appId={detail.review.app_id} releaseId={detail.review.release_id} />
       <DataSheetCard detail={detail} />
       <section aria-labelledby="review-decide" className="card">
         <h2 id="review-decide">{t("review.decide")}</h2>

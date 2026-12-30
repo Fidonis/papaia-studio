@@ -83,6 +83,8 @@ const READ_POLICY = {
   appAccountableCandidates: 0,
   // Who may open an app: always asked anew, a revocation must show at once.
   shares: 0,
+  appCatalog: 60 * SECOND,
+  catalogOrigin: 0,
   shareOptions: MINUTE,
   commits: 30 * SECOND,
   commitDiff: 10 * MINUTE,
@@ -194,6 +196,8 @@ const INVALIDATES = {
   setAppAccountable: ["owners", "appDeputyCandidates", "appAccountableCandidates", "publishPreview", "app", "myApps"],
   createShare: ["shares", "app"],
   revokeShare: ["shares", "app"],
+  installCatalogApp: ["appCatalog", "myApps", "catalogOrigin"],
+  updateFromCatalog: ["appCatalog", "catalogOrigin", "draft", "commits"],
   restoreCommit: ["commits", "draft", "readFile"],
   promoteRelease: ["releases", "release", "app", "myApps", "catalog", "launch"],
   rollbackRelease: ["releases", "release", "app", "myApps", "catalog", "launch"],

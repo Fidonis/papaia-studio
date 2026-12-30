@@ -89,6 +89,14 @@ pages:
     kinds: [liste]
     needs_neighbours: false
     person: anna
+  # Ready-made apps of the catalogs, taken over as a private draft (ADR-0116).
+  - module: studio
+    path: /build/catalog
+    title_key: app_catalog.title
+    primary_action_key: app_catalog.take_over
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
   - module: studio
     path: /build/developers
     title_key: gallery.title
@@ -278,6 +286,15 @@ pages:
     primary_action_key: common.save
     nav_group: nav.admin
     kinds: [formular]
+    needs_neighbours: false
+    person: anna
+  # Catalogs people may take apps over from; changes wait for an approval (ADR-0116).
+  - module: studio
+    path: /admin/catalog-sources
+    title_key: admin_area.catalog_sources.title
+    primary_action_key: admin_area.catalog_sources.add
+    nav_group: nav.admin
+    kinds: [tabelle]
     needs_neighbours: false
     person: anna
   # Up to which data class members of a group see data; changes wait for an approval.

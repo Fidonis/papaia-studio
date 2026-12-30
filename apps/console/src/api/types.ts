@@ -310,5 +310,14 @@ export const CONFIG_COLLECTIONS = [
   "qualification-courses",
   "tenant-settings",
   "approval-rules",
+  "app-catalogs",
 ] as const;
 export type ConfigCollection = (typeof CONFIG_COLLECTIONS)[number];
+
+/** App catalogs (ADR-0116). */
+export type AppCatalogList = Schemas["AppCatalogListOut"];
+export type AppCatalog = Schemas["AppCatalogOut"];
+export type AppCatalogEntry = Schemas["AppCatalogEntryOut"];
+export type CatalogRequirements = Schemas["AppCatalogRequirementsOut"];
+export type CatalogOrigin = Schemas["AppCatalogOriginOut"];
+export type CatalogImportResult = Schemas["AppCatalogImportOut"];

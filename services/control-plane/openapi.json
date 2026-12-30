@@ -339,6 +339,459 @@
         "title": "AppAccessOut",
         "type": "object"
       },
+      "AppCatalogEntryOut": {
+        "description": "One app of a catalog.",
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "requires": {
+            "$ref": "#/components/schemas/AppCatalogRequirementsOut"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "taken_over": {
+            "items": {
+              "$ref": "#/components/schemas/AppCatalogTakenOverOut"
+            },
+            "title": "Taken Over",
+            "type": "array"
+          },
+          "vendor": {
+            "title": "Vendor",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "summary",
+          "description",
+          "vendor",
+          "version",
+          "categories",
+          "icon",
+          "sha256",
+          "size",
+          "requires",
+          "taken_over"
+        ],
+        "title": "AppCatalogEntryOut",
+        "type": "object"
+      },
+      "AppCatalogImportOut": {
+        "description": "Result of taking an app over or of an update, with the recorded origin.",
+        "properties": {
+          "app": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "commit_sha": {
+            "title": "Commit Sha",
+            "type": "string"
+          },
+          "draft": {
+            "title": "Draft",
+            "type": "string"
+          },
+          "entry": {
+            "title": "Entry",
+            "type": "string"
+          },
+          "files_added": {
+            "title": "Files Added",
+            "type": "integer"
+          },
+          "files_removed": {
+            "title": "Files Removed",
+            "type": "integer"
+          },
+          "files_replaced": {
+            "title": "Files Replaced",
+            "type": "integer"
+          },
+          "fixes": {
+            "items": {
+              "$ref": "#/components/schemas/FixHintOut"
+            },
+            "title": "Fixes",
+            "type": "array"
+          },
+          "import_id": {
+            "format": "uuid",
+            "title": "Import Id",
+            "type": "string"
+          },
+          "manifest_generated": {
+            "title": "Manifest Generated",
+            "type": "boolean"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/AppCatalogOriginOut"
+          },
+          "report": {
+            "$ref": "#/components/schemas/CheckReportOut"
+          }
+        },
+        "required": [
+          "import_id",
+          "commit_sha",
+          "files_added",
+          "files_replaced",
+          "files_removed",
+          "manifest_generated",
+          "entry",
+          "report",
+          "fixes",
+          "draft",
+          "origin"
+        ],
+        "title": "AppCatalogImportOut",
+        "type": "object"
+      },
+      "AppCatalogInstallIn": {
+        "additionalProperties": false,
+        "description": "The team the new app belongs to and, optionally, another name.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "team": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team"
+        ],
+        "title": "AppCatalogInstallIn",
+        "type": "object"
+      },
+      "AppCatalogListOut": {
+        "description": "Every catalog source with its apps.",
+        "properties": {
+          "catalogs": {
+            "items": {
+              "$ref": "#/components/schemas/AppCatalogOut"
+            },
+            "title": "Catalogs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "catalogs"
+        ],
+        "title": "AppCatalogListOut",
+        "type": "object"
+      },
+      "AppCatalogOriginOut": {
+        "description": "Where an app came from; ``modified`` refers to the asked commit (default: the draft).",
+        "properties": {
+          "base_commit": {
+            "title": "Base Commit",
+            "type": "string"
+          },
+          "bundle_sha256": {
+            "title": "Bundle Sha256",
+            "type": "string"
+          },
+          "catalog_id": {
+            "title": "Catalog Id",
+            "type": "string"
+          },
+          "catalog_name": {
+            "title": "Catalog Name",
+            "type": "string"
+          },
+          "entry_id": {
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "latest_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Version"
+          },
+          "modified": {
+            "title": "Modified",
+            "type": "boolean"
+          },
+          "update_available": {
+            "title": "Update Available",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "catalog_id",
+          "catalog_name",
+          "entry_id",
+          "version",
+          "bundle_sha256",
+          "base_commit",
+          "modified",
+          "latest_version",
+          "update_available"
+        ],
+        "title": "AppCatalogOriginOut",
+        "type": "object"
+      },
+      "AppCatalogOut": {
+        "description": "One catalog source; ``available`` is false when its index cannot be read.",
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/AppCatalogEntryOut"
+            },
+            "title": "Apps",
+            "type": "array"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "builtin",
+              "remote"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "id",
+          "name",
+          "publisher",
+          "available",
+          "problem",
+          "apps"
+        ],
+        "title": "AppCatalogOut",
+        "type": "object"
+      },
+      "AppCatalogRequirementsOut": {
+        "description": "What an app needs from the platform (derived from its manifest).",
+        "properties": {
+          "connectors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Connectors",
+            "type": "object"
+          },
+          "data_classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Data Classes",
+            "type": "array"
+          },
+          "egress": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Egress",
+            "type": "array"
+          },
+          "exports": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Exports",
+            "type": "array"
+          },
+          "flow": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flow",
+            "type": "array"
+          },
+          "media": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Media",
+            "type": "array"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "personal_data": {
+            "title": "Personal Data",
+            "type": "boolean"
+          },
+          "views": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "required": [
+          "connectors",
+          "views",
+          "flow",
+          "models",
+          "egress",
+          "data_classes",
+          "personal_data",
+          "media",
+          "exports"
+        ],
+        "title": "AppCatalogRequirementsOut",
+        "type": "object"
+      },
+      "AppCatalogTakenOverOut": {
+        "description": "An app of the caller taken over from this entry.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "app_name": {
+            "title": "App Name",
+            "type": "string"
+          },
+          "update_available": {
+            "title": "Update Available",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_id",
+          "app_name",
+          "version",
+          "update_available"
+        ],
+        "title": "AppCatalogTakenOverOut",
+        "type": "object"
+      },
       "AppCreate": {
         "additionalProperties": false,
         "description": "Create an app (empty starter or with initial files).",
@@ -20225,6 +20678,92 @@
         ]
       }
     },
+    "/api/v1/app-catalog": {
+      "get": {
+        "description": "Every catalog source; a remote catalog that cannot be read is listed with its problem.",
+        "operationId": "list_catalogs_api_v1_app_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCatalogListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Catalogs and their apps",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/api/v1/app-catalog/{catalog}/apps/{entry}:install": {
+      "post": {
+        "description": "The pinned bundle becomes the first commit of a private app; every check runs on it.",
+        "operationId": "install_api_v1_app_catalog__catalog__apps__entry__install_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "catalog",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+              "title": "Catalog",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entry",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$",
+              "title": "Entry",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppCatalogInstallIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCatalogImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take an app over from a catalog as a new private draft",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
     "/api/v1/approval-rules": {
       "get": {
         "description": "The approval rules with their effect (administrators and compliance readers).",
@@ -20960,6 +21499,111 @@
         "summary": "Get Accountable Candidates",
         "tags": [
           "apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/catalog-origin": {
+      "get": {
+        "description": "Owners and reviewers; 404 for apps that did not come from a catalog.",
+        "operationId": "catalog_origin_api_v1_apps__app_id__catalog_origin_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "commit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9a-f]{40,64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Commit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCatalogOriginOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Where an app taken over from a catalog came from",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/catalog-origin:update": {
+      "post": {
+        "description": "Owners only; the commit shows its diff and every check runs, nothing goes live.",
+        "operationId": "apply_update_api_v1_apps__app_id__catalog_origin_update_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCatalogImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bring the catalog's newer version into the draft as one commit",
+        "tags": [
+          "builder"
         ]
       }
     },
@@ -24273,7 +24917,8 @@
                     "clearances",
                     "qualification-courses",
                     "tenant-settings",
-                    "approval-rules"
+                    "approval-rules",
+                    "app-catalogs"
                   ],
                   "type": "string"
                 },
@@ -24502,7 +25147,8 @@
                 "clearances",
                 "qualification-courses",
                 "tenant-settings",
-                "approval-rules"
+                "approval-rules",
+                "app-catalogs"
               ],
               "title": "Collection",
               "type": "string"
@@ -24563,7 +25209,8 @@
                 "clearances",
                 "qualification-courses",
                 "tenant-settings",
-                "approval-rules"
+                "approval-rules",
+                "app-catalogs"
               ],
               "title": "Collection",
               "type": "string"
@@ -24628,7 +25275,8 @@
                 "clearances",
                 "qualification-courses",
                 "tenant-settings",
-                "approval-rules"
+                "approval-rules",
+                "app-catalogs"
               ],
               "title": "Collection",
               "type": "string"

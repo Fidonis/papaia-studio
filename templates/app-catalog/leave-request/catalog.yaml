@@ -1,0 +1,13 @@
+name: Urlaubsantrag mit Genehmigung
+summary: Urlaub beantragen, die Genehmigung läuft über einen Ablauf in papaia Flow.
+description: >-
+  Mitarbeitende stellen den Antrag in der App, ein Ablauf in papaia Flow holt die Genehmigung
+  ein. In der App sieht jede Person nur ihre eigenen Anträge und deren Stand.
+version: 1.0.0
+categories: [Personal]
+icon: calendar
+metadata:
+  purpose: Urlaub beantragen und den Stand der Genehmigung sehen
+  criticality: low
+  retention_days: 730
+  labels: [catalog, blocks, approval]

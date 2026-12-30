@@ -13,6 +13,7 @@ from starlette.routing import BaseRoute
 from papaia_studio_control_plane import __version__
 from papaia_studio_control_plane.api import (
     admin,
+    app_catalog,
     approval_rules,
     apps,
     branding,
@@ -98,6 +99,9 @@ def _routes() -> tuple[BaseRoute, ...]:
     api.include_router(policy_editor.router)
     # Imports before ``builder``: ``drafts/{draft}:import`` must not be read as a draft name.
     api.include_router(imports.router)
+    # Before ``apps``: ``/apps/{app_id}/catalog-origin:update`` (ADR-0116).
+    api.include_router(app_catalog.router)
+    api.include_router(app_catalog.app_router)
     # ``runner`` first: its literal paths (``/apps/facets``) must win over
     # ``/apps/{app_id}``.
     for module in (runner, apps, builder, reviews, people, inventory, catalog, governance):

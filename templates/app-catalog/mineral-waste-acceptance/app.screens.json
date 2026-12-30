@@ -1,0 +1,731 @@
+{
+  "version": 1,
+  "sources": {
+    "checks": {
+      "kind": "table",
+      "table": "acceptance_checks"
+    }
+  },
+  "tables": [
+    {
+      "name": "acceptance_checks",
+      "label": "Geprüfte Annahmen",
+      "class": "internal",
+      "columns": [
+        {
+          "name": "report_no",
+          "label": "Bericht-Nr.",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "sample",
+          "label": "Probe",
+          "type": "text"
+        },
+        {
+          "name": "material",
+          "label": "Material",
+          "type": "text"
+        },
+        {
+          "name": "laboratory",
+          "label": "Labor",
+          "type": "text"
+        },
+        {
+          "name": "sampled_on",
+          "label": "Probenahme am",
+          "type": "date"
+        },
+        {
+          "name": "arsenic",
+          "label": "Arsen",
+          "type": "decimal"
+        },
+        {
+          "name": "arsenic_unit",
+          "label": "Einheit Arsen",
+          "type": "text"
+        },
+        {
+          "name": "lead",
+          "label": "Blei",
+          "type": "decimal"
+        },
+        {
+          "name": "lead_unit",
+          "label": "Einheit Blei",
+          "type": "text"
+        },
+        {
+          "name": "cadmium",
+          "label": "Cadmium",
+          "type": "decimal"
+        },
+        {
+          "name": "cadmium_unit",
+          "label": "Einheit Cadmium",
+          "type": "text"
+        },
+        {
+          "name": "chromium",
+          "label": "Chrom gesamt",
+          "type": "decimal"
+        },
+        {
+          "name": "chromium_unit",
+          "label": "Einheit Chrom",
+          "type": "text"
+        },
+        {
+          "name": "copper",
+          "label": "Kupfer",
+          "type": "decimal"
+        },
+        {
+          "name": "copper_unit",
+          "label": "Einheit Kupfer",
+          "type": "text"
+        },
+        {
+          "name": "nickel",
+          "label": "Nickel",
+          "type": "decimal"
+        },
+        {
+          "name": "nickel_unit",
+          "label": "Einheit Nickel",
+          "type": "text"
+        },
+        {
+          "name": "mercury",
+          "label": "Quecksilber",
+          "type": "decimal"
+        },
+        {
+          "name": "mercury_unit",
+          "label": "Einheit Quecksilber",
+          "type": "text"
+        },
+        {
+          "name": "zinc",
+          "label": "Zink",
+          "type": "decimal"
+        },
+        {
+          "name": "zinc_unit",
+          "label": "Einheit Zink",
+          "type": "text"
+        },
+        {
+          "name": "pah",
+          "label": "PAK",
+          "type": "decimal"
+        },
+        {
+          "name": "pah_unit",
+          "label": "Einheit PAK",
+          "type": "text"
+        },
+        {
+          "name": "eox",
+          "label": "EOX",
+          "type": "decimal"
+        },
+        {
+          "name": "eox_unit",
+          "label": "Einheit EOX",
+          "type": "text"
+        },
+        {
+          "name": "hydrocarbons",
+          "label": "Kohlenwasserstoffe C10–C40",
+          "type": "decimal"
+        },
+        {
+          "name": "hydrocarbons_unit",
+          "label": "Einheit Kohlenwasserstoffe",
+          "type": "text"
+        },
+        {
+          "name": "ph",
+          "label": "pH-Wert",
+          "type": "decimal"
+        },
+        {
+          "name": "conductivity",
+          "label": "Elektrische Leitfähigkeit",
+          "type": "decimal"
+        },
+        {
+          "name": "conductivity_unit",
+          "label": "Einheit Leitfähigkeit",
+          "type": "text"
+        },
+        {
+          "name": "result",
+          "label": "Ergebnis",
+          "type": "choice",
+          "options": [
+            "good",
+            "warn",
+            "bad",
+            "undecided"
+          ]
+        },
+        {
+          "name": "route",
+          "label": "Annahmeweg",
+          "type": "text"
+        },
+        {
+          "name": "reasons",
+          "label": "Gründe",
+          "type": "longtext"
+        },
+        {
+          "name": "full_text",
+          "label": "Volltext des Berichts",
+          "type": "longtext"
+        },
+        {
+          "name": "page",
+          "label": "Bild der ersten Seite",
+          "type": "photo"
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "check",
+      "title": "Annahme mineralischer Abfälle prüfen",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "text",
+          "text": "Fotografieren Sie den Laborbericht oder wählen Sie ein PDF, und vergleichen Sie jeden Wert und jede Einheit mit dem Bericht. Die App nennt den ersten passenden Annahmeweg. Über die Annahme entscheidet eine fachkundige Person."
+        },
+        {
+          "id": "example",
+          "type": "text",
+          "text": "Achtung: Alle Grenzwerte und der Preis dieser Vorlage sind erfundene Beispiele, keine gesetzlichen Werte. Ersetzen Sie sie im Baukasten durch Ihre eigenen, bevor sich jemand darauf verlässt."
+        },
+        {
+          "id": "read-report",
+          "type": "document",
+          "title": "Annahme mineralischer Abfälle prüfen",
+          "model": "default",
+          "table": "acceptance_checks",
+          "fields": [
+            {
+              "column": "report_no"
+            },
+            {
+              "column": "sample"
+            },
+            {
+              "column": "material"
+            },
+            {
+              "column": "laboratory"
+            },
+            {
+              "column": "sampled_on"
+            },
+            {
+              "column": "arsenic",
+              "hint": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+              "unitColumn": "arsenic_unit"
+            },
+            {
+              "column": "arsenic_unit",
+              "hint": "Genau wie gedruckt, zum Beispiel mg/kg"
+            },
+            {
+              "column": "lead",
+              "hint": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+              "unitColumn": "lead_unit"
+            },
+            {
+              "column": "lead_unit",
+              "hint": "Genau wie gedruckt, zum Beispiel mg/kg"
+            },
+            {
+              "column": "cadmium",
+              "hint": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+              "unitColumn": "cadmium_unit"
+            },
+            {
+              "column": "cadmium_unit",
+              "hint": "Genau wie gedruckt, zum Beispiel mg/kg"
+            },
+            {
+              "column": "chromium",
+              "hint": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+              "unitColumn": "chromium_unit"
+            },
+            {
+              "column": "chromium_unit",
+              "hint": "Genau wie gedruckt, zum Beispiel mg/kg"
+            },
+            {
+              "column": "copper",
+              "hint": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+              "unitColumn": "copper_unit"
+            },
+            {
+              "column": "copper_unit",
+              "hint": "Genau wie gedruckt, zum Beispiel mg/kg"
+            },
+            {
+              "column": "nickel",
+              "hint": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+              "unitColumn": "nickel_unit"
+            },
+            {
+              "column": "nickel_unit",
+              "hint": "Genau wie gedruckt, zum Beispiel mg/kg"
+            },
+            {
+              "column": "mercury",
+              "hint": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+              "unitColumn": "mercury_unit"
+            },
+            {
+              "column": "mercury_unit",
+              "hint": "Genau wie gedruckt, zum Beispiel mg/kg"
+            },
+            {
+              "column": "zinc",
+              "hint": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+              "unitColumn": "zinc_unit"
+            },
+            {
+              "column": "zinc_unit",
+              "hint": "Genau wie gedruckt, zum Beispiel mg/kg"
+            },
+            {
+              "column": "pah",
+              "hint": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+              "unitColumn": "pah_unit"
+            },
+            {
+              "column": "pah_unit",
+              "hint": "Genau wie gedruckt, zum Beispiel mg/kg"
+            },
+            {
+              "column": "eox",
+              "hint": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+              "unitColumn": "eox_unit"
+            },
+            {
+              "column": "eox_unit",
+              "hint": "Genau wie gedruckt, zum Beispiel mg/kg"
+            },
+            {
+              "column": "hydrocarbons",
+              "hint": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+              "unitColumn": "hydrocarbons_unit"
+            },
+            {
+              "column": "hydrocarbons_unit",
+              "hint": "Genau wie gedruckt, zum Beispiel mg/kg"
+            },
+            {
+              "column": "ph"
+            },
+            {
+              "column": "conductivity",
+              "hint": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+              "unitColumn": "conductivity_unit"
+            },
+            {
+              "column": "conductivity_unit",
+              "hint": "Genau wie gedruckt, zum Beispiel mg/kg"
+            }
+          ],
+          "maxPages": 4,
+          "pageColumn": "page",
+          "textColumn": "full_text",
+          "routes": {
+            "title": "Annahmeweg (Beispielwerte)",
+            "routes": [
+              {
+                "name": "Verwertung im eigenen Werk",
+                "tone": "good",
+                "limits": [
+                  {
+                    "field": "arsenic",
+                    "max": 20,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "lead",
+                    "max": 90,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "cadmium",
+                    "max": 1.5,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "chromium",
+                    "max": 80,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "copper",
+                    "max": 50,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "nickel",
+                    "max": 60,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "mercury",
+                    "max": 0.6,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "zinc",
+                    "max": 200,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "pah",
+                    "max": 4,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "eox",
+                    "max": 1.5,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "hydrocarbons",
+                    "max": 250,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "ph",
+                    "min": 6.5,
+                    "max": 11.5
+                  },
+                  {
+                    "field": "conductivity",
+                    "max": 600,
+                    "unit": "µS/cm"
+                  }
+                ]
+              },
+              {
+                "name": "Verfüllung der eigenen Grube",
+                "tone": "good",
+                "limits": [
+                  {
+                    "field": "arsenic",
+                    "max": 45,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "lead",
+                    "max": 180,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "cadmium",
+                    "max": 3,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "chromium",
+                    "max": 160,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "copper",
+                    "max": 110,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "nickel",
+                    "max": 130,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "mercury",
+                    "max": 1.5,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "zinc",
+                    "max": 400,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "pah",
+                    "max": 12,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "eox",
+                    "max": 4,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "hydrocarbons",
+                    "max": 700,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "ph",
+                    "min": 6.5,
+                    "max": 11.5
+                  },
+                  {
+                    "field": "conductivity",
+                    "max": 1200,
+                    "unit": "µS/cm"
+                  }
+                ]
+              },
+              {
+                "name": "Eigene Deponie",
+                "tone": "good",
+                "limits": [
+                  {
+                    "field": "arsenic",
+                    "max": 120,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "lead",
+                    "max": 900,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "cadmium",
+                    "max": 12,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "chromium",
+                    "max": 700,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "copper",
+                    "max": 450,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "nickel",
+                    "max": 550,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "mercury",
+                    "max": 6,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "zinc",
+                    "max": 1800,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "pah",
+                    "max": 35,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "eox",
+                    "max": 12,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "hydrocarbons",
+                    "max": 2500,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "ph",
+                    "min": 6,
+                    "max": 12
+                  },
+                  {
+                    "field": "conductivity",
+                    "max": 2500,
+                    "unit": "µS/cm"
+                  }
+                ]
+              },
+              {
+                "name": "Fremde Deponie",
+                "tone": "warn",
+                "price": "Beispiel: 48 EUR/t",
+                "limits": [
+                  {
+                    "field": "arsenic",
+                    "max": 450,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "lead",
+                    "max": 3500,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "cadmium",
+                    "max": 40,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "chromium",
+                    "max": 2500,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "copper",
+                    "max": 1800,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "nickel",
+                    "max": 1800,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "mercury",
+                    "max": 25,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "zinc",
+                    "max": 7000,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "pah",
+                    "max": 150,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "eox",
+                    "max": 40,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "hydrocarbons",
+                    "max": 9000,
+                    "unit": "mg/kg"
+                  },
+                  {
+                    "field": "ph",
+                    "min": 5.5,
+                    "max": 12.5
+                  },
+                  {
+                    "field": "conductivity",
+                    "max": 5000,
+                    "unit": "µS/cm"
+                  }
+                ]
+              }
+            ],
+            "resultColumn": "result",
+            "routeColumn": "route",
+            "reasonColumn": "reasons"
+          },
+          "submitLabel": "Prüfung speichern",
+          "successMessage": "Die Prüfung ist gespeichert. Die Entscheidung über die Annahme bleibt bei Ihnen."
+        }
+      ]
+    },
+    {
+      "id": "checks",
+      "title": "Geprüfte Annahmen",
+      "blocks": [
+        {
+          "id": "check-states",
+          "type": "status",
+          "source": "checks",
+          "title": "Letzte Prüfungen",
+          "labelField": "report_no",
+          "valueField": "result",
+          "rules": [
+            {
+              "op": "eq",
+              "value": "bad",
+              "tone": "bad",
+              "text": "Kein Weg passt"
+            },
+            {
+              "op": "eq",
+              "value": "warn",
+              "tone": "warn",
+              "text": "Fremder Weg"
+            },
+            {
+              "op": "eq",
+              "value": "undecided",
+              "tone": "neutral",
+              "text": "Nicht entscheidbar"
+            },
+            {
+              "op": "eq",
+              "value": "good",
+              "tone": "good",
+              "text": "Eigener Weg"
+            }
+          ],
+          "limit": 10
+        },
+        {
+          "id": "checks-table",
+          "type": "table",
+          "source": "checks",
+          "title": "Geprüfte Annahmen",
+          "columns": [
+            {
+              "field": "report_no"
+            },
+            {
+              "field": "sample"
+            },
+            {
+              "field": "material"
+            },
+            {
+              "field": "sampled_on"
+            },
+            {
+              "field": "result"
+            },
+            {
+              "field": "route"
+            },
+            {
+              "field": "reasons"
+            }
+          ],
+          "search": true,
+          "pageSize": 25
+        }
+      ]
+    }
+  ],
+  "labels": {
+    "result": {
+      "good": "Eigener Weg",
+      "warn": "Fremder Weg",
+      "bad": "Kein Weg passt",
+      "undecided": "Nicht entscheidbar"
+    }
+  }
+}

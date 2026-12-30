@@ -186,6 +186,14 @@ export interface Api {
   createShare(appId: string, input: BodyOf<"/api/v1/apps/{app_id}/shares", "post">): R<"/api/v1/apps/{app_id}/shares", "post">;
   /** Ends a share at once; the app's data stays. */
   revokeShare(appId: string, shareId: string): R<"/api/v1/apps/{app_id}/shares/{share_id}:revoke", "post">;
+  /** ADR-0116: the app catalogs with their apps and the caller's apps taken over from them. */
+  appCatalog(): R<"/api/v1/app-catalog", "get">;
+  /** ADR-0116: takes an app over as a new private draft through the upload checks. */
+  installCatalogApp(catalog: string, entry: string, input: BodyOf<"/api/v1/app-catalog/{catalog}/apps/{entry}:install", "post">): R<"/api/v1/app-catalog/{catalog}/apps/{entry}:install", "post">;
+  /** ADR-0116: where an app came from; `commit` decides "unchanged" or "adapted" (default: the draft). */
+  catalogOrigin(appId: string, commit?: string): R<"/api/v1/apps/{app_id}/catalog-origin", "get">;
+  /** ADR-0116: the catalog's newer version as one draft commit (owners). */
+  updateFromCatalog(appId: string): R<"/api/v1/apps/{app_id}/catalog-origin:update", "post">;
   /** S-14 Nr. 2: co-authors of the app (owners, compliance readers, inventory administrators). */
   coAuthors(appId: string): R<"/api/v1/apps/{app_id}/co-authors", "get">;
   /** S-14 Nr. 2: invite a co-author (owners); later commits name them, so they cannot review the version while four eyes are on. */
@@ -572,6 +580,12 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     shareOptions: (appId) => cp.call("get", "/api/v1/apps/{app_id}/share-options", { path: { app_id: appId } }),
     createShare: (appId, input) => cp.call("post", "/api/v1/apps/{app_id}/shares", { path: { app_id: appId }, body: input }),
     revokeShare: (appId, shareId) => cp.call("post", "/api/v1/apps/{app_id}/shares/{share_id}:revoke", { path: { app_id: appId, share_id: shareId } }),
+    appCatalog: () => cp.call("get", "/api/v1/app-catalog", {}),
+    installCatalogApp: (catalog, entry, input) =>
+      cp.call("post", "/api/v1/app-catalog/{catalog}/apps/{entry}:install", { path: { catalog, entry }, body: input }),
+    catalogOrigin: (appId, commit) =>
+      cp.call("get", "/api/v1/apps/{app_id}/catalog-origin", { path: { app_id: appId }, query: commit === undefined ? {} : { commit } }),
+    updateFromCatalog: (appId) => cp.call("post", "/api/v1/apps/{app_id}/catalog-origin:update", { path: { app_id: appId } }),
     coAuthors: (appId) => cp.call("get", "/api/v1/apps/{app_id}/co-authors", { path: { app_id: appId } }),
     inviteCoAuthor: (appId, sub) => cp.call("post", "/api/v1/apps/{app_id}/co-authors", { path: { app_id: appId }, body: { sub } }),
     removeCoAuthor: (appId, sub) => cp.call("delete", "/api/v1/apps/{app_id}/co-authors/{sub}", { path: { app_id: appId, sub } }),

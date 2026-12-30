@@ -1,0 +1,418 @@
+{
+  "version": 1,
+  "sources": {
+    "notes": {
+      "kind": "table",
+      "table": "delivery_notes"
+    },
+    "articles": {
+      "kind": "table",
+      "table": "dg_articles"
+    },
+    "orders": {
+      "kind": "table",
+      "table": "orders"
+    }
+  },
+  "tables": [
+    {
+      "name": "delivery_notes",
+      "label": "Geprüfte Lieferscheine",
+      "class": "internal",
+      "columns": [
+        {
+          "name": "note_no",
+          "label": "Lieferschein-Nr.",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "supplier",
+          "label": "Lieferant",
+          "type": "text"
+        },
+        {
+          "name": "order_no",
+          "label": "Bestell-Nr.",
+          "type": "text"
+        },
+        {
+          "name": "delivered_on",
+          "label": "Lieferdatum",
+          "type": "date"
+        },
+        {
+          "name": "goods",
+          "label": "Ware",
+          "type": "longtext"
+        },
+        {
+          "name": "weight",
+          "label": "Gesamtgewicht (kg)",
+          "type": "decimal"
+        },
+        {
+          "name": "dg_result",
+          "label": "Gefahrgut-Prüfung",
+          "type": "choice",
+          "options": [
+            "found",
+            "possible",
+            "none",
+            "unreadable"
+          ]
+        },
+        {
+          "name": "dg_signs",
+          "label": "Hinweise",
+          "type": "longtext"
+        },
+        {
+          "name": "full_text",
+          "label": "Volltext des Lieferscheins",
+          "type": "longtext"
+        },
+        {
+          "name": "page",
+          "label": "Bild der ersten Seite",
+          "type": "photo"
+        },
+        {
+          "name": "page_2",
+          "label": "Seite 2",
+          "type": "photo"
+        },
+        {
+          "name": "page_3",
+          "label": "Seite 3",
+          "type": "photo"
+        },
+        {
+          "name": "page_4",
+          "label": "Seite 4",
+          "type": "photo"
+        }
+      ]
+    },
+    {
+      "name": "dg_articles",
+      "label": "Gefahrgut-Artikel",
+      "class": "internal",
+      "columns": [
+        {
+          "name": "article",
+          "label": "Artikel-Nr.",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "label": "Bezeichnung",
+          "type": "text"
+        },
+        {
+          "name": "un_number",
+          "label": "UN-Nummer",
+          "type": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "orders",
+      "label": "Bestellungen",
+      "class": "internal",
+      "columns": [
+        {
+          "name": "order_no",
+          "label": "Bestell-Nr.",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "supplier_no",
+          "label": "Lieferanten-Nr.",
+          "type": "text"
+        },
+        {
+          "name": "cost_center",
+          "label": "Kostenstelle",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "check",
+      "title": "Lieferschein prüfen",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "text",
+          "text": "Fotografieren Sie einen Lieferschein oder wählen Sie ein PDF. Vergleichen Sie die Werte mit dem Dokument und speichern Sie erst dann. Ob es sich um Gefahrgut handelt, entscheidet eine dafür ausgebildete Person."
+        },
+        {
+          "id": "read-note",
+          "type": "document",
+          "title": "Lieferschein prüfen",
+          "model": "default",
+          "table": "delivery_notes",
+          "fields": [
+            {
+              "column": "note_no",
+              "hint": "Steht meist oben, zum Beispiel LS-20417"
+            },
+            {
+              "column": "supplier"
+            },
+            {
+              "column": "order_no",
+              "hint": "Bestell- oder Auftragsnummer, wenn sie auf dem Lieferschein steht"
+            },
+            {
+              "column": "delivered_on"
+            },
+            {
+              "column": "goods",
+              "hint": "Die Bezeichnungen der gelieferten Artikel"
+            },
+            {
+              "column": "weight"
+            }
+          ],
+          "maxPages": 4,
+          "pageColumn": "page",
+          "morePageColumns": [
+            "page_2",
+            "page_3",
+            "page_4"
+          ],
+          "textColumn": "full_text",
+          "checks": [
+            {
+              "kind": "dangerous_goods",
+              "resultColumn": "dg_result",
+              "signsColumn": "dg_signs",
+              "articles": {
+                "table": "dg_articles",
+                "articleColumn": "article",
+                "unColumn": "un_number"
+              }
+            }
+          ],
+          "successMessage": "Der geprüfte Lieferschein ist gespeichert."
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "title": "Geprüfte Lieferscheine",
+      "blocks": [
+        {
+          "id": "note-states",
+          "type": "status",
+          "source": "notes",
+          "title": "Letzte Prüfungen",
+          "labelField": "note_no",
+          "valueField": "dg_result",
+          "rules": [
+            {
+              "op": "eq",
+              "value": "found",
+              "tone": "bad",
+              "text": "Hinweise gefunden"
+            },
+            {
+              "op": "eq",
+              "value": "possible",
+              "tone": "warn",
+              "text": "Möglich"
+            },
+            {
+              "op": "eq",
+              "value": "unreadable",
+              "tone": "warn",
+              "text": "Nicht lesbar"
+            },
+            {
+              "op": "eq",
+              "value": "none",
+              "tone": "neutral",
+              "text": "Keine Hinweise gefunden"
+            }
+          ],
+          "limit": 10
+        },
+        {
+          "id": "notes-table",
+          "type": "table",
+          "source": "notes",
+          "title": "Geprüfte Lieferscheine",
+          "columns": [
+            {
+              "field": "note_no"
+            },
+            {
+              "field": "supplier"
+            },
+            {
+              "field": "delivered_on"
+            },
+            {
+              "field": "weight"
+            },
+            {
+              "field": "dg_result"
+            },
+            {
+              "field": "dg_signs"
+            }
+          ],
+          "search": true,
+          "pageSize": 25,
+          "export": true,
+          "file": {
+            "label": "Buchungsvorschlag",
+            "filename": "buchungsvorschlag",
+            "columns": [
+              {
+                "header": "Belegnummer",
+                "field": "note_no"
+              },
+              {
+                "header": "Belegdatum",
+                "field": "delivered_on"
+              },
+              {
+                "header": "Bestellnummer",
+                "field": "order_no"
+              },
+              {
+                "header": "Lieferant",
+                "lookup": "supplier_no"
+              },
+              {
+                "header": "Kostenstelle",
+                "lookup": "cost_center"
+              },
+              {
+                "header": "Menge",
+                "field": "weight"
+              },
+              {
+                "header": "Gefahrgut",
+                "field": "dg_result",
+                "map": {
+                  "found": "ja",
+                  "possible": "prüfen",
+                  "unreadable": "prüfen",
+                  "none": "nein"
+                }
+              },
+              {
+                "header": "Buchungsart",
+                "value": "WE"
+              }
+            ],
+            "delimiter": ";",
+            "decimal": ",",
+            "dateFormat": "dd.mm.yyyy",
+            "encoding": "cp1252",
+            "lookup": {
+              "source": "orders",
+              "field": "order_no",
+              "column": "order_no"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "orders",
+      "title": "Bestellungen",
+      "blocks": [
+        {
+          "id": "orders-intro",
+          "type": "text",
+          "text": "Bestellungen, die im Buchungsvorschlag über die Bestell-Nr. nachgeschlagen werden. Ist ein Warenwirtschaftssystem angebunden, liest die App sie besser von dort."
+        },
+        {
+          "id": "orders-form",
+          "type": "form",
+          "width": "half",
+          "table": "orders",
+          "title": "Bestellung eintragen",
+          "fields": [
+            {
+              "column": "order_no"
+            },
+            {
+              "column": "supplier_no"
+            },
+            {
+              "column": "cost_center"
+            }
+          ],
+          "successMessage": "Die Bestellung steht in der Liste."
+        },
+        {
+          "id": "orders-table",
+          "type": "table",
+          "width": "half",
+          "source": "orders",
+          "title": "Bestellungen",
+          "search": true,
+          "pageSize": 25
+        }
+      ]
+    },
+    {
+      "id": "articles",
+      "title": "Artikelliste",
+      "blocks": [
+        {
+          "id": "articles-intro",
+          "type": "text",
+          "text": "Tragen Sie Artikel ein, die bei Ihnen Gefahrgut sind, mit ihrer UN-Nummer. Steht ein solcher Artikel auf einem Lieferschein, weist die App darauf hin."
+        },
+        {
+          "id": "articles-form",
+          "type": "form",
+          "width": "half",
+          "table": "dg_articles",
+          "title": "Artikel eintragen",
+          "fields": [
+            {
+              "column": "article"
+            },
+            {
+              "column": "name"
+            },
+            {
+              "column": "un_number"
+            }
+          ],
+          "successMessage": "Der Artikel steht in der Liste."
+        },
+        {
+          "id": "articles-table",
+          "type": "table",
+          "width": "half",
+          "source": "articles",
+          "title": "Gefahrgut-Artikel",
+          "search": true,
+          "pageSize": 25
+        }
+      ]
+    }
+  ],
+  "labels": {
+    "dg_result": {
+      "found": "Hinweise gefunden",
+      "possible": "Möglich",
+      "none": "Keine Hinweise gefunden",
+      "unreadable": "Nicht lesbar"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 /** English administration texts of release 0.2 (`adminArea.*` additions). */
 import { approvalsEn } from "./approvals.en";
+import { catalogSourcesEn } from "./catalogSources.en";
 import { clearancesEn } from "./clearances.en";
 import { clientsEn } from "./clients.en";
 import { modelsEn } from "./models.en";
@@ -146,4 +147,5 @@ export const adminArea02En = {
   models: modelsEn,
   approvalRules: approvalsEn,
   clearances: clearancesEn,
+  catalogSources: catalogSourcesEn,
 };
