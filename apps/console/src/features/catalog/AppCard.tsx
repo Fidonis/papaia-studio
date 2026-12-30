@@ -21,6 +21,7 @@ import { AppStatusBadge, DataClassBadge, TierBadge } from "../../components/Gove
 import { useI18n } from "../../i18n";
 import { useOnline } from "../../lib/hooks";
 import { FavouriteButton, type Favourites } from "./favourites";
+import { AppKindBadge, appKinds } from "./kinds";
 
 export interface AppCardProps {
   readonly app: CatalogApp;
@@ -73,6 +74,11 @@ export function AppCard({ app, onDetails, favourites }: AppCardProps): ReactNode
         <li>
           <DataClassBadge value={asDataClass(app.data_class)} />
         </li>
+        {appKinds(app).map((kind) => (
+          <li key={kind}>
+            <AppKindBadge kind={kind} />
+          </li>
+        ))}
       </ul>
       <div className="app-card__foot">
         <span className="app-card__owner">

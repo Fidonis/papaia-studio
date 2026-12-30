@@ -69,11 +69,11 @@ export const tourEn: Widen<typeof tourDe> = {
     },
     builderSubmit: {
       title: "Submit the app",
-      body: "Choose who should use the app. If it needs new data access or a wider reach, a second person reviews it before it appears in the catalog.",
+      body: "Choose who should use the app. If it needs new data access or a wider reach, it is reviewed before it appears in the catalog.",
     },
     inbox: {
       title: "My tasks",
-      body: "Everything waiting for you as the second person in one list: reviews, emergency stop confirmations, proposals and requests. You decide on the linked page, never in the list.",
+      body: "Everything waiting for your decision in one list: reviews, emergency stop confirmations, proposals and requests. You decide on the linked page, never in the list.",
     },
     reviewQueue: {
       title: "Your reviews",
@@ -81,7 +81,7 @@ export const tourEn: Widen<typeof tourDe> = {
     },
     fourEyes: {
       title: "Four-eyes principle",
-      body: "You decide only on other people's apps, never on your own. The platform enforces this and records every decision with its reason.",
+      body: "While the platform's four-eyes principle is on, you decide only on other people's apps. While it is off, you may approve your own as well; the audit log marks that as a self-approval. The platform enforces this and records every decision with its reason.",
     },
     wcFeed: {
       title: "Works council overview",

@@ -23,6 +23,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from html import escape
 
+from papaia_studio_core.messages import message
+
 __all__ = ["DevicePage", "render_device_page"]
 
 _TEXT: dict[str, dict[str, str]] = {
@@ -52,6 +54,7 @@ _TEXT: dict[str, dict[str, str]] = {
         "approved": "You can return to your terminal or builder tool now.",
         "denied_title": "Sign-in denied",
         "denied": "Nothing was shared. You can close this page.",
+        "refused_title": "This program cannot be connected",
         "invalid_title": "Code not valid",
         "invalid": "This code is unknown, already used or expired. Start the sign-in again "
         "on your device.",
@@ -85,6 +88,7 @@ _TEXT: dict[str, dict[str, str]] = {
         "approved": "Sie können jetzt zu Ihrem Terminal oder Bau-Werkzeug zurückkehren.",
         "denied_title": "Anmeldung abgelehnt",
         "denied": "Es wurde nichts freigegeben. Sie können diese Seite schließen.",
+        "refused_title": "Dieses Programm kann nicht verbunden werden",
         "invalid_title": "Code ungültig",
         "invalid": "Dieser Code ist unbekannt, bereits verwendet oder abgelaufen. Starten Sie "
         "die Anmeldung auf Ihrem Gerät neu.",
@@ -134,7 +138,7 @@ footer{margin-top:1rem}
 
 @dataclass(frozen=True, slots=True)
 class DevicePage:
-    """What to render (``state``: enter, confirm, approved, denied, invalid, busy)."""
+    """What to render (``state``: enter, confirm, approved, denied, refused, invalid, busy)."""
 
     state: str
     locale: str
@@ -146,6 +150,8 @@ class DevicePage:
     age_seconds: int = 0
     expires_minutes: int = 0
     display_name: str = ""
+    #: Reason of the state ``refused`` (:mod:`papaia_studio_core.messages`).
+    message_key: str = ""
 
 
 def _lang(locale: str) -> str:
@@ -184,6 +190,11 @@ def render_device_page(page: DevicePage, nonce: str) -> str:
         body = (
             f'<h1 class="{cls}">{e(t[page.state + "_title"])}</h1>'
             f'<p role="status">{e(t[page.state])}</p>'
+        )
+    elif page.state == "refused":
+        body = (
+            f'<h1 class="bad">{e(t["refused_title"])}</h1>'
+            f'<p role="alert">{e(message(page.message_key, lang))}</p>'
         )
     else:
         notice = ""

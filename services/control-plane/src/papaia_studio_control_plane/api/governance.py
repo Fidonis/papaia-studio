@@ -10,7 +10,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import PlainTextResponse, StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import String, and_, cast, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from papaia_studio_control_plane.api.schemas import (
@@ -26,6 +26,7 @@ from papaia_studio_control_plane.api.schemas import (
     PresetsOut,
     ReidentifyIn,
     SubjectEraseIn,
+    SubjectRequestCloseIn,
     SubjectRequestOut,
     SubjectSearchIn,
     TrailEventOut,
@@ -46,6 +47,8 @@ from papaia_studio_control_plane.models import (
     KillSwitch,
     PolicyVersion,
     Release,
+    Review,
+    SubjectRequest,
     TrailAnchor,
     TrailEvent,
 )
@@ -60,6 +63,8 @@ router = APIRouter()
 
 _TRAIL_READERS = (*COMPLIANCE_READERS, Role.PLATFORM_ADMIN, Role.ISO_BREAKGLASS)
 _REPORT_READERS = (*COMPLIANCE_READERS, Role.PLATFORM_ADMIN, Role.INVENTORY_ADMIN)
+#: The data protection officer completes and keeps the records of processing.
+_VVT_READERS = (*_REPORT_READERS, Role.DPO)
 
 
 # -- kill switches -----------------------------------------------------------------
@@ -213,7 +218,7 @@ async def trigger_killswitch(
 async def confirm_killswitch(
     switch_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> KillSwitchOut:
-    """Second-person confirmation."""
+    """Confirm a kill switch (another person while the platform four-eyes setting is on)."""
     row = await killswitches.confirm(ctx, session, actor, switch_id)
     return (await _kill_outs(session, actor, [row]))[0]
 
@@ -222,10 +227,12 @@ async def confirm_killswitch(
 async def lift_killswitch(
     switch_id: uuid.UUID, body: LiftIn, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> KillSwitchOut:
-    """Request lifting a kill switch, or complete a request of another person (KE-15).
+    """Request lifting a kill switch, or complete a request (KE-15).
 
     The answer shows the switch still ``active`` with ``lift_requested_at`` set
-    after a request, and ``active: false`` once a second person completed it.
+    after a request, and ``active: false`` once the second call completed it.
+    While the platform four-eyes setting is on, that call comes from another
+    person than the requester and the one who set the switch.
     """
     row = await killswitches.lift(ctx, session, actor, switch_id, body.reason)
     return (await _kill_outs(session, actor, [row]))[0]
@@ -319,7 +326,7 @@ async def propose_policy(
 async def approve_policy(
     policy_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> PolicyOut:
-    """Activate a proposal (second person)."""
+    """Activate a proposal (another person while the platform four-eyes setting is on)."""
     return _policy_out(await policies.approve(ctx, session, actor, policy_id), actor)
 
 
@@ -331,7 +338,7 @@ async def reject_policy(
     session: SessionDep,
     actor: ActorDep,
 ) -> PolicyOut:
-    """Reject a proposal (second person)."""
+    """Reject a proposal (another person while the platform four-eyes setting is on)."""
     return _policy_out(await policies.reject(ctx, session, actor, policy_id, body.reason), actor)
 
 
@@ -356,6 +363,41 @@ def _subject_app(body: dict[str, Any]) -> str | None:
     subject = body.get("subject")
     value = subject.get("app_id") if isinstance(subject, dict) else None
     return value if isinstance(value, str) and value else None
+
+
+async def _apps_behind(
+    session: AsyncSession, tenant: str, rows: Sequence[TrailEvent]
+) -> dict[int, str]:
+    """The app each event concerns, also where it names only a review or a version."""
+    out: dict[int, str] = {}
+    open_rows: dict[int, tuple[uuid.UUID | None, uuid.UUID | None]] = {}
+    for row in rows:
+        app = _subject_app(row.body)
+        if app is not None:
+            out[row.seq] = app
+            continue
+        subject = row.body.get("subject")
+        if isinstance(subject, dict):
+            release, review = (
+                _as_uuid(str(subject.get(key) or "")) for key in ("release_id", "review_id")
+            )
+            if release is not None or review is not None:
+                open_rows[row.seq] = (release, review)
+    if not open_rows:
+        return out
+    apps: dict[uuid.UUID, uuid.UUID] = {}
+    for model, position in ((Release, 0), (Review, 1)):
+        ids = {found for pair in open_rows.values() if (found := pair[position]) is not None}
+        if ids:
+            named = await session.execute(
+                select(model.id, model.app_id).where(model.tenant_id == tenant, model.id.in_(ids))
+            )
+            apps.update({i: a for i, a in named.all()})
+    for seq, pair in open_rows.items():
+        behind = next((apps[i] for i in pair if i is not None and i in apps), None)
+        if behind is not None:
+            out[seq] = str(behind)
+    return out
 
 
 @router.get("/trail", response_model=TrailPage, tags=["trail"], dependencies=_MODULE_AUDIT_READ)
@@ -389,14 +431,35 @@ async def trail(  # noqa: PLR0913 - filters
     if until:
         query = query.where(TrailEvent.occurred_at < until)
     if app_id is not None:
-        query = query.where(TrailEvent.body["subject"]["app_id"].astext == str(app_id))
+        subject = TrailEvent.body["subject"]
+        # Decisions of a review written by an older version name the review and the
+        # version only; the chain is never rewritten, so the filter finds them here.
+        releases = select(cast(Release.id, String)).where(
+            Release.tenant_id == actor.tenant, Release.app_id == app_id
+        )
+        its_reviews = select(cast(Review.id, String)).where(
+            Review.tenant_id == actor.tenant, Review.app_id == app_id
+        )
+        query = query.where(
+            or_(
+                subject["app_id"].astext == str(app_id),
+                and_(
+                    subject["app_id"].astext.is_(None),
+                    or_(
+                        subject["release_id"].astext.in_(releases),
+                        subject["review_id"].astext.in_(its_reviews),
+                    ),
+                ),
+            )
+        )
     if actor_pseudonym:
         query = query.where(TrailEvent.actor == actor_pseudonym)
     sort = TrailEvent.seq.desc() if order == "desc" else TrailEvent.seq
     rows = (await session.execute(query.order_by(sort).limit(limit + 1))).scalars().all()
     more = len(rows) > limit
     rows = rows[:limit]
-    app_ids = {a for r in rows if (a := _subject_app(r.body)) is not None}
+    found = await _apps_behind(session, actor.tenant, rows)
+    app_ids = set(found.values())
     names: dict[str, str] = {}
     parsed = {u for a in app_ids if (u := _as_uuid(a)) is not None}
     if parsed:
@@ -412,7 +475,7 @@ async def trail(  # noqa: PLR0913 - filters
         }
     items = []
     for row in rows:
-        app = _subject_app(row.body)
+        app = found.get(row.seq)
         items.append(
             TrailEventOut.model_validate(row).model_copy(
                 update={"app_id": app, "app_name": names.get(app or "")}
@@ -602,7 +665,7 @@ async def export_vvt(
     format: str = Query("json", pattern=r"^(json|csv)$"),
 ) -> Any:
     """Records of processing activities (GDPR Art. 30), JSON or CSV."""
-    actor.require_role(*_REPORT_READERS)
+    actor.require_role(*_VVT_READERS)
     rows = await reporting.vvt_records(ctx, session, actor.tenant)
     return _export(rows, reporting.VVT_COLUMNS, format, "records-of-processing")
 
@@ -637,8 +700,40 @@ async def subject_search(
 async def subject_request(
     request_id: uuid.UUID, session: SessionDep, actor: ActorDep
 ) -> SubjectRequestOut:
-    """A request (without identifiers)."""
-    return SubjectRequestOut.model_validate(await subjects.get_request(session, actor, request_id))
+    """A request (without identifiers), with the name of the person who asked."""
+    row = await subjects.get_request(session, actor, request_id)
+    return await _subject_out(session, row)
+
+
+async def _subject_out(session: AsyncSession, row: SubjectRequest) -> SubjectRequestOut:
+    out = SubjectRequestOut.model_validate(row)
+    approver = row.erasure_approved_by or row.export_approved_by
+    names = await reporting.display_names(
+        session, row.tenant_id, [sub for sub in (row.subject_sub, approver) if sub is not None]
+    )
+    return out.model_copy(
+        update={
+            "person_name": names.get(row.subject_sub or ""),
+            "approved_by_name": names.get(approver or ""),
+        }
+    )
+
+
+@router.post(
+    "/subjects/requests/{request_id}:close", response_model=SubjectRequestOut, tags=["subjects"]
+)
+async def subject_close(
+    request_id: uuid.UUID,
+    body: SubjectRequestCloseIn,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+) -> SubjectRequestOut:
+    """Close a correction request as done, or reject it with a reason."""
+    row = await subjects.close_rectification(
+        ctx, session, actor, request_id, outcome=body.outcome, reason=body.reason
+    )
+    return await _subject_out(session, row)
 
 
 @router.post(
@@ -649,7 +744,7 @@ async def subject_request(
 async def subject_approve_export(
     request_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> SubjectRequestOut:
-    """Second person approves the export."""
+    """Approve the export (another person while the platform four-eyes setting is on)."""
     row = await subjects.approve_export(ctx, session, actor, request_id)
     return SubjectRequestOut.model_validate(row)
 
@@ -686,7 +781,7 @@ async def subject_erase(
 async def subject_approve_erasure(
     request_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> SubjectRequestOut:
-    """Second person approves; rows are deleted and journaled."""
+    """Approve the erasure; rows are deleted and journaled (four-eyes setting as for export)."""
     row = await subjects.approve_erasure(ctx, session, actor, request_id)
     return SubjectRequestOut.model_validate(row)
 

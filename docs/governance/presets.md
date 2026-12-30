@@ -3,7 +3,7 @@
 A preset is a versioned, named bundle of governance settings (GOV-03). It lets organisations of
 very different sizes start with a coherent configuration instead of tuning dozens of parameters.
 Presets are YAML (config-as-code), validated by `papaia_studio_core.presets`, applied with
-`papaia-studio admin apply`, changed under four eyes, and every change is a trail event (GOV-18). The
+`papaia-studio admin apply`, changed by proposal and approval, and every change is a trail event (GOV-18). The
 active preset is visible to everyone.
 
 The built-in presets live in `packages/core/src/papaia_studio_core/presets/`. This page summarises them;
@@ -80,6 +80,36 @@ comparison and the reasons are in [size-profiles.md](size-profiles.md). Fields a
 `peer` is a new approver role: any other person whose qualification permits sharing at the
 release's reach. Separation of duties applies unchanged. The YAML files remain authoritative.
 
+### What `builder_clients_enabled` covers
+
+The switch decides whether apps may be built from programs outside papaia Studio. The gateway
+enforces it for the tenant of the person, in the presets and in every custom preset.
+
+| Path | With `false` |
+|---|---|
+| Chat clients and other programs that connect to the builder MCP server | Nothing works: no connection, no new or renewed token, and no function with a token that already exists |
+| papaia Work, building functions (create, read, change and check drafts, ask for publication, templates and build rules) | Refused |
+| papaia Work, reading functions `find_apps`, `list_my_apps`, `list_my_tasks` | Stay: they show the person's own lists and existing apps, no drafts, and build nothing |
+| Command line `papaia-studio` | Not covered: a tool of the platform itself, which also applies configuration; it has its own channel and never publishes |
+| Build help in the console and drafts that papaia Assist prepares | Not covered: the platform calls the model itself, routed by data class, and a person creates the draft in the console |
+
+A change takes effect with the policy, usually within two seconds, also for tokens in use. Sign-ins are
+not deleted: switched on again within their lifetime (12 hours at most), they continue. If the
+gateway cannot read the policy, building is refused until it can. People and programs get the
+reason in German or English; refusals are recorded as the security event `builder_clients_refused`.
+
+**One switch for all, one per program.** The preset switch stops every program at once and needs a policy
+version, so an approval. To stop or limit a single program, use its registration
+(Administration → Settings → External programs, [ADR-0099](../adr/0099-registered-chat-clients.md)): switching
+off applies at once. The preset switch is asked first: while it is off, no registration opens anything.
+papaia Work has no registration; the platform pairing and the preset switch govern it.
+
+### Presets and approval rules
+
+`review_matrix` and `post_review` answer for every tier the administrators' approval rules leave open. The rules are
+a document of their own ([ADR-0109](../adr/0109-administrators-decide-who-approves-a-version.md)): choosing another
+profile or preset never changes them. A tier with an empty list of `approver_roles` uses those of the specification.
+
 ## Settings by preset (release 0.1 presets)
 
 | Setting | `midsize` | `small` | `association` | `codetermined` | `strict` | `public_sector` |
@@ -128,7 +158,8 @@ preset.
 Copy a built-in YAML file, change `name`, adjust values within the floors, and apply it. Rules for
 changes:
 
-- Four eyes (`platform_admin` + second admin) and trail event (GOV-18).
+- Proposal and approval by a platform administrator, a second one while the platform four-eyes setting
+  is on ([four-eyes.md](four-eyes.md)), and a trail event (GOV-18).
 - With a framework agreement, changes to logging, retention, categories or k follow the agreed
   works-council procedure; record the agreement version alongside the preset.
 - Tightening takes effect immediately; loosening applies to new releases, while existing approvals
@@ -150,8 +181,8 @@ active preset or from a shipped one (contract §6 C6).
 - **Preview.** "Preview changes" (`POST /api/v1/presets:diff`) lists every changed field against
   the active preset and marks changes that weaken protection in words, plus a YAML diff. Nothing is
   stored by previewing.
-- **Four eyes.** "Propose" stores a proposal (`POST /api/v1/policies`). It takes effect only when a
-  second platform administrator approves it (with a works council, a works-council member for
+- **Approval.** "Propose" stores a proposal (`POST /api/v1/policies`). It takes effect only when a
+  platform administrator approves it, a second one while four eyes are on (with a works council, a works-council member for
   changes to works-council settings). The pending list shows the same diff ("Show changes",
   `GET /api/v1/policies/{id}/diff`).
 

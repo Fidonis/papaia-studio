@@ -140,3 +140,25 @@ export function innerPathFrom(splat: string | undefined, search: string, hash: s
   const path = `/${splat ?? ""}${search}${hash}`;
   return isInnerPath(path) ? path : "/";
 }
+
+/**
+ * Marker of the display view in the runner's address (ADR-0089). It belongs to
+ * the shell: the app never sees it in its inner path and cannot set it, because
+ * an app that could switch the view would hide its own frame bar.
+ */
+const DISPLAY_MARKER = "view=display";
+
+/** Whether the address asks for the display view, and the query without the marker. */
+export function readView(search: string): { readonly display: boolean; readonly search: string } {
+  const parts = search.replace(/^\?/u, "").split("&").filter((part) => part !== "");
+  const rest = parts.filter((part) => part !== DISPLAY_MARKER);
+  return { display: rest.length < parts.length, search: rest.length === 0 ? "" : `?${rest.join("&")}` };
+}
+
+/** `innerPath` with the marker of the display view, or without any. */
+export function withView(innerPath: string, display: boolean): string {
+  const [, path = "/", query = "", hash = ""] = /^([^?#]*)(\?[^#]*)?(#.*)?$/su.exec(innerPath) ?? [];
+  const { search } = readView(query);
+  if (!display) return `${path}${search}${hash}`;
+  return `${path}${search === "" ? "?" : `${search}&`}${DISPLAY_MARKER}${hash}`;
+}

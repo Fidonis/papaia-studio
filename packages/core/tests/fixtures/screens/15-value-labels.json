@@ -1,0 +1,85 @@
+{
+  "description": "Labels for stored values change nothing in the derived manifest.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "columns": [
+          {
+            "name": "region",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "note",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "labels": {
+      "region": {
+        "n": "North",
+        "s": "South"
+      },
+      "constructor": {
+        "1": "One"
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "t",
+            "type": "table",
+            "source": "orders"
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "store",
+        "tables": [
+          "orders"
+        ]
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "orders",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "region",
+              "type": "text"
+            },
+            {
+              "name": "amount",
+              "type": "decimal"
+            },
+            {
+              "name": "note",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

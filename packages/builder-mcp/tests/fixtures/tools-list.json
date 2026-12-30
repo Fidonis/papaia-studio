@@ -219,6 +219,60 @@
     }
   },
   {
+    "name": "list_my_apps",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "which": {
+          "description": "favourites: starred apps; recent: recently used apps.",
+          "enum": [
+            "favourites",
+            "recent"
+          ],
+          "title": "Which",
+          "type": "string"
+        },
+        "limit": {
+          "default": 10,
+          "description": "Maximum number of items.",
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "which"
+      ],
+      "title": "list_my_appsArguments",
+      "type": "object"
+    }
+  },
+  {
+    "name": "list_my_tasks",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "limit": {
+          "default": 10,
+          "description": "Maximum number of items.",
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "list_my_tasksArguments",
+      "type": "object"
+    }
+  },
+  {
     "name": "list_templates",
     "annotations": {
       "readOnlyHint": true,

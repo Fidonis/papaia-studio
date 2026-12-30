@@ -308,8 +308,8 @@ async function submitRequest(event) {
   }
 
   try {
-    // `requester` is a principal column: the gateway stamps it with the
-    // caller's identity. The app never claims an identity itself.
+    // The app never claims an identity itself: it does not write `requester`,
+    // which nothing else fills either. The list then shows "–".
     await studio.store.insert(TABLE, {
       title,
       category: $("#category", HTMLSelectElement).value,

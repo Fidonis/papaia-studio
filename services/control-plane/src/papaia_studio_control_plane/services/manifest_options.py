@@ -44,9 +44,10 @@ from papaia_studio_control_plane.models import (
     Team,
     TeamMember,
 )
-from papaia_studio_control_plane.services import configdocs
+from papaia_studio_control_plane.services import approval_rules, configdocs
 from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.policies import active_preset
+from papaia_studio_core.approvals import ApprovalMode, ApprovalRules, tier_requirement
 from papaia_studio_core.catalog import CatalogView
 from papaia_studio_core.classes import DataClass, parse_data_class
 from papaia_studio_core.manifest import NAME_PATTERN, Access, EgressChannel, ExportFormat
@@ -123,7 +124,8 @@ _MAX_TEXT = 300
 
 
 def _compact_input_schema(schema: dict[str, Any] | None) -> dict[str, Any]:
-    """Top-level arguments of a pinned input schema: type, enum, description, required.
+    """Top-level arguments of a pinned input schema: type, enum, description,
+    largest value, required.
 
     Only what a builder needs to call the tool correctly; nested schemas,
     defaults and examples are dropped (examples may hold real values).
@@ -144,6 +146,9 @@ def _compact_input_schema(schema: dict[str, Any] | None) -> dict[str, Any]:
         description = spec.get("description")
         if isinstance(description, str) and description:
             entry["description"] = description[:_MAX_TEXT]
+        maximum = spec.get("maximum")
+        if isinstance(maximum, int | float) and not isinstance(maximum, bool):
+            entry["maximum"] = maximum
         out[str(name)] = entry
     required = (schema or {}).get("required")
     names = [str(r) for r in required if str(r) in out] if isinstance(required, list) else []
@@ -209,10 +214,16 @@ async def _teams(
 
     Mirrors :func:`papaia_studio_control_plane.services.principals.is_team_member`,
     which decides whether the author may share with a team. Qualification and
-    role groups are left out (:func:`technical_groups`); SCIM teams carry their
-    display name.
+    role groups are left out (:func:`technical_groups`), as are the ids and the
+    technical groups of the platform's group list: a team is named by its name.
+    SCIM teams carry their display name.
     """
     pattern, mapped = await technical_groups(ctx, session, principal.tenant)
+    listed = ctx.groups.current()
+    if listed is not None:
+        ids = {group.id for group in listed.groups}
+        bundles = {g.path.rpartition("/")[2] for g in listed.groups if g.technical}
+        mapped |= ids | bundles
 
     def technical(name: str) -> bool:
         return name in mapped or (pattern is not None and pattern.fullmatch(name) is not None)
@@ -283,6 +294,73 @@ def _write_actions(config: dict[str, Any] | None) -> dict[str, WriteAction]:
     return parse_write_actions((config or {}).get("write_actions"))
 
 
+_MAX_LISTS = 8
+_MAX_PATH_DEPTH = 2
+_FORMATS = {"date": "date", "date-time": "datetime"}
+
+
+def _resolved(schema: Any, root: dict[str, Any]) -> dict[str, Any]:
+    """``schema`` with a reference into ``$defs`` followed; anything else is an empty schema."""
+    for _ in range(4):
+        reference = schema.get("$ref") if isinstance(schema, dict) else None
+        if not isinstance(reference, str) or not reference.startswith("#/$defs/"):
+            break
+        defs = root.get("$defs")
+        schema = defs.get(reference[len("#/$defs/") :]) if isinstance(defs, dict) else None
+    return schema if isinstance(schema, dict) else {}
+
+
+def _field_type(spec: dict[str, Any], root: dict[str, Any]) -> str | None:
+    branches = [
+        branch
+        for branch in (_resolved(b, root) for b in spec.get("anyOf") or [spec])
+        if branch.get("type") != "null"
+    ]
+    kinds = {branch.get("type") for branch in branches}
+    # Decimals travel as text next to numbers to keep their precision.
+    if kinds and kinds <= {"number", "integer", "string"} and kinds & {"number", "integer"}:
+        return "number"
+    if kinds == {"boolean"}:
+        return "boolean"
+    if kinds == {"string"}:
+        formats = {branch.get("format") for branch in branches}
+        return _FORMATS.get(str(next(iter(formats))), "text") if len(formats) == 1 else "text"
+    return None
+
+
+def _output_lists(schema: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Where a pinned output schema holds lists of entries, and the fields of an entry.
+
+    The builder offers these fields to choose from and finds the list by the
+    path, so nobody has to know the names a connector uses.
+    """
+    root = schema or {}
+    found: list[dict[str, Any]] = []
+
+    def walk(node: Any, path: tuple[str, ...]) -> None:
+        spec = _resolved(node, root)
+        entry = _resolved(spec.get("items"), root)
+        properties = entry.get("properties")
+        if spec.get("type") == "array" and isinstance(properties, dict):
+            fields = []
+            for name, raw in sorted(properties.items())[:_MAX_ARGUMENTS]:
+                resolved = _resolved(raw, root)
+                field_out: dict[str, Any] = {"name": name, "type": _field_type(resolved, root)}
+                enum = resolved.get("enum")
+                if isinstance(enum, list) and 0 < len(enum) <= _MAX_ENUM:
+                    field_out["options"] = [str(value) for value in enum]
+                fields.append(field_out)
+            found.append({"path": ".".join(path), "fields": fields})
+            return
+        inner = spec.get("properties")
+        if isinstance(inner, dict) and len(path) < _MAX_PATH_DEPTH:
+            for name, child in sorted(inner.items()):
+                walk(child, (*path, str(name)))
+
+    walk(root, ())
+    return found[:_MAX_LISTS]
+
+
 async def _connectors(session: AsyncSession, who: _Author) -> list[dict[str, Any]]:
     tenant = who.principal.tenant
     rows = (
@@ -331,6 +409,7 @@ async def _connectors(session: AsyncSession, who: _Author) -> list[dict[str, Any
                     "max_access": entry.max_access.value,
                     "arguments": _argument_names(tool.input_schema),
                     "input_schema": _compact_input_schema(tool.input_schema),
+                    "output_lists": _output_lists(tool.output_schema),
                     "access": [
                         {
                             "access": mode.value,
@@ -348,13 +427,13 @@ async def _connectors(session: AsyncSession, who: _Author) -> list[dict[str, Any
 async def _models(session: AsyncSession, who: _Author) -> list[dict[str, Any]]:
     rows = (
         await session.execute(
-            select(LlmModel.alias, LlmModel.required_groups)
+            select(LlmModel.alias, LlmModel.required_groups, LlmModel.backends)
             .where(LlmModel.tenant_id == who.principal.tenant, LlmModel.enabled.is_(True))
             .order_by(LlmModel.alias)
         )
     ).all()
     result: list[dict[str, Any]] = []
-    for alias, required_groups in rows:
+    for alias, required_groups, backends in rows:
         entry = who.catalog.llm_models.get(alias)
         if entry is None or not who.visible(required_groups):
             continue
@@ -365,6 +444,8 @@ async def _models(session: AsyncSession, who: _Author) -> list[dict[str, Any]]:
                 "alias": alias,
                 "location": entry.location.value,
                 "max_class": entry.max_class.value,
+                # Document blocks can use only these (ADR-0103).
+                "images": any(b.get("images") is True for b in backends),
                 # LLM, export and egress scopes carry the class of the app's
                 # data; the lowest class here, the publish check uses the real one.
                 "decision": who.decide(Scope.llm(alias), DataClass.PUBLIC),
@@ -403,8 +484,9 @@ async def _egress_targets(session: AsyncSession, who: _Author) -> list[dict[str,
     return result
 
 
-def _preset_facts(preset: Preset) -> dict[str, Any]:
+def _preset_facts(preset: Preset, rules: ApprovalRules | None) -> dict[str, Any]:
     wc = preset.works_council
+    needed = {tier: tier_requirement(tier, preset, rules) for tier in RiskTier}
     return {
         "name": preset.name,
         "testgroup_max": preset.testgroup_max,
@@ -422,9 +504,10 @@ def _preset_facts(preset: Preset) -> dict[str, Any]:
         "review": [
             {
                 "tier": tier.value,
-                "approver_roles": [r.value for r in preset.review_requirement(tier).approver_roles],
+                "approver_roles": list(needed[tier].keys),
+                "entries": approval_rules.entries_out(e.to_dict() for e in needed[tier].entries),
                 "sla_working_days": preset.review_requirement(tier).sla_working_days,
-                "post_review": preset.post_review_allowed(tier),
+                "post_review": needed[tier].mode is ApprovalMode.LIVE_FIRST,
                 "blocked": preset.tier_blocked(tier),
             }
             for tier in RiskTier
@@ -459,5 +542,5 @@ async def manifest_options(ctx: AppContext, session: AsyncSession, actor: Actor)
             for fmt in ExportFormat
         ],
         egress_targets=await _egress_targets(session, who),
-        preset=_preset_facts(preset),
+        preset=_preset_facts(preset, (await approval_rules.load(session, actor.tenant)).spec),
     )

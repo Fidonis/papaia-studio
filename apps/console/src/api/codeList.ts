@@ -62,10 +62,12 @@ export const STUDIO_CODES: Readonly<Record<string, StateCase>> = {
   "STUDIO-SOURCE-004": "sourceStopped",
   "STUDIO-HALT-001": "killSwitch",
   "STUDIO-HALT-002": "maintenance",
+  "STUDIO-HALT-003": "maintenance",
   "STUDIO-DATA-001": "dataStopped",
   "STUDIO-RIGHT-001": "rightMissing",
   killed: "killSwitch",
   platform_halt: "maintenance",
+  platform_update: "maintenance",
   schema_drift: "toolChanged",
   llm_route_unavailable: "modelUnavailable",
   builder_unavailable: "modelUnavailable",
@@ -169,6 +171,13 @@ const NOT_RETRYABLE: ReadonlySet<string> = new Set([
 /** Situations that last until someone acts; their action is the person to ask, not a retry. */
 const WAIT_FOR_SOMEONE: ReadonlySet<StateCase> = new Set(["sourceStopped", "killSwitch"]);
 
+/** Codes of a refusal while the platform is updated: maintenance that ends by itself (ADR-0100). */
+const UPDATE_CODES: ReadonlySet<string> = new Set(["STUDIO-HALT-003", "platform_update"]);
+
+function isUpdate(error: unknown): boolean {
+  return error instanceof ApiError && [error.moduleCode, error.problem.code].some((code) => code !== undefined && UPDATE_CODES.has(code));
+}
+
 function caseWhat(tr: Translator, found: StateCase, fallback: string): string {
   switch (found) {
     case "flowStopped":
@@ -212,7 +221,8 @@ export function describeState(tr: Translator, error: unknown, options: DescribeO
   // A server text for a known code is more specific than the class text.
   const specific = error instanceof ApiError ? specificServerText(tr, error) : null;
   const stepUp = server.stepUpUrl !== null ? tr.t("errors.cases.stepUp.what") : null;
-  const what = found !== null ? caseWhat(tr, found, specific ?? kit.what) : (stepUp ?? specific ?? kit.what);
+  const known = isUpdate(error) ? tr.t("platformUpdate.text") : found === null ? null : caseWhat(tr, found, specific ?? kit.what);
+  const what = known ?? stepUp ?? specific ?? kit.what;
   const consequenceKey: Consequence | null =
     found === "timeout" ? "not_changed" : options.triggered === true ? kit.consequence : null;
   const api = error instanceof ApiError ? error : null;

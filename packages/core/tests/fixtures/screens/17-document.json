@@ -1,0 +1,199 @@
+{
+  "description": "Two document blocks: photos with the class of their tables, one entry for all models, and the article list in the store.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "notes",
+        "label": "Notes",
+        "columns": [
+          {
+            "name": "note_no",
+            "label": "Number",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "supplier",
+            "type": "text",
+            "personal": true
+          },
+          {
+            "name": "arrived_on",
+            "type": "date"
+          },
+          {
+            "name": "page",
+            "type": "photo"
+          },
+          {
+            "name": "full_text",
+            "type": "longtext"
+          },
+          {
+            "name": "result",
+            "type": "choice",
+            "options": [
+              "found",
+              "possible",
+              "none",
+              "unreadable"
+            ]
+          },
+          {
+            "name": "signs",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "name": "articles",
+        "columns": [
+          {
+            "name": "article",
+            "type": "text"
+          },
+          {
+            "name": "un",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Notes",
+        "blocks": [
+          {
+            "id": "read",
+            "type": "document",
+            "title": "Read",
+            "model": "vision",
+            "table": "notes",
+            "fields": [
+              {
+                "column": "note_no",
+                "label": "Number",
+                "hint": "Top right"
+              },
+              {
+                "column": "supplier"
+              },
+              {
+                "column": "arrived_on"
+              }
+            ],
+            "maxPages": 6,
+            "pageColumn": "page",
+            "textColumn": "full_text",
+            "checks": [
+              {
+                "kind": "dangerous_goods",
+                "resultColumn": "result",
+                "signsColumn": "signs",
+                "articles": {
+                  "table": "articles",
+                  "articleColumn": "article",
+                  "unColumn": "un"
+                }
+              }
+            ],
+            "submitLabel": "Save",
+            "successMessage": "Saved"
+          },
+          {
+            "id": "short",
+            "type": "document",
+            "model": "eyes",
+            "table": "articles",
+            "fields": [
+              {
+                "column": "article"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "store",
+        "tables": [
+          "notes",
+          "articles"
+        ]
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "photo"
+        ],
+        "class": "personal"
+      },
+      {
+        "kind": "llm",
+        "models": [
+          "eyes",
+          "vision"
+        ],
+        "with_data": true
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "notes",
+          "class": "personal",
+          "columns": [
+            {
+              "name": "note_no",
+              "type": "text"
+            },
+            {
+              "name": "supplier",
+              "type": "text",
+              "personal": true
+            },
+            {
+              "name": "arrived_on",
+              "type": "date"
+            },
+            {
+              "name": "page",
+              "type": "attachment"
+            },
+            {
+              "name": "full_text",
+              "type": "text"
+            },
+            {
+              "name": "result",
+              "type": "text"
+            },
+            {
+              "name": "signs",
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "name": "articles",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "article",
+              "type": "text"
+            },
+            {
+              "name": "un",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

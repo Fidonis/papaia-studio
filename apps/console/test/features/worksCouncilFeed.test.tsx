@@ -3,7 +3,7 @@
  * the facts a works council needs, objection with a reason, read-only access
  * for readers, and the author's view of the state.
  */
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -92,6 +92,26 @@ describe("works-council feed", () => {
     const drawer = await screen.findByRole("dialog", { name: "Shift plan" });
     expect(await within(drawer).findByText(/You have read access/u)).toBeInTheDocument();
     expect(within(drawer).queryByRole("button", { name: "Raise objection" })).not.toBeInTheDocument();
+  });
+
+  it("says what really happens next: a missing approval, an explicit decision, a dead version", async () => {
+    const open = async (item: Partial<WcFeedItem>): Promise<HTMLElement> => {
+      renderApp("/compliance/works-council?item=wc-1", { routes: { ...ROUTES, "GET /api/v1/works-council/feed/wc-1": { ...ITEM, ...item } }, session: sessionWith([PLATFORM_ROLES.worksCouncil]) });
+      const drawer = await screen.findByRole("dialog", { name: "Shift plan" });
+      await within(drawer).findByText("HR system");
+      return drawer;
+    };
+    let drawer = await open({ release_status: "pending_review", review_waiting: "rv-7" });
+    expect(within(drawer).getByText(/Even afterwards it goes live only when the review is finished/u)).toBeInTheDocument();
+    expect(within(drawer).getByRole("link", { name: "Go to the review" })).toHaveAttribute("href", "/reviews/rv-7");
+    cleanup();
+    drawer = await open({ status: "awaiting_decision", objection_deadline: null });
+    expect(within(drawer).getByText(/needs your explicit consent/u)).toBeInTheDocument();
+    expect(within(drawer).queryByText("This presentation is decided.")).toBeNull();
+    cleanup();
+    drawer = await open({ release_status: "rejected", can_object: false });
+    expect(within(drawer).getByText(/there is nothing for you to decide/u)).toBeInTheDocument();
+    expect(within(drawer).queryByRole("button", { name: "Record agreement" })).toBeNull();
   });
 
   it("tells the author about a pending period or an objection, without names", async () => {

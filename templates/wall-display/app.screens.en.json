@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "sources": {
+    "invoices": {
+      "kind": "tool",
+      "connector": "demo",
+      "tool": "list_invoices",
+      "args": {
+        "issued_from": "2026-07-01",
+        "limit": 100
+      },
+      "rows": "items"
+    },
+    "open": {
+      "kind": "tool",
+      "connector": "demo",
+      "tool": "list_invoices",
+      "args": {
+        "status": "open",
+        "limit": 100
+      },
+      "rows": "items"
+    },
+    "overdue": {
+      "kind": "tool",
+      "connector": "demo",
+      "tool": "list_invoices",
+      "args": {
+        "status": "overdue",
+        "limit": 100
+      },
+      "rows": "items"
+    }
+  },
+  "screens": [
+    {
+      "id": "today",
+      "title": "Invoices at a glance",
+      "blocks": [
+        {
+          "id": "issued",
+          "type": "kpi",
+          "width": "third",
+          "source": "invoices",
+          "label": "Invoices since July",
+          "aggregate": "count",
+          "spark": {
+            "field": "issue_date",
+            "period": "month"
+          }
+        },
+        {
+          "id": "open-count",
+          "type": "kpi",
+          "width": "third",
+          "source": "open",
+          "label": "Open, all years",
+          "aggregate": "count"
+        },
+        {
+          "id": "overdue-count",
+          "type": "kpi",
+          "width": "third",
+          "source": "overdue",
+          "label": "Overdue, all years",
+          "aggregate": "count",
+          "target": 20,
+          "better": "down"
+        },
+        {
+          "id": "trend",
+          "type": "chart",
+          "width": "half",
+          "source": "invoices",
+          "title": "Invoices by month, since July",
+          "chart": "area",
+          "x": "issue_date",
+          "aggregate": "count",
+          "dateGroup": "month"
+        },
+        {
+          "id": "by-status",
+          "type": "chart",
+          "width": "half",
+          "source": "invoices",
+          "title": "Invoices by status, since July",
+          "chart": "donut",
+          "x": "status",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "attention",
+      "title": "Invoices that need attention",
+      "blocks": [
+        {
+          "id": "states",
+          "type": "status",
+          "width": "half",
+          "source": "invoices",
+          "title": "Since July, the most urgent first",
+          "labelField": "invoice_id",
+          "valueField": "status",
+          "rules": [
+            {
+              "op": "eq",
+              "value": "overdue",
+              "tone": "bad",
+              "text": "Overdue"
+            },
+            {
+              "op": "eq",
+              "value": "open",
+              "tone": "warn",
+              "text": "Open"
+            },
+            {
+              "op": "eq",
+              "value": "paid",
+              "tone": "good",
+              "text": "Paid"
+            }
+          ],
+          "limit": 8
+        },
+        {
+          "id": "overdue-months",
+          "type": "chart",
+          "width": "half",
+          "source": "overdue",
+          "title": "Overdue invoices by quarter, all years",
+          "chart": "bar",
+          "x": "due_date",
+          "aggregate": "count",
+          "dateGroup": "quarter"
+        }
+      ]
+    }
+  ],
+  "labels": {
+    "status": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "paid": "Paid",
+      "draft": "Draft"
+    }
+  },
+  "display": {
+    "refreshSeconds": 300,
+    "rotateSeconds": 30,
+    "clock": true,
+    "theme": "auto"
+  }
+}

@@ -7,24 +7,34 @@ which merge the sources with the contract package's collector. Both answer
 exactly the shared format: unknown fields are never added, texts are one line
 of at most 200 characters, timestamps carry an offset.
 
-One list of everything that waits for the caller as the second person:
+One list of everything that waits for the caller's decision. While the
+platform four-eyes setting is on, the caller's own submissions are left out
+(someone else decides them); while it is off, they are listed too, because
+she may decide them herself (Fidonis/papaia#808):
 
-* reviews they may decide now (same eligibility as claim and approve, never
-  their own request) or have claimed;
+* reviews they may decide now (same eligibility as claim and approve) or
+  have claimed;
 * reviews of a person they stand in for that are overdue (deputy, S2);
-* kill switches someone else triggered that wait for confirmation;
-* policy, configuration, branding and catalog proposals of someone else;
+* kill switches that wait for confirmation;
+* policy, configuration, branding and catalog proposals;
+* approval rules and open reviews nobody can decide any more (the group is
+  gone, the person left), for administrators;
 * tool changes waiting for a data owner;
-* data-subject requests waiting for a second privacy coordinator;
+* data-subject requests waiting for a privacy coordinator, and
+  corrections waiting for one, due one calendar month after they came in;
 * "App ansehen" for 14 days after a share newly opened an app to the caller,
   until they open it (S-14 no. 6): computed from the shares and the session,
   so a group of any size needs no member list.
+* entries of apps assigned to the caller that they have not confirmed yet
+  (ADR-0104): the item names the app and nothing of the entry.
 * build requests of people without build right, for administrators (RE-77):
   roles are assigned in the Manager, so the item names it in ``open_in``
   (the console reads the Manager's role page from ``/build-requests/manager``).
 * requests to enable a connection for apps ("Freischaltung anfragen",
   STU-31-A8), for platform and connector administrators, until a connection
   becomes active after the request.
+* requests to enable a workflow for apps, for platform administrators: only they
+  may propose and approve the target that answers one.
 
 Every item follows the suite format ``papaia.task-item/1`` (the same shape
 the workflow module answers), so other modules can list Studio's items and the
@@ -47,13 +57,14 @@ from __future__ import annotations
 import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Request
 from pydantic import AfterValidator, BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from papaia_studio_control_plane.answer_by import answer_by
 from papaia_studio_control_plane.api import catalog as catalog_api
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import ActorDep, AppContext, ContextDep, SessionDep
@@ -71,10 +82,20 @@ from papaia_studio_control_plane.models import (
     SubjectRequest,
 )
 from papaia_studio_control_plane.roles import Role
-from papaia_studio_control_plane.services import build_rights, integration_requests, studio_notices
+from papaia_studio_control_plane.services import (
+    approval_rules,
+    assigned_entries,
+    build_rights,
+    flow_requests,
+    four_eyes,
+    integration_requests,
+    studio_notices,
+    subjects,
+)
 from papaia_studio_control_plane.services import reviews as review_service
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.qualifications import status_for
+from papaia_studio_core.approvals import alternatives_of
 from papaia_studio_core.qualification import QualificationLevel
 
 router = APIRouter(tags=["tasks"])
@@ -86,7 +107,7 @@ MAX_TASKS = 2000
 _MAX_TEXT = 200
 #: Longest id in ``ref`` (``RefValue``).
 _MAX_REF = 128
-#: Hours a second person has to confirm a kill switch (spec 7).
+#: Hours within which a kill switch has to be confirmed (spec 7).
 _KILL_CONFIRM_HOURS = 48
 
 TaskKind = Literal[
@@ -100,8 +121,10 @@ TaskKind = Literal[
     "tool_change",
     "privacy_request",
     "app_view",
+    "assigned_entry",
     "build_request",
     "integration_request",
+    "approval_unreachable",
 ]
 
 
@@ -324,7 +347,14 @@ async def _deputy_items(ctx: AppContext, session: AsyncSession, actor: Actor) ->
     ]
 
 
-async def _kill_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+def _not_by(column: Any, actor: Actor, *, others_only: bool) -> ColumnElement[bool]:
+    """``column != caller`` while four eyes are on, else no restriction."""
+    return column != actor.sub if others_only else true()
+
+
+async def _kill_items(
+    session: AsyncSession, actor: Actor, *, others_only: bool
+) -> list[TaskItemOut]:
     if not actor.has_role(Role.KILLSWITCH):
         return []
     rows = (
@@ -335,7 +365,7 @@ async def _kill_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
                     KillSwitch.tenant_id == actor.tenant,
                     KillSwitch.active.is_(True),
                     KillSwitch.confirmed_at.is_(None),
-                    KillSwitch.created_by != actor.sub,
+                    _not_by(KillSwitch.created_by, actor, others_only=others_only),
                 )
                 .limit(MAX_TASKS)
             )
@@ -380,6 +410,79 @@ async def _kill_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
     return items
 
 
+async def _unreachable_items(
+    ctx: AppContext, session: AsyncSession, actor: Actor
+) -> list[TaskItemOut]:
+    """Administrators: approval rules and open reviews that nobody can decide (ADR-0109)."""
+    if not actor.has_role(Role.PLATFORM_ADMIN):
+        return []
+    items: list[TaskItemOut] = []
+    rules = await approval_rules.load(session, actor.tenant)
+    if rules.spec is not None and await approval_rules.dead_entries(
+        ctx, session, actor.tenant, rules.spec
+    ):
+        items.append(
+            TaskItemOut(
+                id=f"studio:approval-rules:{rules.version}",
+                kind="approval_unreachable",
+                title=_title(
+                    "Freigaberegeln: Für einen Eintrag kann niemand mehr entscheiden",
+                    "Approval rules: nobody can decide one of the entries",
+                ),
+                subject=None,
+                folder=None,
+                href="/admin/approvals",
+                created_at=rules.updated_at,
+                due_at=None,
+                ref={"approval_rules": str(rules.version)},
+            )
+        )
+    rows = await session.execute(
+        select(Review, App.name, Release.requested_by)
+        .join(App, App.id == Review.app_id)
+        .join(Release, Release.id == Review.release_id)
+        .where(
+            Review.tenant_id == actor.tenant,
+            Review.status == "open",
+            # Reviews of earlier releases name roles only, as before.
+            func.jsonb_array_length(Review.entries) > 0,
+        )
+        .order_by(Review.due_at)
+        .limit(MAX_TASKS)
+    )
+    four = four_eyes.current(ctx.settings).required
+    known: dict[str, bool] = {}
+    for review, name, author in rows.all():
+        without = {author} if four else set()
+        stuck = False
+        for entry in approval_rules.entries_of(review):
+            cache = f"{entry['key']}\x00{author if four else ''}"
+            if cache not in known:
+                known[cache] = await approval_rules.reachable(
+                    ctx, session, actor.tenant, alternatives_of(entry), without=without
+                )
+            stuck = stuck or not known[cache]
+        if stuck:
+            items.append(
+                TaskItemOut(
+                    id=f"studio:unreachable:{review.id}",
+                    kind="approval_unreachable",
+                    title=_title(
+                        f"Prüfung neu zuordnen: Für {name} kann niemand entscheiden",
+                        f"Reassign the review: nobody can decide on {name}",
+                    ),
+                    subject=name,
+                    folder=None,
+                    href=f"/reviews/{review.id}",
+                    created_at=review.created_at,
+                    due_at=review.due_at,
+                    risk_level=_tier(review.tier),
+                    ref={"review_id": str(review.id)},
+                )
+            )
+    return items
+
+
 def _is_uuid(value: str) -> bool:
     try:
         uuid.UUID(value)
@@ -388,7 +491,9 @@ def _is_uuid(value: str) -> bool:
     return True
 
 
-async def _proposal_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+async def _proposal_items(
+    session: AsyncSession, actor: Actor, *, others_only: bool
+) -> list[TaskItemOut]:
     items: list[TaskItemOut] = []
     if actor.has_role(Role.PLATFORM_ADMIN):
         policies = (
@@ -398,7 +503,7 @@ async def _proposal_items(session: AsyncSession, actor: Actor) -> list[TaskItemO
                     .where(
                         PolicyVersion.tenant_id == actor.tenant,
                         PolicyVersion.status == "proposed",
-                        PolicyVersion.proposed_by != actor.sub,
+                        _not_by(PolicyVersion.proposed_by, actor, others_only=others_only),
                     )
                     .limit(MAX_TASKS)
                 )
@@ -433,7 +538,7 @@ async def _proposal_items(session: AsyncSession, actor: Actor) -> list[TaskItemO
     query = select(ConfigChange).where(
         ConfigChange.tenant_id == actor.tenant,
         ConfigChange.status == "pending",
-        ConfigChange.proposed_by != actor.sub,
+        _not_by(ConfigChange.proposed_by, actor, others_only=others_only),
     )
     if collections is not None:
         query = query.where(ConfigChange.collection.in_(collections))
@@ -454,6 +559,10 @@ async def _proposal_items(session: AsyncSession, actor: Actor) -> list[TaskItemO
                 if actor.has_role(Role.PLATFORM_ADMIN)
                 else "/admin/integrations/catalog"
             )
+        elif change.collection == approval_rules.COLLECTION:
+            kind = "config_change"
+            title = _title("Freigaberegeln bestätigen", "Confirm the approval rules")
+            href = "/admin/approvals"
         else:
             kind = "config_change"
             title = _title(
@@ -477,7 +586,9 @@ async def _proposal_items(session: AsyncSession, actor: Actor) -> list[TaskItemO
     return items
 
 
-async def _tool_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+async def _tool_items(
+    session: AsyncSession, actor: Actor, *, others_only: bool
+) -> list[TaskItemOut]:
     if not actor.has_role(Role.DATA_OWNER):
         return []
     rows = (
@@ -488,7 +599,7 @@ async def _tool_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
                 ConnectorTool.tenant_id == actor.tenant,
                 # Set together with the change; a cleared JSON column holds JSON null.
                 ConnectorTool.pending_by.is_not(None),
-                ConnectorTool.pending_by != actor.sub,
+                _not_by(ConnectorTool.pending_by, actor, others_only=others_only),
             )
             .limit(MAX_TASKS)
         )
@@ -512,7 +623,23 @@ async def _tool_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
     ]
 
 
-async def _privacy_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+#: Title of a subject request by what it waits for.
+_PRIVACY_TITLES = {
+    "searched": ("Auskunft freigeben (Datenschutzanfrage)", "Approve export (subject request)"),
+    "erasure_pending": (
+        "Löschung freigeben (Datenschutzanfrage)",
+        "Approve erasure (subject request)",
+    ),
+    subjects.RECTIFICATION_OPEN: (
+        "Berichtigung bearbeiten (Datenschutzanfrage)",
+        "Handle correction (subject request)",
+    ),
+}
+
+
+async def _privacy_items(
+    session: AsyncSession, actor: Actor, *, others_only: bool
+) -> list[TaskItemOut]:
     if not actor.has_role(Role.PRIVACY_COORDINATOR):
         return []
     rows = (
@@ -523,13 +650,21 @@ async def _privacy_items(session: AsyncSession, actor: Actor) -> list[TaskItemOu
                     SubjectRequest.tenant_id == actor.tenant,
                     (
                         (SubjectRequest.status == "searched")
-                        & (SubjectRequest.created_by != actor.sub)
+                        & _not_by(SubjectRequest.created_by, actor, others_only=others_only)
                     )
                     | (
                         (SubjectRequest.status == "erasure_pending")
-                        & (SubjectRequest.erasure_requested_by != actor.sub)
+                        & _not_by(
+                            SubjectRequest.erasure_requested_by, actor, others_only=others_only
+                        )
+                    )
+                    | (
+                        (SubjectRequest.status == subjects.RECTIFICATION_OPEN)
+                        & _not_by(SubjectRequest.created_by, actor, others_only=others_only)
                     ),
                 )
+                # The oldest is due first and must never fall behind the cap.
+                .order_by(SubjectRequest.created_at, SubjectRequest.id)
                 .limit(MAX_TASKS)
             )
         )
@@ -540,21 +675,13 @@ async def _privacy_items(session: AsyncSession, actor: Actor) -> list[TaskItemOu
         TaskItemOut(
             id=f"studio:privacy:{row.id}",
             kind="privacy_request",
-            title=(
-                _title(
-                    "Löschung freigeben (Datenschutzanfrage)", "Approve erasure (subject request)"
-                )
-                if row.status == "erasure_pending"
-                else _title(
-                    "Auskunft freigeben (Datenschutzanfrage)", "Approve export (subject request)"
-                )
-            ),
+            title=_title(*_PRIVACY_TITLES[row.status]),
             # The reference may name the person concerned: it stays on the privacy page.
             subject=None,
             folder=None,
             href="/compliance/privacy",
             created_at=row.created_at,
-            due_at=None,
+            due_at=answer_by(row.created_at),
             ref={"request_id": str(row.id)},
         )
         for row in rows
@@ -581,11 +708,34 @@ async def _shared_app_items(
     ]
 
 
-async def _build_request_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+async def _assigned_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+    """Entries somebody gave to the caller; never what the entry says."""
+    return [
+        TaskItemOut(
+            id=f"studio:assigned_entry:{item.row_id}",
+            kind="assigned_entry",
+            title=_title(
+                f"Ihnen zugewiesen: Eintrag in {item.app.name}",
+                f"Assigned to you: entry in {item.app.name}",
+            ),
+            subject=item.app.name,
+            folder=None,
+            href=f"/a/{item.app.slug}" + (f"/{item.screen}" if item.screen else ""),
+            created_at=item.assigned_at,
+            due_at=None,
+            ref={"app_id": str(item.app.id), "entry_id": item.row_id},
+        )
+        for item in (await assigned_entries.unconfirmed(session, actor))[:MAX_TASKS]
+    ]
+
+
+async def _build_request_items(
+    session: AsyncSession, actor: Actor, *, others_only: bool
+) -> list[TaskItemOut]:
     if not actor.has_role(Role.PLATFORM_ADMIN):
         return []
     items: list[TaskItemOut] = []
-    for row, name in await build_rights.open_requests(session, actor):
+    for row, name in await build_rights.open_requests(session, actor, others_only=others_only):
         de, en = (
             (f"Baurecht für {name}", f"Build right for {name}")
             if name
@@ -608,11 +758,15 @@ async def _build_request_items(session: AsyncSession, actor: Actor) -> list[Task
     return items
 
 
-async def _integration_request_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+async def _integration_request_items(
+    session: AsyncSession, actor: Actor, *, others_only: bool
+) -> list[TaskItemOut]:
     if not any(actor.has_role(role) for role in integration_requests.DECIDERS):
         return []
     items: list[TaskItemOut] = []
-    for row, name in await integration_requests.open_requests(session, actor):
+    for row, name in await integration_requests.open_requests(
+        session, actor, others_only=others_only
+    ):
         de, en = (
             (
                 f"Anbindung für Apps freischalten: Anfrage von {name}",
@@ -640,6 +794,29 @@ async def _integration_request_items(session: AsyncSession, actor: Actor) -> lis
     return items
 
 
+async def _flow_enable_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+    """Workflows people want to start from apps (empty for people who do not decide)."""
+    if not actor.has_role(*flow_requests.DECIDERS):
+        return []
+    return [
+        TaskItemOut(
+            id=f"studio:flow_enable:{item.id}",
+            kind="integration_request",
+            title=_title(
+                f"Ablauf für Apps freischalten: {item.title}",
+                f"Enable workflow for apps: {item.title}",
+            ),
+            subject=item.requested_by,
+            folder=None,
+            href=f"/admin/integrations/catalog?tab=targets&request={item.id}",
+            created_at=item.created_at,
+            due_at=None,
+            ref={"flow_enable_request_id": str(item.id)},
+        )
+        for item in await flow_requests.open_enable_requests(session, actor)
+    ]
+
+
 def _order_key(item: TaskItemOut) -> tuple[int, float, float]:
     due = item.due_at.timestamp() if item.due_at else 0.0
     created = item.created_at.timestamp() if item.created_at else 0.0
@@ -652,19 +829,23 @@ async def _all_items(ctx: AppContext, session: AsyncSession, actor: Actor) -> li
     items += await _review_items(ctx, session, actor)
     seen = {i.ref.get("review_id") for i in items}
     items += [i for i in await _deputy_items(ctx, session, actor) if i.ref["review_id"] not in seen]
-    items += await _kill_items(session, actor)
-    items += await _proposal_items(session, actor)
-    items += await _tool_items(session, actor)
-    items += await _privacy_items(session, actor)
+    others_only = four_eyes.current(ctx.settings).required
+    items += await _kill_items(session, actor, others_only=others_only)
+    items += await _proposal_items(session, actor, others_only=others_only)
+    items += await _unreachable_items(ctx, session, actor)
+    items += await _tool_items(session, actor, others_only=others_only)
+    items += await _privacy_items(session, actor, others_only=others_only)
     items += await _shared_app_items(ctx, session, actor)
-    items += await _build_request_items(session, actor)
-    items += await _integration_request_items(session, actor)
+    items += await _assigned_items(session, actor)
+    items += await _build_request_items(session, actor, others_only=others_only)
+    items += await _integration_request_items(session, actor, others_only=others_only)
+    items += await _flow_enable_items(session, actor)
     items.sort(key=_order_key)
     return items
 
 
 async def task_items(ctx: AppContext, session: AsyncSession, actor: Actor) -> TaskListOut:
-    """Everything that waits for the caller as the second person, due ones first."""
+    """Everything that waits for the caller's decision, due ones first."""
     return TaskListOut(tasks=(await _all_items(ctx, session, actor))[:MAX_TASKS])
 
 

@@ -11,9 +11,12 @@ Groups:
     Switching it off empties the list and stops recording it.
 ``works_council_digest``
     The mail reminder of works-council members (ADR-0056): the same four
-    choices as the console's digest settings. Only members see the group.
+    choices as the console's digest settings. Only members see the group, and
+    only while the operator has the digest switched on.
 
-Data categories: favourites and recently used apps (the person deletes them),
+Data categories: favourites, recently used apps and the Flow processes the
+person started from apps (the person deletes them), the processes they asked to
+have enabled (closed and deleted after a fixed time),
 owned apps (they stay with the team; ownership is handed over, not deleted),
 rows in app stores that name the person (a request to the privacy
 coordinators, who complete it with four eyes), and what the console's
@@ -65,6 +68,12 @@ DECLARATION: Final[dict[str, Any]] = {
                 "erasure": "self",
                 "erasure_endpoint": f"{BASE_PATH}/data/recent_apps/erase",
             },
+            {
+                "id": "started_processes",
+                "erasure": "self",
+                "erasure_endpoint": f"{BASE_PATH}/data/started_processes/erase",
+            },
+            {"id": "process_requests", "erasure": "none"},
             {"id": "owned_apps", "erasure": "none"},
             {
                 "id": "app_rows",

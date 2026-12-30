@@ -6,7 +6,7 @@
  * entry shows its kind and every function with what it does to data (reads,
  * writes, deletes, sends, checks) and its data class (STU-01-A1). An offer
  * grants nothing. "Verbinden" proposes a connector; it becomes usable only
- * after a second administrator and the data owner approved it, and its tools
+ * after an administrator and the data owner approved it, and its tools
  * are pinned afterwards like for every connector. The server checks every right.
  */
 import { type ReactNode, type SubmitEvent, useState } from "react";
@@ -30,6 +30,26 @@ const OWNER = /^(person|group):\S{1,255}$/u;
 /** Title in the interface language, falling back to German (the contract requires it). */
 export function sourceTitle(source: Pick<OfferedSource, "title">, locale: string): string {
   return source.title[locale] ?? source.title["de"] ?? "";
+}
+
+/** Reasons the console words itself; the server adds the code next to its English sentence. */
+const REASONS: ReadonlySet<string> = new Set(["own_entry", "not_mcp", "stopped", "no_person", "no_address"]);
+
+/**
+ * Why an entry cannot be connected: in the interface language when the code is
+ * known, else the server's English sentence, marked as English.
+ */
+function Reason({ source }: { readonly source: OfferedSource & { readonly reason_code?: string | null } }): ReactNode {
+  const { label } = useI18n();
+  const code = source.reason_code;
+  if (typeof code === "string" && REASONS.has(code)) return <span className="meta"> {label("adminArea.sources.reasons", code)}</span>;
+  if (source.reason === null || source.reason === undefined || source.reason === "") return null;
+  return (
+    <span className="meta" lang="en">
+      {" "}
+      {source.reason}
+    </span>
+  );
 }
 
 /** A connector name suggestion from the source id (`paperless.docs` -> `paperless-docs`). */
@@ -140,18 +160,11 @@ export function AvailableSourcesPanel(): ReactNode {
       cell: (s) => {
         if (s.state === "missing") return <Badge tone="danger" icon="triangle-alert">{t("adminArea.sources.missing")}</Badge>;
         if ((s.connectors ?? []).length > 0) return <Badge tone="success">{t("adminArea.sources.connectedAs", { names: (s.connectors ?? []).join(", ") })}</Badge>;
-        // The reason is Studio's fixed English text from the catalog adapter (no code to translate):
-        // the badge stays in the interface language, the reason follows marked as English.
         if (!s.connectable)
           return (
             <>
               <Badge tone="neutral">{t("adminArea.sources.notConnectable")}</Badge>
-              {s.reason === null || s.reason === undefined || s.reason === "" ? null : (
-                <span className="meta" lang="en">
-                  {" "}
-                  {s.reason}
-                </span>
-              )}
+              <Reason source={s} />
             </>
           );
         return <Badge tone="info">{t("adminArea.sources.offered")}</Badge>;

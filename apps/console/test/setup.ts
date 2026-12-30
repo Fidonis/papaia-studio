@@ -12,6 +12,10 @@ import * as axeMatchers from "vitest-axe/matchers";
 
 expect.extend(axeMatchers);
 
+// jsdom 31.2 answers media queries for a window of 1024 px. The tests are written for a
+// window that answers none; a test that needs an answer stubs `matchMedia` itself.
+Reflect.deleteProperty(window, "matchMedia");
+
 // vitest-axe 0.1 augments the legacy `Vi` namespace; augment the current module instead.
 declare module "vitest" {
   // The type parameters must match vitest's own declaration.

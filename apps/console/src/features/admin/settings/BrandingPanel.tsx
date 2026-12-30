@@ -10,12 +10,13 @@
  *
  * Four eyes (ADR-0030): saving, a logo upload or removal and a reset only
  * propose the change. It waits, shown at the top with its proposer, until a
- * second platform administrator approves or rejects it here (or in the
- * configuration changes list); the proposer can do neither.
+ * platform administrator approves or rejects it here (or in the configuration
+ * changes list); the proposer can do either only while four eyes are off.
  */
 import { classes } from "@papaia/kit";
 import { type ReactNode, type SubmitEvent, useEffect, useRef, useState } from "react";
 
+import { useFourEyesOn } from "../../../api/fourEyes";
 import { useRead, useWrite } from "../../../api/queries";
 import type { Schemas } from "../../../api/schema";
 import { BrandMark } from "../../../components/BrandMark";
@@ -124,14 +125,17 @@ function PendingDecision({ pending, mode, onClose }: { readonly pending: Pending
   );
 }
 
-/** The change that waits for a second administrator: who proposed what, and approve or reject. */
+/** The change that waits for a decision: who proposed what, and approve or reject. */
 export function PendingChange({ pending, defaults }: { readonly pending: PendingBranding; readonly defaults: { readonly name: string; readonly tagline: string } }): ReactNode {
   const { t, dateTime } = useI18n();
   const { resolved } = useTheme();
   const [deciding, setDeciding] = useState<"approve" | "reject" | null>(null);
   const prefix = "adminArea.settings.branding";
   const palette = previewPalette(pending.accent, pending.accent_custom ?? "", resolved);
-  const ownHint = pending.is_own ? { title: t("fourEyes.ownHint") } : {};
+  // The proposer decides herself only while four eyes are off (Fidonis/papaia#808).
+  const fourEyes = useFourEyesOn();
+  const locked = pending.is_own && fourEyes;
+  const ownHint = locked ? { title: t("fourEyes.ownHint") } : {};
   return (
     <section className="card card--pad-md branding-pending" aria-labelledby="branding-pending-title" data-testid="branding-pending">
       <div className="branding-pending__head">
@@ -147,12 +151,12 @@ export function PendingChange({ pending, defaults }: { readonly pending: Pending
           palette={palette}
         />
         <div className="stack">
-          <p>{pending.is_own ? t(`${prefix}.pendingOwn`) : t(`${prefix}.pendingOther`)}</p>
+          <p>{locked ? t(`${prefix}.pendingOwn`) : t(`${prefix}.pendingOther`)}</p>
           <div className="btn-row">
-            <Button variant="primary" icon="check" disabled={pending.is_own} {...ownHint} onClick={() => { setDeciding("approve"); }}>
+            <Button variant="primary" icon="check" disabled={locked} {...ownHint} onClick={() => { setDeciding("approve"); }}>
               {t(`${prefix}.approve`)}
             </Button>
-            <Button variant="ghost" icon="x" disabled={pending.is_own} {...ownHint} onClick={() => { setDeciding("reject"); }}>
+            <Button variant="ghost" icon="x" disabled={locked} {...ownHint} onClick={() => { setDeciding("reject"); }}>
               {t(`${prefix}.reject`)}
             </Button>
           </div>

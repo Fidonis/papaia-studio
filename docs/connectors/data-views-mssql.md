@@ -61,8 +61,8 @@ spec:
   (ADR-0051); the source is rejected when it is saved, not at the first query.
 - The password is referenced, never stored in the catalog. Allowed references start with
   `env:PAPAIA_STUDIO_SECRET_` or `file:/run/secrets/papaia-studio/`.
-- A new source is a **pending creation**: it takes effect only after a second administrator
-  approves it ([catalog-changes.md](../operations/catalog-changes.md)).
+- A new source is a **pending creation**: it takes effect only after an administrator
+  approves it, a second one while four eyes are on ([catalog-changes.md](../operations/catalog-changes.md)).
 
 ## Views over ERP tables
 

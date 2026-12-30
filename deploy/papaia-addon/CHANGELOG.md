@@ -7,7 +7,131 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+First published version of the add-on. Version 0.2.0 below was never published; 0.3.0 contains its changes.
+
+### Added
+- A third model need, `papaia-documents`, for reading documents (ADR-0110): Studio's own key now opens a model the
+  operator gives this name in the model gateway. The core ships no such alias; without one Studio works as before, and
+  `papaia-ctl addon start` and `doctor` warn that the need has no route. The start after the update replaces
+  Studio's key once. Models are added and tested in the console; see README, "Reading documents".
+- Flow, Data, Me and the workplace without settings (ADR-0091): the gateway finds Flow and Data in the
+  platform catalog and follows it without a restart; the new entry `studio.api` (audience
+  `papaia-studio`) offers Studio's tasks to Me and Flow and the person's apps to Flow;
+  three widgets for the workplace. The task source is on. The gateway joins Flow's network while Flow
+  is there and offers the internal network `…-papaia-studio-modules`.
+- The roles `studio-member`, `studio-author`, `studio-reviewer` and `studio-admin`, created by the
+  realm sync and translated by the gateway.
+- `doctor` prints one line each for Flow, Data and the task source.
+- Voice input for apps, **off by default**: `PAPAIA_STUDIO_SPEECH_MODEL` (alias of the model catalog),
+  `PAPAIA_STUDIO_SPEECH_MAX_BYTES` (default 1 MiB) and `PAPAIA_STUDIO_SPEECH_TIMEOUT` (default 60 s)
+  of the gateway. With an alias set, recordings of people's voices go to the backend behind it; read
+  [Setting up voice input](https://github.com/Fidonis/papaia-studio/blob/main/docs/guides/voice.md)
+  before switching it on. A reverse proxy that sets `Permissions-Policy` itself has to allow
+  `microphone=(self)` for the console.
+- Apps can read photographed documents and PDFs (ADR-0103). It works once a backend of the model catalog is
+  marked `images: true`; the pages then go to that backend. `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS` (default
+  8192) and `PAPAIA_STUDIO_DOCUMENT_TIMEOUT` (default 120 s) bound a reading. Read
+  [Reading documents](https://github.com/Fidonis/papaia-studio/blob/main/docs/guides/documents.md) first.
+- Platform updates: `/run/papaia-halt` also carries the core's `write-lock.json`. While it is active Studio
+  refuses writes with `STUDIO-HALT-003` (ADR-0100); no new mount or variable.
+- `PAPAIA_STUDIO_METRICS_TOKEN` in `.env` reaches gateway, app host, builder server and control plane. Empty, the
+  first three answer 404 on `/metrics` as before, and the availability alerts have no data.
+- Restore without the core profile `lifecycle` (core 1.14.0): the control plane carries the label
+  `de.fidonis.erasure.local-copy: "1"`, and `erasure-replay` with `PAPAIA_ERASURE_TARGET=none`
+  applies the local copy of the erasure journal instead of refusing (#28).
+
+### Changed
+- **The model gateway is addressed as `model-gateway`** (contract generation 32, Fidonis/papaia#1009): the add-on
+  attaches it under that name, and the model catalog document and the seeded model entries point at
+  `http://model-gateway:4000/v1`. Requires papaia 1.16.0 or later (`addon_api` 32).
+- The install generates the six keys as `PAPAIA_STUDIO_*_COOKIE_SECRET` (ADR-0107, #19). `PAPAIA_STUDIO_*_KEY` is empty
+  in `.env.example` and takes keys of your own, which win over the generated ones.
+- `papaia-studio-migrate` and the control plane refuse to start with a key that does not fit the stored data and name it;
+  `PAPAIA_STUDIO_ALLOW_CHANGED_KEYS` starts anyway when the key is lost.
+- Approvals follow the platform setting `approvals.four_eyes` without exceptions (ADR-0106).
+- `papaia-studio-postgres` runs the image `ghcr.io/fidonis/papaia-studio-postgres` instead of the official
+  `postgres:16.16-alpine`: the same PostgreSQL without the helper `gosu` (ADR-0101).
+- papaia-kit 0.6.0, the visual line of suite 1.16. No new environment variable.
+- The drop folder for data files (`PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR`) is `addon-data/papaia-studio/file-sources`
+  in the workspace of the core (`PAPAIA_WORKSPACE_DIR`) by default instead of `./file-sources`: operator data does not
+  belong between the files the add-on ships, because an upgrade brings a new folder.
+- `integration/papaia-studio/builder-clients.yaml` fits the schema and is switched off: LibreChat needs a
+  browser authorization, which the gateway does not offer (ADR-0099).
+
+### Upgrade notes
+- **Upgrade the core to 1.16.0 first.** An older core refuses this version and names the missing generation. The
+  upgrade of the core from 1.15.0 stops while Studio 0.2.0 is active: take a backup, stop and remove Studio, upgrade the
+  core, then install this version. Commands, and the order with Flow and the assistant:
+  [Upgrades](https://github.com/Fidonis/papaia-studio/blob/main/docs/operations/upgrades.md#install-and-upgrade-as-a-papaia-add-on).
+- Model entries that exist keep `http://litellm:4000/v1`: the seed only creates entries that are missing. That
+  address answers only while LiteLLM is the active model gateway. If `PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS` is set and
+  lists `litellm`, add `model-gateway` first.
+- To follow the gateway, change the address of the backends of the existing entries in the console; the change needs
+  the usual approval. Do this before adding a model: a new entry starts with the address of an existing one.
+- For `papaia-chat` and `papaia-structured` entries that nobody has changed,
+  `papaia-studio admin apply -f integration/papaia-studio/llm-catalog.yaml` does the same; run it with `--dry-run`
+  first and read the plan. It overwrites both entries with what the document says: one backend, class `internal`, no
+  required groups, switched on. Change a modified entry in the console instead.
+- **Never empty or change a `PAPAIA_STUDIO_*_KEY` that is in use.** The update keeps these keys and adds six generated
+  values that stay unused beside them. Without its key an installation cannot read its data, pseudonyms and trail.
+- `approvals.four_eyes` is `off` by default in the platform. After the update whoever submitted a role mapping, policy,
+  outgoing target, chat client, branding, emergency stop or privacy request may then approve it alone. Set it to `on`
+  in the core before the update to keep a second person.
+- Files in the drop folder `./file-sources`: an `.env` that names this folder keeps it, but the files stay in the folder of
+  the old version. Move them to the new default folder and empty `PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR`, or set it to the
+  absolute path of another folder outside the add-on (README, "Data files").
+- PostgreSQL: nothing to do. The new image opens the existing volume; version and sort order are the same, no
+  reindex is needed. A value of your own in `PAPAIA_STUDIO_POSTGRES_IMAGE` stays in force: remove it, or mirror the
+  new image. The image starts only as `70:70`, as the add-on sets it.
+- Confirm the pairings in the README ("Pairings"). Until then Me names Studio as not reachable in its task
+  list. Flow 0.3 joins `…-papaia-studio-modules` and reaches Studio; Flow 0.1 does not.
+- Whoever holds the older role `reviewer` in the papaia realm can approve releases of every team; check its
+  holders before the upgrade.
+- Under `PAPAIA_SECURITY_PROFILE=kritis` the gateway refuses to start with a `PAPAIA_STUDIO_FLOW_URL` or
+  `PAPAIA_STUDIO_DATA_URL` without `https`, and uses no listed module without it.
+- Every platform administrator (`papaia-admin`) becomes a Studio administrator through `studio-admin`.
+- Once the realm sync manages the roles of `papaia-studio-gateway`, it takes the duty roles
+  (`killswitch`, `dpo`, `iso`, `works_council` and the others) out of its token scope at every run. Map
+  them again after each sync; until then nobody can trigger the emergency stop in Studio (README,
+  "Roles").
+- The control plane migrates its schema to `0038` (one table for started workflows, one for requests to
+  enable a workflow, the level of a person's last sign-in, answer and lists of a privacy request, and the approval rules); the gateway has no new migration. Take the usual restore point first.
+- Behaviour that changes with this version stands in one list in
+  [Upgrades](https://github.com/Fidonis/papaia-studio/blob/main/docs/operations/upgrades.md#before-the-upgrade-to-03).
+  Read it first; the items here are those of the add-on.
+- With the preset `large` existing connections of chat clients end: its switch for them is off and is now
+  enforced.
+- The person reads the reason a privacy coordinator gives for a rejection. Requests rejected before show none.
+- Registered chat clients now take effect. Look through *Administration › Settings › External programs*
+  after the upgrade.
+- An existing client `papaia-studio-gateway` keeps sending group names. Switch "Full group path" on in its mapper
+  `groups` in Keycloak (README, Keycloak checklist, item 5).
+- Flow 0.1 is not reachable for Studio; update Flow to 0.3.
+- The install needs no `--accept-unlisted-images` on core 1.16.0: its bill of materials lists the images (README,
+  "Images and certificates").
+- After installing Flow run `papaia-ctl addon start papaia-studio` once.
+
+### Fixed
+- Signing out in Studio ends the platform session. The realm sync admitted only the sign-in callback as the way
+  back, so Keycloak showed "Invalid redirect uri" and the person stayed signed in; the manifest now declares the
+  addresses (`client_addresses`).
+- The workplace can use Studio's builder server: the add-on names the platform's issuer to it
+  (`PAPAIA_STUDIO_BUILDER_PLATFORM_ISSUER`).
+- Groups `papaia-studio-q<level>` give the qualification level, as documented.
+- The client `papaia-studio-gateway` sends full group paths, so sharing with a subgroup works.
+- `PAPAIA_STUDIO_FLOW_TASKS_ENABLED=false` reaches the gateway.
+- A stopped or started add-on and a changed list of approved callers no longer notify the
+  connector administrators of a changed source (#17).
+
+### Known gaps
+- The handover of an analysis from papaia Data and the channel for papaia Assist (audience
+  `papaia-studio-assist`) are neither declared nor switched on; #21 follows up in 0.4.0.
+
 ## [0.2.0] - 2026-11-30
+
+Never published; released as part of 0.3.0.
 
 ### Added
 - `exposes:` entry `studio.builder` (kind `mcp`): the builder MCP server with its nine tools and
@@ -136,6 +260,29 @@ operator has to do by hand are listed under `### Upgrade notes`.
   `knowledge-map-mcp` is attached like `qdrant-mcp`.
 - `collections` on the Paperless connector: it never restricted anything and is
   now refused. Use `document_classification` (commented example).
+
+### Fixed
+- The app host presents its client certificate `papaia-studio-app-host` to the control plane under
+  the suite PKI (#22). It did not, so the control plane refused every kill-list poll (401) and the
+  app host never became ready.
+- The control plane's healthcheck verifies the suite PKI certificate against
+  `papaia-studio-control-plane`, the name `pki.services` asks for, on the container's own listener
+  (127.0.0.1:8080). It checked `localhost`, which the certificate does not name, so with the suite
+  PKI the control plane never became healthy and the gateway, the app host and the builder MCP
+  server never started.
+- The add-on requires contract generation 20 (`addon_api: [20]`, `papaia_compat: ">=1.10.1"`):
+  core 1.10.1 issues the audit client certificate of `papaia-studio` before the add-on starts;
+  core 1.10.0 lacks it and refuses the add-on instead of running it without.
+- The gateway delivers its audit rows to `papaia-audit`: the one-shot `papaia-studio-audit-init`
+  copies the audit client certificate the core issues for `papaia-studio`
+  (`$PAPAIA_CONFIG_DIR/infra/audit/clients/papaia-studio`) into the new volume
+  `papaia-studio-audit-client` for the gateway before every start, the gateway reads it from
+  `PAPAIA_STUDIO_AUDIT_CLIENT_DIR`, and the manifest attaches `papaia-audit`. Without the
+  certificate Studio starts and the rows wait in the gateway's outbox. The volume is never
+  backed up.
+- `PAPAIA_STUDIO_PUBLIC_URL` takes its default from the core (`default_from_core: STUDIO_HOST`),
+  the address the core gives the host `studio`: an install without questions no longer leaves it
+  at `CHANGE_ME`. A value already set in the add-on `.env` stays.
 
 ### Upgrade notes
 - Remove `PAPAIA_BACKUP_DIR` from the add-on `.env`. The control plane now runs as the account of

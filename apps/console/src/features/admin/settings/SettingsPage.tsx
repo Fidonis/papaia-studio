@@ -23,6 +23,7 @@ import { Tabs } from "../../../components/Tabs";
 import { useToast } from "../../../components/Toasts";
 import { useI18n } from "../../../i18n";
 import { QuotasPanel } from "../AdminPanels";
+import { ChatClientsPanel } from "../clients/ChatClientsPanel";
 import { ProfilePanel } from "../profile/ProfilePanel";
 import { inPlatform } from "../../../lib/frame";
 import { BrandingPanel } from "./BrandingPanel";
@@ -153,6 +154,7 @@ function Settings(): ReactNode {
     { id: "tenant", label: t("adminArea.settings.tabs.tenant"), icon: "building-2" as const, content: <QueryView query={settings}>{(s) => <TenantForm key={String(s.version)} settings={s.settings} />}</QueryView> },
     { id: "quotas", label: t("adminArea.settings.tabs.quotas"), icon: "gauge" as const, content: <div className="stack"><h2>{t("adminArea.settings.tabs.quotas")}</h2><QuotasPanel /></div> },
     { id: "profile", label: t("adminArea.profile.tab"), icon: "sliders-horizontal" as const, content: <ProfilePanel /> },
+    { id: "clients", label: t("adminArea.clients.title"), icon: "message-square" as const, content: <ChatClientsPanel /> },
     // Part of the platform, name and logo come from the platform and the colours are fixed (PLT-28).
     ...(inPlatform() ? [] : [{ id: "branding", label: t("adminArea.settings.branding.tab"), icon: "layers" as const, content: <BrandingPanel /> }]),
   ];

@@ -36,6 +36,9 @@ function files(dir: string): string[] {
 
 const SOURCES = [...files(join(CONSOLE, "src")), ...files(join(CONSOLE, "public")), join(CONSOLE, "index.html")].filter((p) => /\.(?:ts|tsx|js|html)$/u.test(p));
 
+/** Where `scripts/kit-assets.mjs` puts the kit's files. */
+const KIT_COPY = join(CONSOLE, "public", "_kit");
+
 let leave: (() => void) | undefined;
 
 afterEach(() => {
@@ -48,7 +51,8 @@ afterEach(() => {
 describe("no browser storage for theme or language (source)", () => {
   it("reads and writes browser storage only through lib/storage.ts", () => {
     const access = /\b(?:local|session)Storage\s*(?:\.|\[)/u;
-    const users = SOURCES.filter((p) => access.test(readFileSync(p, "utf8"))).map((p) => relative(CONSOLE, p));
+    // The kit's scripts are copied unchanged; the console loads none that stores anything.
+    const users = SOURCES.filter((p) => !p.startsWith(KIT_COPY) && access.test(readFileSync(p, "utf8"))).map((p) => relative(CONSOLE, p));
     expect(users).toEqual([join("src", "lib", "storage.ts")]);
   });
 

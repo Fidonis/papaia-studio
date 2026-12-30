@@ -175,3 +175,24 @@ def test_consumer_scan_finds_known_names() -> None:
     assert "PAPAIA_STUDIO_SHELL_ORIGIN" in consumed("app-host")
     assert "PAPAIA_STUDIO_GATEWAY_ISSUER" in consumed("demo-connector")
     assert "PAPAIA_STUDIO_USERCONTENT_URL" in consumed("console")
+
+
+@pytest.mark.parametrize("folder", [COMPOSE_DIR, ADDON_DIR], ids=["compose", "add-on"])
+def test_the_gateway_knows_the_builder_server(folder: Path) -> None:
+    """Both sides get one secret: without it at the gateway no person reaches the builder server."""
+    services = dict(iter_services(load_yaml(folder / "docker-compose.yml")))
+    prefix = "papaia-studio-" if folder == ADDON_DIR else ""
+    server = services[prefix + "builder-mcp"]["environment"]["PAPAIA_STUDIO_BUILDER_CLIENT_SECRET"]
+    gateway = services[prefix + "gateway"]["environment"]
+    assert "PAPAIA_STUDIO_BUILDER_CLIENT_SECRET" in server
+    assert gateway["PAPAIA_STUDIO_BUILDER_MCP_CLIENT_SECRET"] == server
+
+
+def test_the_chart_gives_the_gateway_the_builder_secret() -> None:
+    template = (HELM_DIR / "templates" / "gateway.yaml").read_text(encoding="utf-8")
+    line = next(
+        entry
+        for entry in template.splitlines()
+        if "PAPAIA_STUDIO_BUILDER_MCP_CLIENT_SECRET" in entry
+    )
+    assert '"key" "builder-client-secret"' in line

@@ -2,11 +2,11 @@
  * Four eyes for new catalog entries (contract §3 B-4EYES).
  *
  * A new connector, data source or outbound target with an address and a
- * secret is the most direct way to move data out; it therefore waits for a
- * second administrator, like a change does. The list views mark entries that
+ * secret is the most direct way to move data out; it therefore waits for
+ * an approval, like a change does. The list views mark entries that
  * still wait ("Awaiting confirmation"), and the confirmation dialog lists the
- * addresses and secret references the new entry would introduce, so the
- * second person checks exactly those. Detection reads the canonical YAML diff
+ * addresses and secret references the new entry would introduce, so
+ * whoever approves checks exactly those. Detection reads the canonical YAML diff
  * the server sends: a creation is a single hunk starting at `-0,0`.
  *
  * A data source that hands the person to row-level security by
@@ -95,7 +95,7 @@ export function MutableClaimWarning({ diff }: { readonly diff: string }): ReactN
   );
 }
 
-/** "Awaiting confirmation" next to an entry that a second person has not confirmed yet. */
+/** "Awaiting confirmation" next to an entry that has not been approved yet. */
 export function PendingCreationBadge({ entry }: { readonly entry: unknown }): ReactNode {
   const { t } = useI18n();
   if (!isPendingCreation(entry)) return null;

@@ -93,13 +93,13 @@ export const CAPABILITIES = {
    */
   reviewsRead: [R.teamReviewer, R.dataOwner, R.iso, R.dpo, R.worksCouncil, ...COMPLIANCE_READERS],
   /**
-   * Roles that can be the second person for something (`GET /me/tasks`,
+   * Roles that can approve something (`GET /me/tasks`,
    * ADR-0066): approvers, kill-switch holders, platform administrators,
    * data owners and privacy coordinators. The list itself is open to
    * everyone; the menu entry only shows where work can arrive.
    */
   tasksRead: [R.teamReviewer, R.dataOwner, R.iso, R.dpo, R.worksCouncil, R.killswitch, R.platformAdmin, R.privacyCoordinator],
-  /** `POST /connectors/{c}/tools/{t}:approve-change` (second person, data owner). */
+  /** `POST /connectors/{c}/tools/{t}:approve-change` (data owner). */
   toolChangeApprove: [R.dataOwner],
   /** `GET /tool-changes` (F2): data owners decide, catalog readers look. */
   toolChangesRead: [R.dataOwner, R.connectorAdmin, R.platformAdmin, R.inventoryAdmin, ...COMPLIANCE_READERS],
@@ -111,8 +111,10 @@ export const CAPABILITIES = {
   trailRead: [...COMPLIANCE_READERS, R.platformAdmin, R.isoBreakglass],
   /** `GET /trail/verify`. */
   trailVerify: [R.auditor, R.dpoReader, R.isoBreakglass, R.platformAdmin],
-  /** `GET /reports/metrics`, `GET /exports/vvt|inventory`. */
+  /** `GET /reports/metrics`, `GET /exports/inventory`. */
   reportsRead: [...COMPLIANCE_READERS, R.platformAdmin, R.inventoryAdmin],
+  /** `GET /exports/vvt`: also the data protection officer, who completes the records. */
+  vvtRead: [...COMPLIANCE_READERS, R.platformAdmin, R.inventoryAdmin, R.dpo],
   /** `GET /compliance/works-council`. */
   worksCouncilRead: [R.worksCouncilReader, R.worksCouncil, R.dpoReader],
   /** `GET /subjects/requests`. */

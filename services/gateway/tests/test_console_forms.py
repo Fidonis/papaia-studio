@@ -33,6 +33,7 @@ from gateway_testkit import (
 )
 from papaia_kit.catalog import ServicesReader
 from papaia_kit.correlation import CORRELATION_HEADER
+from papaia_kit.ui.prefs import sidebar_set_cookie
 from test_auth import FakeIdp
 from test_console_frame import HTML, _catalog_file, _frame, _reference_catalog
 
@@ -47,6 +48,11 @@ FORMS = [
     ("/_kit/language", "language", "en"),
 ]
 SIGNED_OUT = "/_kit/signed-out"
+
+
+def _origin(url: str) -> str:
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}"
 
 
 @pytest.fixture
@@ -188,7 +194,9 @@ async def test_sidebar_sets_the_cookie_and_writes_one_audit_row_without_the_valu
     parts = [p.strip().lower() for p in cookie.split(";")]
     assert parts[0] == "pk_sidebar=collapsed"
     assert {"httponly", "secure", "samesite=lax", "path=/"} <= set(parts)
+    # The kit writes it; without a platform domain it stays a cookie of Studio's own host.
     assert not any(p.startswith("domain=") for p in parts)
+    assert cookie == sidebar_set_cookie("collapsed", domain=None)
     rows = _rows(console)
     assert len(rows) == 1
     row = rows[0]
@@ -244,6 +252,16 @@ async def test_appearance_and_language_lead_to_my_area_without_a_write(
     # Nothing in Studio remembers the choice: the next document is as before.
     page = await platform.client.get("/catalog", headers=HTML)
     assert page.text.startswith('<!doctype html>\n<html lang="de">')
+
+
+async def test_the_policy_of_the_page_lets_the_forms_reach_my_area(platform: Harness) -> None:
+    """Browsers check the target of the redirect too; a blocked form does nothing at all."""
+    await platform.login()
+    page = await platform.client.get("/catalog", headers=HTML)
+    targets = re.search(r"form-action ([^;]+);", page.headers["content-security-policy"])
+    assert targets is not None
+    me = urlsplit(_me_url())
+    assert targets.group(1).split() == ["'self'", _origin(ISSUER), f"{me.scheme}://{me.netloc}"]
 
 
 @pytest.mark.parametrize(("path", "name", "value"), FORMS[1:])

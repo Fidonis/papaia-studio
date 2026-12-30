@@ -6,10 +6,10 @@ names the npm package of the same release (the console's ``@papaia/kit`` and
 the browser tools of the design check). Version, folders, uv.lock, the pins of
 the members and the console's package lock agree, and no older kit is left.
 
-The vendored files are those of the kit's first public release 0.1.0 (MIT) in
-its final form: the kit's reproducible release build of the release commit,
-copied unchanged. RELEASE holds the values of its release build record;
-kit.lock and kit-js.lock must name the same commit, build time and digests.
+The vendored files are those of the kit release 0.6.0 (MIT): the kit's
+reproducible release build of the release commit, copied unchanged. RELEASE holds
+the values of its release build record; kit.lock and kit-js.lock must name the
+same commit, build time and digests.
 """
 
 from __future__ import annotations
@@ -29,22 +29,21 @@ REPO = Path(__file__).resolve().parents[2]
 VENDOR = REPO / "vendor" / "papaia-kit"
 JS_LOCK = VENDOR / "js" / "kit-js.lock"
 
-# The first public kit release: the design layer (cards, tiles, lists, states),
-# the design gate (pk-conform --design) and the brand link named by its visible
-# text, under the MIT license.
-KIT_VERSION = "0.1.0"
+# The kit release of the suite from core 1.14 on: its catalog reader knows
+# widgets, free model names and the declared data class, under the MIT license.
+KIT_VERSION = "0.6.0"
 WHEEL = f"vendor/papaia-kit/{KIT_VERSION}/papaia_kit-{KIT_VERSION}-py3-none-any.whl"
 TARBALL = f"vendor/papaia-kit/js/papaia-kit-{KIT_VERSION}.tgz"
 
-# The release build record of the kit release v0.1.0 (the GitHub release of the
-# tag v0.1.0): release commit, SOURCE_DATE_EPOCH of the build (the commit time)
+# The release build record of the kit release v0.6.0 (the GitHub release of the
+# tag v0.6.0): release commit, SOURCE_DATE_EPOCH of the build (the commit time)
 # and the sha256 of the wheel and the npm package, as its SHA256SUMS and its
 # kit.lock name them.
 RELEASE = {
-    "commit": "b0d9d819b7eef89ad3efd3c9916d604c776663dc",
-    "source_date_epoch": 1795884962,
-    WHEEL: "e95ed57af96e1514b4cc3e5f773aa5b0ffb00478c741c2237833a1b55689a7e2",
-    TARBALL: "a2e2f11b3b85412f4b6dd84804e742d6e3676d6364c04439622da3b1011847ad",
+    "commit": "a4323c74623e9545e0b014f4bb838183bb75cb4e",
+    "source_date_epoch": 1798395509,
+    WHEEL: "183be0ffb13ba4c50b887849581d8ade1d00d1068fd4df0b9d6cce7688bf282b",
+    TARBALL: "1bfccdf85206eee56368dba2475e4a649e94142bec5ab40403c92641a1f54d1e",
 }
 
 

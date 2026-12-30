@@ -78,6 +78,11 @@ export interface FormContext {
   /** Message for the field at exactly `path` (client check first, then server finding). */
   readonly issue: (path: Path) => string | undefined;
   readonly options: ManifestOptions | undefined;
+  /**
+   * Directory groups the author is not in, for table rights (`options.teams` holds only the
+   * author's own). `id` is the path: that is what sign-ins carry, not the id a share names.
+   */
+  readonly otherGroups?: readonly { readonly id: string; readonly label: string }[];
   /** Paths of the files in the draft (for prompt and test-table pickers). */
   readonly files: readonly string[];
   readonly readOnly: boolean;

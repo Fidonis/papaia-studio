@@ -10,3 +10,4 @@
 .desk-facts dd { margin: 0; }
 .desk-triggers { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .desk-triggers li { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.review-reason { margin: var(--space-1) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

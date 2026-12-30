@@ -18,15 +18,16 @@ every request is checked on its own.
 
 from __future__ import annotations
 
+import html
 import json
 import logging
 import re
 import secrets
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
-from urllib.parse import parse_qsl, quote, urlencode
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from markupsafe import Markup
 from papaia_kit import __version__ as KIT_VERSION  # noqa: N812 - a constant
@@ -36,15 +37,19 @@ from papaia_kit.ui.glossary import load_glossary
 from papaia_kit.ui.prefs import language_from_accept, parse_ui_cookie
 from papaia_kit.ui.shell import INPUT_FORMAT
 
-from papaia_studio_gateway.console_nav import navigation
+from papaia_studio_gateway import __version__
+from papaia_studio_gateway.console_nav import manager_link, navigation
+from papaia_studio_gateway.console_paths import takes_way_back
 from papaia_studio_gateway.console_routes import Match, RouteTable
 
 __all__ = [
     "KIT_VERSION",
     "DEFAULT_INSTALLATION",
     "DEFAULT_MANIFEST",
+    "PEOPLE_META",
     "PROFILE_META",
     "SIGNED_OUT_PATH",
+    "WAY_BACK_META",
     "ConsoleAssets",
     "ConsoleFrame",
     "Display",
@@ -56,6 +61,7 @@ __all__ = [
     "parse_manifest",
     "return_path",
     "wants_html",
+    "way_back",
 ]
 
 _LOG = logging.getLogger("papaia_studio_gateway.console")
@@ -76,6 +82,12 @@ SIGNED_OUT_PATH: Final = "/_kit/signed-out"
 #: (``standalone``): in the platform, name and logo are the frame's and the
 #: console's own tenant branding is off (PLT-28, STU-30-A3).
 PROFILE_META: Final = "papaia-studio-profile"
+#: Present while the catalog names a manager with a user page: only then does the old address
+#: of the page "Personen" lead somewhere, and the console links to it.
+PEOPLE_META: Final = "papaia-studio-people"
+#: The module the person came from, as JSON ``{"title", "url"}``: title and address are
+#: the catalog's; the element is missing when there is no way back.
+WAY_BACK_META: Final = "papaia-way-back"
 SIDEBARS: Final = ("pinned", "collapsed")
 MAX_LABEL: Final = 200
 MAX_ROLE: Final = 128
@@ -92,6 +104,9 @@ RESERVED_PREFIXES: Final = (
     "/_kit/",
     "/builder/mcp",
 )
+#: Pages of a shared terminal before anybody signs in (S9): the start page names
+#: the device, the enrolment page takes the one-time code of an administrator.
+KIOSK_PUBLIC_PATHS: Final = frozenset({"/kiosk", "/kiosk/enrol"})
 _ASSET = re.compile(r"assets/[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.(?:js|css)")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
 # pchar of RFC 3986 without "%" (escaped by quote) and "/" (kept as separator).
@@ -187,6 +202,11 @@ def is_document_path(path: str) -> bool:
     return not any(path == p.rstrip("/") or path.startswith(p) for p in RESERVED_PREFIXES)
 
 
+def is_kiosk_public(path: str) -> bool:
+    """Whether ``path`` is a terminal's start or enrolment page, open without a session."""
+    return (path.rstrip("/") or "/") in KIOSK_PUBLIC_PATHS
+
+
 def wants_html(accept: str | None) -> bool:
     """Whether an ``Accept`` header asks for ``text/html`` with a weight above zero."""
     if not accept or len(accept) > 4096:  # noqa: PLR2004
@@ -225,6 +245,35 @@ def return_path(path: str, query: str, catalog: Catalog | None) -> str:
     if kept:
         target += "?" + urlencode(kept, safe=_QUERY_SAFE, quote_via=quote)
     return target
+
+
+def way_back(path: str, query: str, catalog: Catalog | None, lang: str) -> Markup:
+    """The element that names the module the person came from, or nothing.
+
+    Only the parameter ``from`` decides, and only as a reference: the kit
+    resolves ``<module>:<target>:<key>`` against the catalog
+    (``contract/vectors/from.json``), and title and address are the catalog's.
+    A missing, repeated, unknown, foreign or malformed value and a module that
+    does not run give no element, no message and no redirect.
+    """
+    if catalog is None or not takes_way_back(path):
+        return Markup("")
+    try:
+        pairs = parse_qsl(query, keep_blank_values=True, max_num_fields=MAX_QUERY_FIELDS)
+    except ValueError:
+        return Markup("")
+    values = [value for name, value in pairs if name == "from"]
+    if len(values) != 1:
+        return Markup("")
+    target = resolve_from(catalog, values[0])
+    if target is None or not target.running:
+        return Markup("")
+    data = json.dumps({"title": target.label(lang), "url": target.url}, ensure_ascii=False)
+    # html.escape writes the quotes as &quot;, as the console's contract names them.
+    return Markup('<meta name="{}" content="{}">').format(
+        WAY_BACK_META,
+        Markup(html.escape(data, quote=True)),  # noqa: S704 - escaped in this line
+    )
 
 
 # --- display values -----------------------------------------------------------------------
@@ -287,9 +336,18 @@ def _own_rows(nav: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def own_module() -> dict[str, Any]:
-    """Studio as the frame names it; the display name is the kit glossary's."""
+    """Studio as the frame names it; the display name is the kit glossary's.
+
+    ``version`` is Studio's own release for the last line of the sidebar (kit
+    shell contract 13).
+    """
     titles = load_glossary().fixed.modules[MODULE_ID]
-    return {"id": MODULE_ID, "title": {"de": titles["de"], "en": titles["en"]}, "icon": ICON}
+    return {
+        "id": MODULE_ID,
+        "title": {"de": titles["de"], "en": titles["en"]},
+        "icon": ICON,
+        "version": __version__,
+    }
 
 
 @dataclass(frozen=True)
@@ -357,6 +415,12 @@ class ConsoleFrame:
         me = catalog.surface("me") if catalog is not None else None
         return me.public_url if me is not None else None
 
+    def _my_area_origin(self) -> str | None:
+        parts = urlsplit(self.my_area() or "")
+        if parts.scheme not in {"http", "https"} or not parts.netloc:
+            return None
+        return f"{parts.scheme}://{parts.netloc}"
+
     @property
     def platform_dir(self) -> Path | None:
         """The folder of the catalog (the logo lies next to it)."""
@@ -373,11 +437,13 @@ class ConsoleFrame:
         title: str,
         level: int = 0,
         breadcrumb: Sequence[tuple[str, str]] = (),
+        nav_roles: Collection[str] | None = None,
     ) -> dict[str, Any]:
         """A ``papaia.shell-input/1`` document for one console page.
 
-        The navigation lists the entries the person's roles and qualification
-        ``level`` pass (:mod:`papaia_studio_gateway.console_nav`).
+        The navigation lists the entries the person's roles (``nav_roles``
+        when they differ from those shown) and qualification ``level`` pass
+        (:mod:`papaia_studio_gateway.console_nav`).
         """
         catalog = self.current_catalog()
         doc: dict[str, Any] = {
@@ -400,21 +466,32 @@ class ConsoleFrame:
             },
             # The kit adds "Übersicht" first.
             "nav": navigation(
-                path=path, roles=roles, level=level, lang=shown.lang, catalog=catalog
+                path=path,
+                roles=roles if nav_roles is None else nav_roles,
+                level=level,
+                lang=shown.lang,
+                catalog=catalog,
             ),
         }
         if catalog is None or catalog.branding is None:
             doc["branding"] = {"name": self.installation[:MAX_INSTALLATION]}
         return doc
 
-    def content(self, nonce: str) -> Markup:
-        """The console bundle as the content of ``main#pk-main``."""
+    def content(self, nonce: str, back: Markup | None = None) -> Markup:
+        """The console bundle as the content of ``main#pk-main``.
+
+        ``back`` is the element of :func:`way_back`.
+        """
         parts = [
             Markup('<link rel="stylesheet" href="{}" data-pk-console>').format(style)
             for style in self.assets.styles
         ]
         parts.append(Markup('<meta name="papaia-csp-nonce" content="{}">').format(nonce))
         parts.append(Markup('<meta name="{}" content="{}">').format(PROFILE_META, self.profile))
+        if manager_link(self.current_catalog(), "users") is not None:
+            parts.append(Markup('<meta name="{}" content="manager">').format(PEOPLE_META))
+        if back:
+            parts.append(back)
         parts.append(Markup('<script type="module" src="{}"></script>').format(self.assets.script))
         return Markup("").join(parts)
 
@@ -431,8 +508,13 @@ class ConsoleFrame:
         breadcrumb: Sequence[tuple[str, str]] = (),
         content: Markup | None = None,
         level: int = 0,
+        query: str = "",
+        nav_roles: Collection[str] | None = None,
     ) -> str:
-        """The HTML document of a console page."""
+        """The HTML document of a console page.
+
+        ``query`` is the request's query; only its ``from`` is read (:func:`way_back`).
+        """
         page_title = title or own_module()["title"][shown.lang]
         doc = self.shell_input(
             shown=shown,
@@ -444,8 +526,12 @@ class ConsoleFrame:
             title=page_title,
             level=level,
             breadcrumb=breadcrumb,
+            nav_roles=nav_roles,
         )
-        return self.render_input(doc, self.content(nonce) if content is None else content)
+        if content is None:
+            back = way_back(path, query, self.current_catalog(), shown.lang)
+            content = self.content(nonce, back)
+        return self.render_input(doc, content)
 
     def render_input(self, doc: dict[str, Any], content: Markup) -> str:
         """A checked ``papaia.shell-input/1`` document rendered with ``content`` in ``main``."""
@@ -467,6 +553,34 @@ class ConsoleFrame:
             )
         return render_shell(checked, content)
 
+    def render_public(self, *, lang: str, theme: str, nonce: str) -> str:
+        """A console page nobody is signed in on: the console bundle without the frame.
+
+        The frame names a person and their areas; a shared terminal has nobody
+        yet. The page draws its own heading and reads everything it shows from
+        routes that need no session (:data:`KIOSK_PUBLIC_PATHS`).
+        """
+        appearance = Markup(' data-theme="{}"').format(theme) if theme != "system" else Markup("")
+        return str(
+            Markup(
+                '<!doctype html>\n<html lang="{}"{}>\n<head>\n<meta charset="utf-8">\n'
+                '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+                '<meta name="color-scheme" content="light dark">\n'
+                '<meta name="papaia-kit" content="{}">\n'
+                '<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n'
+                '<link rel="stylesheet" href="/_kit/{}/css/papaia-kit.css">\n'
+                "<title>{}</title>\n</head>\n<body>\n"
+                '<main id="pk-main" tabindex="-1">{}</main>\n</body>\n</html>\n'
+            ).format(
+                lang,
+                appearance,
+                KIT_VERSION,
+                KIT_VERSION,
+                self.installation[:MAX_INSTALLATION],
+                self.content(nonce),
+            )
+        )
+
     def policy(self, nonce: str) -> str:
         """Content security policy of a console document.
 
@@ -476,7 +590,10 @@ class ConsoleFrame:
         """
         base = self.public_url.rstrip("/")
         frames = self.app_origin or "'none'"
-        forms = " ".join(("'self'", self.issuer_origin)) if self.issuer_origin else "'self'"
+        # Signing out ends at the issuer; language and appearance end in My area, on
+        # its own host. The browser checks the target of the redirect as well.
+        targets = dict.fromkeys(filter(None, (self.issuer_origin, self._my_area_origin())))
+        forms = " ".join(("'self'", *targets))
         scripts = " ".join(
             (base + self.assets.script, base + "/assets/", f"{base}/_kit/{KIT_VERSION}/js/shell.js")
         )

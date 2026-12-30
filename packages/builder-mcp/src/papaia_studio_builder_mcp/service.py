@@ -2,7 +2,9 @@
 
 :class:`BuilderService` implements ``list_templates``, ``create_draft``,
 ``read_file``, ``apply_patch``, ``get_manifest_schema``, ``run_check`` and
-``request_publish``, and the standard operations ``describe_access`` and
+``request_publish``, the person's own lists ``list_my_apps`` and
+``list_my_tasks`` (what the workplace shows on its start page, ADR-0094), and
+the standard operations ``describe_access`` and
 ``check_access`` of the kit's exposes contract (the add-on declares the server
 as the `exposes` entry ``studio.builder``). The MCP layer in
 :mod:`papaia_studio_builder_mcp.server` only authenticates and forwards.
@@ -30,8 +32,9 @@ builder only ever sees what the person could edit in the console builder.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import UTC, datetime
-from typing import Any, Final, Protocol
+from typing import Any, Final, Literal, Protocol
 from urllib.parse import quote
 
 import httpx
@@ -75,6 +78,8 @@ FIND_APPS_MAX: Final = 25
 # Shared find contract of the suite (purpose 3-500 characters, limit 1-25, item core
 # name/purpose/team/link/score); changes to the core raise the version.
 FIND_FORMAT: Final = "papaia.find/1"
+#: The named target of the surface ``studio`` that opens an item by its ``id``.
+FIND_TARGET: Final = "app_run"
 _SIMILAR_HINT_COUNT: Final = 3
 _SIMILAR_HINT_SCORE: Final = 0.5
 _FIND_APPS_NOTE: Final = (
@@ -90,6 +95,18 @@ APP_RESOURCE: Final = "app"
 ACCESS_RIGHTS: Final = ("read", "write", "delete")
 OWN_APP_RIGHTS: Final = ("read", "write")
 CHECK_ACCESS_MAX: Final = 100
+#: The person's own lists follow the shapes of a start-page widget (kit exposes v1,
+#: Widgets): at most ten items, plain titles, keys that fit an address.
+MY_LIST_MAX: Final = 10
+_TITLE_MAX: Final = 200
+_KEY: Final = re.compile(r"[A-Za-z0-9-]{1,64}")
+_TIME: Final = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})")
+# Control characters, line separators, lone surrogates, marks that reorder text and
+# invisible ones. The joiners U+200C and U+200D belong to words and emoji and stay.
+_HIDDEN: Final = re.compile(
+    r"[\x00-\x1f\x7f-\x9f\u061c\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff"
+    r"\ud800-\udfff]"
+)
 
 
 class BuilderError(Exception):
@@ -102,6 +119,38 @@ class TokenSource(Protocol):
     async def api_token(self, identity: BuilderIdentity) -> str:
         """Token for the control-plane API on behalf of ``identity``."""
         ...
+
+
+class _PersonalApi(ApiClient):
+    """The person's own lists, which only the builder channel reads (ADR-0094)."""
+
+    async def my_apps(self) -> dict[str, Any]:
+        """Favourites and recently used apps, only those the person can open now."""
+        return await self._json("GET", "/me/apps")
+
+    async def my_tasks(self) -> dict[str, Any]:
+        """The person's open tasks in Studio (``papaia.task-item/1``), never Flow's."""
+        return await self._json("GET", "/me/tasks")
+
+
+def _plain_title(value: Any) -> str:
+    """One line of plain text of at most 200 characters; empty when nothing is left."""
+    if not isinstance(value, str):
+        return ""
+    return " ".join(_HIDDEN.sub(" ", value).split())[:_TITLE_MAX].rstrip()
+
+
+def _task_title(item: dict[str, Any], locale: str) -> str:
+    """The task's title in the person's language; German when the language is unknown."""
+    title = item.get("title")
+    if not isinstance(title, dict):
+        return ""
+    preferred = "en" if locale and not locale.lower().startswith("de") else "de"
+    return _plain_title(title.get(preferred)) or _plain_title(title.get("de"))
+
+
+def _dicts(value: Any) -> list[dict[str, Any]]:
+    return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
 
 
 def sanitize_report(report: CheckReport) -> dict[str, Any]:
@@ -147,8 +196,12 @@ class BuilderService:
         self._tokens = tokens
         self._http = http
 
-    async def _api(self, identity: BuilderIdentity) -> ApiClient:
-        return ApiClient(self._api_url, await self._tokens.api_token(identity), self._http)
+    async def _api(self, identity: BuilderIdentity) -> _PersonalApi:
+        return _PersonalApi(self._api_url, await self._tokens.api_token(identity), self._http)
+
+    def _run_link(self, app_id: str) -> str:
+        """Where the app opens. The id keeps working when the address (slug) changes."""
+        return f"{self._public_url.rstrip('/')}/run/{quote(app_id, safe='')}"
 
     async def _app(self, api: ApiClient, slug: str) -> AppRef:
         app = await api.find_app(slug)
@@ -175,16 +228,20 @@ class BuilderService:
         return catalog_from_documents(documents)
 
     def _similar_item(self, item: dict[str, Any]) -> dict[str, Any]:
-        """Only what helps to decide; no ids, owners or data classes (KM-2)."""
-        slug = str(item.get("slug", ""))
-        score = item.get("score")
+        """Only what helps to decide and to open the app; no owners or data classes (KM-2)."""
+        app_id = str(item.get("id", ""))
+        score, features = item.get("score"), item.get("features")
         return {
+            "id": app_id,
+            "target": FIND_TARGET,
             "name": item.get("name"),
             "purpose": item.get("purpose"),
             "team": item.get("team"),
             "tier": item.get("tier"),
-            "link": f"{self._public_url.rstrip('/')}/a/{quote(slug, safe='')}",
+            "link": self._run_link(app_id),
             "score": round(float(score), 3) if isinstance(score, int | float) else 0.0,
+            # "display" and "voice"; empty when the control plane names none.
+            "features": [str(f) for f in features] if isinstance(features, list) else [],
         }
 
     async def _similar(self, api: ApiClient, purpose: str) -> tuple[list[dict[str, Any]], int]:
@@ -258,6 +315,51 @@ class BuilderService:
             "legacy_tools": legacy,
             "note": _FIND_APPS_NOTE,
         }
+
+    async def list_my_apps(
+        self,
+        identity: BuilderIdentity,
+        *,
+        which: Literal["favourites", "recent"],
+        limit: int = MY_LIST_MAX,
+    ) -> dict[str, Any]:
+        """The caller's favourite or recently used apps, newest first (possibly none)."""
+        if which not in {"favourites", "recent"}:
+            raise BuilderError("Choose favourites or recent.")
+        self._check_limit(limit)
+        data = await (await self._api(identity)).my_apps()
+        items: list[dict[str, Any]] = []
+        for app in _dicts(data.get(which)):
+            app_id = str(app.get("id", ""))
+            title = _plain_title(app.get("name")) or _plain_title(app.get("slug"))
+            if title and _KEY.fullmatch(app_id):
+                items.append({"title": title, "key": app_id, "link": self._run_link(app_id)})
+        return {"items": items[:limit]}
+
+    async def list_my_tasks(
+        self, identity: BuilderIdentity, *, limit: int = MY_LIST_MAX
+    ) -> dict[str, Any]:
+        """The caller's open tasks in Studio: their number and the first titles.
+
+        ``count`` counts Studio's tasks only; those of other modules reach the
+        workplace from the modules themselves. Subject, folder and references
+        stay out: a start page needs a title and since when it waits.
+        """
+        self._check_limit(limit)
+        tasks = _dicts((await (await self._api(identity)).my_tasks()).get("tasks"))
+        items: list[dict[str, Any]] = []
+        for task in tasks[:limit]:
+            item = {"title": _task_title(task, identity.locale) or "-"}
+            since = task.get("created_at")
+            if isinstance(since, str) and _TIME.fullmatch(since):
+                item["time"] = since
+            items.append(item)
+        return {"count": len(tasks), "items": items}
+
+    @staticmethod
+    def _check_limit(limit: int) -> None:
+        if not 1 <= limit <= MY_LIST_MAX:
+            raise BuilderError(f"The limit must be between 1 and {MY_LIST_MAX}.")
 
     async def _similar_hint(self, api: ApiClient, purpose: str | None) -> list[dict[str, Any]]:
         """Top matches for ``create_draft``; a failure never blocks creating the draft."""

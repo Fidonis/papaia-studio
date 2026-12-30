@@ -13,11 +13,13 @@ contract change that needs both sides and the ADRs updated.
 ``GET  /releases/resolve?tenant=&slug=&release=``      release document
 ``GET  /assistant/apps?tenant=``                       apps offered to assistants (ADR-0072)
 ``POST /assistant/members?tenant=``                    members of a group room (ADR-0072)
+``POST /apps/people?tenant=``                          people entries can be assigned to (ADR-0104)
 ``POST /drift-reports``                                tool schema drift
 ``GET  /tenants/{tenant}/apps/{app_id}/store-schema``  app store tables (ADR-0017)
 ``POST /tenants/{tenant}/usage``                       daily usage (ADR-0017)
 ``POST /tenants/{tenant}/security-events``             security events (ADR-0023)
 ``POST /tenants/{tenant}/flow-observations``           information flows (ADR-0023)
+``POST /llm-model-tests?tenant=``                      allow and record a model test (ADR-0110)
 ``GET  /tenants/{tenant}/role-mappings``               IdP group mappings (ADR-0023)
 ``GET  /tenants/{tenant}/inventory``                   ``papaia.inventory/1`` (GV-17)
 ``GET  /tenants/{tenant}/builder-clients``             builder client registry (ADR-0023)
@@ -48,6 +50,7 @@ from papaia_studio_control_plane.auth import (
 )
 from papaia_studio_control_plane.context import AppContext, ContextDep, SessionDep, internal_caller
 from papaia_studio_control_plane.errors import ProblemError, forbidden, not_found
+from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import (
     App,
     AppOwner,
@@ -62,8 +65,11 @@ from papaia_studio_control_plane.models import (
     PrincipalRecord,
     Release,
 )
+from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services import (
+    approval_rules,
     configdocs,
+    flow_requests,
     flows,
     inventory_records,
     killswitches,
@@ -77,15 +83,15 @@ from papaia_studio_control_plane.services.apps import release_visible_to, visibl
 from papaia_studio_control_plane.services.catalog import report_drift
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.qualifications import load_valid_evidence
-from papaia_studio_control_plane.services.runner import launch_signature
+from papaia_studio_control_plane.services.runner import features, launch_signature
 from papaia_studio_control_plane.services.subjects import ROW_KEY_COLUMN, store_schema_name
 from papaia_studio_control_plane.services.tenant_settings import load_tenant_settings
 from papaia_studio_core.classes import parse_data_class
 from papaia_studio_core.handover import release_data_metrics
-from papaia_studio_core.manifest import SLUG_PATTERN, manifest_from_mapping
+from papaia_studio_core.manifest import SLUG_PATTERN, manifest_from_mapping, may_assign, person_ref
 from papaia_studio_core.policy import KillLevel
 from papaia_studio_core.principal import AccountType, Principal
-from papaia_studio_core.screens import SCREENS_FILE
+from papaia_studio_core.screens import SCREENS_FILE, release_labels
 
 __all__ = ["KillListDocument", "build_kill_list", "requesting_actor", "router"]
 
@@ -408,6 +414,17 @@ async def policy_bundle(
             {"channel": d.spec["channel"], "target": d.spec["target"], **_egress_extra(d.spec)}
             for d in await configdocs.list_documents(session, tenant, "egress-targets")
         ],
+        # Only with a document: the build help tells who approves (ADR-0109).
+        **(
+            {
+                "approval_rules": {
+                    "version": rules.version,
+                    "spec": rules.spec.model_dump(mode="json", exclude_none=True),
+                }
+            }
+            if (rules := await approval_rules.load(session, tenant)).spec is not None
+            else {}
+        ),
         **(
             {"clearances": [dict(d.spec) for d in clearances]}
             if (clearances := await configdocs.list_documents(session, tenant, "clearances"))
@@ -542,6 +559,8 @@ async def resolve_release(
         "system_prompts": prompts,
         # The Data selections the dashboard may read as the viewer (S-16).
         "data_metrics": release_data_metrics(files.get(SCREENS_FILE)),
+        # What the shell's confirmations call tables and columns (ADR-0104).
+        "labels": release_labels(files.get(SCREENS_FILE)),
     }
 
 
@@ -601,6 +620,7 @@ async def assistant_apps(
                 "tier": release.tier,
                 "release_id": str(release.id),
                 "queries": offered,
+                "features": features(release),
             }
         )
     return {"apps": apps}
@@ -698,6 +718,126 @@ async def assistant_members(
             }
         )
     return {"members": members}
+
+
+# -- people entries can be assigned to -------------------------------------------------
+
+
+#: Accounts looked at per request; a longer directory is narrowed by the search.
+_PEOPLE_LIMIT = 300
+
+
+class AppPeopleIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    app_id: uuid.UUID
+    #: Part of the display name.
+    search: Annotated[str, Field(max_length=100)] | None = None
+    #: The one person an app knows by this reference, wherever they are in the listing.
+    ref: uuid.UUID | None = None
+    #: Names of these people instead of a listing, whether or not they may still open the app.
+    subs: list[Annotated[str, Field(min_length=1, max_length=255)]] | None = Field(
+        default=None, max_length=500
+    )
+
+
+@router.post("/apps/people")
+async def app_people(
+    request: Request,
+    tenant: TenantQuery,
+    body: AppPeopleIn,
+    ctx: ContextDep,
+    session: SessionDep,
+) -> dict[str, Any]:
+    """People who may open an app, for assigning its entries (ADR-0104).
+
+    The gateway decides with the grants of the table who may assign and who can
+    take an entry; it needs subject, name and groups of the accounts for that.
+    Only active personal accounts that may open the app are listed. With
+    ``subs`` the answer holds the names of exactly these accounts, so an entry
+    still shows whom it was assigned to after that person has left. The caller
+    must be able to open the app, otherwise the answer is ``404``, and a grant of
+    the release in force must let them assign entries of some table, otherwise it
+    is ``403``. Owners also try out versions that are not in force yet; for them
+    the gateway alone decides about the right.
+    """
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    app = await session.get(App, body.app_id)
+    if app is None or app.tenant_id != tenant or app.state not in _RESOLVABLE_STATES:
+        raise not_found("app")
+    owners = set(
+        (
+            await session.execute(
+                select(AppOwner.sub).where(AppOwner.tenant_id == tenant, AppOwner.app_id == app.id)
+            )
+        ).scalars()
+    )
+    if actor.sub not in owners:
+        release = await visible_release(session, actor, app)
+        if release is None:
+            raise not_found("app")
+        tables = manifest_from_mapping(release.manifest).spec.store.tables
+        groups = actor.principal.groups
+        if not any(may_assign(t, is_owner=False, groups=groups, audience=True) for t in tables):
+            raise forbidden("assign_not_allowed", "This person may not assign entries.")
+    query = select(PrincipalRecord).where(PrincipalRecord.tenant_id == tenant)
+    if body.subs is not None:
+        query = query.where(PrincipalRecord.sub.in_(sorted(set(body.subs))))
+    else:
+        query = query.where(
+            PrincipalRecord.active.is_(True),
+            PrincipalRecord.account_type == AccountType.PERSONAL.value,
+        )
+        if body.ref is not None:
+            known = (
+                await session.execute(
+                    select(PrincipalRecord.sub).where(
+                        PrincipalRecord.tenant_id == tenant, PrincipalRecord.active.is_(True)
+                    )
+                )
+            ).scalars()
+            wanted = str(body.ref)
+            matching = [sub for sub in known if person_ref(tenant, str(app.id), sub) == wanted]
+            query = query.where(PrincipalRecord.sub.in_(matching))
+        elif body.search and body.search.strip():
+            query = query.where(
+                PrincipalRecord.display_name.icontains(body.search.strip(), autoescape=True)
+            )
+    limit = _PEOPLE_LIMIT if body.subs is None else len(body.subs)
+    rows = list(
+        (
+            await session.execute(
+                query.order_by(PrincipalRecord.display_name, PrincipalRecord.sub).limit(limit + 1)
+            )
+        ).scalars()
+    )
+    people: list[dict[str, Any]] = []
+    for record in rows[:limit]:
+        name = record.display_name or record.user_name or ""
+        if body.subs is not None:
+            people.append({"sub": record.sub, "name": name, "groups": [], "may_open": False})
+            continue
+        attributes = {"department": record.department} if record.department else {}
+        principal = Principal(
+            sub=record.sub,
+            tenant=tenant,
+            groups=frozenset(str(g) for g in record.groups or []),
+            roles=frozenset(str(r) for r in record.roles or []),
+            attributes=attributes,
+            person_id=record.person_id,
+        )
+        if record.sub in owners or (
+            await release_visible_to(session, ctx.groups.enrich(principal), app) is not None
+        ):
+            people.append(
+                {
+                    "sub": record.sub,
+                    "name": name,
+                    "groups": sorted(principal.groups),
+                    "may_open": True,
+                }
+            )
+    return {"people": people, "more": len(rows) > limit}
 
 
 # -- drift reports ---------------------------------------------------------------------
@@ -917,6 +1057,49 @@ async def report_security_events(
     return AcceptedOut(accepted=len(stored))
 
 
+class ModelTestIn(BaseModel):
+    """Which address of a model alias the gateway is about to test (ADR-0110)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    alias: Annotated[str, Field(min_length=1, max_length=64)]
+    backend: Annotated[str, Field(min_length=1, max_length=64)]
+
+
+@router.post("/llm-model-tests", status_code=204)
+async def record_model_test(
+    body: ModelTestIn, request: Request, tenant: TenantQuery, ctx: ContextDep, session: SessionDep
+) -> None:
+    """Allow and record a test request for the asserted person, before the gateway sends it.
+
+    Only platform administrators, who also propose models, and only an address in
+    force: a model that waits for approval or is switched off is not found.
+    """
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    actor.require_role(Role.PLATFORM_ADMIN)
+    row = (
+        await session.execute(
+            select(LlmModel).where(
+                LlmModel.tenant_id == tenant,
+                LlmModel.alias == body.alias,
+                LlmModel.enabled.is_(True),
+                LlmModel.state == "active",
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None or body.backend not in {b.get("id") for b in row.backends}:
+        raise not_found("model")
+    await ctx.trail.append(
+        session,
+        tenant=tenant,
+        event_type=TrailEventType.LLM_MODEL_TESTED,
+        actor_sub=actor.sub,
+        now=ctx.clock(),
+        subject={"alias": body.alias},
+        data={"backend": body.backend},
+    )
+
+
 class FlowObservationIn(BaseModel):
     """Daily counts of labelled data reaching one sink of one app."""
 
@@ -965,6 +1148,182 @@ async def report_flow_observations(
         )
     return AcceptedOut(
         accepted=await flows.record_observations(session, tenant, items, ctx.clock())
+    )
+
+
+# -- papaia Flow: started runs and enabling requests (ADR-0092) ------------------------------
+
+FlowTarget = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9:_.-]{0,127}$")]
+
+
+class FlowRunIn(BaseModel):
+    """A run the asserted person started from an app."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    app_id: uuid.UUID
+    target: FlowTarget
+    run_id: Annotated[str, Field(pattern=r"^[0-9]{1,18}$")]
+
+
+class FlowRunOut(BaseModel):
+    """One of the asserted person's runs; its state is only in Flow."""
+
+    run_id: str
+    started_at: datetime
+
+
+class FlowRunsOut(BaseModel):
+    """The person's runs of one app and target, newest first."""
+
+    items: list[FlowRunOut]
+
+
+@router.post("/flow-runs", status_code=204)
+async def record_flow_run(
+    body: FlowRunIn, request: Request, tenant: TenantQuery, ctx: ContextDep, session: SessionDep
+) -> None:
+    """Keep a started run for the person's list; who started it is the asserted person."""
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    await flow_requests.record_run(
+        ctx, session, actor, app_id=body.app_id, target=body.target, run_id=body.run_id
+    )
+
+
+@router.get("/flow-runs", response_model=FlowRunsOut)
+async def own_flow_runs(  # noqa: PLR0913 - query and dependencies
+    request: Request,
+    tenant: TenantQuery,
+    app_id: Annotated[uuid.UUID, Query()],
+    target: Annotated[str, Query(pattern=r"^[a-z0-9][a-z0-9:_.-]{0,127}$")],
+    ctx: ContextDep,
+    session: SessionDep,
+) -> FlowRunsOut:
+    """The asserted person's own runs of one app and target (at most 20, 90 days)."""
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    runs = await flow_requests.runs_for_app(ctx, session, actor, app_id=app_id, target=target)
+    return FlowRunsOut(items=[FlowRunOut(run_id=r.run_id, started_at=r.started_at) for r in runs])
+
+
+class FlowEnableIn(BaseModel):
+    """A process to enable; the gateway takes the title from Flow, never from the client."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    workflow: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")]
+    title: Annotated[str, Field(min_length=1, max_length=300)]
+
+
+class FlowEnableOut(BaseModel):
+    """The request waits for the administration."""
+
+    state: Literal["requested"] = "requested"
+
+
+class FlowEnableRequestOut(BaseModel):
+    """An open request as the administration sees it."""
+
+    id: uuid.UUID
+    workflow: str
+    title: str
+    requested_by: str | None
+    created_at: datetime
+
+
+class FlowEnableRequestsOut(BaseModel):
+    """Open requests, newest first."""
+
+    items: list[FlowEnableRequestOut]
+
+
+class FlowDeclinedOut(BaseModel):
+    """The last answer to the asserted person's own request was no."""
+
+    workflow: str
+    closed_at: datetime
+    reason: str | None
+    #: Nobody answered in time.
+    expired: bool
+
+
+class FlowRequestedOut(BaseModel):
+    """Workflows with an open request, without who asked, and the person's own declined ones."""
+
+    workflows: list[str]
+    declined: list[FlowDeclinedOut]
+
+
+class FlowDeclineIn(BaseModel):
+    """What the person who asked reads; optional for a gateway of an older version."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Annotated[str, Field(max_length=500)] | None = None
+
+
+@router.post("/flow-enable-requests", status_code=202, response_model=FlowEnableOut)
+async def request_flow_enabling(
+    body: FlowEnableIn, request: Request, tenant: TenantQuery, ctx: ContextDep, session: SessionDep
+) -> FlowEnableOut:
+    """File the asserted person's request (idempotent while one is open for the workflow)."""
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    await flow_requests.request_enabling(
+        ctx, session, actor, workflow=body.workflow, title=body.title
+    )
+    return FlowEnableOut()
+
+
+@router.get("/flow-enable-requests/open", response_model=FlowRequestedOut)
+async def flow_requested(
+    request: Request, tenant: TenantQuery, ctx: ContextDep, session: SessionDep
+) -> FlowRequestedOut:
+    """Which workflows have an open request (for the builder's list)."""
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    return FlowRequestedOut(
+        workflows=await flow_requests.requested_workflows(session, actor.tenant),
+        declined=[
+            FlowDeclinedOut(
+                workflow=d.workflow, closed_at=d.closed_at, reason=d.reason, expired=d.expired
+            )
+            for d in await flow_requests.declined_for(ctx, session, actor)
+        ],
+    )
+
+
+@router.get("/flow-enable-requests", response_model=FlowEnableRequestsOut)
+async def flow_enable_requests(
+    request: Request, tenant: TenantQuery, ctx: ContextDep, session: SessionDep
+) -> FlowEnableRequestsOut:
+    """Open requests for platform and connector administrators (403 for everyone else)."""
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    actor.require_role(*flow_requests.VIEWERS)
+    return FlowEnableRequestsOut(
+        items=[
+            FlowEnableRequestOut(
+                id=r.id,
+                workflow=r.workflow,
+                title=r.title,
+                requested_by=r.requested_by,
+                created_at=r.created_at,
+            )
+            for r in await flow_requests.open_enable_requests(session, actor)
+        ]
+    )
+
+
+@router.post("/flow-enable-requests/{request_id}/decline", status_code=204)
+async def decline_flow_enabling(  # noqa: PLR0913 - path, body and dependencies
+    request_id: uuid.UUID,
+    request: Request,
+    tenant: TenantQuery,
+    ctx: ContextDep,
+    session: SessionDep,
+    body: FlowDeclineIn | None = None,
+) -> None:
+    """Close an open request without a target (administrators; 404 when it is not open)."""
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    await flow_requests.decline(
+        ctx, session, actor, request_id, None if body is None else body.reason
     )
 
 
@@ -1017,10 +1376,11 @@ class BuilderClientDocument(BaseModel):
     client_id: str
     name: str
     class_ceiling: Literal["public", "internal"]
+    enabled: bool
 
 
 class BuilderClientsDocument(BaseModel):
-    """Approved builder client registrations of a tenant."""
+    """Builder client registrations of a tenant, also those switched off."""
 
     tenant: str
     clients: list[BuilderClientDocument]
@@ -1028,7 +1388,10 @@ class BuilderClientsDocument(BaseModel):
 
 @router.get("/tenants/{tenant}/builder-clients", response_model=BuilderClientsDocument)
 async def builder_clients(tenant: TenantPath, session: SessionDep) -> BuilderClientsDocument:
-    """Approved (four-eyes) builder clients the gateway may issue builder tokens to.
+    """Registered builder clients in force, those switched off included (ADR-0099).
+
+    Every row says whether it is ``enabled``: the gateway must tell "switched off"
+    from "not registered", because the built-in client works without a registration.
 
     A separate document rather than a policy-bundle member: the bundle model is
     closed (``extra=forbid``) on the gateway side, and this registry changes
@@ -1042,9 +1405,9 @@ async def builder_clients(tenant: TenantPath, session: SessionDep) -> BuilderCli
                 name=str(d.spec.get("name", d.name)),
                 # ADR-0008 caps the ceiling; anything else stored degrades to internal.
                 class_ceiling="public" if d.spec.get("class_ceiling") == "public" else "internal",
+                enabled=bool(d.spec.get("enabled", True)),
             )
             for d in await configdocs.list_documents(session, tenant, "builder-clients")
-            if d.spec.get("enabled", True)
         ],
     )
 

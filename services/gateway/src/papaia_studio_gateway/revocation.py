@@ -42,7 +42,8 @@ from papaia_studio_gateway.audit import SecurityEvents
 from papaia_studio_gateway.controlplane import ControlPlaneClient, RevocationItem
 from papaia_studio_gateway.oauth import OAuthStore
 from papaia_studio_gateway.oidc import OidcClient, OidcError
-from papaia_studio_gateway.sessions import SessionStore
+from papaia_studio_gateway.presence import SessionGlances
+from papaia_studio_gateway.sessions import Session, SessionStore
 from papaia_studio_gateway.state import PolicyState
 from papaia_studio_gateway.token_exchange import TokenExchangeCache
 
@@ -174,11 +175,18 @@ class RevocationService:
     control_plane: ControlPlaneClient
     security: SecurityEvents
     policy: PolicyState | None = None
+    #: What the halt route remembers. Asked by person, IdP session and device,
+    #: not by the digests: another replica may have deleted the rows already.
+    glances: SessionGlances | None = None
     oidc: OidcClient | None = None
     tenant: str = "default"
     clock: Callable[[], datetime] = lambda: datetime.now(UTC)
 
     # ------------------------------------------------------------ effects
+    def _forget_glances(self, ended: Callable[[Session], bool]) -> None:
+        if self.glances is not None:
+            self.glances.forget_where(ended)
+
     def _forget(self, hashes: list[bytes]) -> None:
         for digest in hashes:
             self.exchange_cache.forget_session(digest)
@@ -186,6 +194,7 @@ class RevocationService:
     async def end_subject(self, tenant: str, sub: str) -> int:
         """End every session and grant of a person; returns the sessions ended."""
         hashes = await self.sessions.delete_subject(tenant, sub)
+        self._forget_glances(lambda s: (s.identity.tenant, s.identity.sub) == (tenant, sub))
         self._forget(hashes)
         # The kit keeps its own per-person cache; the lifecycle signal purges it.
         self.exchange_cache.forget_subject(sub)
@@ -199,12 +208,20 @@ class RevocationService:
     async def end_idp_session(self, tenant: str, sid: str) -> int:
         """End the sessions created from one IdP session."""
         hashes = await self.sessions.delete_by_sid(tenant, sid)
+        self._forget_glances(lambda s: (s.identity.tenant, s.idp_sid) == (tenant, sid))
         self._forget(hashes)
         return len(hashes)
 
     async def end_device(self, tenant: str, device_id: str) -> int:
         """End every session on one kiosk device."""
         hashes = await self.sessions.delete_by_device(tenant, device_id)
+        self._forget_glances(
+            lambda s: (
+                s.identity.tenant == tenant
+                and s.kiosk is not None
+                and s.kiosk.device_id == device_id
+            )
+        )
         self._forget(hashes)
         return len(hashes)
 

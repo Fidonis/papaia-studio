@@ -3,6 +3,8 @@
 It runs ``doctor studio_app_domain`` in a one-shot container of the gateway
 image: read-only, no secret, no credential, on the app network only (where
 the core attaches its edge proxy), with the core's catalog mounted read-only.
+How Studio stands with Flow and Data it asks the gateway, which alone is on
+their networks (ADR-0091).
 """
 
 from __future__ import annotations
@@ -32,7 +34,8 @@ def test_the_manifest_declares_the_action() -> None:
     assert action["service"] == DOCTOR
     # Fixed arguments only (the core passes nothing else).
     assert action["args"] == []
-    assert "studio_app_domain" in action["description"]
+    for check in ("studio_app_domain", "studio_flow", "studio_data", "studio_task_source"):
+        assert check in action["description"]
 
 
 def test_the_action_runs_only_on_demand(service: dict[str, Any]) -> None:

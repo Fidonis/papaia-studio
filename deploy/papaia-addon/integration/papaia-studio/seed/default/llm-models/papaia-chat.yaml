@@ -10,7 +10,7 @@
 alias: papaia-chat
 backends:
   - id: papaia-litellm
-    base_url: http://litellm:4000/v1
+    base_url: http://model-gateway:4000/v1
     model: papaia-chat
     api_key_ref: env:PAPAIA_STUDIO_SECRET_LITELLM
     location: local

@@ -92,6 +92,39 @@ describe("runner bridge wiring", () => {
     port.close();
   });
 
+  it("offers Flow's page for the delegation in a new tab until a start goes through", async () => {
+    let granted = false;
+    const refusal = { code: "downstream_denied", message_key: "gateway.flow_delegation_required", reason_codes: ["flow_delegation_required"] };
+    const { port, container } = await mountRunner(() => json(granted ? { ok: true, result: { delivered: true, run_id: "42" } } : { ok: false, error: refusal }), {
+      "GET /gw/v1/flow/delegation": { url: "https://flow.example.com/delegation" },
+    });
+    const send = (id: string): Promise<unknown> => request(port, id, "egress.send", { channel: "flow", target: "leave", payload: {} });
+    expect(await send("r1")).toMatchObject({ ok: false });
+    const link = await screen.findByRole("link", { name: "Grant the delegation" });
+    expect(link).toHaveAttribute("href", "https://flow.example.com/delegation");
+    // This tab holds the entries: it is never left.
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(container.querySelector("iframe")).not.toBeNull();
+    granted = true;
+    await send("r2");
+    await waitFor(() => {
+      expect(screen.queryByRole("link", { name: "Grant the delegation" })).toBeNull();
+    });
+    port.close();
+  });
+
+  it("shows no way to the delegation the platform does not list", async () => {
+    const refusal = { code: "downstream_denied", message_key: "gateway.flow_delegation_required" };
+    const { port, calls } = await mountRunner(() => json({ ok: false, error: refusal }), { "GET /gw/v1/flow/delegation": { url: null } });
+    await request(port, "r1", "egress.send", { channel: "flow", target: "leave", payload: {} });
+    await waitFor(() => {
+      expect(calls.some((c) => c.url === "/gw/v1/flow/delegation")).toBe(true);
+    });
+    expect(screen.queryByRole("link", { name: "Grant the delegation" })).toBeNull();
+    port.close();
+  });
+
   it("switches the console to sign-in when the session expired", async () => {
     const { port } = await mountRunner(() => json({ title: "expired" }, 401));
     const answer = await request(port, "r1", "user.me", {});
@@ -359,7 +392,7 @@ describe("runner bridge wiring", () => {
       // An allowlisted host opens only at its origin.
       const narrowed = request(port, "l1", "ui.openLink", { url: "https://docs.example.com/x?salary=5000" });
       expect(await screen.findByText("https://docs.example.com/x?salary=5000")).toBeInTheDocument();
-      screen.getByRole("button", { name: "Open in new tab" }).click();
+      (await screen.findByRole("button", { name: "Open in new tab" })).click();
       expect(await narrowed).toMatchObject({ ok: true, result: { opened: true } });
       expect(opened).toEqual([["https://docs.example.com/", "_blank", "noopener,noreferrer"]]);
 

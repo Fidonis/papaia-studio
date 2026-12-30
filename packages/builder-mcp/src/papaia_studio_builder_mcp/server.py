@@ -15,6 +15,7 @@ attempts, while enforcement stays in the service.
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any, Final, Literal
@@ -26,7 +27,7 @@ from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
-from mcp.types import ToolAnnotations
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.applications import Starlette
 from starlette.requests import Request
@@ -40,10 +41,13 @@ from papaia_studio_builder_mcp.auth import (
     GatewayAuth,
     identity_from_token,
 )
-from papaia_studio_builder_mcp.service import BuilderError, BuilderService
+from papaia_studio_builder_mcp.internal_name import InternalNameMetadata
+from papaia_studio_builder_mcp.service import MY_LIST_MAX, BuilderError, BuilderService
 from papaia_studio_builder_mcp.settings import BuilderSettings
 from papaia_studio_cli.errors import ApiError, CliError, plain_message_for
 from papaia_studio_core.backchannel import Backchannel
+from papaia_studio_core.classes import DataClass
+from papaia_studio_core.messages import message as core_message
 from papaia_studio_core.metrics import CONTENT_TYPE as METRICS_CONTENT_TYPE
 from papaia_studio_core.metrics import HttpMetrics, Registry, metrics_endpoint_allowed
 from papaia_studio_core.observability import inject_trace_headers
@@ -54,6 +58,8 @@ __all__ = ["MCP_PATH", "build_server", "create_app", "current_identity", "outbou
 logger = logging.getLogger(__name__)
 
 MCP_PATH: Final = "/mcp"
+#: Result metadata of the suite's modules: the class the caller handles the answer at.
+DATA_CLASS_META: Final = "papaia/data_class"
 
 INSTRUCTIONS: Final = """\
 papaia Studio builder: create and edit drafts of internal papaia Studio apps.
@@ -71,6 +77,7 @@ papaia Studio builder: create and edit drafts of internal papaia Studio apps.
 """
 
 Slug = Annotated[str, Field(description="App address (slug), e.g. 'purchase-requests'.")]
+MyListLimit = Annotated[int, Field(ge=1, le=MY_LIST_MAX, description="Maximum number of items.")]
 DraftId = Annotated[str, Field(description="Draft id returned by create_draft or the console.")]
 
 
@@ -83,12 +90,62 @@ class AccessResource(BaseModel):
     id: str = Field(max_length=64, description="App address (slug).")
 
 
-def current_identity() -> BuilderIdentity:
-    """Identity of the authenticated caller of the current tool invocation."""
+class MyApp(BaseModel):
+    """An app of ``list_my_apps``."""
+
+    title: str = Field(max_length=200)
+    key: str = Field(pattern=r"^[A-Za-z0-9-]{1,64}$", description="App id.")
+    link: str = Field(description="Address that opens the app.")
+
+
+class MyApps(BaseModel):
+    """Answer of ``list_my_apps``; an empty list when there is nothing yet."""
+
+    items: list[MyApp] = Field(max_length=MY_LIST_MAX)
+
+
+class MyTask(BaseModel):
+    """A task of ``list_my_tasks``: its title and since when it waits."""
+
+    title: str = Field(max_length=200)
+    time: str | None = Field(default=None, description="RFC 3339; absent when unknown.")
+
+
+class MyTasks(BaseModel):
+    """Answer of ``list_my_tasks``."""
+
+    count: int = Field(ge=0, description="All open tasks of the person in Studio.")
+    items: list[MyTask] = Field(max_length=MY_LIST_MAX)
+
+
+def _internal(payload: dict[str, Any]) -> CallToolResult:
+    """A structured answer that names its data class (the builder's ceiling)."""
+    return CallToolResult(
+        content=[TextContent(type="text", text=json.dumps(payload, ensure_ascii=False))],
+        structured_content=payload,
+        _meta={DATA_CLASS_META: DataClass.INTERNAL.value},
+    )
+
+
+def current_identity(*, reads: bool = False) -> BuilderIdentity:
+    """Identity of the authenticated caller of the current tool invocation.
+
+    Refuses while the organisation has builder clients switched off; ``reads``
+    marks the tools the workplace keeps then.
+    """
     identity = identity_from_token(get_access_token())
     if identity is None:
         raise ToolError("You are not signed in to papaia Studio. Connect the builder again.")
+    refusal = identity.refusal(reads=reads)
+    if refusal is not None:
+        raise ToolError(core_message(refusal, identity.locale))
     return identity
+
+
+def _check_switch() -> None:
+    """The same refusal for tools that need no identity (rules, templates, schema)."""
+    if get_access_token() is not None:
+        current_identity()
 
 
 async def _guard[T](call: Callable[[], Awaitable[T]]) -> T:
@@ -114,8 +171,9 @@ def build_server(
     token_verifier: Any | None,
     auth: AuthSettings | None,
 ) -> MCPServer:
-    """MCP server with the nine builder tools and the two standard operations of the
-    kit's exposes contract (``describe_access``, ``check_access``) bound to ``service``."""
+    """MCP server bound to ``service``: the builder tools, the person's own lists for the
+    workplace (``list_my_apps``, ``list_my_tasks``) and the two standard operations of the
+    kit's exposes contract (``describe_access``, ``check_access``)."""
     server: MCPServer = MCPServer(
         name="papaia-studio-builder",
         title="papaia Studio builder",
@@ -129,11 +187,13 @@ def build_server(
     @server.tool(annotations=read_only)
     def list_templates() -> list[dict[str, str]]:
         """List the starter templates (name and description) for create_draft."""
+        _check_switch()
         return service.list_templates()
 
     @server.tool(annotations=read_only)
     def get_manifest_schema() -> dict[str, Any]:
         """Return the JSON Schema of the app manifest papaia-studio.yaml."""
+        _check_switch()
         return service.get_manifest_schema()
 
     @server.tool(annotations=read_only)
@@ -146,6 +206,7 @@ def build_server(
 
         Follow them when writing code: apps that break them are blocked by the checks.
         """
+        _check_switch()
         return service.get_build_rules(locale)
 
     @server.tool(annotations=read_only)
@@ -161,8 +222,33 @@ def build_server(
         limit: Annotated[int, Field(ge=1, le=25, description="Maximum number of matches.")] = 10,
     ) -> dict[str, Any]:
         """Find existing apps with a similar purpose that you may open (name, team, link)."""
-        identity = current_identity()
+        identity = current_identity(reads=True)
         return await _guard(lambda: service.find_apps(identity, purpose=purpose, limit=limit))
+
+    @server.tool(annotations=read_only)
+    async def list_my_apps(
+        which: Annotated[
+            Literal["favourites", "recent"],
+            Field(description="favourites: starred apps; recent: recently used apps."),
+        ],
+        limit: MyListLimit = MY_LIST_MAX,
+    ) -> Annotated[CallToolResult, MyApps]:
+        """List your favourite or recently used papaia Studio apps, newest first."""
+        identity = current_identity(reads=True)
+        return _internal(
+            await _guard(lambda: service.list_my_apps(identity, which=which, limit=limit))
+        )
+
+    @server.tool(annotations=read_only)
+    async def list_my_tasks(
+        limit: MyListLimit = MY_LIST_MAX,
+    ) -> Annotated[CallToolResult, MyTasks]:
+        """Count your open tasks in papaia Studio and list the first titles.
+
+        Tasks of other modules are not included.
+        """
+        identity = current_identity(reads=True)
+        return _internal(await _guard(lambda: service.list_my_tasks(identity, limit=limit)))
 
     @server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
     async def create_draft(
@@ -312,7 +398,13 @@ def create_app(settings: BuilderSettings, http: httpx.AsyncClient | None = None)
     public_host = urlsplit(settings.resource_url).netloc
     security = TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
-        allowed_hosts=[public_host, f"{settings.host}:{settings.port}"],
+        # The suite's modules call the server by its service name, which is also its
+        # client id (ADR-0094); any other name is still refused as rebinding.
+        allowed_hosts=[
+            public_host,
+            f"{settings.host}:{settings.port}",
+            f"{settings.client_id}:{settings.port}",
+        ],
         allowed_origins=[settings.public_url],
     )
     app = server.streamable_http_app(
@@ -336,5 +428,12 @@ def create_app(settings: BuilderSettings, http: httpx.AsyncClient | None = None)
 
     app.router.routes.append(Route("/metrics", metrics, methods=["GET"]))
     app.state.metrics = registry
+    if settings.platform_issuer is not None:
+        app.add_middleware(
+            InternalNameMetadata,
+            host=f"{settings.client_id}:{settings.port}",
+            path=MCP_PATH,
+            issuer=settings.platform_issuer,
+        )
     app.add_middleware(HttpMetrics, registry=registry)
     return app

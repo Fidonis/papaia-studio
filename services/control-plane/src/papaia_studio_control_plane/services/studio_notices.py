@@ -125,13 +125,18 @@ async def queue_review_result(  # noqa: PLR0913 - the facts of one decision
     approved: bool,
     shared_with: Sequence[str] = (),
     shared_with_organisation: bool = False,
+    waits_for_owner: bool = False,
 ) -> None:
     """One notice for the person who requested the release; never the reason.
+
+    ``waits_for_owner``: the version was approved but does not run; the owners
+    are told as well, because they decide about it.
 
     ``shared_with`` are the labels of the groups and people; the whole
     organisation is a flag, so the gateway words it in the installation's
     language.
     """
+    owners = (await owner_subs(session, app)).values() if waits_for_owner else ()
     session.add(
         StudioNotice(
             tenant_id=app.tenant_id,
@@ -145,8 +150,9 @@ async def queue_review_result(  # noqa: PLR0913 - the facts of one decision
                 "decision": "approved" if approved else "rejected",
                 "shared_with": ", ".join(shared_with) or None,
                 "shared_with_organisation": shared_with_organisation,
+                "waits_for_owner": waits_for_owner,
                 "link": _versions_link(app),
-                "persons": [release.requested_by],
+                "persons": sorted({release.requested_by, *owners}),
                 "groups": [],
                 "organisation": False,
                 "skip": [],

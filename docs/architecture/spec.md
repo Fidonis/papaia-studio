@@ -46,7 +46,8 @@ papaia-studio/
 │   ├── gateway/         FastAPI: BFF session, STS + JWKS, SDK RPC endpoint, connector proxy (MCP + data views),
 │   │                    LLM routing, app table storage, platform exporter, rate limits, access log
 │   ├── app-host/        Static content server for app bundles (separate origin), strict security headers
-│   └── demo-connector/  MCP server with synthetic data (customers, invoices, employees) for preview/training
+│   ├── demo-connector/  MCP server with synthetic data (customers, invoices, employees) for preview/training
+│   └── postgres/        Dockerfile of the PostgreSQL 16 image (official Alpine image without gosu)
 ├── apps/
 │   └── console/         React + Vite + TypeScript: shell (app runner + frame bar + SDK bridge), catalog,
 │                        builder, reviews, inventory, admin, qualification, compliance views. i18n de/en, WCAG 2.1 AA
@@ -176,6 +177,7 @@ Classes attach to **connector tools, data views, and Qdrant collections / Paperl
 - kind: llm
   models: [default]     # logical model aliases from the LLM catalog
   with_data: true       # whether connector/view data may be passed into prompts
+  company_memory: false # whether the platform adds what the company keeps (ADR-0102)
 - kind: store
   tables: [requests]
 - kind: export
@@ -236,7 +238,7 @@ reminders at 30 and 7 days; grace period (default 30 days).
 | H high | personal/confidential, write, egress, LLM with data, org-wide, reach > 25, view beyond author rights | data owner (+ ISO for egress) | 5 working days |
 | K critical | employee, special, professional_secret, write-capable LLM tools, report-relevant | data owner + DPO (+ ISO) ; works council per framework agreement | 10 working days |
 
-Separation of duties: approver ≠ any commit author in the diff range ≠ release requester (checked by `sub`).
+Separation of duties: approver ≠ any commit author since the last version a review approved ≠ release requester (checked by `sub`).
 Preset `small` allows post-review within N days for T/H (never K).
 
 Works-council channel (preset-driven): categories `allowed` (info feed with objection period, deemed
@@ -264,7 +266,8 @@ shown in kill-switch impact preview; high ⇒ notification contact + read-only e
 Hierarchy: tenant, app, release, owner, connector, view, scope. Effective in the gateway within ≤ 2 s
 (gateway polls `/internal/v1/killswitch/version` every second and refetches on change). Triggers
 session revocation for the app context and shows a plain-language notice in the shell. Requires
-`killswitch` role; no four-eyes to trigger, mandatory confirmation by a second person within 48 h.
+`killswitch` role; no four-eyes to trigger, mandatory confirmation within 48 h (by a second person
+while the platform setting `approvals.four_eyes` is on, see docs/governance/four-eyes.md).
 
 ---
 
@@ -308,13 +311,15 @@ Errors: RFC 9457 problem+json. Pagination: opaque page token (`page_token` reque
 
 `POST /gw/v1/rpc` (shell bridge only; session cookie + CSRF; body includes `app_slug`, shell resolves release).
 Methods: `data.call(connector, tool, args)`, `data.view(view, params)`, `llm.chat(model, messages, opts)`,
-`store.query/insert/update/delete(table, …)`, `export.create(format, rows|table, meta)`,
+`store.query/insert/update/delete(table, …)`, `store.aggregate(table, queries, time_zone)`, `export.create(format, rows|table, meta)`,
 `user.me()` (display name, locale only), `app.info()`. Responses: `{ok, result}` or `{ok:false, error:{code, message_key, retry_after?}}`.
 MCP client: Streamable HTTP transport, tools pinned per release (schema hash); drift ⇒ deny `schema_drift` until re-pinned.
 LLM: chat completions compatible backends registered in an LLM catalog with `location` (local/eu/third_country) and
 `max_class`; gateway routes by the highest class present in the request context; per-app/team budgets.
 Store: PostgreSQL schema per app (`app_<id>`), tables declared in manifest (`spec.store.tables[].columns[]`
 with `class` and `personal` flag), forward-only migrations, retention enforcement job.
+Figures (ADR-0096): `store.aggregate` counts, adds up and groups over every row the caller may read, with the rights, row filter
+and label of `store.query`; a closed form (manifest columns, fixed periods, bounded groups and time), no query language.
 Exporter: server-generated XLSX/CSV/PDF with formula/CSV injection escaping and a metadata sheet/cover.
 
 ## 10. App manifest (`papaia-studio.yaml`, JSON Schema in `packages/core/src/papaia_studio_core/schema/manifest.v1.json`)
@@ -350,6 +355,7 @@ spec:
     system_prompts: [prompts/summary.md]  # versioned, part of review
   tests:
     expectations: [tests/expectations.csv] # calculator target-value tables
+  home_screen: { name: Purchases, icon: inbox, color: teal }  # optional; appearance only (ADR-0105)
 ```
 
 ## 11. Builder paths
@@ -378,7 +384,7 @@ Result: `CheckReport(findings[severity: info|warn|block, code, file, line, messa
 
 ## 13. Deployment
 
-- Images: `ghcr.io/<org>/papaia-studio-{control-plane,gateway,app-host,console,demo-connector,builder-mcp}`,
+- Images: `ghcr.io/<org>/papaia-studio-{control-plane,gateway,app-host,console,demo-connector,builder-mcp,postgres}`,
   non-root, read-only rootfs, distroless/slim, SBOM + cosign signature in CI.
 - Standalone Compose: postgres, control-plane, gateway, app-host, console, demo-connector, optional redis
   (rate limits; in-memory fallback), reverse proxy example (Caddy) for shell + usercontent domains.

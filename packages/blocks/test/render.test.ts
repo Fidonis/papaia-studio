@@ -384,6 +384,8 @@ describe("renderApp", () => {
     form.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await flush();
     expect(form.querySelector('[role="status"]')?.textContent).toContain("Saved on this device");
+    // Kept for a lost connection as well as for a platform update (ADR-0100): the reason is not guessed.
+    expect(form.querySelector('[role="status"]')?.textContent).not.toMatch(/connection/iu);
   });
 
   it("checklist: ticks insert, untick updates, notes are saved, period is today's", async () => {

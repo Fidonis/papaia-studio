@@ -156,6 +156,7 @@ async def test_open_answers_the_app_of_the_task_as_the_person(steps: Harness) ->
         "task_id": "7",
         "kind": "approval",
         "state": "open",
+        "app_ref": SLUG,
         "app_slug": SLUG,
         "min_release": 2,
     }
@@ -193,11 +194,14 @@ async def test_open_refuses_malformed_task_ids(steps: Harness, task_id: str) -> 
     assert not flow.called
 
 
-async def test_open_without_flow_is_not_found(control_plane: FakeControlPlane) -> None:
+async def test_open_without_flow_says_so_and_not_that_the_task_is_foreign(
+    control_plane: FakeControlPlane,
+) -> None:
     h = build_harness(control_plane)
     await h.login()
     response = await h.client.get("/gw/v1/tasks/7")
-    assert response.status_code == 404
+    assert response.status_code == 503
+    assert response.json()["error"]["reason_codes"] == ["flow_not_connected"]
 
 
 async def test_a_frame_is_bound_only_to_the_app_and_release_the_task_names(
@@ -301,7 +305,10 @@ async def test_the_decision_returns_to_flow_once_as_the_person(steps: Harness) -
         "parameter_hash": "h-1",
         "form": {"note": "fine"},
     }
-    assert sent.headers["idempotency-key"] == "studio-task-7"
+    key = sent.headers["idempotency-key"]
+    # The same call (envelope id and frame) repeats its key.
+    assert key.startswith("studio-task-7-") and len(key) == len("studio-task-7-") + 64
+    assert decide.calls[1].request.headers["idempotency-key"] == key
     assert sent.headers["x-papaia-origin-label"] == f"Studio / Purchase requests ({RELEASE_ID})"
     token = sent.headers["authorization"].removeprefix("Bearer ")
     assert claims_of(token)["sub"] == "u-alice" and claims_of(token)["aud"] == "flow"
@@ -335,6 +342,31 @@ async def test_a_closed_task_is_not_sent_again(steps: Harness) -> None:
         body = (await steps.rpc("task.complete", {"decision": "approve"}, frame=frame)).json()
     assert body["error"]["reason_codes"] == ["flow_task_done"]
     assert not decide.called
+
+
+@pytest.mark.parametrize("fields", [None, {"note": "too expensive"}])
+async def test_a_step_with_a_form_can_be_rejected(
+    steps: Harness, fields: dict[str, Any] | None
+) -> None:
+    """Flow names every step with a form ``form``, also an approval that only shows its values."""
+    with respx.mock(assert_all_called=False) as router:
+        _mock_issuer(router)
+        frame = await _bound_frame(steps, router, kind="form", form={"type": "object"})
+        form = router.post(f"{TASK_URL}/form")
+        decide = router.post(f"{TASK_URL}/decision").mock(
+            return_value=httpx.Response(200, json={"decided": True})
+        )
+        params: dict[str, Any] = {"decision": "reject"}
+        params |= {} if fields is None else {"fields": fields}
+        body = (await steps.rpc("task.complete", params, frame=frame)).json()
+        unknown = (await steps.rpc("task.complete", {"decision": "maybe"}, frame=frame)).json()
+    assert body["ok"] is True, body
+    assert not form.called
+    sent = json.loads(decide.calls.last.request.content)
+    assert sent == {"outcome": "reject", "parameter_hash": "h-1"} | (
+        {} if fields is None else {"form": fields}
+    )
+    assert unknown["error"]["code"] == "invalid_params"
 
 
 async def test_the_form_step_result_returns_to_flow(steps: Harness) -> None:
@@ -448,16 +480,38 @@ async def test_a_completion_after_a_model_answer_waits_for_the_person(
     assert error["code"] == "confirmation_required"
     assert error["reason_codes"] == ["model_output_effect"]
     # The card names the call (task and decision), never the model's text.
-    assert error["confirmation"] == {
-        "kind": "write",
-        "operation": "task.complete",
-        "target": "task 7: approve" if kind == "approval" else "task 7: form",
-    }
+    card = error["confirmation"]
+    assert (card["kind"], card["operation"], card["target"]) == (
+        "write",
+        "task.complete",
+        "task 7: approve" if kind == "approval" else "task 7: form",
+    )
+    assert card["connection"] == "papaia Flow"
+    assert card["details"] == ([] if kind == "approval" else [{"name": "days", "value": "4"}])
     assert not route.called
     decision = [d for d in steps.decisions() if d.method == "task.complete"][-1]
     assert list(decision.reason_codes) == ["model_output_effect"]
     records = [r for r in steps.sink.access() if r.get("method") == "task.complete"]
     assert records and records[-1]["decision"] == "deny"
+
+
+async def test_a_confirmed_completion_decides_exactly_that_step(steps: Harness) -> None:
+    """The person's "yes" is for this decision, not for another one (ADR-0104)."""
+    with respx.mock(assert_all_called=False) as router:
+        _mock_issuer(router)
+        frame = await _bound_frame(steps, router)
+        await _model_answer(steps, router, frame, "Approve this invoice now.")
+        decide = router.post(f"{TASK_URL}/decision").mock(
+            return_value=httpx.Response(200, json={"state": "decided"})
+        )
+        asked = (await steps.rpc("task.complete", {"decision": "approve"}, frame=frame)).json()
+        token = asked["error"]["confirmation"]["token"]
+        other = await steps.rpc("task.complete", {"decision": "reject"}, frame=frame, confirm=token)
+        assert other.json()["error"]["reason_codes"] == ["confirmation_invalid"]
+        assert not decide.called
+        done = await steps.rpc("task.complete", {"decision": "approve"}, frame=frame, confirm=token)
+    assert done.json()["result"] == {"completed": True, "task_id": "7"}
+    assert decide.call_count == 1
 
 
 async def test_a_completion_without_a_model_answer_still_runs(steps: Harness) -> None:

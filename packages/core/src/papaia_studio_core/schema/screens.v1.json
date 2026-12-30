@@ -42,6 +42,35 @@
       },
       "minItems": 1,
       "maxItems": 12
+    },
+    "labels": {
+      "type": "object",
+      "description": "What people read instead of a stored value, by field name and value. Applies in tables, charts, filters and status lists; the data stay as they are.",
+      "maxProperties": 32,
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "maxProperties": 100,
+        "additionalProperties": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      }
+    },
+    "formats": {
+      "type": "object",
+      "description": "How the numbers of a field are written, by field name. Applies in tables, key figures without a format of their own, charts, filters and texts; the data stay as they are.",
+      "maxProperties": 100,
+      "additionalProperties": {
+        "$ref": "#/$defs/FieldFormat"
+      }
+    },
+    "display": {
+      "$ref": "#/$defs/Display"
+    },
+    "voice": {
+      "$ref": "#/$defs/Voice"
     }
   },
   "$defs": {
@@ -54,6 +83,16 @@
       ],
       "default": "full",
       "description": "Share of the 12-column grid: 12, 6, 4 or 3 columns. Blocks stack on narrow screens."
+    },
+    "Period": {
+      "enum": [
+        "day",
+        "week",
+        "month",
+        "quarter",
+        "year"
+      ],
+      "description": "Calendar period."
     },
     "DataClass": {
       "enum": [
@@ -325,6 +364,47 @@
           },
           "minItems": 1,
           "maxItems": 64
+        },
+        "assignment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "steps"
+          ],
+          "description": "Entries are given to a person who confirms them step by step (ADR-0104). Who may assign is a right of the manifest.",
+          "properties": {
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "label",
+                  "column"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "What the person confirms, for example Accepted."
+                  },
+                  "column": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                    "description": "Column of type datetime that takes the time."
+                  },
+                  "photo": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                    "description": "Column of type photo; the person may add a photo to this step."
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -407,6 +487,30 @@
           "default": "normal",
           "description": "floor: large touch targets and type for the shop floor."
         },
+        "onlyFor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "table",
+            "right"
+          ],
+          "description": "Leaves the screen out for people without this right on a table of the app. A convenience, not a protection: who may read and write is decided by the rights of the table alone.",
+          "properties": {
+            "table": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            },
+            "right": {
+              "enum": [
+                "read",
+                "insert",
+                "update",
+                "delete",
+                "assign"
+              ]
+            }
+          }
+        },
         "blocks": {
           "type": "array",
           "items": {
@@ -453,6 +557,21 @@
         },
         {
           "$ref": "#/$defs/WorkflowBlock"
+        },
+        {
+          "$ref": "#/$defs/FilterBlock"
+        },
+        {
+          "$ref": "#/$defs/StatusBlock"
+        },
+        {
+          "$ref": "#/$defs/RequestsBlock"
+        },
+        {
+          "$ref": "#/$defs/DocumentBlock"
+        },
+        {
+          "$ref": "#/$defs/AssignmentsBlock"
         }
       ]
     },
@@ -568,6 +687,58 @@
         "unit": {
           "type": "string",
           "maxLength": 16
+        },
+        "target": {
+          "type": "number",
+          "description": "Target value shown next to the figure."
+        },
+        "better": {
+          "enum": [
+            "up",
+            "down"
+          ],
+          "default": "up",
+          "description": "Direction that counts as an improvement."
+        },
+        "compare": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Current calendar period against the previous one up to the same point in time.",
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "Date field of the rows."
+            },
+            "period": {
+              "$ref": "#/$defs/Period"
+            }
+          },
+          "required": [
+            "field",
+            "period"
+          ]
+        },
+        "spark": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Small trend line, one point per period.",
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "Date field of the rows."
+            },
+            "period": {
+              "$ref": "#/$defs/Period"
+            }
+          },
+          "required": [
+            "field",
+            "period"
+          ]
         }
       },
       "required": [
@@ -605,7 +776,11 @@
           "enum": [
             "bar",
             "line",
-            "pie"
+            "pie",
+            "area",
+            "donut",
+            "stacked_bar",
+            "horizontal_bar"
           ],
           "default": "bar"
         },
@@ -628,6 +803,28 @@
             "avg"
           ],
           "default": "count"
+        },
+        "series": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field that splits the values into data sets: at most 6, the rest is summed up as other. Not for pie and donut."
+        },
+        "dateGroup": {
+          "$ref": "#/$defs/Period",
+          "description": "Groups x by calendar period; only when x is a date."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 50,
+          "default": 12,
+          "description": "Most categories shown; the rest is summed up as other. On a time axis and in line and area charts the latest ones are kept instead, and the block says so."
+        },
+        "drill": {
+          "type": "boolean",
+          "default": false,
+          "description": "Choosing a category sets the filter of the screen for the field x."
         }
       },
       "required": [
@@ -808,7 +1005,7 @@
     "FormBlock": {
       "type": "object",
       "additionalProperties": false,
-      "description": "A form that inserts a row into an app table.",
+      "description": "A form that inserts a row into an app table and can hand it over to a papaia Flow process.",
       "properties": {
         "id": {
           "type": "string",
@@ -875,6 +1072,54 @@
         "clearAfterSubmit": {
           "type": "boolean",
           "default": true
+        },
+        "process": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). The entry is saved whatever becomes of the start.",
+          "required": [
+            "target",
+            "fields"
+          ],
+          "properties": {
+            "target": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9:_.-]{0,127}$",
+              "description": "Name of a flow egress target; it fixes the process. It may be named before the administration enables it."
+            },
+            "fields": {
+              "type": "array",
+              "maxItems": 50,
+              "description": "Fields of the process and the column each one gets. Photos cannot be handed over; the link leads to them.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "column"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+                  },
+                  "column": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                  }
+                }
+              }
+            },
+            "link": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+              "description": "Text field of the process that gets the address of the entry in this app. Whoever follows it needs the right to read the entry."
+            }
+          }
+        },
+        "offline": {
+          "type": "boolean",
+          "description": "Keep new entries on the device while there is no connection and send them later. Only for tables up to the class internal. Left out: as the manifest says."
         }
       },
       "required": [
@@ -1174,7 +1419,7 @@
         },
         "fields": {
           "type": "array",
-          "maxItems": 10,
+          "maxItems": 50,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -1197,12 +1442,25 @@
                   "text",
                   "longtext",
                   "number",
-                  "date"
+                  "date",
+                  "boolean",
+                  "choice"
                 ]
               },
               "required": {
                 "type": "boolean",
                 "default": false
+              },
+              "options": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 200,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "description": "Allowed values of a `choice` field."
               }
             }
           }
@@ -1217,6 +1475,864 @@
         "id",
         "type",
         "target"
+      ]
+    },
+    "RequestsBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The person's own requests to a papaia Flow workflow with date and state, newest first (ADR-0095). With a table: its entries with the state of their hand-over (ADR-0104).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "requests"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9:_.-]{0,127}$",
+          "description": "Name of the flow egress target the requests were sent through."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "table": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Lists the entries of this app table the person may read, also those not handed over yet, instead of the runs alone."
+        },
+        "labelColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Column that names an entry; default the first one."
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+          },
+          "description": "Columns shown with an entry; a photo opens on demand. Default all."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "target"
+      ]
+    },
+    "DocumentBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Reads a photographed document, a PDF or a dictated text into fields with a model; the person compares and corrects before anything is saved (ADR-0103).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "document"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127}$",
+          "description": "Alias of a model of the catalog; it has to read images unless input is text."
+        },
+        "table": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "App table that gets one row per confirmed document."
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "column"
+            ],
+            "properties": {
+              "column": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "hint": {
+                "type": "string",
+                "maxLength": 240,
+                "description": "Where the value usually stands or what it looks like; for the person and the model."
+              },
+              "unitColumn": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                "description": "Another field of this block that holds the unit of this number."
+              }
+            }
+          },
+          "description": "Columns of the table to fill from the document; type, options and required come from the column. No photo columns."
+        },
+        "input": {
+          "enum": [
+            "document",
+            "text",
+            "both"
+          ],
+          "default": "document",
+          "description": "What is read: pages, a dictated or typed text, or either."
+        },
+        "maxPages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "default": 4,
+          "description": "Most pages of one document; a longer one is refused, never shortened."
+        },
+        "pageColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Photo column that gets the first page."
+        },
+        "morePageColumns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 7,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+          },
+          "description": "Photo columns for the second page and the following ones, in their order; needs pageColumn."
+        },
+        "textColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Longtext column that gets the copied text."
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/DocumentCheck"
+          },
+          "description": "Checks by fixed rules, each kind once."
+        },
+        "limits": {
+          "$ref": "#/$defs/DocumentLimits"
+        },
+        "submitLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "successMessage": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "process": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). The entry is saved whatever becomes of the start.",
+          "required": [
+            "target",
+            "fields"
+          ],
+          "properties": {
+            "target": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9:_.-]{0,127}$",
+              "description": "Name of a flow egress target; it fixes the process. It may be named before the administration enables it."
+            },
+            "fields": {
+              "type": "array",
+              "maxItems": 50,
+              "description": "Fields of the process and the column each one gets. Photos cannot be handed over; the link leads to them.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "column"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+                  },
+                  "column": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                  }
+                }
+              }
+            },
+            "link": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+              "description": "Text field of the process that gets the address of the entry in this app. Whoever follows it needs the right to read the entry."
+            }
+          }
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "model",
+        "table",
+        "fields"
+      ]
+    },
+    "DocumentCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A check of the read document by fixed rules, separate from the model. The result never says that a document is harmless.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "dangerous_goods",
+            "hazardous_waste"
+          ]
+        },
+        "resultColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Choice column with the options found, possible, none and unreadable, or a text column."
+        },
+        "signsColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Longtext column that gets what was found and where."
+        },
+        "articles": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "table",
+            "articleColumn",
+            "unColumn"
+          ],
+          "description": "The customer's own list: articles and their UN numbers. Only for dangerous_goods.",
+          "properties": {
+            "table": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            },
+            "articleColumn": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            },
+            "unColumn": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            }
+          }
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "DocumentLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A traffic light from the customer's own limits. The first rule that matches decides; a missing value or another unit makes the result undecided.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 40,
+          "description": "In the order they are looked at. Without a rule every result is undecided.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                "description": "Column of a field of this block."
+              },
+              "op": {
+                "enum": [
+                  "eq",
+                  "gte",
+                  "lte",
+                  "gt",
+                  "lt"
+                ]
+              },
+              "value": {
+                "$ref": "#/$defs/DataScalar"
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20,
+                "description": "Unit of the value; needed when the field has a unitColumn. Never converted."
+              },
+              "tone": {
+                "enum": [
+                  "good",
+                  "warn",
+                  "bad"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "The reason, always shown with the result."
+              }
+            },
+            "required": [
+              "field",
+              "op",
+              "value",
+              "tone",
+              "text"
+            ]
+          }
+        },
+        "resultColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Choice column with the options good, warn, bad and undecided, or a text column."
+        },
+        "reasonColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Longtext column that gets the reasons."
+        }
+      },
+      "required": [
+        "rules"
+      ]
+    },
+    "FilterBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Filters the rows of the blocks on the same screen. The choice is kept in memory only.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "filter"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "description": "Field of the rows on this screen."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "control": {
+                "enum": [
+                  "select",
+                  "multi",
+                  "daterange",
+                  "search"
+                ]
+              },
+              "default": {
+                "$ref": "#/$defs/FilterDefault"
+              }
+            },
+            "required": [
+              "field",
+              "control"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "fields"
+      ]
+    },
+    "FilterDefault": {
+      "description": "Choice at the start: one value for select, a list for multi, a text for search, a named range (today, last_7_days, last_30_days, this_month, this_quarter, this_year) or {from, to} for daterange.",
+      "oneOf": [
+        {
+          "type": "string",
+          "maxLength": 200
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/DataScalar"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "from": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          }
+        }
+      ]
+    },
+    "StatusBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A list of entries with a state each, decided by rules.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "status"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "labelField": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field with the name of the entry."
+        },
+        "valueField": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field the rules look at."
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "description": "The first rule that matches decides.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "enum": [
+                  "eq",
+                  "gte",
+                  "lte",
+                  "gt",
+                  "lt"
+                ]
+              },
+              "value": {
+                "$ref": "#/$defs/DataScalar"
+              },
+              "tone": {
+                "enum": [
+                  "good",
+                  "warn",
+                  "bad",
+                  "neutral"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "description": "Always shown with the tone."
+              }
+            },
+            "required": [
+              "op",
+              "value",
+              "tone",
+              "text"
+            ]
+          }
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20,
+          "description": "Most entries shown."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "source",
+        "labelField",
+        "valueField",
+        "rules"
+      ]
+    },
+    "FieldFormat": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "percent: a stored 0.25 is 25 %. text: shown as stored, for numbers that name something.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "number",
+            "integer",
+            "currency",
+            "percent",
+            "text"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Behind a number or a whole number; for currency a code of three capital letters, default EUR. Not for percent and text."
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "Places after the decimal sign. Not for integer and text."
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "Display": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Marks a display app: it only shows data. Blocks and options that write, ask or export are refused.",
+      "properties": {
+        "refreshSeconds": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 3600,
+          "default": 300
+        },
+        "rotateSeconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 600,
+          "description": "Seconds per screen; omitted means the screens do not rotate."
+        },
+        "clock": {
+          "type": "boolean",
+          "default": true
+        },
+        "theme": {
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ],
+          "default": "auto"
+        }
+      },
+      "required": []
+    },
+    "Voice": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Lets people operate the app by voice or typed command. Speech is recorded by the shell, never by the app.",
+      "properties": {
+        "class": {
+          "$ref": "#/$defs/DataClass",
+          "default": "internal",
+          "description": "How sensitive the spoken words are."
+        },
+        "language": {
+          "enum": [
+            "de",
+            "en"
+          ],
+          "description": "Language that is spoken; omitted means the language of the app."
+        },
+        "commands": {
+          "type": "array",
+          "maxItems": 40,
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/VoiceCommand"
+          }
+        },
+        "dictation": {
+          "type": "boolean",
+          "default": false,
+          "description": "Offer dictation at the text fields of forms. The person still saves."
+        }
+      },
+      "required": []
+    },
+    "VoiceCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "action": {
+          "$ref": "#/$defs/VoiceAction"
+        }
+      },
+      "required": [
+        "id",
+        "phrases",
+        "action"
+      ]
+    },
+    "VoiceAction": {
+      "description": "What a command does. No action writes data.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Opens a screen.",
+          "required": [
+            "kind",
+            "screen"
+          ],
+          "properties": {
+            "kind": {
+              "const": "screen"
+            },
+            "screen": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,40}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Sets one field of a filter block.",
+          "required": [
+            "kind",
+            "filter",
+            "field"
+          ],
+          "properties": {
+            "kind": {
+              "const": "filter"
+            },
+            "filter": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+            },
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "value": {
+              "$ref": "#/$defs/DataScalar",
+              "description": "Omitted: the words after the phrase are matched against the values of the field."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Resets the filters of the screen.",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "reset"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Reads the data again.",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "refresh"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Reads a key figure or status block aloud.",
+          "required": [
+            "kind",
+            "block"
+          ],
+          "properties": {
+            "kind": {
+              "const": "read"
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Puts the words after the phrase into a form field. The person still saves.",
+          "required": [
+            "kind",
+            "block",
+            "column"
+          ],
+          "properties": {
+            "kind": {
+              "const": "fill"
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+            },
+            "column": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            }
+          }
+        }
+      ]
+    },
+    "AssignmentsBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Entries of a table with `assignment` (ADR-0104): the ones given to the person, with a button per step, or all of them for whoever may assign.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "assignments"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "table": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+        },
+        "view": {
+          "enum": [
+            "mine",
+            "all"
+          ],
+          "description": "mine: entries given to the person, to confirm; all: every entry they may read, to assign."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "labelColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Column that names an entry; default the first one."
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+          },
+          "description": "Columns shown with an entry; a photo opens on demand. Default all."
+        },
+        "dateColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Date the entry is due; with it the person's list starts with today and what is still open from before."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "table",
+        "view"
       ]
     }
   }

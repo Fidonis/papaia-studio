@@ -7,8 +7,15 @@
  * of navigating on the client, where no route renders it any more.
  */
 
+import { hasPeoplePage } from "./frame";
+
 /** Old address of the page "Personen". */
 export const PEOPLE_PATH = "/admin/users";
+
+/** Address of the people page, or `undefined` without a manager, where the gateway answers 404. */
+export function peoplePath(): string | undefined {
+  return hasPeoplePage() ? PEOPLE_PATH : undefined;
+}
 
 /** Whether a link to `to` must load the document (the gateway answers it). */
 export function leavesConsole(to: string): boolean {

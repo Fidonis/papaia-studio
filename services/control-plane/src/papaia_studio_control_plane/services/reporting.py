@@ -39,7 +39,7 @@ from papaia_studio_control_plane.models import (
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.qualifications import load_valid_evidence
 from papaia_studio_core.classes import DataClass, parse_data_class
-from papaia_studio_core.manifest import manifest_from_mapping
+from papaia_studio_core.manifest import MediaCapture, manifest_from_mapping
 from papaia_studio_core.qualification import qualification_status
 from papaia_studio_core.scopes import ScopeKind, parse_scope
 
@@ -326,11 +326,10 @@ async def vvt_records(ctx: AppContext, session: AsyncSession, tenant: str) -> li
             for column in table.columns
             if column.personal or column.type.value == "principal"
         )
-        if data_class < DataClass.PARTNER_CONTACT and not personal_columns:
-            continue
         sources: list[str] = []
         processors: list[str] = []
         third_country = False
+        speech = False
         for text in release.approved_scopes:
             scope = parse_scope(str(text))
             if scope.kind in {ScopeKind.TOOL, ScopeKind.VIEW}:
@@ -342,6 +341,16 @@ async def vvt_records(ctx: AppContext, session: AsyncSession, tenant: str) -> li
                 third_country = third_country or location == "third_country"
             elif scope.kind is ScopeKind.EGRESS:
                 processors.append(f"egress {scope.resource}")
+            elif scope.kind is ScopeKind.MEDIA and scope.resource == MediaCapture.SPEECH.value:
+                # The alias is a setting of the gateway, and which backend gets a
+                # recording depends on its class: only the operator can name it.
+                processors.append("speech recognition (backend to be completed by the DPO)")
+                speech = True
+        if speech:
+            # A voice belongs to a person, whatever is said.
+            personal_columns.append("voice recording (not stored)")
+        if data_class < DataClass.PARTNER_CONTACT and not personal_columns:
+            continue
         visibility = manifest.spec.visibility
         records.append(
             {
@@ -363,7 +372,9 @@ async def vvt_records(ctx: AppContext, session: AsyncSession, tenant: str) -> li
                 "data_sources": sorted(sources),
                 "recipients": [f"reach:{visibility.reach.value}", *sorted(visibility.groups)],
                 "processors_and_locations": sorted(processors),
-                "third_country_transfer": "yes" if third_country else "no",
+                "third_country_transfer": (
+                    "yes" if third_country else "to be completed by the DPO" if speech else "no"
+                ),
                 "retention_days": manifest.metadata.retention_days,
                 "technical_measures": "see TOMs (docs/compliance/toms-template.md); "
                 f"llm routing for {data_class.value}: "

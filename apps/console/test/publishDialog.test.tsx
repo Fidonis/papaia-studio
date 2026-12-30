@@ -10,6 +10,17 @@ const PREVIEW: PublishPreview = {
   capability_diff: [{ kind: "store_column", op: "added", subject: "requests.requester", tier: "H", before: null, after: null }],
   tier: "H",
   approvers: ["data_owner", "iso"],
+  approval: {
+    when: "before_use",
+    reason: "required",
+    days: 5,
+    distinct_people: true,
+    rules_version: 0,
+    entries: [
+      { key: "data_owner", origin: "preset", because: null, alternatives: [{ kind: "role", role: "data_owner", label: null }] },
+      { key: "iso", origin: "egress", because: null, alternatives: [{ kind: "role", role: "iso", label: null }] },
+    ],
+  },
   sla_working_days: 5,
   data_sheet: {
     purpose: null,
@@ -94,7 +105,7 @@ describe("PublishDialog", () => {
     await next();
     expect(screen.getByText("requests.requester")).toBeInTheDocument();
     expect(screen.getByText("Table column")).toBeInTheDocument();
-    expect(screen.getByText(/Approval by: Data owner, Information security\. Target: 5 working days\./u)).toBeInTheDocument();
+    expect(screen.getByText(/must be approved by: Data owner and Information security\. Target: within 5 working days\./u)).toBeInTheDocument();
     await next();
     expect(screen.getByText("Personal data", { selector: "dd" })).toBeInTheDocument();
   });
@@ -144,6 +155,24 @@ describe("PublishDialog", () => {
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 
+  it("leads on to the data sheet while only its answers are missing, as the server reports them", async () => {
+    const missing = (code: string) => ({ code, severity: "block" as const, message_key: `check.${code}`, detail: null, file: null, line: null });
+    const report = { blocked: true, counts: { info: 0, warn: 0, block: 2 }, findings: [missing("manifest.purpose_missing"), missing("manifest.retention_missing")] };
+    const { unmount } = open({ ...PREVIEW, check_report: report }, {}, { simple: true });
+    await userEvent.click(await screen.findByRole("button", { name: "Next" })); // the audience
+    expect(await screen.findByText(/Say what the app is for/u)).toBeInTheDocument();
+    expect(screen.getByText(/Set how long entries are kept/u)).toBeInTheDocument();
+    expect(screen.queryByText(/blocks publication/iu)).toBeNull();
+    await next();
+    await next();
+    expect(screen.getByRole("textbox", { name: /Purpose/u })).toBeInTheDocument();
+    unmount();
+    // Anything else that blocks still ends the way here.
+    open({ ...PREVIEW, check_report: { ...report, findings: [...report.findings, missing("js.network_api")] } }, {}, { simple: true });
+    await userEvent.click(await screen.findByRole("button", { name: "Next" }));
+    expect(await screen.findByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
   it("cannot be sent when the purpose is forbidden", async () => {
     open({ ...PREVIEW, purpose_required: false, retention_required: false, forbidden_purpose: true });
     await screen.findByText("Green – no blockers or warnings");
@@ -155,7 +184,7 @@ describe("PublishDialog", () => {
 
   it("reports auto-promotion with sampling", async () => {
     open(
-      { ...PREVIEW, capability_diff: [], approvers: [], tier: "G", purpose_required: false, retention_required: false, review_required: false, outcome: "auto_promote" },
+      { ...PREVIEW, capability_diff: [], approvers: [], approval: { when: "none", reason: "unchanged", entries: [], days: 0, distinct_people: true, rules_version: 0 }, tier: "G", purpose_required: false, retention_required: false, review_required: false, outcome: "auto_promote" },
       { "POST /api/v1/apps/app-1/releases": { id: "r", status: "approved", promoted_at: "2026-11-14T10:00:00Z", sampled: true } },
     );
     await screen.findByText("Green – no blockers or warnings");
@@ -163,7 +192,7 @@ describe("PublishDialog", () => {
     expect(screen.getByText("No changes to permissions.")).toBeInTheDocument();
     await next();
     await next();
-    expect(screen.getByText(/No review needed/u)).toBeInTheDocument();
+    expect(screen.getByText(/Nobody has to approve it/u)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
     expect(await screen.findByText("Released, sample review follows")).toBeInTheDocument();
   });
@@ -298,6 +327,106 @@ describe("PublishDialog", () => {
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
   });
 
+  describe("rights to the entries (ADR-0093)", () => {
+    const OPTIONS = { author: { level: "Q3", state: "valid", attribute_names: [] }, teams: [], views: [], connectors: [], llm_models: [], export_formats: [], egress_targets: [] };
+    const manifestOf = (reach: string, grants = ""): string => `metadata:
+  slug: loans
+  team: purchasing
+spec:
+  visibility: {reach: ${reach}}
+  permissions:
+    - {kind: store, tables: [requests, checks]}
+  store:
+    tables:
+      - {name: requests, class: internal, columns: [{name: item, type: text}]${grants}}
+      - {name: checks, class: personal, columns: [{name: person, type: text, personal: true}]}
+`;
+    const SCREENS = JSON.stringify({ screens: [{ blocks: [{ type: "form", table: "requests" }, { type: "checklist", table: "checks" }] }] });
+    const file = (content: string) => ({ path: "x", content, encoding: "utf-8", head_commit_id: "c-9" });
+
+    function share(manifest: string, reach: "private" | "team", preview: PublishPreview = PREVIEW) {
+      const saved: string[] = [];
+      const writeManifest = vi.fn((_label: string, edit: (text: string) => string | undefined) => {
+        const out = edit(manifest);
+        if (out !== undefined) saved.push(out);
+        return Promise.resolve("c-10");
+      });
+      open(
+        preview,
+        {
+          "GET /api/v1/builder/manifest-options": OPTIONS,
+          "GET /api/v1/apps/app-1/drafts/d-1/files?path=papaia-studio.yaml": file(manifest),
+          "GET /api/v1/apps/app-1/drafts/d-1/files?path=app.screens.json": file(SCREENS),
+        },
+        { simple: true, reach, writeManifest, teamLabel: "Purchasing", labels: { tables: { requests: "Loan requests", checks: "Checks" } } },
+      );
+      return { saved, writeManifest };
+    }
+
+    it("suggests own entries for a form, asks for a checklist, and saves once with the audience", async () => {
+      const { saved, writeManifest } = share(manifestOf("private"), "private");
+      await screen.findByRole("group", { name: "Who should use the app?" });
+      // Only me: nobody else needs a right.
+      expect(screen.queryByRole("group", { name: /Entries in/u })).toBeNull();
+      await userEvent.click(screen.getByRole("radio", { name: "My team (Purchasing)" }));
+      const requests = screen.getByRole("group", { name: "Entries in “Loan requests”" });
+      expect(within(requests).getByRole("radio", { name: "Everyone adds entries and sees only their own (suggested)" })).toBeChecked();
+      const checks = screen.getByRole("group", { name: "Entries in “Checks”" });
+      for (const radio of within(checks).getAllByRole("radio")) expect(radio).not.toBeChecked();
+
+      await next();
+      expect(writeManifest).not.toHaveBeenCalled();
+      expect(within(checks).getByText("Choose who may see and edit these entries.")).toBeInTheDocument();
+      await userEvent.click(within(checks).getByRole("radio", { name: "Everyone sees and edits all entries" }));
+      await next();
+      // Personal data for everyone needs a separate yes.
+      expect(writeManifest).not.toHaveBeenCalled();
+      await userEvent.click(within(checks).getByRole("checkbox", { name: "Yes, everyone may see the personal data in these entries" }));
+      await next();
+      expect(await screen.findByText("Automatic checks")).toBeInTheDocument();
+      expect(writeManifest).toHaveBeenCalledTimes(1);
+      const text = saved[0] ?? "";
+      expect(text).toContain("reach: team");
+      expect(text.match(/kind: owner/gu)).toHaveLength(2);
+      expect(text.match(/kind: group, id: purchasing, label: Purchasing/gu)).toHaveLength(2);
+      expect(text.match(/rows: own/gu)).toHaveLength(1);
+    });
+
+    it("uses the audience for the whole company", async () => {
+      const { saved } = share(manifestOf("private"), "private");
+      await screen.findByRole("group", { name: "Who should use the app?" });
+      await userEvent.click(screen.getByRole("radio", { name: "Everyone in the company" }));
+      await userEvent.click(within(screen.getByRole("group", { name: "Entries in “Checks”" })).getByRole("radio", { name: "Only me" }));
+      await next();
+      expect(await screen.findByText("Automatic checks")).toBeInTheDocument();
+      expect(saved[0]?.match(/kind: audience/gu)).toHaveLength(1);
+      expect(saved[0]).not.toContain("kind: group");
+    });
+
+    it("keeps rights written by hand", async () => {
+      const grants = ", grants: [{who: {kind: owner}, read: true}, {who: {kind: group, id: finance, label: Finance}, insert: true}]";
+      const { saved } = share(manifestOf("team", grants), "team");
+      const requests = await screen.findByRole("group", { name: "Entries in “Loan requests”" });
+      expect(within(requests).getByRole("radio", { name: "Keep the rights already set" })).toBeChecked();
+      expect(within(requests).getByText("Group Finance: add (all entries)")).toBeInTheDocument();
+      await userEvent.click(within(screen.getByRole("group", { name: "Entries in “Checks”" })).getByRole("radio", { name: "Everyone adds entries and sees only their own" }));
+      await next();
+      expect(await screen.findByText("Automatic checks")).toBeInTheDocument();
+      expect(saved[0]).toContain("id: finance");
+      expect(saved[0]).toContain("reach: team");
+    });
+
+    it("leads from the warning about an unreachable table to the choice", async () => {
+      const finding = { severity: "warn", code: "store.unreachable", file: "papaia-studio.yaml", line: null, message_key: "check.store.unreachable", detail: "requests" } as const;
+      const warned = { ...PREVIEW, check_report: { blocked: false, counts: { info: 0, warn: 1, block: 0 }, findings: [finding] } } as unknown as PublishPreview;
+      share(manifestOf("private"), "private", warned);
+      await screen.findByRole("group", { name: "Who should use the app?" });
+      await next();
+      await userEvent.click(await screen.findByRole("button", { name: "Choose rights" }));
+      expect(screen.getByRole("group", { name: "Who should use the app?" })).toBeInTheDocument();
+    });
+  });
+
   it("names the audience after submitting and offers the way to the app", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -321,3 +450,25 @@ describe("PublishDialog", () => {
     expect(await screen.findByText("Link copied.")).toBeInTheDocument();
   });
 });
+
+describe("an app with a sharing list of its own", () => {
+  const SHARED = { "GET /api/v1/apps/app-1/shares": { owner_active: true, shares: [], list_decides: true, from_release: [] }, "GET /api/v1/builder/manifest-options": { author: { level: "Q2" } } };
+
+  it("does not promise the audience access that the list refuses", async () => {
+    open({ ...PREVIEW, purpose_required: false, retention_required: false, review_required: false, outcome: "auto_promote", approvers: [] }, { ...SHARED, "POST /api/v1/apps/app-1/releases": { id: "r", status: "approved", promoted_at: "2026-11-14T10:00:00Z", sampled: false } }, { simple: true, reach: "team", appSlug: "app" });
+    expect(await screen.findByText(/Since then that list decides who may open the app/u)).toBeInTheDocument();
+    for (let i = 0; i < 4; i += 1) await next();
+    await userEvent.click(await screen.findByRole("button", { name: "Submit" }));
+    expect(await screen.findByText(/still decided by the list under “Share”/u)).toBeInTheDocument();
+    expect(screen.queryByText(/The app can now be used by/u)).toBeNull();
+    expect(screen.getByRole("link", { name: "Go to “Share”" })).toHaveAttribute("href", "/apps/app-1?tab=sharing");
+  });
+
+  it("names the approvers before sending", async () => {
+    open({ ...PREVIEW, purpose_required: false, retention_required: false });
+    await screen.findByText("Green – no blockers or warnings");
+    for (let i = 0; i < 3; i += 1) await next();
+    expect(screen.getByText(/Data owner and Information security/u)).toBeInTheDocument();
+  });
+});
+

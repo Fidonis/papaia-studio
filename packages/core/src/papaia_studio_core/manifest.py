@@ -22,6 +22,7 @@ models by :func:`manifest_json_schema`; a test asserts the two never drift.
 from __future__ import annotations
 
 import json
+import uuid
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
@@ -49,6 +50,10 @@ __all__ = [
     "Access",
     "ColumnType",
     "Criticality",
+    "HOME_SCREEN_COLORS",
+    "HomeScreenColor",
+    "HomeScreenIcon",
+    "HomeScreenSpec",
     "EgressChannel",
     "EgressPermission",
     "ExportFormat",
@@ -80,6 +85,7 @@ __all__ = [
     "GrantSubject",
     "GrantSubjectKind",
     "RowScope",
+    "TableAssignment",
     "Spec",
     "StoreColumn",
     "StoreGrant",
@@ -95,6 +101,8 @@ __all__ = [
     "manifest_from_mapping",
     "manifest_json_schema",
     "render_manifest_json_schema",
+    "may_assign",
+    "person_ref",
     "table_access",
 ]
 
@@ -242,9 +250,11 @@ class ColumnType(StrEnum):
 
 
 class MediaCapture(StrEnum):
-    """Device media an app may ask the shell to capture (ADR-0042)."""
+    """Device media an app may ask the shell to capture (ADR-0042, ADR-0090)."""
 
     PHOTO = "photo"
+    #: Spoken words turned into text; the recording itself is never kept.
+    SPEECH = "speech"
 
 
 #: Limits of ``max_bytes`` on attachment columns (contract section 2.1).
@@ -327,13 +337,15 @@ class LlmPermission(_Model):
 
     ``with_data`` allows connector/view data in prompts. ``tool_use`` lets the
     model invoke the app's declared tool scopes (see ADR-0006); together with
-    a write-capable tool this is a critical-tier trigger.
+    a write-capable tool this is a critical-tier trigger. ``company_memory``
+    lets the platform add what the company keeps to the request (ADR-0102).
     """
 
     kind: Literal["llm"]
     models: tuple[Name, ...] = Field(min_length=1, max_length=16)
     with_data: StrictBool = False
     tool_use: StrictBool = False
+    company_memory: StrictBool = False
 
     @field_validator("models")
     @classmethod
@@ -386,11 +398,13 @@ class MediaPermission(_Model):
     """Capture of device media through the shell, never inside the app frame.
 
     The frame keeps ``allow`` empty; the shell opens its own dialog, strips
-    location and device data and uploads the result (ADR-0042). ``class`` is
+    location and device data and uploads the result (ADR-0042). Speech is
+    turned into text and the recording is dropped (ADR-0090). ``class`` is
     how sensitive the author expects the captured content to be; it labels
-    every attachment. It is optional in the model so that a missing class is
-    reported as the dedicated, explainable finding ``manifest.media_class_missing``
-    instead of a generic schema error.
+    every attachment and raises the frame that receives a spoken text. It is
+    optional in the model so that a missing class is reported as the
+    dedicated, explainable finding ``manifest.media_class_missing`` instead of
+    a generic schema error.
     """
 
     kind: Literal["media"]
@@ -497,6 +511,9 @@ class GrantSubjectKind(StrEnum):
     OWNER = "owner"
     #: Members of one directory group (the ``groups`` of the sign-in).
     GROUP = "group"
+    #: Every person who may open the app (ADR-0093). Never a kiosk device, a
+    #: service account or a person the app is not shared with.
+    AUDIENCE = "audience"
 
 
 class RowScope(StrEnum):
@@ -505,6 +522,14 @@ class RowScope(StrEnum):
     ALL = "all"
     #: Only rows the person created (system column ``_owner_sub``).
     OWN = "own"
+    #: Rows the person created and rows assigned to them (``_assignee_sub``,
+    #: ADR-0104); only for a table with ``assignment``.
+    INVOLVED = "involved"
+
+    @property
+    def rank(self) -> int:
+        """Order from narrow to wide: own, involved, all."""
+        return ("own", "involved", "all").index(self.value)
 
 
 class TableOperation(StrEnum):
@@ -517,7 +542,11 @@ class TableOperation(StrEnum):
 
 
 class GrantSubject(_Model):
-    """The subject of a table grant: the owner or one group (with its display name)."""
+    """The subject of a table grant.
+
+    The owner, one group (with its display name) or everybody who may open
+    the app as a person (``audience``).
+    """
 
     kind: GrantSubjectKind
     id: GroupName | None = None
@@ -528,13 +557,15 @@ class GrantSubject(_Model):
     def _id_matches_kind(self) -> GrantSubject:
         if self.kind is GrantSubjectKind.GROUP and self.id is None:
             raise ValueError("a group grant needs the group 'id'")
-        if self.kind is GrantSubjectKind.OWNER and (self.id is not None or self.label is not None):
-            raise ValueError("an owner grant takes neither 'id' nor 'label'")
+        if self.kind is not GrantSubjectKind.GROUP and (
+            self.id is not None or self.label is not None
+        ):
+            raise ValueError(f"an {self.kind.value} grant takes neither 'id' nor 'label'")
         return self
 
     @property
     def key(self) -> str:
-        """Stable identity of the subject (``owner`` or ``group:<id>``)."""
+        """Stable identity of the subject (``owner``, ``audience`` or ``group:<id>``)."""
         return self.kind.value if self.id is None else f"{self.kind.value}:{self.id}"
 
 
@@ -549,12 +580,17 @@ class StoreGrant(_Model):
     insert: StrictBool = False
     update: StrictBool = False
     delete: StrictBool = False
+    #: May say whom an entry is assigned to (ADR-0104); needs ``read`` and ``rows: all``.
+    assign: StrictBool = False
     rows: RowScope = RowScope.ALL
 
     @model_validator(mode="after")
     def _allows_something(self) -> StoreGrant:
         if not self.operations:
             raise ValueError("a grant must allow at least one of read, insert, update, delete")
+        if self.assign and not (self.read and self.rows is RowScope.ALL):
+            # Whoever assigns decides about everybody's entries, so they see them.
+            raise ValueError("'assign' needs 'read' and 'rows: all'")
         return self
 
     @property
@@ -575,6 +611,26 @@ _OWNER_DEFAULT = (
 )
 
 
+class TableAssignment(_Model):
+    """Entries of a table are assigned to a person who confirms them (ADR-0104).
+
+    The assignment is no column: no insert or update can touch it, only
+    ``store.assign`` by a grant with ``assign``. While an entry is assigned, the
+    person it is assigned to may change the ``confirm`` columns and nothing
+    else; whoever created it may change it only while it is assigned to nobody.
+    """
+
+    confirm: tuple[SqlIdent, ...] = Field(min_length=1, max_length=16)
+    #: Screen of the app that lists a person's own entries; tasks open it.
+    screen: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,40}$")] | None = None
+
+    @field_validator("confirm")
+    @classmethod
+    def _unique_columns(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        _unique(value, "confirmation column")
+        return value
+
+
 class StoreTable(_Model):
     """An app store table; its class is the floor for every row.
 
@@ -586,6 +642,18 @@ class StoreTable(_Model):
     columns: tuple[StoreColumn, ...] = Field(min_length=1, max_length=256)
     class_: DataClass = Field(default=DataClass.INTERNAL, alias="class")
     grants: tuple[StoreGrant, ...] = Field(default=(), max_length=64)
+    assignment: TableAssignment | None = None
+
+    @model_validator(mode="after")
+    def _assignment_fits(self) -> StoreTable:
+        if self.assignment is None:
+            if any(g.assign or g.rows is RowScope.INVOLVED for g in self.grants):
+                raise ValueError("'assign' and 'rows: involved' need 'assignment' on the table")
+            return self
+        missing = set(self.assignment.confirm) - {c.name for c in self.columns}
+        if missing:
+            raise ValueError("unknown confirmation column(s): " + ", ".join(sorted(missing)))
+        return self
 
     @field_validator("columns")
     @classmethod
@@ -602,12 +670,17 @@ class StoreTable(_Model):
     @property
     def effective_grants(self) -> tuple[StoreGrant, ...]:
         """The declared grants, or the owner default when none are declared."""
-        return self.grants or _OWNER_DEFAULT
+        if self.grants:
+            return self.grants
+        if self.assignment is not None:
+            return tuple(g.model_copy(update={"assign": True}) for g in _OWNER_DEFAULT)
+        return _OWNER_DEFAULT
 
     @property
     def holds_personal_data(self) -> bool:
-        """True when any column is personal or the class is at least ``personal``."""
-        return self.effective_class >= DataClass.PERSONAL
+        """True when any column is personal, the class is at least ``personal`` or
+        entries are assigned to a person."""
+        return self.assignment is not None or self.effective_class >= DataClass.PERSONAL
 
     @property
     def effective_class(self) -> DataClass:
@@ -618,25 +691,61 @@ class StoreTable(_Model):
         return result
 
 
+def _grant_matches(
+    who: GrantSubject, *, is_owner: bool, groups: frozenset[str], audience: bool
+) -> bool:
+    """Whether a grant is for this caller."""
+    match who.kind:
+        case GrantSubjectKind.OWNER:
+            return is_owner
+        case GrantSubjectKind.GROUP:
+            return who.id in groups
+        case GrantSubjectKind.AUDIENCE:
+            return audience
+
+
 def table_access(
-    table: StoreTable, *, is_owner: bool, groups: frozenset[str]
+    table: StoreTable, *, is_owner: bool, groups: frozenset[str], audience: bool = False
 ) -> dict[TableOperation, RowScope]:
     """The operations a person may run on ``table`` and the rows each reaches.
 
     An operation missing from the result is not allowed. When several grants
-    match, the widest row scope wins (``all`` over ``own``). A table without
+    match, the widest row scope wins (``all`` over ``involved`` over ``own``). A table without
     grants allows everything to the owners and nothing to anybody else.
+
+    ``audience`` says that the caller is a person (not a device or a service
+    account) whom the policy decision let into the app. It defaults to
+    ``False``, so a caller that does not know the subject never widens it.
     """
     result: dict[TableOperation, RowScope] = {}
     for grant in table.effective_grants:
-        who = grant.who
-        matches = is_owner if who.kind is GrantSubjectKind.OWNER else who.id in groups
-        if not matches:
+        if not _grant_matches(grant.who, is_owner=is_owner, groups=groups, audience=audience):
             continue
         for operation in grant.operations:
-            if result.get(operation) is not RowScope.ALL:
+            known = result.get(operation)
+            if known is None or grant.rows.rank > known.rank:
                 result[operation] = grant.rows
     return result
+
+
+#: Namespace of :func:`person_ref`; another value would change every reference.
+_PERSON_REFS = uuid.UUID("6f0b7a52-2f0e-5c0e-9d55-0a1c8f6f3b11")
+
+
+def person_ref(tenant: str, app_id: str, sub: str) -> str:
+    """What an app gets instead of a subject: equal within one app, unrelated between apps."""
+    return str(uuid.uuid5(_PERSON_REFS, "\x1f".join((tenant, app_id, sub))))
+
+
+def may_assign(
+    table: StoreTable, *, is_owner: bool, groups: frozenset[str], audience: bool = False
+) -> bool:
+    """Whether a grant lets the caller say whom entries of ``table`` are assigned to."""
+    return table.assignment is not None and any(
+        grant.assign
+        and _grant_matches(grant.who, is_owner=is_owner, groups=groups, audience=audience)
+        for grant in table.effective_grants
+    )
 
 
 class StoreSpec(_Model):
@@ -666,6 +775,85 @@ class OfflineSpec(_Model):
     def _unique_tables(cls, value: tuple[str, ...]) -> tuple[str, ...]:
         _unique(value, "offline table")
         return value
+
+
+class HomeScreenIcon(StrEnum):
+    """Symbols an app can carry on a home screen (ADR-0105).
+
+    A fixed set: the gateway draws the picture, so no app brings an image of
+    its own that could copy the mark of another product.
+    """
+
+    LAYOUT_GRID = "layout-grid"
+    TRUCK = "truck"
+    PACKAGE = "package"
+    CLIPBOARD_CHECK = "clipboard-check"
+    LIST_CHECKS = "list-checks"
+    FILE_TEXT = "file-text"
+    CAMERA = "camera"
+    CALENDAR = "calendar"
+    CLOCK = "clock"
+    CHART_COLUMN = "chart-column"
+    GAUGE = "gauge"
+    TABLE = "table-2"
+    BOXES = "boxes"
+    BUILDING = "building-2"
+    HOUSE = "house"
+    WRENCH = "wrench"
+    TRIANGLE_ALERT = "triangle-alert"
+    ROUTE = "route"
+    USERS = "users"
+    MESSAGE = "message-square"
+    BOOK = "book-open"
+    LIGHTBULB = "lightbulb"
+    INBOX = "inbox"
+    STAR = "star"
+
+
+class HomeScreenColor(StrEnum):
+    """Ground colours of the home screen symbol; the symbol itself is white."""
+
+    NAVY = "navy"
+    BLUE = "blue"
+    TEAL = "teal"
+    GREEN = "green"
+    BROWN = "brown"
+    RED = "red"
+    PURPLE = "purple"
+    GREY = "grey"
+
+
+#: The colours as the gateway draws them. White on each reaches 4.5:1 (WCAG 1.4.3).
+HOME_SCREEN_COLORS: Mapping[HomeScreenColor, str] = {
+    HomeScreenColor.NAVY: "#0a2f4d",
+    HomeScreenColor.BLUE: "#1b5e8c",
+    HomeScreenColor.TEAL: "#0f6b66",
+    HomeScreenColor.GREEN: "#0d724e",
+    HomeScreenColor.BROWN: "#8a5a00",
+    HomeScreenColor.RED: "#a63131",
+    HomeScreenColor.PURPLE: "#5b3aa6",
+    HomeScreenColor.GREY: "#4e5967",
+}
+
+#: One line without control characters and without marks that turn the writing
+#: direction: the name stands alone on the home screen, next to other apps.
+_HIDDEN = r"\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff"
+HOME_SCREEN_NAME_PATTERN = rf"^[^\s{_HIDDEN}](?:[^{_HIDDEN}]*[^\s{_HIDDEN}])?$"
+
+
+class HomeScreenSpec(_Model):
+    """Name, symbol and colour of the app on a home screen (ADR-0105).
+
+    Appearance only: it changes neither rights nor what the app can do.
+    """
+
+    #: Home screens show about twelve characters; without it the app's name is used.
+    name: (
+        Annotated[StrictStr, Field(min_length=1, max_length=30, pattern=HOME_SCREEN_NAME_PATTERN)]
+        | None
+    ) = None
+    icon: HomeScreenIcon = HomeScreenIcon.LAYOUT_GRID
+    color: HomeScreenColor = HomeScreenColor.NAVY
 
 
 #: Name of an assistant query: part of the scope ``assistant:<name>`` and of the
@@ -906,6 +1094,8 @@ class Spec(_Model):
     offline: OfflineSpec | None = None
     #: Read-only queries offered to assistants (ADR-0072); absent means none.
     assistant: AssistantSpec | None = None
+    #: How the app looks on a home screen (ADR-0105); absent means its name and the defaults.
+    home_screen: HomeScreenSpec | None = None
 
     @field_validator("entry")
     @classmethod
@@ -922,6 +1112,14 @@ class Spec(_Model):
                     raise ValueError(
                         "store permission references undeclared table(s): " + ", ".join(missing)
                     )
+        # An answer that knows the company's entries must not leave the platform (ADR-0102).
+        if any(isinstance(p, LlmPermission) and p.company_memory for p in self.permissions) and any(
+            isinstance(p, EgressPermission) for p in self.permissions
+        ):
+            raise ValueError(
+                "company_memory is not possible in an app with an egress permission: "
+                "what the company keeps must not reach people outside"
+            )
         if self.offline is not None:
             permitted = {
                 table

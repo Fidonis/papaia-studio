@@ -21,6 +21,7 @@ import { type ReactNode, useId, useMemo, useState } from "react";
 import { ApiError } from "../../../api/http";
 import { useRead } from "../../../api/queries";
 import type { CheckFinding, PublishPreview } from "../../../api/types";
+import { approvalSentence } from "../../../components/Approval";
 import { Button } from "../../../components/Button";
 import { DiffView } from "../../../components/DiffView";
 import { Alert, ErrorState, LoadingBlock } from "../../../components/Feedback";
@@ -31,6 +32,7 @@ import { refusalOf } from "../shareText";
 import { GovNote } from "./controls";
 import { type FormContext, isRecord, items, MANIFEST_PATH, ManifestFormContext, pathKey, permissions, strings } from "./model";
 import { AssistantSection } from "./AssistantSection";
+import { HomeScreenSection } from "./HomeScreenSection";
 import { PermissionsSection } from "./PermissionsSection";
 import { type SchemaIssue, validateManifest } from "./schema";
 import { AdvancedSection, LlmSection, classRank, GeneralSection, MediaSection, OfflineSection, RetentionSection, tableClass, VisibilitySection } from "./sections";
@@ -40,6 +42,8 @@ import { editManifest, manifestData, openManifest, type Path, pathAtLine } from 
 import "./manifest.css";
 
 export interface ManifestSettingsProps {
+  /** With it, table rights also offer the directory groups the author is not in. */
+  readonly appId?: string;
   /** Current (possibly unsaved) manifest text; `undefined` when the draft has no manifest. */
   readonly text: string | undefined;
   /** The saved text, to show what changed. */
@@ -66,7 +70,7 @@ export interface ManifestSettingsProps {
   readonly embedded?: boolean;
 }
 
-export type SectionId = "general" | "visibility" | "data" | "llm" | "storage" | "media" | "offline" | "assistant" | "retention" | "advanced";
+export type SectionId = "general" | "visibility" | "data" | "llm" | "storage" | "media" | "offline" | "assistant" | "homeScreen" | "retention" | "advanced";
 
 interface Located {
   readonly path: Path | undefined;
@@ -83,6 +87,7 @@ const SECTION_OF: readonly (readonly [Path, string])[] = [
   [["spec", "offline"], "offline"],
   [["spec", "assistant"], "assistant"],
   [["spec", "llm"], "llm"],
+  [["spec", "home_screen"], "homeScreen"],
   [["spec"], "advanced"],
 ];
 
@@ -141,13 +146,14 @@ export function saveValidationText(tr: Translator, error: unknown): string | und
   return (error.problem.invalid_fields ?? []).includes("note") ? tr.t("manifestForm.save.noteInvalid") : tr.t("manifestForm.save.invalid");
 }
 
-export function ManifestSettings({ text, saved, onChange, onSave, onDiscard, saving, saveError, files, preview, onEditAsFile, sections, embedded = false }: ManifestSettingsProps): ReactNode {
+export function ManifestSettings({ appId, text, saved, onChange, onSave, onDiscard, saving, saveError, files, preview, onEditAsFile, sections, embedded = false }: ManifestSettingsProps): ReactNode {
   const tr = useI18n();
   const { t } = tr;
   const id = useId();
   const [note, setNote] = useState("");
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const options = useRead("manifestOptions", []);
+  const directory = useRead("shareOptions", [appId ?? ""], { enabled: appId !== undefined && (sections === undefined || sections.includes("storage")) });
 
   const manifest = useMemo(() => (text === undefined ? undefined : openManifest(text)), [text]);
   const data = useMemo(() => (manifest === undefined ? undefined : manifestData(manifest)), [manifest]);
@@ -210,6 +216,7 @@ export function ManifestSettings({ text, saved, onChange, onSave, onDiscard, sav
     },
     issue: (path) => byPath.get(pathKey(path)),
     options: options.data,
+    otherGroups: (directory.data?.groups ?? []).filter((group) => !group.mine).map((group) => ({ id: group.path, label: group.label[tr.locale] })),
     files,
     readOnly: saving,
     plain: embedded,
@@ -263,9 +270,7 @@ export function ManifestSettings({ text, saved, onChange, onSave, onDiscard, sav
             </h3>
             <p>
               <TierBadge tier={preview.tier} />{" "}
-              {preview.approvers.length === 0
-                ? t("manifestForm.noReview")
-                : t("manifestForm.approvers", { roles: preview.approvers.map((r) => tr.label("approver", r)).join(", ") })}
+              {preview.approval == null ? null : approvalSentence(tr, preview.approval)}
             </p>
             {preview.works_council !== "not_required" ? (
               <GovNote tone="warning">
@@ -316,6 +321,7 @@ export function ManifestSettings({ text, saved, onChange, onSave, onDiscard, sav
         {shows("media") ? <MediaSection /> : null}
         {shows("offline") ? <OfflineSection /> : null}
         {shows("assistant") ? <AssistantSection simple={sections !== undefined} /> : null}
+        {shows("homeScreen") ? <HomeScreenSection /> : null}
         {shows("retention") ? <RetentionSection appClassRank={appClassRank} /> : null}
         {shows("advanced") ? <AdvancedSection /> : null}
 

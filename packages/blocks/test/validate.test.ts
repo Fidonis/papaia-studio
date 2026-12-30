@@ -3,11 +3,11 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { starterScreens, type StarterKind } from "../src/starters.js";
+import { STARTER_KINDS, starterScreens } from "../src/starters.js";
 import { schemaIssues, validateScreens } from "../src/validate.js";
 import { CORE_SCHEMA_DIR, PACKAGE_ROOT, everyBlock, referenceValidators } from "./helpers.js";
 
-const STARTERS: StarterKind[] = ["dashboard", "form", "checklist", "list"];
+const STARTERS = STARTER_KINDS;
 
 function errorsOf(input: unknown): { path: string; message: string }[] {
   const result = validateScreens(input);

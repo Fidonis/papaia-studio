@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-20
 decision-makers: papaia Studio maintainers
 consulted: papaia core maintainers (the platform-wide security profile)
@@ -40,7 +40,7 @@ service in `hardening.py`.
 
 | Service | Setting | Refused value |
 |---|---|---|
-| gateway | `PAPAIA_STUDIO_PUBLIC_URL`, `_OIDC_ISSUER`, `_CONTROL_PLANE_URL`, `_OTEL_EXPORTER_OTLP_ENDPOINT`, `_BUILDER_LLM_URL`, `_KNOWLEDGE_MAP_URL`, `_POWERBI_BASE_URL`, `_GRAPH_BASE_URL` | not `https` |
+| gateway | `PAPAIA_STUDIO_PUBLIC_URL`, `_OIDC_ISSUER`, `_CONTROL_PLANE_URL`, `_OTEL_EXPORTER_OTLP_ENDPOINT`, `_BUILDER_LLM_URL`, `_KNOWLEDGE_MAP_URL`, `_POWERBI_BASE_URL`, `_GRAPH_BASE_URL`, `_FLOW_URL`, `_DATA_URL` | not `https` |
 | gateway | `PAPAIA_STUDIO_SYSLOG_TARGET` | `udp://`, `tcp://` (only `tcp+tls://`) |
 | gateway | `PAPAIA_STUDIO_INTERNAL_MTLS_CERT` | missing (shared secret towards the control plane) |
 | gateway | `PAPAIA_STUDIO_DATABASE_URL` | missing (in-memory development mode), without `sslmode=verify-full` (ADR-0073) |

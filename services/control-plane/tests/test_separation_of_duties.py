@@ -54,11 +54,10 @@ async def test_delegation_to_author_is_rejected(flow: Any) -> None:
         claims=reviewer,
         json={"role": "team_reviewer", "to": flow.AUTHOR},
     )
-    # The delegation itself is recorded; approving through it must still fail.
-    assert delegated.status_code == 200, delegated.text
+    assert delegated.status_code == 422, delegated.text
+    assert delegated.json()["code"] == "delegate_is_author"
     response = await _approve(flow, review["id"], flow.AUTHOR, flow.author_claims(qual="Q4"))
     assert response.status_code == 403, response.text
-    assert response.json()["reason_code"] == "separation_of_duties"
 
 
 async def test_role_delegated_by_an_involved_person_cannot_approve(flow: Any) -> None:

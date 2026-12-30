@@ -505,10 +505,18 @@ class Preset(_Model):
 
     # -- derived helpers -----------------------------------------------------
     def review_requirement(self, tier: RiskTier) -> ReviewRequirement:
-        """Effective review requirement (preset override or spec default)."""
+        """Effective review requirement (preset override or spec default).
+
+        An override without approvers would open reviews nobody can decide, so
+        the approvers of the specification apply; it never means "no review".
+        """
         override = self.review_matrix.get(tier)
         if override is None:
             return DEFAULT_REVIEW_MATRIX[tier]
+        if not override.approver_roles:
+            return ReviewRequirement(
+                DEFAULT_REVIEW_MATRIX[tier].approver_roles, override.sla_working_days
+            )
         return ReviewRequirement(override.approver_roles, override.sla_working_days)
 
     def tier_blocked(self, tier: RiskTier) -> bool:

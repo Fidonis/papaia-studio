@@ -29,6 +29,8 @@ from test_components import _env
 from papaia_studio_gateway.allowlist import TokenEndpointAllowlist
 from papaia_studio_gateway.config import ConfigError, load_settings
 from papaia_studio_gateway.controlplane import ControlPlaneClient
+from papaia_studio_gateway.halt import REASON as HALT_REASON
+from papaia_studio_gateway.halt import UPDATE_REASON, Effect
 from papaia_studio_gateway.share_notices import (
     GROUP_LIMIT,
     AddressBook,
@@ -227,14 +229,32 @@ def _notifier(
     return notifier, mailer, addresses
 
 
-class _Halted:
-    def halted(self) -> bool:
-        return True
+class _Stopped:
+    """A guard that stops deliveries from the ``after``-th question on."""
+
+    def __init__(self, reason: str, after: int = 0) -> None:
+        self.reason = reason
+        self.after = after
+
+    def stops(self, effect: Effect) -> str | None:
+        assert effect is Effect.DELIVERY
+        self.after -= 1
+        return self.reason if self.after < 0 else None
 
 
-async def test_nothing_is_claimed_during_a_platform_halt() -> None:
+async def test_an_update_during_a_batch_leaves_the_rest_to_the_lease() -> None:
     world = _World([_shared()], members=["u-ben"])
-    notifier, mailer, _ = _notifier(world, halt=_Halted())
+    notifier, mailer, _ = _notifier(world, halt=_Stopped(UPDATE_REASON, after=1))
+    await notifier.run_once(person_token="person-token", requested_by="u-carol")
+    # Claimed, but neither sent nor reported: the lease runs out and it comes again.
+    assert len(world.claims) == 1
+    assert mailer.sent == [] and world.reports == []
+
+
+@pytest.mark.parametrize("reason", [HALT_REASON, UPDATE_REASON])
+async def test_nothing_is_claimed_while_the_platform_stops_deliveries(reason: str) -> None:
+    world = _World([_shared()], members=["u-ben"])
+    notifier, mailer, _ = _notifier(world, halt=_Stopped(reason))
     result = await notifier.run_once(person_token="person-token", requested_by="u-carol")
     assert result.claimed == 0 and result.notified == 0
     # The notice stays queued in the control plane: no claim, no mail, no report.
@@ -383,6 +403,14 @@ def test_titles_become_one_plain_line() -> None:
     assert "\n" not in subject and "\r" not in subject
     assert subject == "Aufgabe: App ‚Plan Bcc: x@evil.example‘ ansehen"
     assert link == "https://studio.example.org/a/urlaubsplan"
+
+
+def test_an_approval_that_waits_for_an_owner_says_that_the_version_does_not_run() -> None:
+    notice = _result("approved", shared_with=None, waits_for_owner=True)
+    _, body, _ = compose(notice, SETTINGS)
+    assert "Sie läuft noch nicht" in body
+    _, body, _ = compose({**notice, "waits_for_owner": False}, SETTINGS)
+    assert "läuft noch nicht" not in body
 
 
 def test_the_whole_organisation_is_worded_in_the_installation_language() -> None:
@@ -633,6 +661,39 @@ def test_the_address_book_keeps_only_plain_addresses() -> None:
     assert book.get("u-eve") is None and book.get("u-zoe") is None
     book.forget("u-ben")
     assert book.get("u-ben") is None
+
+
+async def test_an_address_this_gateway_has_not_seen_comes_from_the_running_session() -> None:
+    asked: list[str] = []
+    held = {"u-eve": "eve@example.org", "u-bad": "a@example.org\r\nBcc: x@evil.example"}
+
+    async def stored(sub: str) -> str | None:
+        asked.append(sub)
+        if sub == "u-down":
+            raise RuntimeError("database away")
+        return held.get(sub)
+
+    book = AddressBook(stored=stored)
+    book.remember("u-ben", "ben@example.org")
+    assert await book.find("u-ben") == "ben@example.org"
+    assert asked == []
+    assert await book.find("u-eve") == "eve@example.org"
+    # The session is asked again each time: after a sign-out there is no address left.
+    held.clear()
+    assert await book.find("u-eve") is None
+    assert [await book.find(s) for s in ("u-bad", "u-down", "u-none")] == [None, None, None]
+
+
+async def test_a_notice_reaches_a_person_who_used_another_gateway() -> None:
+    world = _World([_shared(persons=["u-zoe"], groups=[])])
+    notifier, mailer, _ = _notifier(world)
+
+    async def stored(sub: str) -> str | None:
+        return "zoe@example.org" if sub == "u-zoe" else None
+
+    notifier.addresses = AddressBook(stored=stored)
+    await notifier.run_once()
+    assert [m["To"] for m in mailer.sent] == ["zoe@example.org"]
 
 
 @pytest.mark.parametrize(

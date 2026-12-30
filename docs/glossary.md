@@ -29,7 +29,7 @@ Suite eine Sache.
 | Veröffentlicht | published | `released` | Eine Version ist für ihr Publikum sichtbar. Nicht „freigegeben“. / A version is visible to its audience. |
 | Für Sie sichtbar | visible to you | `visible` | Eine App, die die Person öffnen darf. Nicht „freigegeben“. / An app the person may open. |
 | Datenberechtigung | data permission | `permission` | Was eine App lesen oder ändern darf. Nicht „Freigabe“. / What an app may read or change. |
-| Prüfung | review | `review` | Die Prüfung vor oder nach dem Veröffentlichen. Im Katalog steht, wer geprüft hat („Vom Team geprüft“), nicht die Stufe. / The check before or after publishing; the catalog says who reviewed. |
+| Prüfung | review | `review` | Die Prüfung vor oder nach dem Veröffentlichen. Im Katalog steht, ob geprüft wurde („Geprüft“, „Keine Freigabe nötig“), und das Risiko in Worten. / The check before or after publishing; the catalog says whether a review took place, and the risk in words. |
 | Stufe (G, T, H, K) | tier | `tier` | Wie streng eine Version geprüft wird. Nur in Verwaltung, Prüfung und Code-Ansicht. / How strictly a version is reviewed; admin, review and code view only. |
 | Qualifikation | qualification | `qualification` | Die Stufe (Q1–Q4), die eine Person für bestimmte Apps braucht. / The level a person needs for certain apps. |
 | Schulung | training | `training` | Die Tätigkeit, mit der man eine Qualifikation erwirbt. / The activity that earns a qualification. |

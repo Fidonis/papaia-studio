@@ -80,8 +80,8 @@ class ScopeKind(StrEnum):
     STORE = "store"
     EXPORT = "export"
     EGRESS = "egress"
-    #: Shell-mediated device capture (``media:photo``). A capability like any
-    #: other: it appears in the capability diff and in the approved scope set.
+    #: Shell-mediated device capture (``media:photo``, ``media:speech``). Like any
+    #: other capability it appears in the diff and in the approved scope set.
     MEDIA = "media"
     #: Offline-queued inserts into one store table (``offline:<table>``).
     OFFLINE = "offline"

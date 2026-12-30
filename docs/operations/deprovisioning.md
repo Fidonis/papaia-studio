@@ -13,7 +13,7 @@ finding SR-10). Release 0.2 closes that gap (contract §4 M6,
 | Sign-out of the identity provider session (Keycloak back-channel logout) | The gateway deletes the matching session (by `sid`); for a full sign-out (only `sub`), all sessions, CLI and builder grants and cached exchanged tokens of the person | Seconds |
 | SCIM: user deactivated or deleted | Control plane records a revocation; every gateway replica applies it at the next poll | ≤ 2 seconds |
 | SCIM: group membership changed | The person's grants are marked; groups and roles are refreshed before the next use | Next call |
-| Administrator: Administration → Users → "End all sessions and sign-ins" | Same as a full sign-out, with a recorded reason (step-up, trail `principal.access_revoked`) | ≤ 2 seconds |
+| Administrator: [End a person's access](#end-access-at-once) | Same as a full sign-out, with a recorded reason (step-up, trail `principal.access_revoked`) | ≤ 2 seconds |
 | Kiosk device revoked | All sessions on that device | ≤ 2 seconds |
 | Nothing of the above (user only disabled in the identity provider, no SCIM, no back-channel logout) | Browser sessions end at the next token refresh; grants are re-checked against the control plane every `PAPAIA_STUDIO_GRANT_REFRESH_SECONDS` (default 900) | ≤ 15 minutes |
 
@@ -42,13 +42,24 @@ token), `grant_revoked_deprovisioned`.
    back-channel logout nor SCIM.
 
 With Entra directly (no Keycloak), Entra does not send back-channel logout; use SCIM provisioning
-or the administrator action ([entra-id.md](../guides/entra-id.md)).
+or [the administrator action](#end-access-at-once) ([entra-id.md](../guides/entra-id.md)).
+
+## End access at once
+
+*Administration > Overview*, card **End a person's access** (role `platform_admin`, recent sign-in):
+find the person by name or enter the subject id, give a reason, confirm. It ends all sessions, CLI and
+builder grants within two seconds. The same call for scripts is `POST
+/api/v1/admin/users/<subject id>:revoke-access` with `{"reason": "…"}` (at least 10 characters).
+
+It does not disable the account: do that in the identity provider first, or the person signs in again.
+Studio has no user page of its own any more ([ADR-0084](../adr/0084-console-frame-from-the-gateway.md)).
 
 ## Leaver checklist
 
 1. Disable the account in the identity provider (and in the directory that feeds SCIM).
-2. Check Administration → Users: the person shows as inactive; if not within a minute, use
-   "End all sessions and sign-ins".
+2. Check that access has ended. With a papaia manager, its user page shows the person as inactive.
+   If not within a minute, without a manager, or in an urgent case at once:
+   [end the access](#end-access-at-once).
 3. Hand over the person's apps (owner role, deputies): the leaver handling opens handover tasks for
    every app, review and data-owner role the person held (unchanged since 0.1).
 4. Check the role minimums of the active profile (overview tile "Required roles").

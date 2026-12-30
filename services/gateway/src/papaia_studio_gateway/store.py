@@ -17,8 +17,10 @@ release). Changing the type of an existing column is refused with
 ``_tenant`` (spec principle 10), ``_created_at``, ``_updated_at``,
 ``_created_by`` (the creator's pseudonym, so retention and erasure tooling can
 find rows without storing identities) and ``_owner_sub`` (the creator's
-``sub``, for ``rows: own`` grants; never returned to the app). Manifest columns cannot start with an
-underscore (manifest grammar) and may not be named ``id``.
+``sub``, for ``rows: own`` grants; never returned to the app) and ``_flow`` (the
+hand-over of the row to a papaia Flow process, :mod:`.submissions`; written by
+the gateway only). Manifest columns cannot start with an underscore (manifest
+grammar) and may not be named ``id``.
 
 **Class tracking.** ``gateway.app_tables`` records the declared class and the
 highest class *observed* in the request context of writes;
@@ -61,24 +63,44 @@ own-rows access; without the setting, for example for erasure and retention,
 the policy lets every row through). Rows from before the column existed keep
 ``_owner_sub = NULL`` and are only reachable through ``rows: all``.
 
+**Rows assigned to a person (ADR-0104).** In a table with ``assignment``,
+``_assignee_sub`` names the person a row is given to and ``_trail`` who
+assigned, changed and confirmed it. Only :meth:`AppStore.assign` writes the
+first. With ``rows: involved`` the condition and a second policy also let
+through the rows assigned to the person.
+
+**Figures (ADR-0096).** :meth:`AppStore.aggregate` counts, adds up and groups
+over every row the caller may see. It is the closed counterpart of a query
+language: columns come from the manifest, periods from a fixed list, values are
+parameters. Rows, rights, labels and snapshot are those of :meth:`AppStore.query`,
+because a figure tells as much about the rows behind it as the rows do.
+
+**Order of entry.** ``newest_first`` sorts by ``_created_at`` without returning
+it: an app learns which entry came later, never when a colleague made it.
+
 **Retention.** :meth:`AppStore.enforce_retention` deletes rows older than the
 manifest's ``retention_days``; the gateway runs it periodically.
 """
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import contextlib
 import datetime as dt
+import functools
 import hashlib
 import json
 import math
 import re
+import time
 import uuid
-from collections.abc import AsyncIterator, Mapping, Sequence
+import zoneinfo
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, Final, Literal
 
 from psycopg import errors as pg_errors
 from psycopg import sql
@@ -88,13 +110,20 @@ from psycopg_pool import AsyncConnectionPool
 from papaia_studio_core.classes import DataClass, parse_data_class
 from papaia_studio_core.manifest import ColumnType, Manifest, StoreColumn, StoreTable
 from papaia_studio_gateway.ifc import Label, classes_up_to
+from papaia_studio_gateway.submissions import FlowMark
 from papaia_studio_gateway.views import json_value
 
 __all__ = [
     "AppStore",
+    "FigureQuery",
+    "Grouping",
+    "LabelledFigures",
     "LabelledRows",
     "RowAccess",
+    "RowClaim",
+    "StoreBusyError",
     "StoreConflictError",
+    "StoreLimitError",
     "StoreParamError",
     "StoreWriteDownError",
     "WriteResult",
@@ -102,6 +131,7 @@ __all__ = [
     "compile_where",
     "decode_page_token",
     "encode_page_token",
+    "same_values",
     "schema_name",
 ]
 
@@ -110,6 +140,18 @@ MAX_IN_ITEMS = 1_000
 MAX_ORDER_BY = 8
 MAX_TEXT_LENGTH = 100_000
 MAX_OFFSET = 1_000_000
+MAX_FIGURE_QUERIES = 8
+MAX_GROUPINGS = 2
+MAX_GROUPS = 1_000
+#: All statements of one :meth:`AppStore.aggregate` call together (seconds).
+FIGURES_TIMEOUT = 10.0
+#: Calculations at a time, in this process and for one person. Each holds a
+#: connection of the pool that sessions and sign-in use as well; the others wait
+#: without one, at most :data:`FIGURES_TIMEOUT` seconds.
+FIGURE_SLOTS = 3
+FIGURE_SLOTS_PER_PERSON = 2
+#: Calls of one person that run or wait; as many as an app may have open at a time.
+FIGURE_CALLS_PER_PERSON = 32
 RESERVED_COLUMNS = frozenset({"id"})
 _INT64 = 2**63
 
@@ -134,6 +176,14 @@ class StoreParamError(ValueError):
 
 class StoreConflictError(RuntimeError):
     """The manifest cannot be applied to the existing tables (``conflict``)."""
+
+
+class StoreBusyError(RuntimeError):
+    """A calculation took longer than its time limit (``unavailable``)."""
+
+
+class StoreLimitError(RuntimeError):
+    """The row was assigned as often as a row can be (:data:`MAX_ASSIGNMENT_STEPS`)."""
 
 
 class StoreWriteDownError(RuntimeError):
@@ -265,6 +315,8 @@ def _filter_column(table: StoreTable, name: Any) -> StoreColumn:
 
 _OPERATORS = frozenset({"eq", "ne", "lt", "lte", "gt", "gte", "in", "is_null", "contains"})
 _COMPARISON = {"lt": "<", "lte": "<=", "gt": ">", "gte": ">="}
+_LOWER = frozenset({"gt", "gte"})
+_UPPER = frozenset({"lt", "lte"})
 _FALSE = sql.SQL("FALSE")
 
 
@@ -294,8 +346,11 @@ def _condition(  # noqa: PLR0911, PLR0912 - one branch per operator
         if not _is_scalar(condition):
             raise StoreParamError("condition must be a scalar or an operator object")
         condition = {"eq": condition}
+    if len(condition) == 2 and _LOWER & condition.keys() and _UPPER & condition.keys():  # noqa: PLR2004
+        bounds = [_condition(column, {op: value}, params) for op, value in condition.items()]
+        return sql.SQL("{} AND {}").format(*bounds)
     if len(condition) != 1:
-        raise StoreParamError("an operator object needs exactly one operator")
+        raise StoreParamError("an operator object needs one operator or a lower and an upper bound")
     ((op, operand),) = condition.items()
     if op not in _OPERATORS:
         raise StoreParamError("unknown filter operator")
@@ -346,6 +401,31 @@ def _condition(  # noqa: PLR0911, PLR0912 - one branch per operator
     return sql.SQL("{} ILIKE %s ESCAPE '\\'").format(col)
 
 
+#: Filter key for the assignment of a row (ADR-0104). An app writes ``me``,
+#: ``nobody`` or ``somebody``; the gateway replaces ``me`` with
+#: :class:`AssignedTo`, so a filter never names a subject.
+ASSIGNED = "_assigned"
+
+
+class AssignedTo(str):
+    """The subject behind ``{"_assigned": "me"}``; no JSON value has this type."""
+
+    __slots__ = ()
+
+
+def _assigned_condition(table: StoreTable, condition: Any, params: list[Any]) -> sql.Composable:
+    if table.assignment is None:
+        raise StoreParamError("the entries of this table are not assigned")
+    if isinstance(condition, AssignedTo):
+        params.append(str(condition))
+        return sql.SQL("_assignee_sub = %s")
+    if condition == "nobody":
+        return sql.SQL("_assignee_sub IS NULL")
+    if condition == "somebody":
+        return sql.SQL("_assignee_sub IS NOT NULL")
+    raise StoreParamError("_assigned is me, nobody or somebody")
+
+
 def compile_where(
     table: StoreTable, where: Any, params: list[Any], *, required: bool = False
 ) -> sql.Composable:
@@ -358,7 +438,12 @@ def compile_where(
         raise StoreParamError("this operation needs a non-empty filter")
     if len(where) > MAX_WHERE_COLUMNS:
         raise StoreParamError("too many filter columns")
-    parts = [_condition(_filter_column(table, name), cond, params) for name, cond in where.items()]
+    parts = [
+        _assigned_condition(table, cond, params)
+        if name == ASSIGNED
+        else _condition(_filter_column(table, name), cond, params)
+        for name, cond in where.items()
+    ]
     if not parts:
         return sql.SQL("TRUE")
     return sql.SQL(" AND ").join(sql.SQL("({})").format(p) for p in parts)
@@ -392,16 +477,58 @@ def _fingerprint(table: str, where: Any, order_by: Any) -> str:
     return hashlib.sha256(material.encode("utf-8")).hexdigest()[:16]
 
 
-def encode_page_token(offset: int, table: str, where: Any, order_by: Any) -> str:
-    """Opaque token for the next page, bound to the query it belongs to."""
-    raw = json.dumps({"o": offset, "f": _fingerprint(table, where, order_by)}).encode("utf-8")
+def encode_page_token(
+    offset: int,
+    table: str,
+    where: Any,
+    order_by: Any,
+    *,
+    after: str | None = None,
+    before: Sequence[str] = (),
+) -> str:
+    """Opaque token for the next page, bound to the query it belongs to.
+
+    ``after`` is the id of the last row of a page in the order of the ids. The
+    next page then starts behind that row, so that entries added or removed in
+    the meantime neither repeat nor hide another row. ``before`` names the rows
+    right before it, which take its place when it is gone (``newest_first``).
+    """
+    data: dict[str, Any] = {"o": offset, "f": _fingerprint(table, where, order_by)}
+    if after is not None:
+        data["a"] = after
+    if before:
+        data["b"] = list(before)
+    raw = json.dumps(data).encode("utf-8")
     return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
 
 def decode_page_token(token: str | None, table: str, where: Any, order_by: Any) -> int:
     """Offset from a page token; rejects tokens of another query."""
-    if token is None:
-        return 0
+    return 0 if token is None else int(_page(token, table, where, order_by)["o"])
+
+
+def page_after(token: str | None, table: str, where: Any, order_by: Any) -> uuid.UUID | None:
+    """Id of the row the page starts behind; ``None`` when the token counts rows instead."""
+    last = None if token is None else _page(token, table, where, order_by).get("a")
+    return None if last is None else _row_id(last)
+
+
+def page_before(token: str | None, table: str, where: Any, order_by: Any) -> list[uuid.UUID]:
+    """Ids of the rows shown right before the one of :func:`page_after`."""
+    ids = [] if token is None else _page(token, table, where, order_by).get("b", [])
+    if not isinstance(ids, list) or len(ids) >= _ANCHORS:
+        raise StoreParamError("invalid page token")
+    return [_row_id(value) for value in ids]
+
+
+def _row_id(value: Any) -> uuid.UUID:
+    try:
+        return uuid.UUID(value)
+    except (ValueError, AttributeError, TypeError) as exc:
+        raise StoreParamError("invalid page token") from exc
+
+
+def _page(token: str, table: str, where: Any, order_by: Any) -> dict[str, Any]:
     try:
         data = json.loads(base64.urlsafe_b64decode(token + "=" * (-len(token) % 4)))
     except (binascii.Error, ValueError) as exc:
@@ -413,7 +540,207 @@ def decode_page_token(token: str | None, table: str, where: Any, order_by: Any) 
         or not 0 <= data["o"] <= MAX_OFFSET
     ):
         raise StoreParamError("invalid page token")
-    return int(data["o"])
+    return data
+
+
+#: What a page token of ``newest_first`` is bound to in place of ``order_by``.
+_NEWEST_FIRST: Final = "newest_first"
+#: Rows at the end of a page that a token of ``newest_first`` names.
+_ANCHORS: Final = 8
+
+
+# ---------------------------------------------------------------------------
+# Figures (ADR-0096)
+# ---------------------------------------------------------------------------
+
+PERIODS: Final = frozenset({"day", "week", "month", "quarter", "year"})
+_NUMBERS = frozenset({ColumnType.INTEGER, ColumnType.DECIMAL})
+_UNGROUPED = frozenset({ColumnType.JSON, ColumnType.ATTACHMENT})
+#: Integers above this lose digits in a browser; a sum beyond it travels as text.
+_SAFE_INTEGER: Final = 2**53 - 1
+_UTC: Final = "UTC"
+
+
+@dataclass(frozen=True, slots=True)
+class Grouping:
+    """One grouping: a column of the manifest and, for dates, a calendar period."""
+
+    column: str
+    period: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class FigureQuery:
+    """One question of :meth:`AppStore.aggregate`."""
+
+    where: Any = None
+    column: str | None = None
+    group_by: tuple[Grouping, ...] = ()
+    limit: int = 200
+
+
+@dataclass(frozen=True, slots=True)
+class LabelledFigures:
+    """Results in the order of the queries, plus the label they depend on."""
+
+    results: list[dict[str, Any]]
+    label: Label
+    withheld: int
+
+    @property
+    def groups(self) -> int:
+        """Groups given to the app; figures without a grouping count as one group."""
+        return sum(len(result["groups"]) or 1 for result in self.results)
+
+
+@functools.cache
+def _zones() -> frozenset[str]:
+    """Names of the time zones; Python reads the whole directory for each question."""
+    return frozenset(zoneinfo.available_timezones())
+
+
+def _known_zone(name: str) -> bool:
+    return name == _UTC or name in _zones()
+
+
+def _manifest_column(table: StoreTable, name: str) -> StoreColumn:
+    column = _column_map(table).get(name)
+    if column is None:
+        raise StoreParamError("unknown column")
+    return column
+
+
+def _group_key(
+    column: StoreColumn, period: str | None, time_zone: str, params: list[Any]
+) -> sql.Composable:
+    """SQL value of a group's key; a period is its first day as a timestamp without zone."""
+    if column.type in _UNGROUPED:
+        raise StoreParamError("this column type cannot be grouped")
+    ident = sql.Identifier(column.name)
+    if period is None:
+        return ident
+    if period not in PERIODS:
+        raise StoreParamError("unknown period")
+    if column.type is ColumnType.DATE:
+        params.append(period)
+        return sql.SQL("date_trunc(%s, {}::timestamp)").format(ident)
+    if column.type is ColumnType.DATETIME:
+        params.extend([period, time_zone])
+        return sql.SQL("date_trunc(%s, {} AT TIME ZONE %s)").format(ident)
+    raise StoreParamError("a period needs a date or datetime column")
+
+
+def compile_figures(
+    source: sql.Composable,
+    table: StoreTable,
+    query: FigureQuery,
+    *,
+    tenant: str,
+    time_zone: str,
+    access: RowAccess,
+) -> tuple[sql.Composable, list[Any]]:
+    """Statement and parameters of one query.
+
+    One scan answers both the groups and the total: the inner select picks the
+    keys and the number of each visible row, the middle one groups, the outer
+    one adds the groups up before the limit cuts them. Keys are computed in
+    the inner select because a parameter repeated in ``GROUP BY`` would count
+    as another expression.
+    """
+    if len(query.group_by) > MAX_GROUPINGS or not 1 <= query.limit <= MAX_GROUPS:
+        raise StoreParamError("too many groupings or groups")
+    params: list[Any] = []
+    columns = [_manifest_column(table, g.column) for g in query.group_by]
+    names = [sql.Identifier(f"k{i}") for i in range(len(columns))]
+    picked = [
+        sql.SQL("{} AS {}").format(_group_key(column, g.period, time_zone, params), name)
+        for column, g, name in zip(columns, query.group_by, names, strict=True)
+    ]
+    number: sql.Composable = sql.SQL("NULL::numeric")
+    if query.column is not None:
+        column = _manifest_column(table, query.column)
+        if column.type not in _NUMBERS:
+            raise StoreParamError("figures need an integer or decimal column")
+        number = sql.SQL("{}::numeric").format(sql.Identifier(column.name))
+    picked.append(sql.SQL("{} AS v").format(number))
+    params.append(tenant)
+    condition = compile_where(table, query.where, params)
+    visible = access.predicate(params)
+
+    shown: list[sql.Composable] = []
+    order: list[sql.Composable] = []
+    for column, g, name in zip(columns, query.group_by, names, strict=True):
+        if g.period is not None:
+            shown.append(sql.SQL("to_char({}, 'YYYY-MM-DD')").format(name))
+        else:
+            shown.append(name)
+        # Byte order, so that ties do not depend on the collation of the database.
+        text = column.type in {ColumnType.TEXT, ColumnType.PRINCIPAL}
+        order.append(
+            sql.SQL('{} COLLATE "C" ASC NULLS LAST' if text else "{} ASC NULLS LAST").format(name)
+        )
+    if query.group_by and query.group_by[0].period is not None:
+        order[0] = sql.SQL("{} DESC NULLS LAST").format(names[0])
+    else:
+        order.insert(0, sql.SQL("r DESC"))
+    params.append(query.limit + 1)
+    statement = sql.SQL(
+        "SELECT {shown}r, n, s, lo, hi, "
+        "sum(r) OVER (), sum(n) OVER (), sum(s) OVER (), min(lo) OVER (), max(hi) OVER () "
+        "FROM (SELECT {keys}count(*) AS r, count(v) AS n, sum(v) AS s, min(v) AS lo, max(v) AS hi "
+        "FROM (SELECT {picked} FROM {source} WHERE _tenant = %s AND {condition} AND {visible}) "
+        "AS ty_rows {grouped}) AS ty_groups ORDER BY {order} LIMIT %s"
+    ).format(
+        shown=sql.SQL("").join(sql.SQL("{}, ").format(item) for item in shown),
+        keys=sql.SQL("").join(sql.SQL("{}, ").format(name) for name in names),
+        picked=sql.SQL(", ").join(picked),
+        source=source,
+        condition=condition,
+        visible=visible,
+        grouped=sql.SQL("GROUP BY {}").format(sql.SQL(", ").join(names)) if names else sql.SQL(""),
+        order=sql.SQL(", ").join(order),
+    )
+    return statement, params
+
+
+def _figure(value: Decimal | None, *, integer: bool) -> str | int | None:
+    """A figure as JSON: decimals as plain text, integers as numbers while they are exact."""
+    if value is None:
+        return None
+    if integer and abs(value) <= _SAFE_INTEGER:
+        return int(value)
+    return format(value, "f")
+
+
+def _figures(values: Sequence[Any], *, integer: bool) -> dict[str, Any]:
+    rows, n, *numbers = values
+    named = zip(("sum", "min", "max"), numbers, strict=True)
+    return {
+        "rows": int(rows or 0),
+        "n": int(n or 0),
+        **{name: _figure(value, integer=integer) for name, value in named},
+    }
+
+
+def _figure_result(table: StoreTable, query: FigureQuery, raw: Sequence[Any]) -> dict[str, Any]:
+    """The answer to one query from its rows (keys, five figures, five totals)."""
+    integer = (
+        query.column is not None and _column_map(table)[query.column].type is ColumnType.INTEGER
+    )
+    keys = len(query.group_by)
+    total = raw[0][keys + 5 :] if raw else (0, 0, None, None, None)
+    groups = [
+        {
+            "keys": [json_value(key) for key in record[:keys]],
+            **_figures(record[keys : keys + 5], integer=integer),
+        }
+        for record in (raw[: query.limit] if keys else [])
+    ]
+    return {
+        "groups": groups,
+        "truncated": len(raw) > query.limit,
+        "total": _figures(total, integer=integer),
+    }
 
 
 def _rows_digest(table: str, rows: Sequence[Any]) -> bytes:
@@ -438,6 +765,18 @@ def _row_values(table: StoreTable, row: Any) -> dict[str, Any]:
     return values
 
 
+def same_values(
+    table: StoreTable, typed: Mapping[str, Any], stored: Mapping[str, Any], columns: Iterable[str]
+) -> bool:
+    """Whether ``columns`` of a stored row still hold what somebody typed.
+
+    Compared as values, not as text: the database writes a number or a time in its
+    own way.
+    """
+    given = _row_values(table, dict(typed))
+    return all(given.get(name) == stored.get(name) for name in columns)
+
+
 # ---------------------------------------------------------------------------
 # Row labels
 # ---------------------------------------------------------------------------
@@ -449,17 +788,30 @@ _CLASS_ORDER = sql.SQL("ARRAY[{}]::text[]").format(
 
 class RowAccess:
     """Who reads: the classes up to their clearance, their groups and, for
-    ``rows: own``, the person whose rows alone are reachable."""
+    ``rows: own`` and ``rows: involved``, the person whose rows alone are reachable.
 
-    __slots__ = ("classes", "clearance", "groups", "owner_sub")
+    ``created`` names which rows the person created count: all of them, or only
+    those assigned to nobody (writing an entry somebody works on is not theirs
+    any more). ``assigned`` adds the rows assigned to the person.
+    """
+
+    __slots__ = ("assigned", "classes", "clearance", "created", "groups", "owner_sub")
 
     def __init__(
-        self, clearance: DataClass, groups: frozenset[str], owner_sub: str | None = None
+        self,
+        clearance: DataClass,
+        groups: frozenset[str],
+        owner_sub: str | None = None,
+        *,
+        assigned: bool = False,
+        created: Literal["all", "unassigned"] = "all",
     ) -> None:
         self.clearance = clearance
         self.classes = classes_up_to(clearance)
         self.groups = sorted(groups)
         self.owner_sub = owner_sub
+        self.assigned = assigned
+        self.created = created
 
     def label_predicate(self, params: list[Any]) -> sql.Composable:
         """SQL condition "this row's label is satisfied by the reader"."""
@@ -475,7 +827,13 @@ class RowAccess:
         if self.owner_sub is None:
             return sql.SQL("TRUE")
         params.append(self.owner_sub)
-        return sql.SQL("_owner_sub = %s")
+        rule = "_owner_sub = %s"
+        if self.created == "unassigned":
+            rule = "(_owner_sub = %s AND _assignee_sub IS NULL)"
+        if self.assigned:
+            params.append(self.owner_sub)
+            return sql.SQL("({} OR _assignee_sub = %s)").format(sql.SQL(rule))
+        return sql.SQL(rule)
 
     def predicate(self, params: list[Any]) -> sql.Composable:
         """Both conditions: the row scope and the label."""
@@ -483,9 +841,13 @@ class RowAccess:
         return sql.SQL("({} AND {})").format(scope, self.label_predicate(params))
 
     async def bind(self, conn: Any) -> None:
-        """Set the row-level policy's person for this transaction (own rows only)."""
+        """Set the row-level policies' person for this transaction (no ``rows: all``)."""
         if self.owner_sub is not None:
-            await conn.execute("SELECT set_config('papaia.owner_sub', %s, true)", (self.owner_sub,))
+            await conn.execute(
+                "SELECT set_config('papaia.owner_sub', %s, true), "
+                "set_config('papaia.assignee_sub', %s, true)",
+                (self.owner_sub, self.owner_sub if self.assigned else ""),
+            )
 
 
 #: Row-level policy on ``_owner_sub``: active only while the transaction names
@@ -495,6 +857,21 @@ _OWNER_RULE = sql.SQL(
     "COALESCE(current_setting('papaia.owner_sub', true), '') = '' "
     "OR _owner_sub = current_setting('papaia.owner_sub', true)"
 )
+
+#: Second policy, joined with OR: rows assigned to the person, only while the
+#: transaction names them as assignee as well (``rows: involved``).
+_ASSIGNEE_POLICY = "papaia_assigned_rows"
+_ASSIGNEE_RULE = sql.SQL(
+    "COALESCE(current_setting('papaia.assignee_sub', true), '') <> '' "
+    "AND _assignee_sub = current_setting('papaia.assignee_sub', true)"
+)
+
+#: Changes and confirmations kept per row; the first ones give way, the decision log keeps them all.
+MAX_TRAIL = 200
+
+#: Assignments per row. They never give way, so a row could grow without end; after this
+#: many it is not assigned again. Taking it back always works: one more step at most.
+MAX_ASSIGNMENT_STEPS = 500
 
 #: Every statement of one store operation sees the same snapshot, so the probe
 #: label covers exactly the rows the operation's predicate was evaluated on.
@@ -508,6 +885,43 @@ async def _serialized() -> AsyncIterator[None]:
         yield
     except pg_errors.SerializationFailure as exc:
         raise StoreConflictError("concurrent change, retry") from exc
+
+
+async def _time_left(conn: Any, deadline: float) -> None:
+    """Limit the next statement of this transaction to what is left until ``deadline``."""
+    left = max(1, int((deadline - time.monotonic()) * 1000))
+    await conn.execute("SELECT set_config('statement_timeout', %s, true)", (str(left),))
+
+
+class _FigureSlots:
+    """Limits calculations in this process and per person; whoever waits holds no connection."""
+
+    def __init__(self) -> None:
+        self._all = asyncio.Semaphore(FIGURE_SLOTS)
+        self._people: dict[str, tuple[asyncio.Semaphore, int]] = {}
+
+    @contextlib.asynccontextmanager
+    async def take(self, person: str) -> AsyncIterator[None]:
+        own, users = self._people.get(person, (asyncio.Semaphore(FIGURE_SLOTS_PER_PERSON), 0))
+        if users >= FIGURE_CALLS_PER_PERSON:
+            raise StoreBusyError("too many calculations")
+        self._people[person] = (own, users + 1)
+        try:
+            async with contextlib.AsyncExitStack() as held:
+                try:
+                    async with asyncio.timeout(FIGURES_TIMEOUT):
+                        # The person's place first: their other calls do not take a common one.
+                        await held.enter_async_context(own)
+                        await held.enter_async_context(self._all)
+                except TimeoutError as exc:
+                    raise StoreBusyError("too many calculations") from exc
+                yield
+        finally:
+            own, users = self._people[person]
+            if users == 1:
+                del self._people[person]
+            else:
+                self._people[person] = (own, users - 1)
 
 
 class LabelledRows:
@@ -530,6 +944,69 @@ class LabelledRows:
         self.next_token = next_token
         self.truncated = truncated
         self.probe_label = label
+
+
+@dataclass(frozen=True, slots=True)
+class TrailStep:
+    """One change of an assignable row: what, who and when (ADR-0104)."""
+
+    kind: Literal["assigned", "withdrawn", "changed", "confirmed"]
+    at: dt.datetime
+    by: str
+    #: The person an ``assigned`` step names.
+    to: str | None = None
+    #: The columns a ``changed`` or ``confirmed`` step wrote.
+    columns: tuple[str, ...] = ()
+
+    def to_json(self) -> dict[str, Any]:
+        value: dict[str, Any] = {"kind": self.kind, "at": self.at.isoformat(), "by": self.by}
+        if self.to is not None:
+            value["to"] = self.to
+        if self.columns:
+            value["columns"] = list(self.columns)
+        return value
+
+    @classmethod
+    def from_json(cls, value: Mapping[str, Any]) -> TrailStep:
+        return cls(
+            kind=value["kind"],
+            at=dt.datetime.fromisoformat(value["at"]),
+            by=value["by"],
+            to=value.get("to"),
+            columns=tuple(value.get("columns", ())),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Assignment:
+    """Whom a row is assigned to and what happened to it."""
+
+    owner_sub: str | None
+    assignee_sub: str | None
+    trail: tuple[TrailStep, ...]
+
+
+#: Whether a step ``ty_t.e`` gives the entry to somebody or takes it back.
+_GIVEN = sql.SQL("(ty_t.e->>'kind' IN ('assigned', 'withdrawn'))")
+
+#: Adds a step. Only the oldest changes and confirmations give way: whoever may
+#: confirm must not be able to push out who gave them the entry.
+_TRAIL_ADD = sql.SQL(
+    "_trail = (SELECT COALESCE(jsonb_agg(ty_s.e ORDER BY ty_s.n), '[]'::jsonb) FROM ("
+    "SELECT ty_t.e, ty_t.n, {given} AS given, "
+    "count(*) FILTER (WHERE NOT {given}) OVER (ORDER BY ty_t.n DESC) AS place "
+    "FROM jsonb_array_elements(COALESCE(_trail, '[]'::jsonb)) WITH ORDINALITY AS ty_t(e, n)"
+    ") AS ty_s WHERE ty_s.given OR ty_s.place < {most}) || %s::jsonb"
+).format(given=_GIVEN, most=sql.Literal(MAX_TRAIL))
+
+
+@dataclass(frozen=True, slots=True)
+class RowClaim:
+    """A row that is about to be handed over, and the mark it carries now."""
+
+    row: Mapping[str, Any]
+    label: Label
+    mark: FlowMark | None
 
 
 def _split_labels(names: list[str], raw: Sequence[Any]) -> tuple[list[dict[str, Any]], Label]:
@@ -566,6 +1043,9 @@ class AppStore:
         self._pool = pool
         self._erasure_role = erasure_role
         self._migrated: set[tuple[str, str, str]] = set()
+        self._figure_slots = _FigureSlots()
+        # Read at start-up: the first look at the directory takes about a tenth of a second.
+        _zones()
 
     async def _erasure_grantee(self, conn: Any) -> str | None:
         """The erasure role if it exists and is not the gateway's own role."""
@@ -658,6 +1138,7 @@ class AppStore:
                     conn, tenant=tenant, app_id=app_id, schema=schema, table=table
                 )
                 await self._ensure_owner_rows(conn, schema=schema, table=table)
+                await self._ensure_system_columns(conn, schema=schema, table=table)
         self._migrated.add(key)
 
     async def _ensure_label_columns(
@@ -745,6 +1226,48 @@ class AppStore:
                 )
             )
 
+    async def _ensure_system_columns(self, conn: Any, *, schema: str, table: StoreTable) -> None:
+        """Hand-over, assignment and trail for tables created before them (idempotent)."""
+        result = await conn.execute(
+            """
+            SELECT column_name FROM information_schema.columns
+            WHERE table_schema = %s AND table_name = %s
+            """,
+            (schema, table.name),
+        )
+        present = {row[0] for row in await result.fetchall()}
+        if not present:
+            return
+        qualified = sql.Identifier(schema, table.name)
+        for name, kind in (("_flow", "jsonb"), ("_assignee_sub", "text"), ("_trail", "jsonb")):
+            if name not in present:
+                await conn.execute(
+                    sql.SQL("ALTER TABLE {} ADD COLUMN {} {}").format(
+                        qualified, sql.Identifier(name), sql.SQL(kind)
+                    )
+                )
+        if table.assignment is None:
+            return
+        result = await conn.execute(
+            """
+            SELECT 1 FROM pg_policies
+            WHERE schemaname = %s AND tablename = %s AND policyname = %s
+            """,
+            (schema, table.name, _ASSIGNEE_POLICY),
+        )
+        if await result.fetchone() is None:
+            await conn.execute(
+                sql.SQL("CREATE POLICY {} ON {} USING ({}) WITH CHECK ({})").format(
+                    sql.Identifier(_ASSIGNEE_POLICY), qualified, _ASSIGNEE_RULE, _ASSIGNEE_RULE
+                )
+            )
+            # The task list asks every table for one person's entries.
+            await conn.execute(
+                sql.SQL(
+                    "CREATE INDEX ON {} (_assignee_sub) WHERE _assignee_sub IS NOT NULL"
+                ).format(qualified)
+            )
+
     async def _migrate_table(
         self,
         conn: Any,
@@ -776,6 +1299,9 @@ class AppStore:
                 sql.SQL("_owner_sub text"),
                 sql.SQL("_label text NOT NULL"),
                 sql.SQL("_readers jsonb NOT NULL DEFAULT '[]'::jsonb"),
+                sql.SQL("_flow jsonb"),
+                sql.SQL("_assignee_sub text"),
+                sql.SQL("_trail jsonb"),
             ] + [
                 sql.SQL("{} {}").format(sql.Identifier(c.name), sql.SQL(PG_TYPES[c.type]))
                 for c in table.columns
@@ -924,6 +1450,40 @@ class AppStore:
             label = label.join(item)
         return label
 
+    async def _behind(  # noqa: PLR0913 - the parts of one position
+        self,
+        conn: Any,
+        *,
+        tenant: str,
+        source: sql.Composable,
+        access: RowAccess,
+        shown: Sequence[uuid.UUID],
+        params: list[Any],
+    ) -> sql.Composable | None:
+        """Condition "entered before the last of ``shown`` that is left"; ``None`` if none is.
+
+        ``shown`` are the rows at the end of the page before, without a gap. Those
+        behind the one that is left are gone, so nothing repeats and nothing is
+        left out.
+
+        The position is read from the database and not from the token, because a
+        token is readable for the app. A row the caller may not see counts as gone.
+        """
+        lookup: list[Any] = [tenant, list(shown)]
+        visible = access.predicate(lookup)
+        result = await conn.execute(
+            sql.SQL(
+                "SELECT _created_at, id FROM {} WHERE _tenant = %s AND id = ANY(%s) AND {} "
+                "ORDER BY _created_at, id LIMIT 1"
+            ).format(source, visible),
+            lookup,
+        )
+        row = await result.fetchone()
+        if row is None:
+            return None
+        params.extend([row[0], row[1]])
+        return sql.SQL("(_created_at, {}.id) < (%s, %s)").format(source)
+
     async def query(
         self,
         *,
@@ -942,24 +1502,101 @@ class AppStore:
         the returned ones: an empty page or a missing page token answers a
         question about the rows that did not match.
         """
-        offset = decode_page_token(page_token, table.name, where, order_by)
+        return await self._page_of(
+            tenant=tenant,
+            app_id=app_id,
+            table=table,
+            where=where,
+            order_by=order_by,
+            limit=limit,
+            page_token=page_token,
+            access=access,
+            newest_first=False,
+        )
+
+    async def newest(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        where: Any,
+        limit: int,
+        page_token: str | None,
+        access: RowAccess,
+    ) -> LabelledRows:
+        """As :meth:`query`, starting with the row entered last (``newest_first``).
+
+        The next page starts behind the last row of this one that still exists.
+        When the last :data:`_ANCHORS` rows are all gone, paging starts again at
+        the newest row: rows may then come twice, but none is left out. How many
+        of the rows shown are left is not known, so counting could skip some.
+        """
+        return await self._page_of(
+            tenant=tenant,
+            app_id=app_id,
+            table=table,
+            where=where,
+            order_by=None,
+            limit=limit,
+            page_token=page_token,
+            access=access,
+            newest_first=True,
+        )
+
+    async def _page_of(  # noqa: PLR0913 - one argument per part of the request
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        where: Any,
+        order_by: Any,
+        limit: int,
+        page_token: str | None,
+        access: RowAccess,
+        newest_first: bool,
+    ) -> LabelledRows:
+        """One page in either order, with label and count of withheld rows from one snapshot."""
+        bound_to = _NEWEST_FIRST if newest_first else order_by
+        offset = decode_page_token(page_token, table.name, where, bound_to)
+        after = page_after(page_token, table.name, where, bound_to)
+        before = page_before(page_token, table.name, where, bound_to)
+        source = sql.Identifier(schema_name(app_id), table.name)
         params: list[Any] = [tenant]
         condition = compile_where(table, where, params)
         visible = access.predicate(params)
-        order = compile_order(table, order_by)
-        params.extend([limit + 1, offset])
-        statement = sql.SQL(
-            "SELECT {} FROM {} WHERE _tenant = %s AND {} AND {} ORDER BY {} LIMIT %s OFFSET %s"
-        ).format(
-            self._select_list(table),
-            sql.Identifier(schema_name(app_id), table.name),
-            condition,
-            visible,
-            order,
+        # By the column itself: the bare name ``id`` would mean the text of the select list.
+        order: sql.Composable = sql.SQL("{} ASC").format(
+            sql.Identifier(schema_name(app_id), table.name, "id")
         )
+        if newest_first:
+            order = sql.SQL("_created_at DESC, {}.id DESC").format(source)
+        elif order_by:
+            order = compile_order(table, order_by)
         async with self._pool.connection() as conn, conn.transaction():
             await conn.execute(_SNAPSHOT)
             await access.bind(conn)
+            behind: sql.Composable | None = sql.SQL("TRUE")
+            if after is not None and newest_first:
+                behind = await self._behind(
+                    conn,
+                    tenant=tenant,
+                    source=source,
+                    access=access,
+                    shown=[*before, after],
+                    params=params,
+                )
+                if behind is None:
+                    behind, after, offset = sql.SQL("TRUE"), None, 0
+            elif after is not None:
+                behind = sql.SQL("id > %s")
+                params.append(after)
+            params.extend([limit + 1, 0 if after is not None else offset])
+            statement = sql.SQL(
+                "SELECT {} FROM {} WHERE _tenant = %s AND {} AND {} AND {} "
+                "ORDER BY {} LIMIT %s OFFSET %s"
+            ).format(self._select_list(table), source, condition, visible, behind, order)
             result = await conn.execute(statement, params)
             names = [d.name for d in result.description or []]
             raw = await result.fetchall()
@@ -971,11 +1608,82 @@ class AppStore:
             )
         rows, label = _split_labels(names, raw[:limit])
         next_token = (
-            encode_page_token(offset + limit, table.name, where, order_by)
+            encode_page_token(
+                offset + limit,
+                table.name,
+                where,
+                bound_to,
+                after=None if order_by else str(rows[-1]["id"]),
+                before=[str(row["id"]) for row in rows[-_ANCHORS:-1]] if newest_first else (),
+            )
             if len(raw) > limit and offset + limit <= MAX_OFFSET
             else None
         )
         return LabelledRows(rows, label.join(probe), withheld=withheld, next_token=next_token)
+
+    async def aggregate(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        queries: Sequence[FigureQuery],
+        time_zone: str,
+        access: RowAccess,
+        person: str,
+    ) -> LabelledFigures:
+        """Counts, sums, extremes and groups over every row the reader may see.
+
+        All queries read one snapshot, so that a total fits its groups. The label
+        is the one :meth:`query` reports: the join of every visible row's label,
+        also when nothing matches. Together the statements have
+        :data:`FIGURES_TIMEOUT` seconds; one that is cut off raises
+        :class:`StoreBusyError`, and so does one that waits as long for its turn
+        (:data:`FIGURE_SLOTS`, for ``person`` :data:`FIGURE_SLOTS_PER_PERSON`).
+        """
+        if not 1 <= len(queries) <= MAX_FIGURE_QUERIES:
+            raise StoreParamError("1 to 8 queries")
+        if not _known_zone(time_zone):
+            raise StoreParamError("unknown time zone")
+        source = sql.Identifier(schema_name(app_id), table.name)
+        statements = [
+            compile_figures(source, table, query, tenant=tenant, time_zone=time_zone, access=access)
+            for query in queries
+        ]
+        filters = {json.dumps(q.where, sort_keys=True): q.where for q in queries}
+        results: list[dict[str, Any]] = []
+        withheld = 0
+        try:
+            async with (
+                self._figure_slots.take(person),
+                self._pool.connection() as conn,
+                conn.transaction(),
+            ):
+                deadline = time.monotonic() + FIGURES_TIMEOUT
+                await conn.execute(_SNAPSHOT)
+                await access.bind(conn)
+                for query, (statement, params) in zip(queries, statements, strict=True):
+                    await _time_left(conn, deadline)
+                    result = await conn.execute(statement, params)
+                    results.append(_figure_result(table, query, await result.fetchall()))
+                for where in filters.values():
+                    # The queries may hide the same rows, so the largest number is
+                    # recorded instead of a sum that counts them several times.
+                    await _time_left(conn, deadline)
+                    hidden = await self._withheld(
+                        conn, tenant=tenant, app_id=app_id, table=table, where=where, access=access
+                    )
+                    withheld = max(withheld, hidden)
+                await _time_left(conn, deadline)
+                label = await self._probe_label(
+                    conn, tenant=tenant, app_id=app_id, table=table, access=access
+                )
+        except pg_errors.QueryCanceled as exc:
+            raise StoreBusyError("figures took too long") from exc
+        except pg_errors.InvalidParameterValue as exc:
+            # A zone this server's Python knows and its PostgreSQL does not.
+            raise StoreParamError("unknown time zone") from exc
+        return LabelledFigures(results, label, withheld)
 
     async def select_all(
         self,
@@ -1047,6 +1755,33 @@ class AppStore:
                 owner_sub=owner_sub,
             )
 
+    async def _own_receipt(  # noqa: PLR0913 - the parts of one receipt
+        self,
+        conn: Any,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        key: uuid.UUID,
+        digest: bytes,
+        owner_sub: str,
+    ) -> bool:
+        """Whether a receipt under the bare key, as written before keys counted per
+        person, is about this person's entry: it may still wait on their device.
+
+        An entry deleted since names nobody any more. Then the same key for exactly
+        the same content is the same entry sent once more, and it stays deleted.
+        """
+        result = await conn.execute(
+            sql.SQL(
+                "SELECT 1 FROM gateway.offline_receipts r LEFT JOIN {} t ON r.ids ? t.id::text "
+                "WHERE r.tenant_id = %s AND r.app_id = %s AND r.entry_id = %s "
+                "AND (t._owner_sub = %s OR (t.id IS NULL AND r.rows_digest = %s)) LIMIT 1"
+            ).format(sql.Identifier(schema_name(app_id), table.name)),
+            (tenant, app_id, key, owner_sub, digest),
+        )
+        return await result.fetchone() is not None
+
     async def insert_once(  # noqa: PLR0913 - one argument per insert fact
         self,
         *,
@@ -1060,7 +1795,7 @@ class AppStore:
         key: uuid.UUID,
         now: dt.datetime,
     ) -> tuple[list[str], bool]:
-        """Insert at most once per ``(tenant, app, key)``; returns ``(ids, duplicate)``.
+        """Insert at most once per ``(tenant, app, person, key)``; ``(ids, duplicate)``.
 
         The shell sends the same key for the first (online) attempt and for a
         replay from its offline queue (C2). The receipt in
@@ -1068,11 +1803,22 @@ class AppStore:
         rows, so a crash between the two leaves neither, and a concurrent
         second request with the same key waits on the receipt's primary key
         and then answers with the first request's ids instead of inserting.
-        A key reused for different rows is refused (``StoreParamError``).
+        A key reused for different rows is refused (``StoreParamError``). The
+        key counts for one person: whoever learns it finds nobody else's entry.
         """
         prepared = [_row_values(table, row) for row in rows]
         digest = _rows_digest(table.name, rows)
         async with self._pool.connection() as conn, conn.transaction():
+            if not await self._own_receipt(
+                conn,
+                tenant=tenant,
+                app_id=app_id,
+                table=table,
+                key=key,
+                digest=digest,
+                owner_sub=owner_sub,
+            ):
+                key = uuid.uuid5(key, owner_sub)
             claimed = await conn.execute(
                 """
                 INSERT INTO gateway.offline_receipts
@@ -1190,6 +1936,7 @@ class AppStore:
         values: Mapping[str, Any],
         access: RowAccess,
         label: Label,
+        step: TrailStep | None = None,
     ) -> WriteResult:
         """Update matching rows the writer may see; their labels rise to include the label.
 
@@ -1197,6 +1944,7 @@ class AppStore:
         probe label (frame label joined with every visible row). Rows whose
         own label is below that are refused (:class:`StoreWriteDownError`):
         changing them would signal the frame's data to their readers.
+        ``step`` is written into the trail of every changed row.
         """
         prepared = _row_values(table, dict(values))
         compile_where(table, where, [], required=True)  # validate before reading labels
@@ -1229,8 +1977,11 @@ class AppStore:
                         "'[]'::jsonb) FROM (SELECT jsonb_array_elements(_readers) "
                         "UNION SELECT jsonb_array_elements(%s::jsonb)) AS ty_e(e))"
                     ),
+                    *([] if step is None else [_TRAIL_ADD]),
                 ]
             )
+            if step is not None:
+                params.append(Jsonb([step.to_json()]))
             params.append(tenant)
             condition = compile_where(table, where, params, required=True)
             visible = access.predicate(params)
@@ -1239,6 +1990,237 @@ class AppStore:
             )
             result = await conn.execute(statement, params)
             return WriteResult(int(result.rowcount), probe)
+
+    async def claim_flow(  # noqa: PLR0913 - one argument per part of the request
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        row_id: str,
+        access: RowAccess,
+        decide: Callable[[RowClaim], FlowMark | None],
+    ) -> FlowMark | None:
+        """Lock one row and let ``decide`` set its mark before anything is sent.
+
+        ``decide`` gets the row and its mark and returns the mark to write, or
+        ``None`` to leave the row as it is; whatever it raises leaves the row
+        unchanged. The lock makes two calls for the same row one after the
+        other, and the mark is committed before the start leaves the gateway:
+        a crash afterwards leaves ``sent``, never a row that looks untouched.
+        Returns ``None`` when the caller may not see the row.
+        """
+        source = sql.Identifier(schema_name(app_id), table.name)
+        params: list[Any] = [tenant, _row_id(row_id)]
+        visible = access.predicate(params)
+        columns = sql.SQL(", ").join([sql.Identifier(c.name) for c in table.columns])
+        async with self._pool.connection() as conn, conn.transaction():
+            await access.bind(conn)
+            result = await conn.execute(
+                sql.SQL(
+                    "SELECT _label, _readers, _flow, {} FROM {} "
+                    "WHERE _tenant = %s AND id = %s AND {} FOR UPDATE"
+                ).format(columns, source, visible),
+                params,
+            )
+            found = await result.fetchone()
+            if found is None:
+                return None
+            data_class, readers, stored, *values = found
+            mark = FlowMark.from_json(stored)
+            claim = RowClaim(
+                row=dict(zip([c.name for c in table.columns], values, strict=True)),
+                label=Label.from_json({"class": data_class, "readers": readers}),
+                mark=mark,
+            )
+            wanted = decide(claim)
+            if wanted is None:
+                return mark
+            await conn.execute(
+                sql.SQL("UPDATE {} SET _flow = %s WHERE _tenant = %s AND id = %s").format(source),
+                (Jsonb(wanted.to_json()), tenant, _row_id(row_id)),
+            )
+            return wanted
+
+    async def settle_flow(
+        self, *, tenant: str, app_id: str, table: StoreTable, row_id: str, mark: FlowMark
+    ) -> None:
+        """Write the outcome of an attempt; a started row never changes again.
+
+        A refusal counts only for the attempt it belongs to (``mark.at``): a late
+        one must not open a row that a newer attempt has sent.
+        """
+        async with self._pool.connection() as conn:
+            await conn.execute(
+                sql.SQL(
+                    "UPDATE {} SET _flow = %s WHERE _tenant = %s AND id = %s "
+                    "AND _flow->>'state' IS DISTINCT FROM 'started' "
+                    "AND (%s OR _flow->>'at' = %s)"
+                ).format(sql.Identifier(schema_name(app_id), table.name)),
+                (
+                    Jsonb(mark.to_json()),
+                    tenant,
+                    _row_id(row_id),
+                    mark.state == "started",
+                    mark.at.isoformat(),
+                ),
+            )
+
+    async def flow_marks(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        ids: Sequence[str],
+        access: RowAccess,
+        owner_sub: str,
+    ) -> tuple[dict[str, tuple[FlowMark | None, bool]], Label]:
+        """``{row id: (mark, whether the caller entered it)}`` of the rows the
+        caller may see, and the label the answer depends on."""
+        params: list[Any] = [owner_sub, tenant, [_row_id(i) for i in ids]]
+        visible = access.predicate(params)
+        async with self._pool.connection() as conn, conn.transaction():
+            await conn.execute(_SNAPSHOT)
+            await access.bind(conn)
+            result = await conn.execute(
+                sql.SQL(
+                    "SELECT id::text, _flow, COALESCE(_owner_sub = %s, false) FROM {} "
+                    "WHERE _tenant = %s AND id = ANY(%s) AND {}"
+                ).format(sql.Identifier(schema_name(app_id), table.name), visible),
+                params,
+            )
+            rows = await result.fetchall()
+            label = await self._probe_label(
+                conn, tenant=tenant, app_id=app_id, table=table, access=access
+            )
+        return {str(r[0]): (FlowMark.from_json(r[1]), bool(r[2])) for r in rows}, label
+
+    async def assign(  # noqa: PLR0913 - one argument per part of the request
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        row_id: str,
+        access: RowAccess,
+        assignee: str | None,
+        label: Label,
+        by: str,
+        now: dt.datetime,
+    ) -> bool:
+        """Assign one row to a person or to nobody; ``False`` when the caller cannot see it.
+
+        The confirmation belongs to the person who gave it, so its columns are
+        emptied when somebody else gets the row. Naming the same person again
+        changes nothing.
+
+        The choice of a person says something to them, so a frame that saw
+        more than the row may show cannot make it (:class:`StoreWriteDownError`),
+        as for an update. The row counts with the class of its table at least.
+        """
+        if table.assignment is None:
+            raise StoreParamError("the entries of this table are not assigned")
+        source = sql.Identifier(schema_name(app_id), table.name)
+        params: list[Any] = [tenant, _row_id(row_id)]
+        visible = access.predicate(params)
+        async with self._pool.connection() as conn, conn.transaction():
+            await access.bind(conn)
+            result = await conn.execute(
+                sql.SQL(
+                    "SELECT _assignee_sub, _label, _readers, "
+                    "(SELECT count(*) FROM jsonb_array_elements(COALESCE(_trail, '[]'::jsonb)) "
+                    "AS ty_t(e) WHERE {given}) FROM {source} "
+                    "WHERE _tenant = %s AND id = %s AND {visible} FOR UPDATE"
+                ).format(source=source, visible=visible, given=_GIVEN),
+                params,
+            )
+            found = await result.fetchone()
+            if found is None:
+                return False
+            row = Label.from_json({"class": found[1], "readers": found[2]}).join(
+                Label(table.effective_class)
+            )
+            if not label.flows_to(row):
+                raise StoreWriteDownError(label.join(row))
+            if found[0] == assignee:
+                return True
+            if assignee is not None and found[3] >= MAX_ASSIGNMENT_STEPS:
+                raise StoreLimitError("the entry was assigned too often")
+            step = TrailStep("withdrawn" if assignee is None else "assigned", now, by, assignee)
+            emptied = sql.SQL("").join(
+                sql.SQL("{} = NULL, ").format(sql.Identifier(name))
+                for name in table.assignment.confirm
+            )
+            await conn.execute(
+                sql.SQL(
+                    "UPDATE {} SET {}_assignee_sub = %s, _label = %s, _updated_at = now(), {} "
+                    "WHERE _tenant = %s AND id = %s"
+                ).format(source, emptied, _TRAIL_ADD),
+                (assignee, row.data_class.value, Jsonb([step.to_json()]), tenant, _row_id(row_id)),
+            )
+            return True
+
+    async def assignments(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        ids: Sequence[str],
+        access: RowAccess,
+    ) -> tuple[dict[str, Assignment], Label]:
+        """Assignment and trail of the rows the caller may see, and the answer's label."""
+        params: list[Any] = [tenant, [_row_id(i) for i in ids]]
+        visible = access.predicate(params)
+        async with self._pool.connection() as conn, conn.transaction():
+            await conn.execute(_SNAPSHOT)
+            await access.bind(conn)
+            result = await conn.execute(
+                sql.SQL(
+                    "SELECT id::text, _owner_sub, _assignee_sub, _trail FROM {} "
+                    "WHERE _tenant = %s AND id = ANY(%s) AND {}"
+                ).format(sql.Identifier(schema_name(app_id), table.name), visible),
+                params,
+            )
+            rows = await result.fetchall()
+            label = await self._probe_label(
+                conn, tenant=tenant, app_id=app_id, table=table, access=access
+            )
+        return {
+            str(row_id): Assignment(
+                owner, assignee, tuple(TrailStep.from_json(step) for step in trail or ())
+            )
+            for row_id, owner, assignee, trail in rows
+        }, label
+
+    async def references(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        attachment_id: str,
+        access: RowAccess,
+    ) -> bool:
+        """Whether a row the caller may see holds this photo."""
+        columns = [c.name for c in table.columns if c.type is ColumnType.ATTACHMENT]
+        if not columns:
+            return False
+        params: list[Any] = [tenant, *([_row_id(attachment_id)] * len(columns))]
+        holds = sql.SQL(" OR ").join(
+            [sql.SQL("{} = %s").format(sql.Identifier(name)) for name in columns]
+        )
+        visible = access.predicate(params)
+        async with self._pool.connection() as conn, conn.transaction():
+            await access.bind(conn)
+            result = await conn.execute(
+                sql.SQL("SELECT 1 FROM {} WHERE _tenant = %s AND ({}) AND {} LIMIT 1").format(
+                    sql.Identifier(schema_name(app_id), table.name), holds, visible
+                ),
+                params,
+            )
+            return await result.fetchone() is not None
 
     async def delete(  # noqa: PLR0913 - one argument per part of the request
         self,

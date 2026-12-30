@@ -73,6 +73,48 @@ for (const name of TEMPLATES) {
   });
 }
 
+/** Templates rendered by the block runtime. */
+const BLOCK_TEMPLATES = ["management-dashboard", "wall-display", "voice-app"] as const;
+
+for (const name of BLOCK_TEMPLATES) {
+  test.describe(`${name}: block runtime`, () => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      test(`shows its figures without errors, reflows and is accessible (${colorScheme})`, async ({ page }, info) => {
+        await page.emulateMedia({ colorScheme });
+        const errors: string[] = [];
+        page.on("console", (message) => {
+          if (message.type() === "error") errors.push(message.text());
+        });
+        page.on("pageerror", (error) => errors.push(error.message));
+        const frame = await openApp(page, { app: `templates/${name}` });
+        await expect(frame.locator(".pb-block").first()).toBeVisible();
+        await expect(frame.locator(".pb-state-loading")).toHaveCount(0);
+        await expect(frame.locator(".pb-state-error")).toHaveCount(0);
+        expect((await shellState(page)).securityEvents).toEqual([]);
+        expect(errors).toEqual([]);
+        await info.attach(name, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+        // axe reads the stylesheets again, which the app CSP refuses: its errors are not the app's.
+        const results = await new AxeBuilder({ page }).include("#app-frame").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+        await page.setViewportSize({ width: 320, height: 640 });
+        expect(await frame.locator("html").evaluate((root) => root.scrollWidth - root.clientWidth)).toBeLessThanOrEqual(0);
+      });
+    }
+  });
+}
+
+test("voice-app: a typed command opens a page", async ({ page }) => {
+  const frame = await openApp(page, { app: "templates/voice-app" });
+  const bar = frame.locator(".pb-voice");
+  const title = frame.locator(".pb-title");
+  const first = await title.textContent();
+  const other = await frame.locator(".pb-tab:not(.pb-tab-active)").first().textContent();
+  await bar.locator("input").fill(other ?? "");
+  await bar.locator("input").press("Enter");
+  await expect(title).toHaveText(other ?? "");
+  expect(other).not.toBe(first);
+});
+
 test.describe("form-capture", () => {
   // The fixture user is German (de-DE), so the template speaks German.
   test("asks the shell for a photo, reads it back and shows it (S6)", async ({ page }) => {

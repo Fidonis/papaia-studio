@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-14
 decision-makers: papaia Studio maintainers
 consulted: specification §3, §4, §8; ADR-0008, ADR-0013, ADR-0020, ADR-0022; RFC 8628, RFC 7662, RFC 8693, RFC 7009, RFC 8414
@@ -139,7 +139,7 @@ audience, exchange), ``test_auth.py`` (step-up login), ``test_builder.py``
 
 ## More information
 
-Deferred: per-tenant builder clients from the policy bundle (``kind:
-BuilderClient``) as additional OAuth clients, dynamic client registration for
+Per-tenant builder clients (``kind: BuilderClient``) as additional OAuth clients
+came with [ADR-0099](0099-registered-chat-clients.md). Deferred: dynamic client registration for
 MCP hosts, an administrator view of all grants of a person, and streaming
 builder answers.

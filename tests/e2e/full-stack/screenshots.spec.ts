@@ -5,6 +5,11 @@
  * `PAPAIA_STUDIO_E2E_SCREENSHOT_LOCALES` lists the languages (comma separated,
  * default `en`); the German guides link the `de` set.
  *
+ * The last block shows the three kinds of block apps (dashboard, display,
+ * voice) built from their templates, as `app-<kind>-<scheme>-<device>.png`; it
+ * needs the speech overlay (`make speech-test-up`), without which a voice app
+ * has no microphone to show. `-g "app kinds"` renders only these.
+ *
  * Runs only with PAPAIA_STUDIO_E2E_SCREENSHOTS=1 and only in Chromium (the pages
  * look the same in every engine; one set is enough). The stack must hold
  * synthetic data only: the development realm's fictitious people, the demo
@@ -16,7 +21,7 @@ import { join } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { Api, CONSOLE_ROUTES, REPO_ROOT, requireStack, signIn, USERS, type DevUser } from "./stack.ts";
+import { Api, CONSOLE_ROUTES, publishTemplate, REPO_ROOT, requireStack, seedDemoConnector, signIn, USERS, type DevUser } from "./stack.ts";
 
 const LOCALES = (process.env["PAPAIA_STUDIO_E2E_SCREENSHOT_LOCALES"] ?? "en")
   .split(",")
@@ -42,7 +47,7 @@ test.beforeAll(({ browserName }) => {
 });
 
 async function settle(page: Page): Promise<void> {
-  await expect(page.locator("main h1").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 20_000 });
   await page.waitForLoadState("networkidle");
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });
   // Let entrance transitions finish so images are stable.
@@ -84,4 +89,53 @@ for (const locale of LOCALES) {
       });
     }
   }
+}
+
+/** Names and addresses of the pictured apps per language; the address carries the run, the picture does not show it. */
+const APP_KINDS = [
+  { kind: "dashboard", template: "management-dashboard", name: { de: "Umsatz und Rechnungen", en: "Revenue and invoices" } },
+  { kind: "display", template: "wall-display", name: { de: "Rechnungen im Büro", en: "Invoices in the office" } },
+  { kind: "voice", template: "voice-app", name: { de: "Kundennotizen per Sprache", en: "Customer notes by voice" } },
+] as const;
+
+/** Taller than a screen: an app scrolls inside its frame, which a full-page picture does not open up. */
+const APP_DEVICES = { desktop: { width: 1440, height: 1500 }, mobile: { width: 390, height: 1500 } } as const;
+
+for (const locale of LOCALES.filter((l) => l === "de" || l === "en")) {
+  test(`screenshots ${locale} of the app kinds`, async ({ browser }) => {
+    const admin = await signIn(browser, USERS.admin);
+    await seedDemoConnector(new Api(admin));
+    await admin.context().close();
+    const run = Date.now().toString(36);
+    for (const { kind, template, name } of APP_KINDS) {
+      const author = await signIn(browser, USERS.authorQ3);
+      const app = await publishTemplate(new Api(author), template, `picture-${kind}-${locale}-${run}`, { locale, name: name[locale] });
+      const state = await author.context().storageState();
+      await author.context().close();
+      for (const scheme of ["light", "dark"] as const) {
+        for (const [device, viewport] of Object.entries(kind === "display" ? { desktop: { width: 1920, height: 1080 } } : APP_DEVICES)) {
+          const context = await browser.newContext({ storageState: state, ignoreHTTPSErrors: true, baseURL: new URL(author.url()).origin, locale: BROWSER_LOCALE[locale] ?? locale, colorScheme: scheme, viewport });
+          const page = await context.newPage();
+          await page.goto(`/a/${app.slug}${kind === "display" ? "?view=display" : ""}`);
+          const frame = page.frameLocator('iframe[name^="ty:"]');
+          await expect(frame.locator(".pb-kpi-value").first()).toBeVisible({ timeout: 30_000 });
+          await expect(frame.locator(".pb-state-loading")).toHaveCount(0);
+          await expect(frame.locator(".pb-state-error")).toHaveCount(0);
+          const picture = async (what: string): Promise<void> => {
+            // Charts are drawn with a short animation.
+            await page.waitForTimeout(1_500);
+            await page.screenshot({ path: join(outDir(locale), `app-${what}-${scheme}-${device}.png`), animations: "disabled" });
+          };
+          await picture(kind);
+          if (kind === "voice") {
+            await page.setViewportSize(DEVICES[device === "mobile" ? "mobile" : "desktop"]);
+            await frame.locator(".pb-voice-mic").click();
+            await expect(page.getByRole("dialog")).toBeVisible();
+            await picture("voice-dialog");
+          }
+          await context.close();
+        }
+      }
+    }
+  });
 }

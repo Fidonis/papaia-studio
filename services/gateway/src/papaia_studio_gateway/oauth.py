@@ -15,6 +15,12 @@ gateway issues them *opaque* bearer tokens:
   token (audience: its resource URL) for one whose audience is the
   control-plane API. Both belong to the same grant; revoking it kills both.
 * **Revocation** (RFC 7009), and a list of a person's own grants in the shell.
+* **The platform's person token** (ADR-0094): in the papaia stack the builder
+  MCP server may also present the token the workplace exchanged for a person.
+  Only introspection and exchange by that server accept it; it opens an
+  internal grant that ends with the token, never yields a refresh token and is
+  no device sign-in of the person. :meth:`OAuthServer.introspect`, which the
+  API proxy uses, never accepts it.
 
 Every grant carries a **channel** (``ty_channel``): ``cli`` or ``builder``.
 Tokens of these channels can only reach an allowlist of control-plane routes
@@ -34,6 +40,23 @@ existing snapshot is kept (fail open for at most the refresh interval plus
 the outage, never past the grant's absolute lifetime), because a
 control-plane restart must not sign out every command-line user.
 
+**The switches for builder clients** are asked for the person's tenant wherever a
+grant of the channel ``builder`` is used (:meth:`OAuthServer.client_access`): first
+the tenant's switch (preset ``builder_clients_enabled``), then the registration of
+the one program (ADR-0099). Confirmation, device code, refresh and exchange refuse
+here, the API proxy asks for every request, and introspection tells the builder
+server (``ty_builder_clients``). Grants are not revoked: they work again when the
+switch is turned on within their lifetime. A policy or registry that cannot be read
+counts as off. The workplace has no registration and keeps its reading tools
+(:func:`papaia_studio_core.channels.builder_reads`), so its exchange stays open.
+
+**Registered chat clients** (ADR-0099) use the same device sign-in under their own
+id and name. The start knows no person yet and looks the id up for the default
+tenant; every later step asks the person's tenant. The ceiling in force is the
+lowest of grant, registration and ``internal``, worked out at each use and never
+written back: a lowered ceiling binds running tokens, a raised one goes no further
+than what the person confirmed.
+
 Tokens are random 256-bit values stored as SHA-256 digests.
 """
 
@@ -41,6 +64,7 @@ from __future__ import annotations
 
 import secrets
 import uuid
+from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
@@ -50,9 +74,23 @@ from typing import Any, Protocol
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
+from papaia_studio_core.channels import (
+    BUILTIN_BUILDER_CLIENT,
+    RESERVED_BUILDER_CLIENTS,
+    BuilderClients,
+)
 from papaia_studio_core.classes import DataClass, parse_data_class
+from papaia_studio_core.messages import message
 from papaia_studio_gateway.claims import Identity
+from papaia_studio_gateway.controlplane import BuilderRegistration
 from papaia_studio_gateway.crypto import constant_time_equals, token_digest
+from papaia_studio_gateway.platform_builder import (
+    BUILDER_AUDIENCE,
+    WORKPLACE_CLIENT_ID,
+    PlatformBuilderTokens,
+    PlatformTokenError,
+    looks_like_jwt,
+)
 
 __all__ = [
     "ACCESS_TOKEN_TYPE",
@@ -80,6 +118,8 @@ ACCESS_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:access_token"  # noqa: S10
 USER_CODE_ALPHABET = "BCDFGHJKMNPQRSTVWXZ"
 USER_CODE_LENGTH = 8
 MAX_BUILDER_CEILING = DataClass.INTERNAL
+#: API tokens of platform grants a process hands out again (memory bound).
+_ISSUED_MAX = 2048
 
 
 class Channel(StrEnum):
@@ -94,7 +134,13 @@ class OAuthError(Exception):
     """An RFC 6749 error response (``error`` code, HTTP status)."""
 
     def __init__(
-        self, error: str, description: str = "", status: int = 400, *, event: str | None = None
+        self,
+        error: str,
+        description: str = "",
+        status: int = 400,
+        *,
+        event: str | None = None,
+        grant: Grant | None = None,
     ) -> None:
         super().__init__(error)
         self.error = error
@@ -102,6 +148,9 @@ class OAuthError(Exception):
         self.status = status
         #: Security event to record for this failure (for example token reuse).
         self.event = event
+        #: Tenant and program the event is about, where the request names neither.
+        self.tenant = grant.tenant if grant else None
+        self.client_id = grant.client_id if grant else None
 
     def body(self) -> dict[str, str]:
         """JSON body; descriptions are fixed texts, never input echoes."""
@@ -148,6 +197,8 @@ class OAuthSettings:
     verification_path: str = "/gw/v1/oauth/device"
     #: Maximum age of a grant's identity snapshot (M6, 60..3600).
     grant_refresh_seconds: int = 900
+    #: Whose registrations the start of a device sign-in reads: no person is known yet.
+    default_tenant: str = "default"
 
 
 @dataclass(frozen=True, slots=True)
@@ -244,7 +295,7 @@ class OAuthStore(Protocol):
         ...
 
     async def grants_of(self, tenant: str, sub: str) -> list[Grant]:
-        """Grants of one person (newest first)."""
+        """Device sign-ins of one person (newest first), without internal platform grants."""
         ...
 
     async def put_token(self, token: TokenRecord) -> None:
@@ -321,7 +372,11 @@ class MemoryOAuthStore:
     async def grants_of(self, tenant: str, sub: str) -> list[Grant]:
         """Of one person."""
         return sorted(
-            (g for g in self.grants.values() if g.tenant == tenant and g.sub == sub),
+            (
+                g
+                for g in self.grants.values()
+                if g.tenant == tenant and g.sub == sub and g.client_id != WORKPLACE_CLIENT_ID
+            ),
             key=lambda g: g.created_at,
             reverse=True,
         )
@@ -565,9 +620,10 @@ class PostgresOAuthStore:
             result = await conn.execute(
                 (
                     f"SELECT {_GRANT_COLUMNS} FROM gateway.oauth_grants "  # noqa: S608
-                    "WHERE tenant_id = %s AND sub = %s ORDER BY created_at DESC LIMIT 100"
+                    "WHERE tenant_id = %s AND sub = %s AND client_id <> %s "
+                    "ORDER BY created_at DESC LIMIT 100"
                 ).encode(),
-                (tenant, sub),
+                (tenant, sub, WORKPLACE_CLIENT_ID),
             )
             rows = await result.fetchall()
         return [_grant_from_row(r) for r in rows]
@@ -661,6 +717,10 @@ PrincipalLookup = Callable[
 ]
 
 
+#: Tenant to its registered chat clients by client id; ``None`` when unread.
+RegistryLookup = Callable[[str], Awaitable[Mapping[str, BuilderRegistration] | None]]
+
+
 class OAuthServer:
     """Protocol logic; HTTP framing lives in :mod:`papaia_studio_gateway.oauth_routes`."""
 
@@ -672,12 +732,21 @@ class OAuthServer:
         *,
         principal_lookup: PrincipalLookup | None = None,
         on_deprovisioned: Callable[[Grant], None] | None = None,
+        platform_tokens: PlatformBuilderTokens | None = None,
+        builder_clients: Callable[[str], Awaitable[BuilderClients]] | None = None,
+        registry: RegistryLookup | None = None,
     ) -> None:
         self._store = store
         self._settings = settings
         self._clients = dict(clients)
         self._lookup = principal_lookup
         self._on_deprovisioned = on_deprovisioned
+        self._platform = platform_tokens
+        self._builder_clients = builder_clients
+        #: Without a source nobody can register a program: only the built-in one exists.
+        self._registry = registry
+        #: Grant id of a platform token to the API token issued for it.
+        self._issued: OrderedDict[str, tuple[dict[str, Any], datetime]] = OrderedDict()
 
     @property
     def settings(self) -> OAuthSettings:
@@ -690,8 +759,36 @@ class OAuthServer:
         return self._store
 
     def client(self, client_id: str | None) -> OAuthClient | None:
-        """Registered client by id."""
+        """Client of the platform itself by id (registered chat clients: :meth:`client_for`)."""
         return self._clients.get(client_id or "")
+
+    def _chat_client(
+        self, client_id: str, registration: BuilderRegistration | None
+    ) -> OAuthClient | None:
+        """The public client a chat client signs in as: the built-in one under its own id.
+
+        Without a registration it may do nothing (:meth:`client_access` refuses it), so
+        name and ceiling fall back to the id and ``public``.
+        """
+        builtin = self._clients.get(BUILTIN_BUILDER_CLIENT)
+        if builtin is None or client_id in RESERVED_BUILDER_CLIENTS:
+            return None
+        if registration is None:
+            if client_id == BUILTIN_BUILDER_CLIENT:
+                return builtin
+            return replace(builtin, client_id=client_id, name=client_id, ceiling=DataClass.PUBLIC)
+        return replace(
+            builtin,
+            client_id=client_id,
+            name=registration.name,
+            ceiling=min(builtin.ceiling, parse_data_class(registration.class_ceiling)),
+        )
+
+    async def client_for(self, tenant: str, client_id: str) -> OAuthClient | None:
+        """The client as ``tenant`` knows it, with the name and ceiling of its registration."""
+        if client_id != BUILTIN_BUILDER_CLIENT and client_id in self._clients:
+            return self._clients[client_id]
+        return self._chat_client(client_id, await self._registration(tenant, client_id))
 
     def metadata(self) -> dict[str, Any]:
         """RFC 8414 authorization server metadata (all endpoints on the issuer's origin)."""
@@ -710,6 +807,64 @@ class OAuthServer:
             "scopes_supported": [],
         }
 
+    # ------------------------------------------------------- builder clients
+    async def builder_clients(self, tenant: str) -> BuilderClients:
+        """The tenant's switch for builder clients; unread without a policy source."""
+        if self._builder_clients is None:
+            return BuilderClients.UNKNOWN
+        return await self._builder_clients(tenant)
+
+    async def _registered(self, tenant: str) -> Mapping[str, BuilderRegistration] | None:
+        """The tenant's registrations; ``None`` when they cannot be read."""
+        return {} if self._registry is None else await self._registry(tenant)
+
+    async def _registration(self, tenant: str, client_id: str) -> BuilderRegistration | None:
+        return (await self._registered(tenant) or {}).get(client_id)
+
+    async def client_access(self, tenant: str, client_id: str) -> BuilderClients:
+        """Whether ``tenant`` lets this one program build: its switch first, then the registration.
+
+        The built-in client needs no registration; a registration of its name can
+        switch it off. Any other program without one is refused. The workplace is
+        governed by the platform's pairing and the tenant's switch alone.
+        """
+        state = await self.builder_clients(tenant)
+        if state is not BuilderClients.ON or client_id == WORKPLACE_CLIENT_ID:
+            return state
+        registered = await self._registered(tenant)
+        if registered is None:
+            return BuilderClients.UNKNOWN
+        found = registered.get(client_id)
+        if found is None:
+            enabled = client_id == BUILTIN_BUILDER_CLIENT
+        else:
+            enabled = found.enabled and client_id not in RESERVED_BUILDER_CLIENTS
+        return BuilderClients.ON if enabled else BuilderClients.CLIENT_OFF
+
+    async def _require_access(self, grant: Grant) -> None:
+        """Refuse a builder client that is switched off, alone or with all others, or unread."""
+        if grant.channel is not Channel.BUILDER:
+            return
+        state = await self.client_access(grant.tenant, grant.client_id)
+        if state is BuilderClients.ON:
+            return
+        text = message(state.message_key, grant.identity.locale)
+        event = "builder_clients_refused"
+        if state is BuilderClients.UNKNOWN:
+            raise OAuthError("temporarily_unavailable", text, 503, event=event, grant=grant)
+        raise OAuthError("access_denied", text, event=event, grant=grant)
+
+    async def in_force(self, grant: Grant) -> Grant:
+        """``grant`` with the ceiling in force now: never above grant or registration.
+
+        For use only, never to be stored: the grant keeps what the person confirmed.
+        """
+        if grant.channel is not Channel.BUILDER or grant.client_id == WORKPLACE_CLIENT_ID:
+            return grant
+        client = await self.client_for(grant.tenant, grant.client_id)
+        ceiling = DataClass.PUBLIC if client is None else client.ceiling
+        return replace(grant, ceiling=min(grant.ceiling, ceiling, MAX_BUILDER_CEILING))
+
     # ---------------------------------------------------------------- device
     def _audience_for(self, client: OAuthClient, resource: str | None) -> str:
         if resource is None or resource == "":
@@ -723,6 +878,12 @@ class OAuthServer:
     ) -> dict[str, Any]:
         """RFC 8628 section 3.1: issue a device code and a user code."""
         client = self.client(client_id)
+        if client is None and client_id:
+            registered = await self._registered(self._settings.default_tenant)
+            if registered is None:
+                raise OAuthError("temporarily_unavailable", "Please try again.", 503)
+            found = registered.get(client_id)
+            client = self._chat_client(client_id, found) if found is not None else None
         if client is None or client.channel is Channel.SHELL or client.confidential:
             raise OAuthError("invalid_client", "Unknown client.", 401)
         audience = self._audience_for(client, resource)
@@ -785,7 +946,7 @@ class OAuthServer:
             raise OAuthError("invalid_grant", "The request was already decided.")
 
     async def _issue(
-        self, grant: Grant, client: OAuthClient, audience: str, now: datetime, *, refresh: bool
+        self, grant: Grant, client_id: str, audience: str, now: datetime, *, refresh: bool
     ) -> dict[str, Any]:
         access = "tya_" + secrets.token_urlsafe(32)
         ttl = min(
@@ -797,7 +958,7 @@ class OAuthServer:
                 grant.id,
                 "access",
                 audience,
-                client.client_id,
+                client_id,
                 now,
                 now + timedelta(seconds=ttl),
             )
@@ -821,7 +982,7 @@ class OAuthServer:
                     grant.id,
                     "refresh",
                     audience,
-                    client.client_id,
+                    client_id,
                     now,
                     now + timedelta(seconds=refresh_ttl),
                 )
@@ -833,13 +994,16 @@ class OAuthServer:
         self, *, client_id: str | None, device_code: str | None, now: datetime
     ) -> dict[str, Any]:
         """RFC 8628 section 3.4/3.5: poll for the token."""
-        client = self.client(client_id)
-        if client is None or client.confidential or client.channel is Channel.SHELL:
+        static = self.client(client_id)
+        if static is not None and (static.confidential or static.channel is Channel.SHELL):
             raise OAuthError("invalid_client", "Unknown client.", 401)
-        if not device_code or len(device_code) > 256:  # noqa: PLR2004
-            raise OAuthError("invalid_grant", "Unknown device code.")
-        request = await self._store.device_by_hash(token_digest(device_code))
-        if request is None or request.client_id != client.client_id:
+        request = None
+        if device_code and len(device_code) <= 256:  # noqa: PLR2004
+            request = await self._store.device_by_hash(token_digest(device_code))
+        if request is None or request.client_id != client_id:
+            if static is None:
+                # Not registered, or not the program that started this sign-in.
+                raise OAuthError("invalid_client", "Unknown client.", 401)
             raise OAuthError("invalid_grant", "Unknown device code.")
         if request.expires_at <= now:
             raise OAuthError("expired_token", "The code has expired.")
@@ -861,12 +1025,9 @@ class OAuthServer:
         identity = request.identity
         if identity is None:  # pragma: no cover - approved requests always carry one
             raise OAuthError("invalid_grant", "The sign-in is incomplete.")
-        consumed = await self._store.transition_device(
-            replace(request, status="consumed", identity=None), expected="approved"
-        )
-        if not consumed:
-            # Another poll consumed the approval first: one confirmation, one grant.
-            raise OAuthError("invalid_grant", "The code was already used.")
+        client = await self.client_for(identity.tenant, request.client_id)
+        if client is None:  # pragma: no cover - the start refuses such ids
+            raise OAuthError("invalid_client", "Unknown client.", 401)
         grant = Grant(
             id=uuid.uuid4().hex,
             tenant=identity.tenant,
@@ -879,34 +1040,48 @@ class OAuthServer:
             expires_at=now + timedelta(seconds=self._settings.grant_max_age),
             identity_refreshed_at=now,
         )
+        await self._require_access(grant)
+        consumed = await self._store.transition_device(
+            replace(request, status="consumed", identity=None), expected="approved"
+        )
+        if not consumed:
+            # Another poll consumed the approval first: one confirmation, one grant.
+            raise OAuthError("invalid_grant", "The code was already used.")
         await self._store.put_grant(grant)
-        return await self._issue(grant, client, request.audience, now, refresh=True)
+        return await self._issue(grant, client.client_id, request.audience, now, refresh=True)
 
     async def token_refresh(
         self, *, client_id: str | None, refresh_token: str | None, now: datetime
     ) -> dict[str, Any]:
         """Rotate a refresh token; reuse of a rotated token revokes the grant."""
-        client = self.client(client_id)
-        if client is None or client.confidential:
+        static = self.client(client_id)
+        if static is not None and static.confidential:
             raise OAuthError("invalid_client", "Unknown client.", 401)
-        if not refresh_token or len(refresh_token) > 256:  # noqa: PLR2004
-            raise OAuthError("invalid_grant", "Unknown refresh token.")
-        digest = token_digest(refresh_token)
-        record = await self._store.token(digest)
-        if record is None or record.kind != "refresh" or record.client_id != client.client_id:
+        record = None
+        if refresh_token and len(refresh_token) <= 256:  # noqa: PLR2004
+            digest = token_digest(refresh_token)
+            record = await self._store.token(digest)
+        if record is None or record.kind != "refresh" or record.client_id != client_id:
+            if static is None:
+                raise OAuthError("invalid_client", "Unknown client.", 401)
             raise OAuthError("invalid_grant", "Unknown refresh token.")
         grant = await self._store.grant(record.grant_id)
         if grant is not None and grant.active(now):
             grant = await self.refresh_grant(grant, now)
         if grant is None or not grant.active(now) or record.expires_at <= now:
             raise OAuthError("invalid_grant", "The sign-in has expired.")
+        if record.used_at is None:
+            # Before the rotation: the refresh token stays usable. A reused one goes
+            # on to the check below, which ends the grant whatever the switch says.
+            await self._require_access(grant)
         if not await self._store.use_token(digest, now):
             revoked = replace(grant, revoked_at=now)
             await self._store.put_grant(revoked)
             raise OAuthError(
                 "invalid_grant", "The sign-in was revoked.", event="oauth_refresh_reuse"
             )
-        return await self._issue(grant, client, record.audience, now, refresh=True)
+        grant = await self.in_force(grant)
+        return await self._issue(grant, record.client_id, record.audience, now, refresh=True)
 
     async def token_exchange(
         self,
@@ -924,6 +1099,8 @@ class OAuthServer:
             raise OAuthError("invalid_request", "Unsupported subject token.")
         if audience != self._settings.api_audience:
             raise OAuthError("invalid_target", "The requested audience is not allowed.")
+        if self._is_platform_token(client, subject_token):
+            return await self._exchange_platform(client, subject_token, now)
         found = await self.introspect(subject_token, now)
         if (
             found is None
@@ -931,13 +1108,129 @@ class OAuthServer:
             or found.grant.channel is not Channel.BUILDER
         ):
             raise OAuthError("invalid_grant", "The subject token is not valid here.")
-        grant_client = self.client(found.grant.client_id) or client
-        body = await self._issue(found.grant, grant_client, audience, now, refresh=False)
+        await self._require_access(found.grant)
+        body = await self._issue(found.grant, found.grant.client_id, audience, now, refresh=False)
         body["issued_token_type"] = ACCESS_TOKEN_TYPE
         return body
 
+    # -------------------------------------------------------------- platform
+    def _is_platform_token(self, client: OAuthClient, token: str) -> bool:
+        """Whether ``client`` may present ``token`` as the platform's person token.
+
+        Studio's own tokens are opaque and contain no dot, so the two kinds
+        never overlap.
+        """
+        return (
+            self._platform is not None
+            and client.confidential
+            and client.client_id == BUILDER_AUDIENCE
+            and looks_like_jwt(token)
+        )
+
+    async def _platform_grant(self, token: str, now: datetime) -> Grant:
+        """The internal grant ``token`` stands for (not stored yet unless used before).
+
+        Raises :class:`PlatformTokenError`. A person the directory knows as
+        inactive is refused; one it does not know yet is new, not inactive. An
+        unreachable directory does not refuse: the token lives five minutes at
+        most, and every tool reads through the control plane anyway.
+        """
+        assert self._platform is not None  # noqa: S101 - checked by _is_platform_token
+        person = await self._platform.verify(token)
+        stored = await self._store.grant(person.grant_id)
+        grant = stored or Grant(
+            id=person.grant_id,
+            tenant=person.identity.tenant,
+            sub=person.identity.sub,
+            client_id=WORKPLACE_CLIENT_ID,
+            channel=Channel.BUILDER,
+            ceiling=MAX_BUILDER_CEILING,
+            identity=person.identity,
+            created_at=person.issued_at,
+            expires_at=person.expires_at,
+            identity_refreshed_at=now,
+        )
+        if grant.revoked_at is not None:
+            raise PlatformTokenError("revoked")
+        if now >= grant.expires_at:
+            raise PlatformTokenError("expired")
+        if self._lookup is not None:
+            try:
+                state = await self._lookup(grant.tenant, grant.sub)
+            except Exception:  # noqa: BLE001 - see above: unreachable is not inactive
+                state = None
+            if state is not None and not state[0]:
+                raise PlatformTokenError("inactive", 403)
+            if stored is None:
+                # The workplace's token may name no groups: shared apps need them.
+                known = state[1] if state is not None else frozenset()
+                grant = replace(grant, identity=self._platform.complete(grant.identity, known))
+        return grant
+
+    async def _exchange_platform(
+        self, client: OAuthClient, token: str, now: datetime
+    ) -> dict[str, Any]:
+        """The usual short API token for a platform token; asking again returns the same one."""
+        try:
+            grant = await self._platform_grant(token, now)
+        except PlatformTokenError as exc:
+            if exc.status == 503:  # noqa: PLR2004
+                raise OAuthError("temporarily_unavailable", "Please try again.", 503) from exc
+            raise OAuthError(
+                "invalid_grant",
+                "The subject token is not valid here.",
+                event="builder_platform_token_refused",
+            ) from exc
+        for key in [k for k, (_, until) in self._issued.items() if until <= now]:
+            del self._issued[key]
+        held = self._issued.get(grant.id)
+        if held is not None:
+            body, until = held
+            if await self._store.token(token_digest(str(body["access_token"]))) is not None:
+                return {**body, "expires_in": max(1, int((until - now).total_seconds()))}
+        await self._store.put_grant(grant)
+        audience = self._settings.api_audience
+        body = await self._issue(grant, client.client_id, audience, now, refresh=False)
+        body["issued_token_type"] = ACCESS_TOKEN_TYPE
+        self._issued[grant.id] = (body, now + timedelta(seconds=int(body["expires_in"])))
+        while len(self._issued) > _ISSUED_MAX:
+            self._issued.popitem(last=False)
+        return dict(body)
+
+    async def introspect_for(
+        self, client: OAuthClient, token: str, now: datetime
+    ) -> Introspection | None:
+        """What the resource server ``client`` learns about ``token``.
+
+        Only tokens issued for ``client`` itself, and for the builder server
+        the platform's person token, answered as a token for the server's
+        resource URL. Raises :class:`PlatformTokenError` for a refused platform
+        token, so that the caller can record why.
+        """
+        if self._is_platform_token(client, token):
+            grant = await self._platform_grant(token, now)
+            record = TokenRecord(
+                digest=token_digest(token),
+                grant_id=grant.id,
+                kind="access",
+                audience=self._settings.builder_resource,
+                client_id=grant.client_id,
+                issued_at=grant.created_at,
+                expires_at=grant.expires_at,
+            )
+            return Introspection(record, grant)
+        found = await self.introspect(token, now)
+        if found is not None and found.token.audience != client.audience:
+            # A resource server learns only about tokens issued for itself.
+            return None
+        return found
+
     async def introspect(self, token: str, now: datetime) -> Introspection | None:
-        """Active access token and its grant, or ``None``."""
+        """Active access token of Studio and its grant, or ``None`` (never a platform token).
+
+        The grant carries the ceiling in force now, so whoever reads it (the API proxy,
+        the exchange, the builder server) works with a lowered one at once.
+        """
         if not token or len(token) > 256:  # noqa: PLR2004
             return None
         record = await self._store.token(token_digest(token))
@@ -949,7 +1242,7 @@ class OAuthServer:
         grant = await self.refresh_grant(grant, now)
         if grant is None:
             return None
-        return Introspection(record, grant)
+        return Introspection(record, await self.in_force(grant))
 
     async def refresh_grant(self, grant: Grant, now: datetime) -> Grant | None:
         """Bring the grant's identity snapshot up to date (M6).
@@ -967,6 +1260,9 @@ class OAuthServer:
             state = await self._lookup(grant.tenant, grant.sub)
         except Exception:  # noqa: BLE001 - keep the snapshot when the directory is unreachable
             return grant
+        if state is None and grant.client_id == WORKPLACE_CLIENT_ID:
+            # New to Studio, not deactivated: the platform vouched minutes ago.
+            return grant
         if state is None or not state[0]:
             revoked = replace(grant, revoked_at=now)
             await self._store.put_grant(revoked)
@@ -982,8 +1278,13 @@ class OAuthServer:
         await self._store.put_grant(refreshed)
         return refreshed
 
-    def introspection_body(self, found: Introspection | None) -> dict[str, Any]:
-        """RFC 7662 response."""
+    async def introspection_body(self, found: Introspection | None) -> dict[str, Any]:
+        """RFC 7662 response.
+
+        With builder clients, or this one, switched off a token stays active and says so, so
+        that the builder server can answer each tool with the reason instead of
+        sending the person into a new sign-in.
+        """
         if found is None:
             return {"active": False}
         grant, token = found.grant, found.token
@@ -997,9 +1298,11 @@ class OAuthServer:
             "exp": int(token.expires_at.timestamp()),
             "iat": int(token.issued_at.timestamp()),
             "scope": "",
+            **({"locale": grant.identity.locale} if grant.identity.locale else {}),
             "ty_tenant": grant.tenant,
             "ty_channel": grant.channel.value,
             "ty_class_ceiling": grant.ceiling.value,
+            "ty_builder_clients": (await self.client_access(grant.tenant, grant.client_id)).value,
         }
 
     async def revoke_token(self, token: str, now: datetime) -> Grant | None:
@@ -1017,7 +1320,12 @@ class OAuthServer:
     async def revoke_grant(self, tenant: str, sub: str, grant_id: str, now: datetime) -> bool:
         """A person ends one of their own grants (shell)."""
         grant = await self._store.grant(grant_id)
-        if grant is None or grant.tenant != tenant or grant.sub != sub:
+        if (
+            grant is None
+            or grant.tenant != tenant
+            or grant.sub != sub
+            or grant.client_id == WORKPLACE_CLIENT_ID
+        ):
             return False
         if grant.revoked_at is None:
             await self._store.put_grant(replace(grant, revoked_at=now))

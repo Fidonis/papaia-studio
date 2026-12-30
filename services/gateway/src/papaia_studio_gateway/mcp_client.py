@@ -18,22 +18,39 @@ size and class accounting. A ``max_rows`` obligation truncates top-level lists;
 it fails closed for text results: each text block must be JSON (a list or an
 object) so it can be truncated, otherwise the call is refused with
 :class:`RowLimitError` (deny ``constraint``) rather than passing an unbounded
-result set to the app.
+result set to the app. A result that lost rows carries ``truncated: true``, so
+that an app does not present a total of the remaining rows as the whole.
+
+Which certificates are trusted depends on where the connector came from
+(ADR-0070): one connected from the platform catalog may sit behind the suite's
+internal PKI, so its calls trust the platform CA besides the usual roots. A
+connector registered by hand keeps the usual roots only, so the platform CA
+never vouches for a server outside the platform. Certificate names are always
+checked.
+
+Every call has its own HTTP client, but not its own copy of the trusted roots:
+reading them takes about 12 ms of CPU, during which every other request waits.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
+import ssl
+import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, cast
 
 import httpx2
 import mcp.types as mcp_types
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
+
+from papaia_studio_core.platform_services import parse_origin
 
 __all__ = [
     "DownstreamDeniedError",
@@ -43,12 +60,14 @@ __all__ = [
     "McpError",
     "RowLimitError",
     "SchemaDriftError",
+    "platform_http",
     "tool_schema_hash",
     "truncate_rows",
 ]
 
 HttpClientFactory = Callable[[dict[str, str], float], httpx2.AsyncClient]
 _MAX_TOOL_PAGES = 50
+_LOG = logging.getLogger(__name__)
 
 # The SDK models name their pagination fields after the protocol; they are
 # derived here instead of being spelled out so the code reads as "the field the
@@ -167,23 +186,38 @@ def observed_definition(tool: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def truncate_rows(value: Any, max_rows: int) -> Any:
-    """Apply a ``max_rows`` obligation to a structured result."""
+    """Apply a ``max_rows`` obligation to a structured result.
+
+    An object that lost rows says so with ``truncated: true``. A bare list has no
+    place for that; :meth:`McpConnectorClient.call` marks the answer around it.
+    """
     if isinstance(value, list):
         return value[:max_rows]
     if isinstance(value, dict):
-        return {k: (v[:max_rows] if isinstance(v, list) else v) for k, v in value.items()}
+        kept = {k: (v[:max_rows] if isinstance(v, list) else v) for k, v in value.items()}
+        return {**kept, "truncated": True} if _exceeds(value, max_rows) else kept
     return value
 
 
-def _truncate_text(text: str, max_rows: int) -> str:
-    """Apply ``max_rows`` to a JSON text block or raise :class:`RowLimitError`."""
+def _exceeds(value: Any, max_rows: int) -> bool:
+    """Whether :func:`truncate_rows` removes rows from ``value``."""
+    lists = value.values() if isinstance(value, dict) else (value,)
+    return any(isinstance(item, list) and len(item) > max_rows for item in lists)
+
+
+def _truncate_text(text: str, max_rows: int) -> tuple[str, bool]:
+    """Apply ``max_rows`` to a JSON text block or raise :class:`RowLimitError`.
+
+    Returns the text and whether rows were removed.
+    """
     try:
         value = json.loads(text)
     except ValueError as exc:
         raise RowLimitError("row limit cannot be applied to a non-JSON result") from exc
     if not isinstance(value, list | dict):
         raise RowLimitError("row limit cannot be applied to a scalar result")
-    return json.dumps(truncate_rows(value, max_rows), separators=(",", ":"), ensure_ascii=False)
+    kept = json.dumps(truncate_rows(value, max_rows), separators=(",", ":"), ensure_ascii=False)
+    return kept, _exceeds(value, max_rows)
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,15 +228,91 @@ class McpCallResult:
     size: int
 
 
+#: Seconds the usual roots are kept before they are read again, so that an
+#: updated trust store counts without a restart.
+_ROOTS_TTL = 60.0
+
+
+class _UsualRoots:
+    """The TLS settings every HTTP client has by default, read once per ``ttl`` seconds."""
+
+    def __init__(
+        self, ttl: float = _ROOTS_TTL, monotonic: Callable[[], float] = time.monotonic
+    ) -> None:
+        self._ttl = ttl
+        self._now = monotonic
+        self._held: tuple[float, ssl.SSLContext] | None = None
+
+    def context(self) -> ssl.SSLContext:
+        now = self._now()
+        if self._held is None or now - self._held[0] >= self._ttl:
+            self._held = (now, httpx2.create_ssl_context())
+        return self._held[1]
+
+
+_USUAL_ROOTS = _UsualRoots()
+
+
 def _default_http(headers: dict[str, str], timeout: float) -> httpx2.AsyncClient:
-    return httpx2.AsyncClient(headers=headers, timeout=timeout, follow_redirects=False)
+    return httpx2.AsyncClient(
+        headers=headers, timeout=timeout, follow_redirects=False, verify=_USUAL_ROOTS.context()
+    )
+
+
+def platform_http(ca_file: str | None) -> HttpClientFactory | None:
+    """Clients that trust the platform CA in ``ca_file`` in addition to the default roots.
+
+    ``None`` without a file name. A file that is missing or unreadable adds
+    nothing: the clients then trust what every other client trusts. The file is
+    read again when it changed, so a renewed CA needs no restart.
+    """
+    if not ca_file:
+        return None
+    path = Path(ca_file)
+    held: tuple[tuple[int, int, int], ssl.SSLContext] | None = None
+
+    def context() -> ssl.SSLContext | None:
+        nonlocal held
+        try:
+            stat = path.stat()
+            mark = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
+            if held is None or held[0] != mark:
+                trust = httpx2.create_ssl_context()
+                trust.load_verify_locations(cafile=str(path))
+                held = (mark, trust)
+        except (OSError, ssl.SSLError):
+            # The CA is optional; the file name says nothing secret, its content is not logged.
+            _LOG.warning("platform CA not readable; platform connectors use the default trust")
+            return None
+        return held[1]
+
+    def factory(headers: dict[str, str], timeout: float) -> httpx2.AsyncClient:
+        trust = context()
+        if trust is None:
+            return _default_http(headers, timeout)
+        return httpx2.AsyncClient(
+            headers=headers, timeout=timeout, follow_redirects=False, verify=trust
+        )
+
+    return factory
 
 
 class McpConnectorClient:
     """Calls one tool on one connector, verifying the pin first."""
 
-    def __init__(self, http_factory: HttpClientFactory = _default_http) -> None:
+    def __init__(
+        self,
+        http_factory: HttpClientFactory = _default_http,
+        platform_http_factory: HttpClientFactory | None = None,
+    ) -> None:
         self._http_factory = http_factory
+        self._platform_http_factory = platform_http_factory
+
+    def _factory(self, origin: str | None) -> HttpClientFactory:
+        """The platform's trust only for a connector the platform catalog offered."""
+        if self._platform_http_factory is not None and parse_origin(origin) is not None:
+            return self._platform_http_factory
+        return self._http_factory
 
     @staticmethod
     def _with_hook(
@@ -237,10 +347,12 @@ class McpConnectorClient:
         pinned_hash: str | None,
         max_rows: int | None,
         meta: Mapping[str, str] | None = None,
+        origin: str | None = None,
     ) -> McpCallResult:
         """List, verify the pin, call. Raises :class:`SchemaDriftError` or :class:`McpError`.
 
         ``meta`` goes into ``_meta`` of the ``tools/call`` request (the correlation id).
+        ``origin`` is the connector's origin; a platform origin adds the platform CA.
         """
         if pinned_hash is None:
             raise SchemaDriftError(None)
@@ -261,7 +373,7 @@ class McpConnectorClient:
 
         try:
             async with (
-                self._with_hook(self._http_factory(headers, timeout_seconds), _record) as http,
+                self._with_hook(self._factory(origin)(headers, timeout_seconds), _record) as http,
                 Client(
                     streamable_http_client(url, http_client=http),
                     cache=None,
@@ -298,8 +410,13 @@ class McpConnectorClient:
                 payload = truncate_rows(payload, max_rows)
         else:
             texts = [b.text for b in result.content if isinstance(b, mcp_types.TextContent)]
+            truncated = False
             if max_rows is not None:
-                texts = [_truncate_text(text, max_rows) for text in texts]
+                limited = [_truncate_text(text, max_rows) for text in texts]
+                texts = [text for text, _ in limited]
+                truncated = any(cut for _, cut in limited)
             payload = {"content": [{"type": "text", "text": text} for text in texts]}
+            if truncated:
+                payload["truncated"] = True
         size = len(json.dumps(payload, separators=(",", ":"), default=str).encode("utf-8"))
         return McpCallResult(payload, size)

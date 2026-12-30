@@ -101,6 +101,8 @@ https://{$PAPAIA_STUDIO_SHELL_HOST} {
 	encode zstd gzip
 
 	# The shell is never framed by anyone.
+	# Camera and microphone are for the shell's own dialogs (ADR-0042, ADR-0090);
+	# app frames and the app-host deny both.
 	header {
 		X-Frame-Options "DENY"
 		Referrer-Policy "no-referrer"
@@ -110,7 +112,7 @@ https://{$PAPAIA_STUDIO_SHELL_HOST} {
 		# that tries to navigate itself to any other URL is stopped by the
 		# browser (docs/security/data-exfiltration.md).
 		?Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src {$PAPAIA_STUDIO_USERCONTENT_URL}; child-src {$PAPAIA_STUDIO_USERCONTENT_URL}; worker-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
-		?Permissions-Policy "camera=(self), microphone=(), geolocation=(), usb=(), payment=(), serial=(), hid=(), bluetooth=()"
+		?Permissions-Policy "camera=(self), microphone=(self), geolocation=(), usb=(), payment=(), serial=(), hid=(), bluetooth=()"
 	}
 
 	# Gateway (BFF, SDK RPC, auth callbacks). The prefix is kept: the gateway

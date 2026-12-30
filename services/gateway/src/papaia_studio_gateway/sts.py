@@ -221,6 +221,7 @@ class TokenService:
         class_ceiling: str | None = None,
         auth_time: int | None = None,
         contact: tuple[str | None, str] | None = None,
+        caller: str | None = None,
     ) -> str:
         """Short-lived assertion for the control plane (``aud=control-plane``).
 
@@ -231,7 +232,9 @@ class TokenService:
         ``ty_channel`` tells the control plane how the request arrived (shell
         session, CLI or builder token, ADR-0021); ``ty_class_ceiling`` caps the
         data class a CLI or builder request may read; ``auth_time`` is the
-        time of the last interactive sign-in (step-up evidence).
+        time of the last interactive sign-in (step-up evidence). ``caller``
+        (``ty_caller``) names the module that reads the person's data in the
+        channel ``tasks``; the control plane checks its routes again.
         """
         claims = self._base(principal.sub, self._cp_audience, ASSERTION_TTL_SECONDS)
         claims["ty_channel"] = channel
@@ -239,6 +242,8 @@ class TokenService:
             claims["ty_class_ceiling"] = class_ceiling
         if auth_time is not None:
             claims["auth_time"] = auth_time
+        if caller is not None:
+            claims["ty_caller"] = caller
         if contact is not None:
             email, locale = contact
             if email:

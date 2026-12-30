@@ -33,6 +33,16 @@ function isOrderable(value: unknown): value is string | number {
   return typeof value === "string" || (typeof value === "number" && Number.isFinite(value));
 }
 
+/** One lower and one upper bound, for example `{ gte: 10, lt: 20 }`. */
+function isRange(value: Readonly<Record<string, unknown>>, keys: readonly string[]): boolean {
+  return (
+    keys.length === 2 &&
+    keys.filter((k) => k === "gt" || k === "gte").length === 1 &&
+    keys.filter((k) => k === "lt" || k === "lte").length === 1 &&
+    keys.every((k) => isOrderable(value[k]))
+  );
+}
+
 /** Validates one column condition. */
 export function isCondition(value: unknown): value is Condition {
   if (isScalar(value)) {
@@ -43,7 +53,7 @@ export function isCondition(value: unknown): value is Condition {
   }
   const keys = Object.keys(value);
   if (keys.length !== 1) {
-    return false;
+    return isRange(value, keys);
   }
   const op = keys[0] ?? "";
   if (!OPERATORS.has(op)) {
@@ -91,7 +101,11 @@ function matchesCondition(cell: unknown, condition: Condition): boolean {
   if (isScalar(condition)) {
     return cell === condition;
   }
-  const [op, operand] = Object.entries(condition)[0] ?? [];
+  // One operator, or the two bounds of a range.
+  return Object.entries(condition).every(([op, operand]) => matchesOperator(cell, op, operand));
+}
+
+function matchesOperator(cell: unknown, op: string, operand: unknown): boolean {
   switch (op) {
     case "eq":
       return cell === operand;

@@ -12,7 +12,7 @@
  * - "Preview changes" shows the document against the active preset with
  *   weakening changes marked in text, not colour alone (`presets:diff`).
  * - "Propose" stores a proposal through `POST /policies`. Nothing takes
- *   effect until a second person approves it (four eyes, server-enforced),
+ *   effect until it is approved (four-eyes setting, server-enforced),
  *   so the editor is a convenience; the validator and the approval are the
  *   controls.
  */
@@ -314,9 +314,9 @@ export function PresetEditor({ fields, initial, onClose }: EditorProps): ReactNo
     };
   }, [api, yaml]);
 
-  const checked = validation !== null && validation.yaml === yaml ? validation.result : null;
+  const checked = validation?.yaml === yaml ? validation.result : null;
   const problems = useMemo(() => problemsByField(checked), [checked]);
-  const unreadable = checked !== null && checked.document === null;
+  const unreadable = checked?.document === null;
   const canPropose = checked?.valid === true;
   const allProblems = checked?.errors ?? [];
 

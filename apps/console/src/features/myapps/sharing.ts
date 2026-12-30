@@ -8,9 +8,10 @@
 import type { AppShare, ShareLabel, ShareTable } from "../../api/types";
 import type { Translator } from "../../i18n";
 
-/** Whom a table grant names: the owners or a group by display name. */
+/** Whom a table grant names: the owners, everyone who may open the app, or a group by display name. */
 interface Subject {
   readonly owner: boolean;
+  readonly audience?: boolean;
   readonly label?: string | null;
 }
 
@@ -27,7 +28,7 @@ export function rightsSentence(tr: Translator, connections: readonly string[]): 
 
 function subjects(tr: Translator, items: readonly Subject[]): string {
   if (items.length === 0) return tr.t("sharing.nobody");
-  return items.map((s) => (s.owner ? tr.t("sharing.owners") : (s.label ?? ""))).join(", ");
+  return items.map((s) => (s.owner ? tr.t("sharing.owners") : s.audience === true ? tr.t("sharing.everyone") : (s.label ?? ""))).join(", ");
 }
 
 /** "Table ‘notes’: read: … · write: …" */
