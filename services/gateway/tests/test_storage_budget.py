@@ -173,7 +173,11 @@ async def test_a_write_marks_its_tenant_for_the_next_quick_report() -> None:
         assert tenant == TENANT
         assert report["apps"] == [{"app_id": "app-1", "store_rows": 0, "file_bytes": len(PDF)}]
         assert h.gateway.rpc.storage.take_changed() == set()
+        # A failed report keeps the app for the next one.
         h.gateway.rpc.storage.forget(TENANT, "app-1")
+        h.control_plane.fail = True
+        await h.gateway.report_changed_storage()
+        h.control_plane.fail = False
         assert h.gateway.rpc.storage.take_changed() == {(TENANT, "app-1")}
     finally:
         await _close(h)
