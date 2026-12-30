@@ -18,6 +18,7 @@ import { Checkbox, SelectField, TextField } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
 import { levelNumber, PERSONAL_DATA_LEVEL, useBlockName, useEditor } from "./context";
 import { FormatSection } from "./FormatFields";
+import { fieldOf } from "./infer";
 import { fieldId, RequiredText } from "./RequiredText";
 import { FixedValue, ParamInput } from "./SourceInputs";
 import { largestPage, PAGE_SIZE, pageLimit, requiredArgs, viewInput } from "./startFromSource";
@@ -62,17 +63,34 @@ export function parseOptions(text: string): string[] {
  * level for personal data; in a shared app an author below that level cannot
  * add the mark (the server would refuse the save), only remove it.
  */
-function PersonalFlag({ checked, onChange }: { readonly checked: boolean; readonly onChange: (on: boolean) => void }): ReactNode {
+function PersonalFlag({ label, checked, onChange }: { readonly label: string; readonly checked: boolean; readonly onChange: (on: boolean) => void }): ReactNode {
   const { t } = useI18n();
   const { options, reach } = useEditor();
   const level = levelNumber(options?.author.level);
   const below = options !== undefined && level < PERSONAL_DATA_LEVEL;
   const locked = below && reach !== "private" && !checked;
   const required = `Q${String(PERSONAL_DATA_LEVEL)}`;
+  // Only ever a proposal to raise the class: an unmarked column that names people (SK-4).
+  const suggest = !checked && !locked && fieldOf(label).personal === true;
   return (
     <div className="simple-personal">
       <Checkbox label={t("simple.data.personal")} description={t("simple.data.personalHint")} checked={checked} disabled={locked} onChange={onChange} />
-      {below ? (
+      {suggest ? (
+        <p className="meta simple-personal__note">
+          {t("simple.data.personalSuggest")}{" "}
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => {
+              onChange(true);
+            }}
+          >
+            {t("simple.data.personalSuggestAction")}
+          </Button>
+        </p>
+      ) : null}
+      {/* The consequence once the column is marked (or why the mark is locked), not before (SK-3). */}
+      {below && (checked || locked) ? (
         <p className="meta simple-personal__note">
           {reach === "private" ? t("simple.data.personalPrivate", { level: required }) : t("simple.data.personalShared", { level: required })}{" "}
           <Link to="/qualification">{t("simple.data.personalQualification")}</Link>
@@ -126,7 +144,7 @@ function ColumnRow({ table, column }: { readonly table: Table; readonly column: 
       ) : null}
       <div className="simple-column__flags">
         <Checkbox label={t("simple.data.required")} checked={column.required === true} disabled={step} onChange={(on) => { update(t("simple.data.required"), { required: on ? true : undefined }); }} />
-        <PersonalFlag checked={column.personal === true} onChange={(on) => { update(t("simple.data.personal"), { personal: on ? true : undefined }); }} />
+        <PersonalFlag label={label} checked={column.personal === true} onChange={(on) => { update(t("simple.data.personal"), { personal: on ? true : undefined }); }} />
         <IconButton
           icon="trash-2"
           size="sm"

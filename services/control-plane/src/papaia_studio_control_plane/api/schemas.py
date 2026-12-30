@@ -370,10 +370,12 @@ class OwnersIn(Input):
 
 
 class OwnersOut(Output):
-    """Owners of an app."""
+    """Owners of an app, with their display names where the directory knows them."""
 
     accountable: str | None = None
     deputy: str | None = None
+    accountable_name: str | None = None
+    deputy_name: str | None = None
 
 
 class DeputyCandidateOut(Output):
@@ -408,6 +410,12 @@ class DeputyChoiceOut(Output):
     """The deputy now in place."""
 
     deputy: str
+
+
+class AccountableChoiceOut(Output):
+    """The accountable person now in place."""
+
+    accountable: str
 
 
 class OwnershipOut(Output):

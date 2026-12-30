@@ -231,9 +231,11 @@ How to build it:
 
 1. Choose the start point **Request with approval**, or add **Start workflow** in any app and then
    **My requests**.
-2. Choose the **workflow** in the settings of the building block. The list holds the workflows of
-   papaia Flow that you may start. Its fields are taken over: text, number, date, yes/no, choice.
-   You can change labels, the title, the text of the button and the confirmation.
+2. Choose the **workflow**. The builder asks which one before it adds the building block; nothing is picked for
+   you. The list holds the workflows of papaia Flow that you may start.
+   Its fields are taken over: text, number, date, yes/no, choice. You can change labels, the title, the text of
+   the button and the confirmation. **Your workflow is not in the list?** Then it does not exist yet: the
+   administration of papaia Flow sets up new workflows, so ask your contact person for one.
 3. If the workflow is marked "not enabled yet", choose **Request enabling**. The administration gets a
    task; two administrators enable the workflow. You can go on building meanwhile, but requests can
    only be sent once it is enabled. If the administration declines, the building block shows when and why.
@@ -261,8 +263,9 @@ show each driver their orders for today and let the dispatcher assign them.
 
 In the settings of a **form**, under **After saving**:
 
-- **Hand over to a workflow**: every saved entry starts a workflow of papaia Flow. Choose for each field of
-  the workflow the column it gets; columns with the same name are matched for you.
+- **Hand over to a workflow**: every saved entry starts a workflow of papaia Flow. Switched on, it asks which
+  workflow; nothing is picked for you. Then choose for each field of the workflow the column it gets; columns
+  with the same name are matched for you.
 - **A photo cannot be handed over.** Give a text field of the workflow **Link to the entry** instead. Whoever
   decides opens the link, signs in and sees entry and photo, if they may see the entry in the app.
 - **Record without a connection too**: new entries wait, encrypted, on the device. This works up to the

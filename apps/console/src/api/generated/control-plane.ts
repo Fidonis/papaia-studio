@@ -756,6 +756,50 @@ export interface paths {
         readonly patch: operations["patch_app_api_v1_apps__app_id__patch"];
         readonly trace?: never;
     };
+    readonly "/api/v1/apps/{app_id}/accountable": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Put Accountable
+         * @description Hand the app over to a person from the list (owner change, trailed); the deputy stays.
+         */
+        readonly put: operations["put_accountable_api_v1_apps__app_id__accountable_put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/accountable-candidates": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Accountable Candidates
+         * @description People of the app's team the accountable person may hand the app over to.
+         *
+         *     The same list and limits as ``deputy-candidates`` (ADR-0060), also for a
+         *     private app; ``current`` marks the deputy. The handles work only for
+         *     ``PUT /accountable`` of this app and this requester.
+         */
+        readonly get: operations["get_accountable_candidates_api_v1_apps__app_id__accountable_candidates_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/apps/{app_id}/co-authors": {
         readonly parameters: {
             readonly query?: never;
@@ -1230,7 +1274,7 @@ export interface paths {
         };
         /**
          * Get Owners
-         * @description Accountable person and deputy.
+         * @description Accountable person and deputy, with their display names.
          */
         readonly get: operations["get_owners_api_v1_apps__app_id__owners_get"];
         /**
@@ -4954,6 +4998,14 @@ export interface components {
             readonly visible: boolean;
         };
         /**
+         * AccountableChoiceOut
+         * @description The accountable person now in place.
+         */
+        readonly AccountableChoiceOut: {
+            /** Accountable */
+            readonly accountable: string;
+        };
+        /**
          * AdditionalRuleOut
          * @description One additional rule with its entry.
          */
@@ -8626,13 +8678,17 @@ export interface components {
         };
         /**
          * OwnersOut
-         * @description Owners of an app.
+         * @description Owners of an app, with their display names where the directory knows them.
          */
         readonly OwnersOut: {
             /** Accountable */
             readonly accountable?: string | null;
+            /** Accountable Name */
+            readonly accountable_name?: string | null;
             /** Deputy */
             readonly deputy?: string | null;
+            /** Deputy Name */
+            readonly deputy_name?: string | null;
         };
         /**
          * OwnershipOut
@@ -10688,6 +10744,11 @@ export interface components {
          * @description The app's shares; ``owner_active`` is false once the accountable owner left (PLT-68).
          */
         readonly SharesOut: {
+            /**
+             * After Review
+             * @default []
+             */
+            readonly after_review?: readonly components["schemas"]["ShareReachOut"][];
             /** From Release */
             readonly from_release: readonly components["schemas"]["ShareReachOut"][];
             /** List Decides */
@@ -13421,6 +13482,74 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly put_accountable_api_v1_apps__app_id__accountable_put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["DeputyChoiceIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AccountableChoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_accountable_candidates_api_v1_apps__app_id__accountable_candidates_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly q?: string;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DeputyCandidatesOut"];
                 };
             };
             /** @description Validation Error */

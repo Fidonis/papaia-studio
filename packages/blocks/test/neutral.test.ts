@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { foldPhrase, NEUTRAL_KINDS, neutralScreens, starterScreens, validateScreens } from "../src/index.js";
+import { effectiveTableClass, foldPhrase, NEUTRAL_KINDS, neutralScreens, starterScreens, validateScreens } from "../src/index.js";
+import { namesSomething } from "../src/neutral.js";
 
 const KINDS = NEUTRAL_KINDS;
 
@@ -14,6 +15,34 @@ describe("neutral starting points", () => {
     expect(validateScreens(neutralScreens(kind, { locale })).ok).toBe(true);
     const fields = [{ label: "Gerät" }, { label: "Ausgeliehen von" }, { label: "Rückgabe am", type: "date" as const }, { label: "Menge", type: "integer" as const }, { label: "id" }];
     expect(validateScreens(neutralScreens(kind, { locale, title: "Werkzeugausleihe", intro: "Wer hat welches Werkzeug?", fields })).ok).toBe(true);
+  });
+
+  it("marks personal fields and raises the table to personal (SK-4)", () => {
+    const screens = neutralScreens("form", { fields: [{ label: "Name Besucher", personal: true }, { label: "Ankunft", type: "datetime" }] });
+    expect(screens.tables?.[0]?.columns[0]).toMatchObject({ label: "Name Besucher", personal: true });
+    expect(screens.tables?.[0]?.columns[1]?.personal).toBeUndefined();
+    const table = screens.tables?.[0];
+    expect(table === undefined ? undefined : effectiveTableClass(table)).toBe("personal");
+  });
+
+  it("lets a form's entries be corrected and removed (SK-5)", () => {
+    const blocks = neutralScreens("form", {}).screens.flatMap((s) => s.blocks);
+    expect(blocks.find((b) => b.type === "table")).toMatchObject({ editable: true });
+    const starter = starterScreens("form", { locale: "de" }).screens.flatMap((s) => s.blocks);
+    expect(starter.find((b) => b.type === "table")).toMatchObject({ editable: true });
+  });
+
+  it("sums an amount or a quantity, never a number that names something (CT-2)", () => {
+    const kpis = (fields: { label: string; type?: "integer" | "decimal" | "text" }[]) =>
+      neutralScreens("dashboard", { fields }).screens.flatMap((s) => s.blocks).filter((b) => b.type === "kpi");
+    const withCentre = kpis([{ label: "Kostenstelle", type: "integer" }, { label: "Monat" }, { label: "Plan", type: "decimal" }, { label: "Ist", type: "decimal" }]);
+    expect(withCentre.map((b) => ("field" in b ? b.field : undefined))).toEqual([undefined, "plan"]);
+    const onlyCodes = kpis([{ label: "Kundennummer", type: "integer" }, { label: "PLZ", type: "integer" }]);
+    expect(onlyCodes.map((b) => b.id)).toEqual(["kpi-count"]);
+    const quantity = kpis([{ label: "Kostenstelle", type: "integer" }, { label: "Menge", type: "integer" }]);
+    expect(quantity.map((b) => ("field" in b ? b.field : undefined))).toEqual([undefined, "menge"]);
+    expect(namesSomething({ name: "cost_center", label: "Kostenstelle" })).toBe(true);
+    expect(namesSomething({ name: "amount", label: "Betrag" })).toBe(false);
   });
 
   it("uses the author's title, text and fields", () => {

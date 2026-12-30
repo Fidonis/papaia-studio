@@ -106,3 +106,20 @@ and on the app's management page instead of the account id field.
   once per replica; the result cap and the eligibility rules still apply.
 * Two people with the same display name in one team cannot be told apart in the picker. The
   author can ask the chosen person to confirm; the trail records who was chosen.
+
+## Amendment 2026-12-30: handing an app over by name
+
+A usability review showed that the accountable person could hand an app over only by typing the
+colleague's account id, and that the management page showed owners as account ids.
+
+- `GET /api/v1/apps/{app_id}/owners` also answers `accountable_name` and `deputy_name`, the display
+  names of people the caller may already see as owners.
+- `GET /api/v1/apps/{app_id}/accountable-candidates` lists the same people as the deputy picker,
+  under the same rules (accountable person only, members of the manifest's team, the owner rule,
+  20 names, rate limit), also for a private app; `current` marks the deputy. Its handles carry a
+  purpose of their own (`app-accountable`), so a deputy handle never hands an app over and the other
+  way round.
+- `PUT /api/v1/apps/{app_id}/accountable` with such a handle makes that person accountable through
+  `set_owners` (`via: team_picker` on the trail); the deputy stays unless the new accountable person
+  was the deputy. A handle that is not on the requester's list answers `422 owner_unknown`.
+- The console offers the account id field only behind "Mit Kennung übergeben".

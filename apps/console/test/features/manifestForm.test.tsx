@@ -128,7 +128,7 @@ describe("manifest settings form", () => {
 
   it("names every reach choice by its label, also for tools that only read aria-labelledby", async () => {
     const { container } = setup();
-    for (const name of ["Only me", "Test group", "Team", "Department", "Whole organisation"]) {
+    for (const name of ["Only me", "Test group", "Team", "Department", "Everyone in the company"]) {
       const radio = await screen.findByRole("radio", { name });
       const labelledBy = radio.getAttribute("aria-labelledby") ?? "";
       expect(document.getElementById(labelledBy)?.textContent).toBe(name);
@@ -178,7 +178,7 @@ describe("manifest settings form", () => {
 
   it("offers the reach as explained choices and the team from the server", async () => {
     const { latest } = setup();
-    await userEvent.click(await screen.findByRole("radio", { name: /Whole organisation/u }));
+    await userEvent.click(await screen.findByRole("radio", { name: /Everyone in the company/u }));
     expect(latest()).toContain("    reach: org\n");
     await userEvent.selectOptions(await screen.findByRole("combobox", { name: /^Team/u }), "finance");
     expect(latest()).toContain("  team: finance\n");

@@ -14,6 +14,7 @@ from pydantic import Field
 from sqlalchemy import func, select
 
 from papaia_studio_control_plane.api.schemas import (
+    AccountableChoiceOut,
     AppCreate,
     AppOut,
     AppPatch,
@@ -525,9 +526,11 @@ async def withdraw(
 
 @router.get("/{app_id}/owners", response_model=OwnersOut)
 async def get_owners(app_id: uuid.UUID, session: SessionDep, actor: ActorDep) -> OwnersOut:
-    """Accountable person and deputy."""
+    """Accountable person and deputy, with their display names."""
     app = await _readable_app(session, actor, app_id)
-    return OwnersOut.model_validate(await owner_subs(session, app))
+    owners = await owner_subs(session, app)
+    names = await deputy_picker.owner_names(session, actor.tenant, owners)
+    return OwnersOut.model_validate({**owners, **names})
 
 
 @router.put("/{app_id}/owners", response_model=OwnersOut)
@@ -536,7 +539,8 @@ async def put_owners(
 ) -> OwnersOut:
     """Replace owners (both must be active and qualified for the app)."""
     owners = await service.set_owners(ctx, session, actor, app_id, body.accountable, body.deputy)
-    return OwnersOut.model_validate(owners)
+    names = await deputy_picker.owner_names(session, actor.tenant, owners)
+    return OwnersOut.model_validate({**owners, **names})
 
 
 @router.get("/{app_id}/deputy-candidates", response_model=DeputyCandidatesOut)
@@ -565,6 +569,33 @@ async def put_deputy(
     """Make a person from the candidate list the app's deputy (owner change, on the trail)."""
     name = await deputy_picker.choose_deputy(ctx, session, actor, app_id, body.handle)
     return DeputyChoiceOut(deputy=name)
+
+
+@router.get("/{app_id}/accountable-candidates", response_model=DeputyCandidatesOut)
+async def get_accountable_candidates(
+    app_id: uuid.UUID,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+    q: Annotated[str, Query(max_length=deputy_picker.MAX_QUERY)] = "",
+) -> DeputyCandidatesOut:
+    """People of the app's team the accountable person may hand the app over to.
+
+    The same list and limits as ``deputy-candidates`` (ADR-0060), also for a
+    private app; ``current`` marks the deputy. The handles work only for
+    ``PUT /accountable`` of this app and this requester.
+    """
+    found = await deputy_picker.accountable_candidates(ctx, session, actor, app_id, q)
+    return DeputyCandidatesOut.model_validate(found)
+
+
+@router.put("/{app_id}/accountable", response_model=AccountableChoiceOut)
+async def put_accountable(
+    app_id: uuid.UUID, body: DeputyChoiceIn, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> AccountableChoiceOut:
+    """Hand the app over to a person from the list (owner change, trailed); the deputy stays."""
+    name = await deputy_picker.choose_accountable(ctx, session, actor, app_id, body.handle)
+    return AccountableChoiceOut(accountable=name)
 
 
 @router.post("/{app_id}:keep", response_model=AppOut)

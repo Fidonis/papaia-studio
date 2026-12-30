@@ -222,6 +222,8 @@ STEP_UP_RULES = _rules(
         ("PUT", rf"apps/{_ID}/owners"),
         # The deputy picker's choice is an owner change too (ADR-0060).
         ("PUT", rf"apps/{_ID}/deputy"),
+        # Handing the accountability to another person is an owner change as well (ADR-0060).
+        ("PUT", rf"apps/{_ID}/accountable"),
         # Redirecting or widening a data flow, or granting power (SR-02, SR-03).
         ("PUT", r"admin/settings"),
         ("PUT", rf"(?:connectors|data-sources|views|llm-models)/{_ID}"),

@@ -154,6 +154,8 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   setOwners: (a) => a.setOwners(ARG, { accountable: "p" }),
   appDeputyCandidates: (a) => a.appDeputyCandidates(ARG, "be"),
   setAppDeputy: (a) => a.setAppDeputy(ARG, "h".repeat(22)),
+  appAccountableCandidates: (a) => a.appAccountableCandidates(ARG, "be"),
+  setAppAccountable: (a) => a.setAppAccountable(ARG, "h".repeat(22)),
   shares: (a) => a.shares(ARG),
   shareOptions: (a) => a.shareOptions(ARG),
   createShare: (a) => a.createShare(ARG, { audience_kind: "idp_group", principal: "g-1", role: "viewer" }),

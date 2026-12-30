@@ -41,6 +41,14 @@ const base = {
     alerts: "Warnungen",
   },
   errors: {
+    page: {
+      title: "Diese Seite ließ sich nicht anzeigen",
+      what: "Beim Anzeigen dieser Seite ist ein Fehler aufgetreten.",
+      todo: "Laden Sie die Seite neu. Hilft das nicht, gehen Sie zur Übersicht und nennen Sie Ihrer Ansprechstelle die Kennung.",
+      reload: "Neu laden",
+      overview: "Zur Übersicht",
+      details: "Technische Angaben",
+    },
     title: "Das hat nicht geklappt",
     generic: "Die Anfrage konnte nicht ausgeführt werden. Bitte versuchen Sie es später erneut.",
     network: "Die Plattform ist gerade nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
@@ -234,11 +242,11 @@ const base = {
     professional_secret: "Berufsgeheimnis (§ 203 StGB)",
   },
   reach: {
-    private: "Nur für mich",
+    private: "Nur ich",
     testgroup: "Testgruppe",
     team: "Team",
     department: "Abteilung",
-    org: "Ganze Organisation",
+    org: "Alle im Unternehmen",
   },
   access: { read: "Lesen", write: "Schreiben", delete: "Löschen" },
   criticality: { low: "Niedrig", medium: "Mittel", high: "Hoch" },
@@ -443,6 +451,7 @@ const base = {
   catalog: {
     title: "App-Katalog",
     intro: "Apps Ihrer Organisation, die für Sie freigegeben sind, und Ihre eigenen Entwürfe. Suchen Sie nach Abteilung, Datenquelle oder Zweck.",
+    drafts: { title: "Ihre Entwürfe", all: "Alle Entwürfe in „Meine Apps“" },
     filters: "Katalog filtern",
     search: "Suchbegriff",
     department: "Abteilung",

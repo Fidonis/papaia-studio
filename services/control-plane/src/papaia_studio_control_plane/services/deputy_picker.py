@@ -24,6 +24,11 @@ picker is built so that it cannot be used as a staff directory:
   substring match on the display name (no wildcards), and
   ``ctx.people_lookups`` limits a caller to a few dozen lookups a minute.
 
+The same list, with handles of their own (purpose ``app-accountable``), lets
+the accountable person hand the app over to a colleague by name instead of an
+account id (:func:`accountable_candidates`, :func:`choose_accountable`). A
+private app may be handed over too; everything else above holds unchanged.
+
 Setting the deputy goes through :func:`papaia_studio_control_plane.services.apps.set_owners`,
 which re-checks qualification and writes the owner change to the governance
 trail with pseudonymised people.
@@ -55,7 +60,15 @@ from papaia_studio_core.qualification import (
     authorize_author_action,
 )
 
-__all__ = ["MAX_RESULTS", "DeputyCandidates", "choose_deputy", "deputy_candidates"]
+__all__ = [
+    "MAX_RESULTS",
+    "DeputyCandidates",
+    "accountable_candidates",
+    "choose_accountable",
+    "choose_deputy",
+    "deputy_candidates",
+    "owner_names",
+]
 
 #: Names per answer; a longer team is narrowed by typing part of a name.
 MAX_RESULTS = 20
@@ -64,6 +77,7 @@ MAX_QUERY = 60
 #: Team members examined per request (a team larger than this is not a team).
 _SCAN_LIMIT = 2_000
 _PURPOSE = "app-deputy"
+_ACCOUNTABLE_PURPOSE = "app-accountable"
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,8 +118,19 @@ def _rate_limited() -> ProblemError:
     )
 
 
-async def _scope(ctx: AppContext, session: AsyncSession, actor: Actor, app_id: uuid.UUID) -> _Scope:
-    """The app, its team and the bar a deputy must clear; refuses everyone else."""
+async def _scope(
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    app_id: uuid.UUID,
+    *,
+    handover: bool = False,
+) -> _Scope:
+    """The app, its team and the bar a deputy must clear; refuses everyone else.
+
+    ``handover``: the list names the next accountable person, which a private
+    app may have as well.
+    """
     if not ctx.people_lookups.hit(f"{actor.tenant}\x1f{actor.sub}"):
         raise _rate_limited()
     app = await get_app(session, actor.tenant, app_id)
@@ -120,7 +145,7 @@ async def _scope(ctx: AppContext, session: AsyncSession, actor: Actor, app_id: u
         raise unprocessable("invalid_manifest", "The manifest is missing or invalid.")
     live = Reach(app.reach)
     wanted = manifest.spec.visibility.reach
-    if wanted is Reach.PRIVATE and live is Reach.PRIVATE:
+    if not handover and wanted is Reach.PRIVATE and live is Reach.PRIVATE:
         raise unprocessable("deputy_not_needed", "A private app needs no deputy.")
     team = manifest.metadata.team
     if not await is_team_member(session, actor.tenant, team, actor.principal):
@@ -140,8 +165,8 @@ async def _scope(ctx: AppContext, session: AsyncSession, actor: Actor, app_id: u
     )
 
 
-def _handle(ctx: AppContext, actor: Actor, scope: _Scope, sub: str) -> str:
-    return ctx.signer.opaque_handle(_PURPOSE, actor.tenant, str(scope.app.id), actor.sub, sub)
+def _handle(ctx: AppContext, actor: Actor, scope: _Scope, sub: str, purpose: str = _PURPOSE) -> str:
+    return ctx.signer.opaque_handle(purpose, actor.tenant, str(scope.app.id), actor.sub, sub)
 
 
 async def _members(session: AsyncSession, actor: Actor, team: str) -> list[tuple[str, str]]:
@@ -220,6 +245,29 @@ async def deputy_candidates(
 ) -> DeputyCandidates:
     """Team members the accountable person may choose as deputy (see module docstring)."""
     scope = await _scope(ctx, session, actor, app_id)
+    return await _listed(ctx, session, actor, scope, query, _PURPOSE)
+
+
+async def accountable_candidates(
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    app_id: uuid.UUID,
+    query: str = "",
+) -> DeputyCandidates:
+    """Team members the accountable person may hand the app over to (``current``: the deputy)."""
+    scope = await _scope(ctx, session, actor, app_id, handover=True)
+    return await _listed(ctx, session, actor, scope, query, _ACCOUNTABLE_PURPOSE)
+
+
+async def _listed(
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    scope: _Scope,
+    query: str,
+    purpose: str,
+) -> DeputyCandidates:
     needle = query.strip().casefold()[:MAX_QUERY]
     result = DeputyCandidates(
         team=scope.team,
@@ -236,7 +284,7 @@ async def deputy_candidates(
             break
         result.items.append(
             Candidate(
-                handle=_handle(ctx, actor, scope, sub),
+                handle=_handle(ctx, actor, scope, sub, purpose),
                 display_name=name,
                 current=sub == scope.deputy_sub,
             )
@@ -270,3 +318,42 @@ async def choose_deputy(
     raise unprocessable(
         "deputy_unknown", "This person cannot be chosen as deputy (any more). Choose again."
     )
+
+
+async def choose_accountable(
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    app_id: uuid.UUID,
+    handle: str,
+) -> str:
+    """Hand the app over to the person behind ``handle``; returns their display name.
+
+    The deputy stays unless the new accountable person was the deputy. Like
+    :func:`choose_deputy`, a handle that is not on this requester's list for
+    this app answers ``422 owner_unknown`` and changes nothing.
+    """
+    scope = await _scope(ctx, session, actor, app_id, handover=True)
+    for sub, name in await _members(session, actor, scope.team):
+        if not hmac.compare_digest(_handle(ctx, actor, scope, sub, _ACCOUNTABLE_PURPOSE), handle):
+            continue
+        if not await _eligible(ctx, session, actor, scope, sub):
+            break
+        deputy = None if scope.deputy_sub == sub else scope.deputy_sub
+        await app_service.set_owners(
+            ctx, session, actor, scope.app.id, sub, deputy, via="team_picker"
+        )
+        return name
+    raise unprocessable(
+        "owner_unknown", "This person cannot take over the app (any more). Choose again."
+    )
+
+
+async def owner_names(
+    session: AsyncSession, tenant: str, owners: dict[str, str]
+) -> dict[str, str | None]:
+    """Display names of ``owners`` (``{role: sub}``), for people who may see the owners."""
+    return {
+        "accountable_name": await _display_name(session, tenant, owners.get(OwnerRole.ACCOUNTABLE)),
+        "deputy_name": await _display_name(session, tenant, owners.get(OwnerRole.DEPUTY)),
+    }

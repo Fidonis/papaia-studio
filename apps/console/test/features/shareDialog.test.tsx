@@ -70,7 +70,7 @@ describe("sharing texts", () => {
     expect(shareLabel(de, present(SHARES.shares[1]))).toBe("Vertrieb");
     expect(shareLabel(en, present(SHARES.shares[1]))).toBe("Sales");
     expect(shareLabel(en, present(SHARES.shares[0]))).toBe("controlling");
-    expect(shareLabel(en, present(SHARES.shares[2]))).toBe("Whole organisation");
+    expect(shareLabel(en, present(SHARES.shares[2]))).toBe("Everyone in the company");
   });
 });
 
@@ -84,7 +84,7 @@ describe("sharing tab", () => {
     expect(await within(list).findByText("Sales")).toBeInTheDocument();
     expect(within(list).getByText("controlling")).toBeInTheDocument();
     // Revoked shares are history, not offered for revocation.
-    expect(within(list).queryByText("Whole organisation")).not.toBeInTheDocument();
+    expect(within(list).queryByText("Everyone in the company")).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
     await user.click(screen.getByRole("button", { name: "Revoke sharing with Sales" }));
     const dialog = await screen.findByRole("dialog", { name: "Revoke sharing with “Sales”?" });
@@ -110,8 +110,8 @@ describe("sharing tab", () => {
     });
     await user.click(await screen.findByRole("button", { name: "Share" }));
     const dialog = await screen.findByRole("dialog", { name: "Share app" });
-    const audience = within(dialog).getByRole("group", { name: "Who may open the app?" });
-    for (const name of ["Only me", "Named people", "Groups from the directory", "Whole organisation"]) {
+    const audience = within(dialog).getByRole("group", { name: "Who may use the app?" });
+    for (const name of ["Only me", "Named people", "Groups from the directory", "Everyone in the company"]) {
       expect(within(audience).getByRole("radio", { name })).toBeInTheDocument();
     }
     await user.click(within(audience).getByRole("radio", { name: "Groups from the directory" }));
@@ -154,6 +154,15 @@ describe("sharing before the first share", () => {
     await waitFor(() => {
       expect(calls.find((c) => c.method === "POST")?.body).toEqual({ audience_kind: "only_me", principal: null, role: "viewer" });
     });
+  });
+
+  it("names whom the version in review will open the app to, instead of nobody (GF-5)", async () => {
+    const { container } = renderApp("/apps/app-1?tab=sharing", { routes: { ...ROUTES, "GET /api/v1/apps/app-1/shares": { ...TEAM_REACH, from_release: [], after_review: [{ audience_kind: "idp_group", principal: "g-1", label: { de: "Controlling", en: "Controlling" } }] } } });
+    expect(await screen.findByText(/waiting for review\. Once it is approved, the app is used by/u)).toBeInTheDocument();
+    expect(screen.getByText("Controlling")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for review")).toBeInTheDocument();
+    expect(screen.queryByText(/not shared with anybody/u)).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("says that nobody else opens the app only when that is so", async () => {

@@ -235,4 +235,10 @@ describe("server findings next to fields", () => {
       { path: undefined, message: "z", server: true },
     ]);
   });
+
+  it("points a missing retention or purpose at its field instead of the file (SK-8)", () => {
+    const missing = (code: string) => ({ severity: "block" as const, code, file: "papaia-studio.yaml", line: null, message_key: `check.${code}`, detail: null });
+    const located = locateFindings([missing("manifest.retention_missing"), missing("manifest.purpose_missing")], MANIFEST, (f) => f.code);
+    expect(located.map((l) => l.path)).toEqual([["metadata", "retention_days"], ["metadata", "purpose"]]);
+  });
 });

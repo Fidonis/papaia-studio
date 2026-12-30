@@ -21,6 +21,7 @@ import { useSession } from "../../api/context";
 import { NAVIGATION, type NavItem, visibleNavigation } from "../../layout/navigation";
 import { useCommands } from "../../lib/commands";
 import { fuzzyFilter } from "../../lib/fuzzy";
+import { OwnDrafts } from "../catalog/OwnDrafts";
 
 /** Pages the person's roles do not open, that match the words, with the roles that would. */
 function LockedPages({ query, shown }: { readonly query: string; readonly shown: ReadonlySet<string> }): ReactNode {
@@ -125,6 +126,7 @@ export function SearchPage(): ReactNode {
           </p>
         </section>
       )}
+      {query.trim() === "" ? null : <OwnDrafts query={query} />}
     </>
   );
 }

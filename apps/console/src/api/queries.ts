@@ -80,6 +80,7 @@ const READ_POLICY = {
   app: 30 * SECOND,
   owners: MINUTE,
   appDeputyCandidates: 0,
+  appAccountableCandidates: 0,
   // Who may open an app: always asked anew, a revocation must show at once.
   shares: 0,
   shareOptions: MINUTE,
@@ -188,6 +189,7 @@ const INVALIDATES = {
   appAction: ["app", "myApps", "allApps", "catalog", "inventory", "adminDashboard"],
   setOwners: ["owners", "app", "inventory"],
   setAppDeputy: ["owners", "appDeputyCandidates", "publishPreview", "app"],
+  setAppAccountable: ["owners", "appDeputyCandidates", "appAccountableCandidates", "publishPreview", "app", "myApps"],
   createShare: ["shares", "app"],
   revokeShare: ["shares", "app"],
   restoreCommit: ["commits", "draft", "readFile"],

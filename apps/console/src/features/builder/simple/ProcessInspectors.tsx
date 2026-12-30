@@ -173,6 +173,7 @@ export function WorkflowInspector({ block }: { readonly block: WorkflowBlock }):
               take(t("simple.process.historyChosen"), process, { fields: start.fields, ...(own ? {} : { title: start.title }) });
             }}
           />
+          <p className="meta">{t("simple.process.missing")}</p>
           {unfit.map((p) => (
             <Alert key={p.workflow} tone={p === current ? "warning" : "info"}>
               <p>{t("simple.process.unsupported", { title: name(p), names: p.unsupported.join(", ") })}</p>

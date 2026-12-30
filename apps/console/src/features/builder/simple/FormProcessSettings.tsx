@@ -5,7 +5,7 @@
  * author may set this up before the process is enabled: until then every entry
  * is saved and waits in the list.
  */
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { Button } from "../../../components/Button";
 import { Alert } from "../../../components/Feedback";
@@ -122,6 +122,8 @@ export function FormProcessSettings({ block }: { readonly block: FormBlock | Doc
   const usable = items.filter((p) => p.unsupported.length === 0);
   const name = (p: FlowProcess): string => p.title[locale];
   const device = mayWaitOnDevice(table);
+  // Switched on, nothing is chosen for the author: the form hands over once she picks a process (SK-7).
+  const [choosing, setChoosing] = useState(false);
 
   /** The form and the lists of its entries follow a new process together. */
   const take = (next: FlowProcess): void => {
@@ -143,14 +145,34 @@ export function FormProcessSettings({ block }: { readonly block: FormBlock | Doc
       <Switch
         label={t("simple.handOver.switch")}
         description={chosen === undefined && reason !== undefined ? reason : t("simple.handOver.switchHint")}
-        checked={chosen !== undefined}
+        checked={chosen !== undefined || choosing}
         disabled={chosen === undefined && reason !== undefined}
         onChange={(on) => {
-          const first = usable.find((p) => p.target !== null) ?? usable[0];
-          if (!on) patch(t("simple.handOver.title"), { process: undefined });
-          else if (first !== undefined) take(first);
+          setChoosing(on);
+          if (!on && chosen !== undefined) patch(t("simple.handOver.title"), { process: undefined });
         }}
       />
+      {chosen === undefined && choosing && state === "ready" ? (
+        <>
+          <SelectField
+            id={fieldId(block.id, "process")}
+            label={t("simple.process.choose")}
+            hint={t("simple.process.chooseHint")}
+            value=""
+            emptyLabel={t("simple.process.chooseEmpty")}
+            options={items.map((p) => ({
+              value: p.workflow,
+              label: p.unsupported.length > 0 ? t("simple.process.unfit", { title: name(p) }) : p.target === null ? t("simple.process.notEnabled", { title: name(p) }) : name(p),
+              disabled: p.unsupported.length > 0,
+            }))}
+            onChange={(workflow) => {
+              const next = usable.find((p) => p.workflow === workflow);
+              if (next !== undefined) take(next);
+            }}
+          />
+          <p className="meta">{t("simple.process.missing")}</p>
+        </>
+      ) : null}
       {chosen === undefined ? null : (
         <>
           {state !== "ready" ? (
@@ -176,6 +198,7 @@ export function FormProcessSettings({ block }: { readonly block: FormBlock | Doc
               }}
             />
           )}
+          {state === "ready" ? <p className="meta">{t("simple.process.missing")}</p> : null}
           {process?.target === null ? <Enabling key={process.workflow} process={process} text={t("simple.handOver.enableText")} /> : null}
           {process !== undefined && table !== undefined ? <FieldMapping block={block} process={process} table={table} /> : null}
           <OfferEntries block={block} target={chosen.target} />

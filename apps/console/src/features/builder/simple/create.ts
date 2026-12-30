@@ -28,7 +28,7 @@ import type { ManifestOptions } from "../../../api/types";
 import { useI18n } from "../../../i18n";
 import { builderPath } from "../../myapps/MyAppsPage";
 import { blockAppFiles, loadBlockTemplate } from "./bundle";
-import { chooseStarter, fieldsFrom, nameFrom, type StarterKind, type TemplateKind, uniqueSlug } from "./infer";
+import { chooseStarter, fieldsFrom, nameFrom, type StarterKind, type TemplateKind, randomSlug, uniqueSlug } from "./infer";
 import type { ProcessStart } from "../processes/api";
 import { fillable, fromRuntime, imageModel, type Screens } from "./model";
 import { screensFromSource, type StartData } from "./startFromSource";
@@ -218,9 +218,10 @@ export function useCreateBlockApp(options: ManifestOptions | undefined, groups: 
         api.myApps(undefined, name).catch(() => undefined),
       ]);
       const taken = new Set((mine?.items ?? []).map((a) => a.slug));
-      // Slugs are unique per tenant, not only among the person's apps: retry on a conflict.
+      // Slugs are unique per tenant, and other people's apps are not listed here: after a conflict the
+      // slug gets a short random suffix, so a common name such as "Mein Dashboard" never stops the start.
       for (let attempt = 0; ; attempt += 1) {
-        const slug = uniqueSlug(name, taken);
+        const slug = attempt === 0 ? uniqueSlug(name, taken) : randomSlug(name);
         const meta = { slug, name, team, description };
         try {
           const created = await api.createApp({ ...meta, via: "ui", files: blockAppFiles(template, screens, meta, locale) });
@@ -228,8 +229,7 @@ export function useCreateBlockApp(options: ManifestOptions | undefined, groups: 
           await navigate(builderPath(created.id), { state: { notice } });
           return created.id;
         } catch (error) {
-          if (!(error instanceof ApiError && error.status === 409) || attempt >= 4) throw error;
-          taken.add(slug);
+          if (!(error instanceof ApiError && error.status === 409) || attempt >= 5) throw error;
         }
       }
     },

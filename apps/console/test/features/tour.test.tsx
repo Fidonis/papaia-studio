@@ -231,6 +231,28 @@ describe("running the tour", () => {
     expect(isTourCompleted("u-erika")).toBe(true);
   });
 
+  it("walks all fourteen steps from the overview without crashing (SK-1)", async () => {
+    // The overview reads the catalog for its own section first; the catalog
+    // page must not trip over that cached answer when the tour opens it.
+    const { calls } = renderApp("/", { routes: ROUTES });
+    await screen.findByRole("heading", { level: 1, name: "Overview" });
+    // Wait until the overview's own catalog read has landed in the cache.
+    await waitFor(() => {
+      expect(calls.some((c) => c.method === "GET" && c.url.startsWith("/api/v1/apps/catalog"))).toBe(true);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await startFromPalette();
+    const dialog = await tour();
+    for (let step = 2; step <= 14; step += 1) {
+      await userEvent.click(within(dialog).getByRole("button", { name: "Next" }));
+      expect(within(dialog).getByText(`Step ${String(step)} of 14`)).toBeInTheDocument();
+      if (step === 2) expect(await screen.findByRole("heading", { level: 1, name: "App catalog" })).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/Unexpected Application Error/u)).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Finish" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+  });
+
   it("starts from the command palette", async () => {
     renderApp("/catalog", { routes: ROUTES });
     await screen.findByRole("heading", { level: 1, name: "App catalog" });

@@ -122,8 +122,18 @@ describe("a workflow without code", () => {
     const entry = await palette("Start workflow");
     await waitFor(() => { expect(entry).not.toHaveAttribute("aria-disabled"); });
     await userEvent.click(entry);
+    // Two workflows to choose from: nothing is picked for the author, and a missing one is explained (SK-7).
+    const ask = await screen.findByRole("dialog", { name: "Which workflow should the building block start?" });
+    const which = within(ask).getByRole("combobox", { name: "Workflow" });
+    expect(which).toHaveDisplayValue("Choose a workflow");
+    expect(within(ask).getByText(/Your workflow is not in the list\? Then it does not exist yet/u)).toBeInTheDocument();
+    expect(within(ask).getByRole("button", { name: "Add building block" })).toBeDisabled();
+    expect(await axe(ask)).toHaveNoViolations();
+    await userEvent.selectOptions(which, "Request leave");
+    await userEvent.click(within(ask).getByRole("button", { name: "Add building block" }));
     const settings = await screen.findByRole("group", { name: "Settings of Start workflow: Request leave" });
     expect(within(settings).getByRole("combobox", { name: "Workflow" })).toHaveDisplayValue("Request leave");
+    expect(within(settings).getByText(/Your workflow is not in the list\?/u)).toBeInTheDocument();
     expect(within(settings).getByText("Choice, required")).toBeInTheDocument();
     const days = within(settings).getByRole("textbox", { name: "Label of “days”" });
     await userEvent.clear(days);
@@ -161,6 +171,8 @@ describe("a workflow without code", () => {
     const entry = await palette("Start workflow");
     await waitFor(() => { expect(entry).not.toHaveAttribute("aria-disabled"); });
     await userEvent.click(entry);
+    // Even the only workflow is not taken for the author: it may be the wrong one.
+    await chooseWorkflow("Expenses (not enabled yet)");
     expect(await screen.findByText(/Apps may not start this workflow yet/u)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Request enabling" }));
     expect(await screen.findByText("Enabling requested. The administration decides on it.")).toBeInTheDocument();
@@ -177,6 +189,7 @@ describe("a workflow without code", () => {
       const entry = await palette("Start workflow");
       await waitFor(() => { expect(entry).not.toHaveAttribute("aria-disabled"); });
       await userEvent.click(entry);
+      await chooseWorkflow("Expenses (not enabled yet)");
     };
     await add();
     expect(await screen.findByText(/^The administration declined your request on .*2026\. Reason: Use the leave app\.$/u)).toBeInTheDocument();
@@ -217,7 +230,7 @@ describe("without papaia Flow", () => {
     ["stopped", { state: "stopped", items: [] }, "Workflows cannot be started right now because papaia Flow is stopped."],
     ["unavailable", { state: "unavailable", items: [] }, "Workflows cannot be started right now because papaia Flow does not answer."],
     ["an older gateway", undefined, "Workflows cannot be started right now because papaia Flow does not answer."],
-    ["no workflow", { state: "ready", items: [] }, "There is no workflow in papaia Flow yet that you may start."],
+    ["no workflow", { state: "ready", items: [] }, "There is no fitting workflow in papaia Flow yet that you may start. The administration of papaia Flow sets up new workflows; ask your contact person for one."],
   ])("%s: one sentence, saved blocks stay as they are", async (_, flow, reason) => {
     const { calls, container } = open(WITH, flow);
     const entry = await palette("Start workflow");
@@ -289,6 +302,13 @@ const formOf = (screens: Screens): FormBlock => {
   return form;
 };
 
+/** Answers the question which workflow a new "Start workflow" block starts (SK-7). */
+async function chooseWorkflow(title: string): Promise<void> {
+  const ask = await screen.findByRole("dialog", { name: "Which workflow should the building block start?" });
+  await userEvent.selectOptions(within(ask).getByRole("combobox", { name: "Workflow" }), title);
+  await userEvent.click(within(ask).getByRole("button", { name: "Add building block" }));
+}
+
 describe("entries handed over to a workflow (ADR-0104)", () => {
   it("maps columns by name and type, keeps the author's choice and finds the field for the link", () => {
     const columns = ORDERS.tables?.[0]?.columns ?? [];
@@ -332,6 +352,22 @@ describe("entries handed over to a workflow (ADR-0104)", () => {
       expect(manifest).toContain("orders-live");
       expect(manifest).toMatch(/offline:\s*\n?\s*\{?\s*tables:/u);
     });
+  });
+
+  it("picks no workflow when the hand-over is switched on, and says what to do when it is missing (SK-7)", async () => {
+    open(ORDERS, { state: "ready", items: [EXPENSES, ORDER] });
+    await userEvent.click(await screen.findByRole("button", { name: "Form: New order" }, { timeout: 5000 }));
+    const after = within(await screen.findByRole("group", { name: "Settings of Form: New order" })).getByRole("group", { name: "After saving" });
+    const toggle = within(after).getByRole("switch", { name: "Hand over to a workflow" });
+    await userEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(within(after).getByRole("combobox", { name: "Workflow" })).toHaveDisplayValue("Choose a workflow");
+    expect(within(after).queryByRole("group", { name: "What the workflow gets" })).toBeNull();
+    expect(within(after).getByText(/Your workflow is not in the list\?/u)).toBeInTheDocument();
+    await userEvent.selectOptions(within(after).getByRole("combobox", { name: "Workflow" }), "Driver order");
+    expect(await within(after).findByRole("group", { name: "What the workflow gets" })).toBeInTheDocument();
   });
 
   it("switches the hand-over and the device off again", async () => {

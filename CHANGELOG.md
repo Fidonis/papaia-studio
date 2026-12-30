@@ -115,6 +115,54 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   next person signs in (ADR-0115).
 - **Apps on an iPhone home screen** get their name, symbol and colour: the manifest comes from an
   address that holds all of it and needs no session (ADR-0115, amends ADR-0105).
+- **The tour reaches the catalog:** the catalog page kept its pages under the same cache entry as the overview's
+  catalog section and failed with "Unexpected Application Error" when the tour opened it from the overview.
+- **A page that fails shows a plain error page:** instead of the router's English page with a stack trace, the console
+  says what happened in the person's language and offers "Neu laden", "Zur Übersicht" and a reference; the
+  technical message stays behind "Technische Angaben".
+- **Personal data said early and as the platform applies it:** the simple builder no longer promises that personal
+  columns are fine "as long as only you use the app". A marked column now says that the draft may hold it, but using
+  the app, even only for yourself, needs level Q3; the start page says so as soon as the named fields include people,
+  and the submit dialog shows a missing qualification on its first step. Field names such as Name, Vorname, Besucher,
+  Mitarbeiter, Telefon, E-Mail, Geburtsdatum or Adresse, and "… von" after a participle ("Genehmigt von"), mark the
+  field as personal; an unmarked column that names people offers "Als personenbezogen markieren". A class is only
+  ever raised, never lowered.
+- **Form apps can be corrected:** the table of the start point "Form / capture" and of the form template allows editing
+  and deleting entries; who may do it follows the table's rights.
+- **Field types from whole words:** "Kostenstelle", "Kostenart", postcodes and other numbers that name something
+  become text instead of amounts; "Plan", "Ist", "Soll", "Budget" and "Ergebnis" become numbers; "Monat",
+  "Stichtag", "Urlaub von" and "gültig ab" become dates; "Uhrzeit", "Ankunft" and "Abfahrt" date and time; "Genehmigt",
+  "abgegeben" and "vorhanden" yes/no.
+- **The first figure of a new dashboard adds up an amount or a quantity**, never a cost centre or another number that
+  names something; without one it shows the count only.
+- **"Nur ich" in the submit dialog tells the truth:** the first step says whether an approval is still needed, and by
+  whom, instead of always "Keine Prüfung nötig". After "Weiter" and "Zurück" focus moves to the new step's heading.
+- **Owners by name:** the app's management page shows the accountable person and the deputy by name instead of an
+  account id, and hands the app over to a colleague chosen by name from the own team (ADR-0060, amended:
+  `GET /apps/{id}/accountable-candidates`, `PUT /apps/{id}/accountable`, names in `GET /apps/{id}/owners`). The account
+  id field stays behind "Mit Kennung übergeben".
+- **Hints about a missing retention or purpose lead to the field:** in the settings the hint "Aufbewahrung fehlt" is
+  named after its section and moves to the retention field instead of opening the manifest file.
+- **Own drafts are found:** the catalog, the search and the overview list the person's drafts that have no live
+  version yet, marked with their state, as the catalog's introduction promises.
+- **A common app name no longer stops a new app:** when the short address is taken by an app of somebody else in
+  the organisation, the new app gets the name with a short random suffix instead of the message "Diese Kurzadresse
+  ist bereits vergeben".
+- **A locked audience explains the level:** "Wer soll die App nutzen?" names the needed level with its meaning
+  ("Q2 – Team-Apps bauen"), says in one sentence what a level is and links to "Meine Qualifikation".
+- **One question, one set of words for who uses an app:** the submit dialog, the sharing tab and the settings all
+  ask "Wer darf die App nutzen?" and say "Alle im Unternehmen" for the whole organisation. While a version waits for
+  review, the sharing tab names whom it will open the app to (`after_review` in `GET /apps/{id}/shares`) instead of
+  "mit niemandem geteilt".
+- **The builder heading follows a rename:** the heading, the way back and the phone link of the simple builder show
+  the name from the settings at once instead of the name the app had when it was opened.
+- **A fresh sign-in no longer ends the submit dialog:** when the platform asks to sign in again before submitting,
+  the builder opens the dialog again at the step it left once the sign-in is done (kept for 15 minutes in this
+  browser).
+- **No workflow is picked for the author:** "Ablauf starten" asks which workflow before it is added, also when only
+  one is offered, and "An einen Ablauf übergeben" starts with an empty choice. Both say plainly that a
+  missing workflow does not exist yet and that the administration of papaia Flow sets up new ones; the block's
+  settings say so too.
 
 - **Every administration page in the sidebar:** overview, app inventory, access simulator, kiosk devices, settings,
   role mapping and Studio's own audit log (without a manager) have a row; the pages that show the running platform

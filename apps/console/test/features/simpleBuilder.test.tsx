@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Draft } from "../../src/api/types";
 import { adaptManifest, BlockTemplateIncompleteError, blockAppFiles, REQUIRED_TEMPLATE_FILES, templateFiles } from "../../src/features/builder/simple/bundle";
 import { CANVAS_HEADING_OFFSET, placeholderModules } from "../../src/features/builder/simple/Canvas";
-import { chooseStarter, fieldsFrom, nameFrom, uniqueSlug } from "../../src/features/builder/simple/infer";
+import { chooseStarter, fieldsFrom, nameFrom, randomSlug, uniqueSlug } from "../../src/features/builder/simple/infer";
 import { defaultTeam } from "../../src/features/builder/simple/create";
 import { derivedSpec, syncManifest } from "../../src/features/builder/simple/manifestSync";
 import { addBlock, addColumn, ensureToolSource, fromRuntime, moveBlock, newColumn, type Screens, SCREENS_PATH, serialiseScreens } from "../../src/features/builder/simple/model";
@@ -199,6 +199,29 @@ describe("simple builder start page", () => {
     expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 
+  it("never fails on a slug that another person's app holds; it adds a short random suffix (GF-6)", async () => {
+    const created: Draft = { ...BLOCK_DRAFT, app_id: "app-9", id: "d-9", app_name: "My checklist", app_slug: "my-checklist-x" };
+    let tries = 0;
+    const { calls } = renderApp("/build/new", {
+      routes: {
+        "GET /api/v1/apps": page([APP]),
+        "GET /api/v1/builder/manifest-options": OPTIONS,
+        "GET /api/v1/me": ME,
+        "POST /api/v1/apps": () => {
+          tries += 1;
+          return tries <= 3 ? json({ detail: { code: "slug_taken" } }, 409) : json({ ...APP, id: "app-9", name: "My checklist", slug: "my-checklist-x", state: "draft" }, 201);
+        },
+        ...workspaceRoutes(created),
+      },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: /^Checklist/u }));
+    expect(await screen.findByText(/Your app starts as a Checklist/u, {}, { timeout: 5000 })).toBeInTheDocument();
+    const slugs = calls.filter((c) => c.method === "POST" && c.url === "/api/v1/apps").map((c) => (c.body as { slug: string }).slug);
+    expect(slugs).toHaveLength(4);
+    expect(slugs[0]).toBe("my-checklist");
+    for (const slug of slugs.slice(1)) expect(slug).toMatch(/^my-checklist-[a-z2-9]{5}$/u);
+  });
+
   it("creates a private block app from a starter card and opens it in the simple workspace", async () => {
     const created: Draft = { ...BLOCK_DRAFT, app_id: "app-9", id: "d-9", app_name: "My checklist", app_slug: "my-checklist" };
     const { calls } = renderApp("/build/new", {
@@ -355,6 +378,29 @@ describe("simple builder start page", () => {
     expect(screens.tables?.[0]?.columns.map((c) => [c.label, c.type])).toEqual([["Device", "text"], ["Lent to", "text"], ["Return date", "date"]]);
     expect(JSON.stringify(screens)).toContain("Tool loans in the workshop");
     expect(JSON.stringify(screens)).not.toMatch(/defect|Hall 2|machine/iu);
+  });
+
+  it("says right away which named fields are personal and what using the app then needs (SK-3, SK-4)", async () => {
+    const created: Draft = { ...BLOCK_DRAFT, app_id: "app-9", id: "d-9" };
+    const { calls } = renderApp("/build/new", {
+      routes: {
+        "GET /api/v1/builder/manifest-options": OPTIONS,
+        "GET /api/v1/me": ME,
+        "GET /gw/v1/builder/status": { available: false },
+        "POST /api/v1/apps": json({ ...APP, id: "app-9", state: "draft" }, 201),
+        ...workspaceRoutes(created),
+      },
+    });
+    await userEvent.type(await screen.findByRole("textbox", { name: /What is recorded/u }), "Name, Phone, Room, Arrival");
+    expect(await screen.findByText(/^Personal: Name and Phone\. .*you need level Q3\./u)).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox", { name: /Describe your app/u }), "Visitor list");
+    await userEvent.click(screen.getByRole("button", { name: "Create app" }));
+    await waitFor(() => {
+      expect(calls.some((c) => c.method === "POST" && c.url === "/api/v1/apps")).toBe(true);
+    });
+    const body = present(calls.find((c) => c.method === "POST" && c.url === "/api/v1/apps")).body as { files: { path: string; content_base64: string }[] };
+    const screens = JSON.parse(decode(present(body.files.find((f) => f.path === SCREENS_PATH)).content_base64)) as Screens;
+    expect(screens.tables?.[0]?.columns.map((c) => [c.label, c.type, c.personal === true])).toEqual([["Name", "text", true], ["Phone", "text", true], ["Room", "text", false], ["Arrival", "datetime", false]]);
   });
 
   it("lets the person edit the inferred name and shows apps with a similar purpose (M9)", async () => {
@@ -538,6 +584,49 @@ describe("simple workspace", () => {
     const panel = screen.getByRole("tabpanel");
     expect(panel.textContent).not.toMatch(/\btier [GTHK]\b|\bQ[0-4]\b|papaia-studio\.yaml|YAML/u);
     expect(within(panel).getByText(/Only you open the app/u)).toBeInTheDocument();
+  });
+
+  it("leads the missing-retention hint to the retention field, not into the code view (SK-8)", async () => {
+    const routes = workspaceRoutes();
+    routes["GET /api/v1/apps/app-1/drafts/d-1/publish-preview"] = {
+      ...PREVIEW,
+      check_report: { blocked: true, counts: { info: 0, warn: 0, block: 1 }, findings: [{ severity: "block", code: "manifest.retention_missing", file: "papaia-studio.yaml", line: null, message_key: "check.manifest.retention_missing", detail: null }] },
+    };
+    renderApp("/build/app-1", { routes });
+    await screen.findByRole("list", { name: "Building blocks on “Overview”" });
+    await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    const hint = await screen.findByRole("button", { name: "Retention" });
+    await userEvent.click(hint);
+    expect(document.activeElement).toBe(document.querySelector("[data-manifest-path='metadata.retention_days'] input"));
+    expect(document.activeElement).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Simple mode" })).toBeNull();
+  });
+
+  it("shows the new name in the heading right after a rename", async () => {
+    renderApp("/build/app-1", { routes: workspaceRoutes() });
+    await screen.findByRole("list", { name: "Building blocks on “Overview”" });
+    await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    const name = await screen.findByRole("textbox", { name: /^Name/u });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Machine stops");
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Machine stops");
+    });
+  });
+
+  it("opens the submit dialog again after the fresh sign-in it asked for", async () => {
+    window.localStorage.setItem("papaia-studio.submit.resume", JSON.stringify({ draftId: "d-1", step: "checks", promote: true, at: Date.now() }));
+    const routes = workspaceRoutes();
+    routes["GET /api/v1/apps/app-1/drafts/d-1/publish-preview"] = {
+      ...PREVIEW,
+      check_report: { blocked: false, counts: { info: 0, warn: 0, block: 0 }, findings: [] },
+      purpose_required: false,
+      retention_required: false,
+      data_sheet: { purpose: "Machine stops", retention_days: 30, data_classes: ["internal"], personal_data: false, reach: "private", audience_size: 1, llm_with_data: false, export_formats: [], egress_targets: [], sources: [] },
+    };
+    renderApp("/build/app-1", { routes });
+    expect(await screen.findByRole("dialog", { name: "Submit the app" }, { timeout: 5000 })).toBeInTheDocument();
+    expect(window.localStorage.getItem("papaia-studio.submit.resume")).toBeNull();
   });
 
   it("keeps the code workspace reachable with ?mode=code", async () => {
@@ -871,8 +960,24 @@ describe("refused saves and personal data (B1)", () => {
     await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
     const boxes = await screen.findAllByRole("checkbox", { name: "Personal data" });
     expect(boxes[0]).toBeEnabled();
-    expect(screen.getAllByText(/As long as only you use the app, you can add personal columns\. To share it you then need level Q3\./u).length).toBeGreaterThan(0);
+    // The consequence is said once a column is marked, and it matches the server's rule (SK-3).
+    expect(screen.queryByText(/To use the app, even only for yourself/u)).toBeNull();
+    await userEvent.click(present(boxes[0]));
+    expect((await screen.findAllByText(/You can add personal columns to the draft\. To use the app, even only for yourself, you need level Q3\./u)).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: "View qualification" })[0]).toHaveAttribute("href", "/qualification");
+  });
+
+  it("suggests marking a column that names people, and never marks or unmarks by itself (SK-4)", async () => {
+    const screens: Screens = { ...SCREENS, tables: [{ ...present(SCREENS.tables?.[0]), columns: [{ name: "visitor", label: "Name Besucher", type: "text" }, { name: "amount", label: "Amount", type: "decimal" }] }] };
+    const { container } = renderApp("/build/app-1", { routes: workspaceRoutes(BLOCK_DRAFT, screens) });
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
+    const boxes = await screen.findAllByRole("checkbox", { name: "Personal data" });
+    expect(boxes[0]).not.toBeChecked();
+    expect(screen.getAllByText("This sounds like data about people.")).toHaveLength(1);
+    expect(await axe(container)).toHaveNoViolations();
+    await userEvent.click(screen.getByRole("button", { name: "Mark as personal" }));
+    expect((await screen.findAllByRole("checkbox", { name: "Personal data" }))[0]).toBeChecked();
+    expect(screen.queryByText("This sounds like data about people.")).toBeNull();
   });
 
   it("does not offer the mark in a shared app below the level, but still allows removing it", async () => {
@@ -911,7 +1016,7 @@ describe("simple builder helpers", () => {
     expect(nameFrom("  ")).toBe("");
     expect(fieldsFrom("Gerät, Ausgeliehen von; Rückgabe am\nMenge, Notiz, Foto, Preis, gerät")).toEqual([
       { label: "Gerät", type: "text" },
-      { label: "Ausgeliehen von", type: "text" },
+      { label: "Ausgeliehen von", type: "text", personal: true },
       { label: "Rückgabe am", type: "date" },
       { label: "Menge", type: "integer" },
       { label: "Notiz", type: "longtext" },
@@ -920,9 +1025,28 @@ describe("simple builder helpers", () => {
     ]);
     // The words of the number formats count here as well.
     expect(fieldsFrom("Umsatz, Stunden, Krankheitstage, Gewicht (kg), Saldo, Anteil, Kundennummer, Kunde, Monat, Wochentage, Mitarbeiter").map((f) => f.type)).toEqual([
-      "decimal", "decimal", "decimal", "decimal", "decimal", "decimal", "text", "text", "text", "text", "text",
+      "decimal", "decimal", "decimal", "decimal", "decimal", "decimal", "text", "text", "date", "text", "text",
     ]);
+    // Whole words and compound endings, not any part of a word (SK-10, CT-1).
+    const types = (text: string): (string | undefined)[] => fieldsFrom(text).map((f) => f.type);
+    expect(types("Urlaub von, Urlaub bis, Gültig ab, Uhrzeit Ankunft, Abfahrt, Genehmigt, Genehmigt am, Ausweis abgegeben?, Vorhanden")).toEqual([
+      "date", "date", "date", "datetime", "datetime", "boolean", "date", "boolean", "boolean",
+    ]);
+    expect(types("Kostenstelle, Kostenart, Kosten, Plan, Ist, Soll, Budget, Ergebnis, Prüfergebnis, Monat, Stichtag, Postleitzahl, Kundennummer")).toEqual([
+      "text", "text", "decimal", "decimal", "decimal", "decimal", "decimal", "decimal", "text", "date", "date", "text", "text",
+    ]);
+    // People are personal data; things with a name are not (SK-4).
+    const personal = (text: string): string[] => fieldsFrom(text).filter((f) => f.personal === true).map((f) => f.label);
+    expect(personal("Name, Vorname, Nachname, Name Besucher, Mitarbeiter, Telefon, E-Mail, Geburtsdatum, Adresse, Genehmigt von, Vertretung")).toEqual([
+      "Name", "Vorname", "Nachname", "Name Besucher", "Mitarbeiter", "Telefon", "E-Mail", "Geburtsdatum", "Adresse", "Genehmigt von", "Vertretung",
+    ]);
+    expect(personal("Gerätename, Dateiname, Firmenname, Anzahl Besucher, Raum, Uhrzeit, Kostenstelle")).toEqual([]);
+    expect(fieldsFrom("Genehmigt von")[0]?.type).toBe("text");
     expect(uniqueSlug("Purchase requests", ["purchase-requests", "purchase-requests-2"])).toBe("purchase-requests-3");
+    expect(randomSlug("Mein Dashboard", () => 0)).toBe("mein-dashboard-aaaaa");
+    expect(randomSlug("x".repeat(60)).length).toBeLessThanOrEqual(40);
+    // "ist" in a sentence is not an actual figure (CT-1).
+    expect(types("Was ist passiert, Plan Kosten, Ist-Wert")).toEqual(["text", "decimal", "decimal"]);
   });
 
   it("derives permissions and store from the screens and keeps the rest of the manifest", () => {

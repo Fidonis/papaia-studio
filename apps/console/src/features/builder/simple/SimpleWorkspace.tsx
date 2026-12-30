@@ -29,6 +29,7 @@ import { PhoneButton } from "../manifest/PhoneButton";
 import { MANIFEST_PATH } from "../manifest/model";
 import { useProcesses } from "../processes/api";
 import { readMetadata, readReach } from "../manifestEdit";
+import { resumedSubmit } from "../submitResume";
 import { PublishDialog } from "../PublishDialog";
 import { type PlainLabels, saveRefusalOf } from "../shareText";
 import { Canvas, type Device } from "./Canvas";
@@ -311,7 +312,8 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
   /** The preview has the whole width; palette and settings step aside. */
   const [wide, setWide] = useState(false);
   const [side, setSide] = useState<SideTab>("block");
-  const [publishOpen, setPublishOpen] = useState(false);
+  // Back from a fresh sign-in the submit dialog asked for: open it again (submitResume).
+  const [publishOpen, setPublishOpen] = useState(() => resumedSubmit(draft.id) !== undefined);
   const [announcement, setAnnouncement] = useState("");
   const [notice, setNotice] = useState<StartNotice | undefined>(() => {
     const state = location.state as { notice?: unknown } | null;
@@ -392,6 +394,11 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
 
   const reach = useMemo(() => readReach(block.state.manifest), [block.state.manifest]);
   const team = useMemo(() => readMetadata(block.state.manifest, "team") ?? "", [block.state.manifest]);
+  // The name as the author last wrote it in the settings; the app's record follows with the next release.
+  const appName = useMemo(() => {
+    const written = readMetadata(block.state.manifest, "name")?.trim() ?? "";
+    return written === "" ? draft.app_name : written;
+  }, [block.state.manifest, draft.app_name]);
   const teamLabel = options.data?.teams.find((x) => x.name === team)?.display_name ?? team;
   // A block just added: marked as new for a moment, scrolled into view, and a toast to take it back (M5).
   const toast = useToast();
@@ -593,10 +600,10 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
     <EditorContext.Provider value={editor}>
       <LeaveGuard unsaved={unsaved} save={block.flush} />
       <PageHeader
-        title={draft.app_name}
+        title={appName}
         breadcrumbs={[
           { label: t("myApps.title"), to: "/apps" },
-          { label: draft.app_name, to: `/apps/${encodeURIComponent(draft.app_id)}` },
+          { label: appName, to: `/apps/${encodeURIComponent(draft.app_id)}` },
           { label: t("simple.title") },
         ]}
       />
@@ -740,7 +747,7 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
             >
               {t("simple.canvas.wide")}
             </button>
-            <PhoneButton appId={draft.app_id} appSlug={draft.app_slug} manifest={block.state.manifest} appName={draft.app_name} />
+            <PhoneButton appId={draft.app_id} appSlug={draft.app_slug} manifest={block.state.manifest} appName={appName} />
           </div>
           <ProblemList problems={problems} screens={screens} onGo={goToProblem} />
           <p className="meta">{tryOut ? t("simple.canvas.tryOutNote") : t("simple.canvas.note")}</p>

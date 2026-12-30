@@ -34,6 +34,7 @@ import { useMediaQuery } from "../../lib/hooks";
 import { readableKey } from "../../lib/purpose";
 import { AppCard, AppCardSkeleton } from "./AppCard";
 import { AppDetailsDrawer } from "./AppDetailsDrawer";
+import { OwnDrafts } from "./OwnDrafts";
 import { PersonalStrips, useFavourites } from "./favourites";
 import { activeFacets, apiFilters, type CatalogQuery, EMPTY_QUERY, type Facet, isFiltered, MAX_QUERY_LENGTH, paramsFrom, queryFrom, SEARCH_DEBOUNCE_MS, type SortOrder, sortApps } from "./filters";
 import "./catalog.css";
@@ -160,8 +161,13 @@ export function CatalogPage(): ReactNode {
     };
   }, [text]);
 
+  // The key's "pages" part keeps this paged cache entry apart from plain
+  // reads of the catalog (the overview's `useRead("catalog", [{}])` holds a
+  // single page under `["catalog", {}]`); sharing it crashed the page when the
+  // tour came here from the overview (SK-1). The leading "catalog" keeps the
+  // entry under the invalidations of `queries.ts`.
   const results = useInfiniteQuery({
-    queryKey: ["catalog", apiFilters(query)],
+    queryKey: ["catalog", "pages", apiFilters(query)],
     queryFn: ({ pageParam }) => api.catalog({ ...apiFilters(query), ...(pageParam === "" ? {} : { page_token: pageParam }) }),
     initialPageParam: "",
     getNextPageParam: (last) => last.next_page_token ?? undefined,
@@ -254,6 +260,8 @@ export function CatalogPage(): ReactNode {
 
       {/* The person's own shortcuts, above everything else, while nothing narrows the list (ADR-0063). */}
       {isFiltered(query) ? null : <PersonalStrips />}
+      {/* The person's own drafts, which the catalog promises; they have no facets to filter by (SK-9). */}
+      {activeFacets(query).length === 0 ? <OwnDrafts query={query.q} /> : null}
 
       <div className="catalog">
         {wide ? (

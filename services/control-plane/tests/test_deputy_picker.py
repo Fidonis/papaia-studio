@@ -157,7 +157,10 @@ async def test_choosing_a_deputy_sets_the_owner_and_trails_it(flow: Any, ctx: Ap
     stored = await flow.api.request(
         "GET", f"/api/v1/apps/{app_id}/owners", flow.AUTHOR, claims=flow.author_claims()
     )
-    assert stored.json() == {"accountable": flow.AUTHOR, "deputy": "u-bob"}
+    assert stored.json()["accountable"] == flow.AUTHOR
+    assert stored.json()["deputy"] == "u-bob"
+    # The management page names people instead of showing account ids.
+    assert stored.json()["deputy_name"] == "Bob Builder"
     again = (await _candidates(flow, app_id)).json()
     assert again["current"] == "Bob Builder"
     assert [c["current"] for c in again["items"]] == [False, True, False]
@@ -180,6 +183,80 @@ async def test_choosing_a_deputy_sets_the_owner_and_trails_it(flow: Any, ctx: Ap
     assert after.json()["authorization"]["allowed"] is True
     released = await flow.request_release(app_id)
     assert released.status_code == 201, released.text
+
+
+async def _handover(
+    flow: Any, app_id: str, path: str, sub: str | None = None, **kwargs: Any
+) -> Any:
+    method = "PUT" if path == "accountable" else "GET"
+    claims = flow.author_claims() if sub is None else _person("Bea Becker", person="p-bea")
+    return await flow.api.request(
+        method, f"/api/v1/apps/{app_id}/{path}", sub or flow.AUTHOR, claims=claims, **kwargs
+    )
+
+
+async def test_hands_the_app_over_by_name_and_keeps_the_deputy(flow: Any, ctx: AppContext) -> None:
+    app_id = await _shared_draft(flow, "notes", reach="private")
+    await _team(flow)
+    # A private app needs no deputy, but it can still be handed over by name.
+    listed = await _handover(flow, app_id, "accountable-candidates")
+    assert listed.status_code == 200, listed.text
+    names = [c["display_name"] for c in listed.json()["items"]]
+    assert names == ["Bea Becker", "Bob Builder", "Dora Dahl"]
+    assert "u-bob" not in listed.text
+    bea = next(c for c in listed.json()["items"] if c["display_name"] == "Bea Becker")
+    # A handle of the handover list never makes a deputy and the other way round.
+    assert (await _choose(flow, app_id, bea["handle"])).status_code == 422
+
+    moved = await _handover(flow, app_id, "accountable", json={"handle": bea["handle"]})
+    assert moved.status_code == 200, moved.text
+    assert moved.json() == {"accountable": "Bea Becker"}
+    stored = await flow.api.request(
+        "GET",
+        f"/api/v1/apps/{app_id}/owners",
+        "u-bea",
+        claims=_person("Bea Becker", person="p-bea"),
+    )
+    assert stored.json()["accountable"] == "u-bea"
+    assert stored.json()["accountable_name"] == "Bea Becker"
+    async with ctx.db.session() as session:
+        events = (await session.execute(select(TrailEvent))).scalars().all()
+    (owner_change,) = [e.body for e in events if e.event_type == "owner.changed"]
+    assert owner_change["data"]["via"] == "team_picker"
+    # The former accountable person can no longer look.
+    assert (await _handover(flow, app_id, "accountable-candidates")).status_code == 404
+
+    forged = await _handover(flow, app_id, "accountable", "u-bea", json={"handle": "A" * 22})
+    assert forged.status_code == 422 and forged.json()["code"] == "owner_unknown"
+
+
+async def test_only_the_accountable_person_hands_over_and_only_with_a_handover_handle(
+    flow: Any,
+) -> None:
+    app_id = await _shared_draft(flow)
+    await _team(flow)
+    # A colleague of the team who does not own the app sees no list and moves nothing.
+    stranger = await _handover(flow, app_id, "accountable-candidates", "u-bob")
+    assert stranger.status_code == 404, stranger.text
+    bea = next(
+        c
+        for c in (await _handover(flow, app_id, "accountable-candidates")).json()["items"]
+        if c["display_name"] == "Bea Becker"
+    )
+    taken = await _handover(flow, app_id, "accountable", "u-bob", json={"handle": bea["handle"]})
+    assert taken.status_code == 404, taken.text
+    # A handle of the deputy list never hands the app over.
+    deputy = next(
+        c
+        for c in (await _candidates(flow, app_id)).json()["items"]
+        if c["display_name"] == "Bea Becker"
+    )
+    refused = await _handover(flow, app_id, "accountable", json={"handle": deputy["handle"]})
+    assert refused.status_code == 422 and refused.json()["code"] == "owner_unknown"
+    owners = await flow.api.request(
+        "GET", f"/api/v1/apps/{app_id}/owners", flow.AUTHOR, claims=flow.author_claims()
+    )
+    assert owners.json()["accountable"] == flow.AUTHOR
 
 
 async def test_handles_are_bound_to_app_and_requester(flow: Any) -> None:

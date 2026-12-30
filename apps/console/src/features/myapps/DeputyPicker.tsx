@@ -6,12 +6,16 @@
  * listed (only members of the app's team who could own it) and answers names
  * with opaque handles; this component never sees or sends an account id. A
  * search narrows by part of the name once a team has more than 20 people.
+ *
+ * With `mode="accountable"` the same list hands the app over to a colleague
+ * (SK-6): its own handles, a confirmation first, and the deputy stays.
  */
 import { type ReactNode, useEffect, useState } from "react";
 
 import { ApiError } from "../../api/http";
 import { useRead, useWrite } from "../../api/queries";
 import { Button } from "../../components/Button";
+import { ConfirmDialog } from "../../components/Dialog";
 import { Alert, ErrorState, LoadingBlock } from "../../components/Feedback";
 import { RadioGroup, TextField } from "../../components/Form";
 import { useI18n } from "../../i18n";
@@ -21,8 +25,12 @@ const DEBOUNCE_MS = 300;
 
 export interface DeputyPickerProps {
   readonly appId: string;
-  /** Called with the chosen person's name once the server has set the deputy. */
+  /** Called with the chosen person's name once the server has set the deputy (or the accountable person). */
   readonly onChosen?: (name: string) => void;
+  /** `accountable`: hand the app over instead of choosing a deputy. */
+  readonly mode?: "deputy" | "accountable";
+  /** For the handover: the app's name and slug, which the confirmation asks for. */
+  readonly app?: { readonly name: string; readonly slug: string };
 }
 
 /** The server's refusal of the lookup itself, in plain language (no picker then). */
@@ -35,8 +43,10 @@ function lookupRefusal(error: unknown): "notOwner" | "notNeeded" | "notMember" |
   return undefined;
 }
 
-export function DeputyPicker({ appId, onChosen }: DeputyPickerProps): ReactNode {
+export function DeputyPicker({ appId, onChosen, mode = "deputy", app }: DeputyPickerProps): ReactNode {
   const { t } = useI18n();
+  const handover = mode === "accountable";
+  const [confirming, setConfirming] = useState(false);
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [handle, setHandle] = useState("");
@@ -54,14 +64,18 @@ export function DeputyPicker({ appId, onChosen }: DeputyPickerProps): ReactNode 
     };
   }, [query]);
 
-  const candidates = useRead("appDeputyCandidates", [appId, search], { placeholderData: (previous) => previous });
-  const save = useWrite("setAppDeputy", {
-    onSuccess: (result) => {
-      setChosen(result.deputy);
-      setHandle("");
-      onChosen?.(result.deputy);
-    },
-  });
+  const deputies = useRead("appDeputyCandidates", [appId, search], { placeholderData: (previous) => previous, enabled: !handover });
+  const successors = useRead("appAccountableCandidates", [appId, search], { placeholderData: (previous) => previous, enabled: handover });
+  const candidates = handover ? successors : deputies;
+  const done = (name: string): void => {
+    setChosen(name);
+    setHandle("");
+    setConfirming(false);
+    onChosen?.(name);
+  };
+  const saveDeputy = useWrite("setAppDeputy", { onSuccess: (result) => { done(result.deputy); } });
+  const saveAccountable = useWrite("setAppAccountable", { onSuccess: (result) => { done(result.accountable); } });
+  const save = handover ? saveAccountable : saveDeputy;
 
   if (candidates.isPending) return <LoadingBlock lines={2} label={t("share.deputy.loading")} />;
   if (candidates.isError) {
@@ -69,7 +83,7 @@ export function DeputyPicker({ appId, onChosen }: DeputyPickerProps): ReactNode 
     if (refusal !== undefined) {
       return (
         <Alert tone="info">
-          <p>{t(`share.deputy.${refusal}`)}</p>
+          <p>{handover && refusal === "notOwner" ? t("share.handover.notOwner") : t(`share.deputy.${refusal}`)}</p>
         </Alert>
       );
     }
@@ -79,7 +93,7 @@ export function DeputyPicker({ appId, onChosen }: DeputyPickerProps): ReactNode 
   const data = candidates.data;
   const options = data.items.map((c) => ({
     value: c.handle,
-    label: c.current ? `${c.display_name} (${t("share.deputy.currentMark")})` : c.display_name,
+    label: c.current ? `${c.display_name} (${t(handover ? "share.handover.currentMark" : "share.deputy.currentMark")})` : c.display_name,
   }));
   const submit = (): void => {
     if (handle === "") {
@@ -87,22 +101,23 @@ export function DeputyPicker({ appId, onChosen }: DeputyPickerProps): ReactNode 
       return;
     }
     setMissing(false);
-    save.mutate([appId, handle]);
+    if (handover) setConfirming(true);
+    else saveDeputy.mutate([appId, handle]);
   };
 
   return (
     <div className="stack-sm deputy-picker">
-      <p>{t("share.deputy.intro", { team: data.team_display_name })}</p>
-      {data.current === null ? null : <p className="meta">{t("share.deputy.current", { name: data.current })}</p>}
+      <p>{handover ? t("share.handover.intro", { team: data.team_display_name }) : t("share.deputy.intro", { team: data.team_display_name })}</p>
+      {handover || data.current === null ? null : <p className="meta">{t("share.deputy.current", { name: data.current })}</p>}
       {chosen === undefined ? null : (
         <Alert tone="success" live="polite">
-          <p>{t("share.deputy.chosen", { name: chosen })}</p>
+          <p>{handover ? t("share.handover.chosen", { name: chosen }) : t("share.deputy.chosen", { name: chosen })}</p>
         </Alert>
       )}
       <TextField type="search" label={t("share.deputy.search")} hint={t("share.deputy.searchHint")} value={query} onChange={setQuery} maxLength={60} icon="search" />
       {options.length === 0 ? (
         <Alert tone="info" live="polite">
-          <p>{search === "" ? t("share.deputy.none") : t("share.deputy.noMatch", { query: search })}</p>
+          <p>{search === "" ? t(handover ? "share.handover.none" : "share.deputy.none") : t("share.deputy.noMatch", { query: search })}</p>
         </Alert>
       ) : (
         <RadioGroup
@@ -119,13 +134,31 @@ export function DeputyPicker({ appId, onChosen }: DeputyPickerProps): ReactNode 
       {data.truncated ? <p className="meta">{t("share.deputy.more")}</p> : null}
       {options.length === 0 ? null : (
         <div>
-          <Button variant="primary" icon="user-round" busy={save.isPending} onClick={submit}>
-            {t("share.deputy.choose")}
+          <Button variant="primary" icon={handover ? "user-cog" : "user-round"} busy={save.isPending && !handover} onClick={submit}>
+            {t(handover ? "share.handover.choose" : "share.deputy.choose")}
           </Button>
         </div>
       )}
-      <p className="meta">{t("share.deputy.privacy")}</p>
-      {save.isError ? <ErrorState error={save.error} triggered /> : null}
+      <p className="meta">{t(handover ? "share.handover.privacy" : "share.deputy.privacy")}</p>
+      {save.isError && !confirming ? <ErrorState error={save.error} triggered /> : null}
+      {handover ? (
+        <ConfirmDialog
+          open={confirming}
+          title={t("manage.transferConfirmTitle", { app: app?.name ?? "" })}
+          description={t("manage.transferConfirmText")}
+          confirmLabel={t("share.handover.choose")}
+          {...(app === undefined ? {} : { confirmPhrase: app.slug })}
+          busy={saveAccountable.isPending}
+          {...(saveAccountable.isError ? { failure: saveAccountable.error } : {})}
+          onCancel={() => {
+            saveAccountable.reset();
+            setConfirming(false);
+          }}
+          onConfirm={() => {
+            saveAccountable.mutate([appId, handle]);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

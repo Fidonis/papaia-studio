@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { builderPath, isRunnable, managePath, versionNote } from "../../src/features/myapps/MyAppsPage";
 import { APP, page } from "../fixtures";
-import { axe, json, renderApp } from "../utils";
+import { axe, json, present, renderApp } from "../utils";
 
 const FLOWS = {
   app_id: "app-1",
@@ -70,6 +70,8 @@ describe("app management", () => {
         "PUT /api/v1/apps/app-1/owners": { accountable: "u-new", deputy: "u-dep" },
       },
     });
+    // The identifier is the second way, behind a disclosure.
+    await userEvent.click(await screen.findByText("Hand over by identifier"));
     expect(await screen.findByText("u-erika")).toBeInTheDocument();
     // No account id field for the deputy any more: it is chosen by name.
     expect(screen.queryByRole("textbox", { name: /^Deputy/u })).toBeNull();
@@ -85,6 +87,43 @@ describe("app management", () => {
     await waitFor(() => {
       expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ accountable: "u-new", deputy: "u-dep" });
     });
+  });
+
+  it("names the owners and hands the app over by name from the team (SK-6)", async () => {
+    const people = {
+      team: "purchasing",
+      team_display_name: "Purchasing",
+      current: null,
+      truncated: false,
+      items: [
+        { handle: "c".repeat(22), display_name: "Clara Colleague", current: false },
+        { handle: "d".repeat(22), display_name: "Dora Deputy", current: true },
+      ],
+    };
+    const { calls, container } = renderApp("/apps/app-1?tab=owners", {
+      routes: {
+        ...ROUTES,
+        "GET /api/v1/apps/app-1/owners": { accountable: "4f1c2a9e-0000-4000-8000-000000000001", deputy: "u-dep", accountable_name: "Erika Example", deputy_name: "Dora Deputy" },
+        "GET /api/v1/apps/app-1/deputy-candidates": { ...people, current: "Dora Deputy" },
+        "GET /api/v1/apps/app-1/accountable-candidates": people,
+        "PUT /api/v1/apps/app-1/accountable": { accountable: "Clara Colleague" },
+      },
+    });
+    expect(await screen.findByText("Erika Example")).toBeInTheDocument();
+    expect(screen.queryByText("4f1c2a9e-0000-4000-8000-000000000001")).toBeNull();
+    expect(await screen.findByText(/Choose the person from your team Purchasing who takes over/u)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    const groups = await screen.findAllByRole("group", { name: /People of your team/u });
+    const handover = present(groups[1]);
+    expect(within(handover).getByRole("radio", { name: "Dora Deputy (deputy)" })).toBeInTheDocument();
+    await userEvent.click(within(handover).getByRole("radio", { name: "Clara Colleague" }));
+    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    const dialog = await screen.findByRole("dialog", { name: "Transfer ownership of Purchase requests?" });
+    await userEvent.type(within(dialog).getByRole("textbox"), "purchase-requests");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Hand over" }));
+    expect(await screen.findByText("Clara Colleague is now accountable.")).toBeInTheDocument();
+    const put = calls.find((c) => c.method === "PUT" && c.url.endsWith("/accountable"));
+    expect(put?.body).toEqual({ handle: "c".repeat(22) });
   });
 
   it("chooses the deputy by name from the team, never by account id", async () => {

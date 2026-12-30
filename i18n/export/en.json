@@ -9331,7 +9331,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.data.personalPrivate",
-    "text": "As long as only you use the app, you can add personal columns. To share it you then need level {level}.",
+    "text": "You can add personal columns to the draft. To use the app, even only for yourself, you need level {level}.",
     "kind": "text"
   },
   {
@@ -9343,6 +9343,16 @@
     "key": "features/builder/simple/i18n:simple.data.personalShared",
     "text": "This app is shared with others. Only authors with level {level} can add personal columns here.",
     "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.personalSuggest",
+    "text": "This sounds like data about people.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.personalSuggestAction",
+    "text": "Mark as personal",
+    "kind": "button"
   },
   {
     "key": "features/builder/simple/i18n:simple.data.removeColumn",
@@ -11995,6 +12005,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.process.add",
+    "text": "Add building block",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.process.addRequests",
     "text": "Add “My requests”",
     "kind": "text"
@@ -12017,6 +12032,11 @@
   {
     "key": "features/builder/simple/i18n:simple.process.chooseEmpty",
     "text": "Choose a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.chooseFirst",
+    "text": "Which workflow should the building block start?",
     "kind": "text"
   },
   {
@@ -12130,6 +12150,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.process.missing",
+    "text": "Your workflow is not in the list? Then it does not exist yet. The administration of papaia Flow sets up new workflows; ask your contact person for one.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.process.noRequests",
     "text": "With the building block “My requests” people later see what became of their request.",
     "kind": "text"
@@ -12151,7 +12176,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.process.reasons.none",
-    "text": "There is no workflow in papaia Flow yet that you may start.",
+    "text": "There is no fitting workflow in papaia Flow yet that you may start. The administration of papaia Flow sets up new workflows; ask your contact person for one.",
     "kind": "text"
   },
   {
@@ -12166,7 +12191,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.process.reasons.unfit",
-    "text": "The workflows you may start need details that a building block cannot ask for.",
+    "text": "The workflows you may start need details that a building block cannot ask for. The administration of papaia Flow sets up a fitting one; ask your contact person for it.",
     "kind": "text"
   },
   {
@@ -12557,6 +12582,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.fieldsLabel",
     "text": "What is recorded?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.fieldsPersonal",
+    "text": "Personal: {fields}. That is fine in the draft; to use the app, even only for yourself, you need level {level}.",
     "kind": "text"
   },
   {
@@ -14000,6 +14030,11 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n:sharing.afterReview",
+    "text": "The submitted version is waiting for review. Once it is approved, the app is used by:",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n:sharing.audience.idp_group",
     "text": "Groups from the directory",
     "kind": "text"
@@ -14011,7 +14046,7 @@
   },
   {
     "key": "features/myapps/i18n:sharing.audience.organisation",
-    "text": "Whole organisation",
+    "text": "Everyone in the company",
     "kind": "text"
   },
   {
@@ -14041,7 +14076,7 @@
   },
   {
     "key": "features/myapps/i18n:sharing.audienceLabel",
-    "text": "Who may open the app?",
+    "text": "Who may use the app?",
     "kind": "text"
   },
   {
@@ -14291,7 +14326,7 @@
   },
   {
     "key": "features/myapps/i18n:sharing.wholeOrganisation",
-    "text": "Whole organisation",
+    "text": "Everyone in the company",
     "kind": "text"
   },
   {
@@ -19470,13 +19505,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.audience.levelHelp",
+    "text": "Your level shows which apps you may build and whom you may share them with; a short module with a quiz gives you the next one.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.audience.levelLink",
+    "text": "Open my qualification",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.audience.listDecides",
     "text": "You have shared or restricted this app under “Share”. Since then that list decides who may open the app. Your choice here does not change it; it decides how the version is reviewed.",
     "kind": "text"
   },
   {
     "key": "i18n/user:user.share.audience.needsLevel",
-    "text": "You need level {level} for this.",
+    "text": "This needs the level “{level}”.",
     "kind": "text"
   },
   {
@@ -19491,7 +19536,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.private.text",
-    "text": "Nobody else sees the app. No review needed.",
+    "text": "Nobody else sees the app.",
     "kind": "text"
   },
   {
@@ -19500,8 +19545,23 @@
     "kind": "title"
   },
   {
+    "key": "i18n/user:user.share.audience.privateNoReview",
+    "text": "No review needed.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.audience.privateReview",
+    "text": "Someone still has to approve it before you use the app; who, is shown in the last step.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.audience.privateUnknown",
+    "text": "Whether someone still has to approve it is shown in the last step.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.audience.question",
-    "text": "Who should use the app?",
+    "text": "Who may use the app?",
     "kind": "text"
   },
   {
@@ -19657,6 +19717,46 @@
   {
     "key": "i18n/user:user.share.details",
     "text": "Technical details",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.byId",
+    "text": "Hand over by identifier",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.choose",
+    "text": "Hand over",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.chosen",
+    "text": "{name} is now accountable.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.currentMark",
+    "text": "deputy",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.intro",
+    "text": "Choose the person from your team {team} who takes over.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.none",
+    "text": "Nobody from your team can take over right now. People appear here once they have signed in to papaia Studio.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.notOwner",
+    "text": "The accountable person of the app hands it over. Ask them to do it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.privacy",
+    "text": "The handover is recorded in the audit log. Your deputy stays.",
     "kind": "text"
   },
   {
@@ -22740,6 +22840,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.catalog.drafts.all",
+    "text": "All drafts in “My apps”",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.catalog.drafts.title",
+    "text": "Your drafts",
+    "kind": "title"
+  },
+  {
     "key": "i18n:base.catalog.duplicateHint",
     "text": "Before you build a new app, check whether one of these apps already serves your purpose. Duplicate apps add maintenance work.",
     "kind": "text"
@@ -23552,6 +23662,36 @@
   {
     "key": "i18n:base.errors.notFound",
     "text": "This item does not exist or you are not allowed to see it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.details",
+    "text": "Technical details",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.overview",
+    "text": "Go to the overview",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.reload",
+    "text": "Reload",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.title",
+    "text": "This page could not be shown",
+    "kind": "title"
+  },
+  {
+    "key": "i18n:base.errors.page.todo",
+    "text": "Reload the page. If that does not help, go to the overview and give your contact the reference.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.what",
+    "text": "Something went wrong while showing this page.",
     "kind": "text"
   },
   {
@@ -25381,7 +25521,7 @@
   },
   {
     "key": "i18n:base.reach.org",
-    "text": "Whole organisation",
+    "text": "Everyone in the company",
     "kind": "text"
   },
   {

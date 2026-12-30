@@ -38,6 +38,14 @@ const base = {
     alerts: "Alerts",
   },
   errors: {
+    page: {
+      title: "This page could not be shown",
+      what: "Something went wrong while showing this page.",
+      todo: "Reload the page. If that does not help, go to the overview and give your contact the reference.",
+      reload: "Reload",
+      overview: "Go to the overview",
+      details: "Technical details",
+    },
     title: "That did not work",
     generic: "The request could not be completed. Please try again later.",
     network: "The platform cannot be reached right now. Check your connection and try again.",
@@ -235,7 +243,7 @@ const base = {
     testgroup: "Test group",
     team: "Team",
     department: "Department",
-    org: "Whole organisation",
+    org: "Everyone in the company",
   },
   access: { read: "Read", write: "Write", delete: "Delete" },
   criticality: { low: "Low", medium: "Medium", high: "High" },
@@ -440,6 +448,7 @@ const base = {
   catalog: {
     title: "App catalog",
     intro: "Apps of your organisation that are released for you, plus your own drafts. Search by department, data source or purpose.",
+    drafts: { title: "Your drafts", all: "All drafts in “My apps”" },
     filters: "Filter the app catalog",
     search: "Search term",
     department: "Department",

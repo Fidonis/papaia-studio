@@ -39,6 +39,7 @@ import { FileTree, isValidNewPath } from "./FileTree";
 import { UploadDialog } from "../upload/UploadDialog";
 import { BuildRulesDrawer } from "./BuildRules";
 import { PublishDialog } from "./PublishDialog";
+import { resumedSubmit } from "./submitResume";
 import { ManifestSettings } from "./manifest/ManifestSettings";
 import { MANIFEST_PATH } from "./manifest/model";
 import { SCREENS_PATH } from "./simple/model";
@@ -248,7 +249,7 @@ function BuilderWorkspace({ draft }: { readonly draft: Draft }): ReactNode {
   const [goTo, setGoTo] = useState<{ readonly line: number; readonly nonce: number } | undefined>();
   const [side, setSide] = useState<SideTab>("assistant");
   const [preview, setPreview] = useState<Preview | undefined>();
-  const [publishOpen, setPublishOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(() => resumedSubmit(draft.id) !== undefined);
   const [newFileOpen, setNewFileOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);

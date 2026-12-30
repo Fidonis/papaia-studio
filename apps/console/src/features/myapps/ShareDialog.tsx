@@ -205,6 +205,8 @@ export function SharingTab({ app }: { readonly app: AppSummary }): ReactNode {
   const rows = shares.data?.shares ?? [];
   // Until the first share takes effect, the audience chosen when submitting decides.
   const reach = shares.data?.from_release ?? [];
+  // Whom the version waiting for review will open the app to (GF-5): not "shared with nobody".
+  const coming = shares.data?.after_review ?? [];
   const open = rows.filter((s) => s.state !== "revoked");
   const history = rows.filter((s) => s.state === "revoked");
   const columns: readonly Column<AppShare>[] = [
@@ -272,12 +274,24 @@ export function SharingTab({ app }: { readonly app: AppSummary }): ReactNode {
             </div>
           </div>
         )}
+        {coming.length === 0 ? null : (
+          <div className="stack-sm">
+            <p>{t("sharing.afterReview")}</p>
+            <ul className="share-tables">
+              {coming.map((r) => (
+                <li key={`${r.audience_kind}-${r.principal ?? ""}`}>
+                  <strong>{shareLabel(tr, r)}</strong> · {audienceText(tr, r.audience_kind)} <Badge tone="warning" dot>{t("sharing.state.pending_review")}</Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {open.some((s) => s.state === "pending_review") ? (
           <Alert tone="info">
             <p>{t("sharing.waitingNote")}</p>
           </Alert>
         ) : null}
-        {shares.isError || (reach.length > 0 && open.length === 0) ? null : (
+        {shares.isError || ((reach.length > 0 || coming.length > 0) && open.length === 0) ? null : (
           <DataTable caption={t("sharing.listTitle")} columns={columns} rows={shares.isPending ? undefined : open} loading={shares.isPending} getRowId={(s) => s.id} emptyTitle={t("sharing.none")} />
         )}
         {history.length === 0 ? null : (

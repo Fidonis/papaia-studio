@@ -319,6 +319,12 @@ function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
   );
 }
 
+/** A person by display name, else by account id (in code type); `undefined` when there is nobody. */
+function personOf(name: string | null | undefined, sub: string | null | undefined): ReactNode {
+  if (name !== null && name !== undefined && name !== "") return name;
+  return sub === null || sub === undefined ? undefined : <code>{sub}</code>;
+}
+
 function OwnersTab({ app }: { readonly app: AppSummary }): ReactNode {
   const { t } = useI18n();
   const toast = useToast();
@@ -355,8 +361,9 @@ function OwnersTab({ app }: { readonly app: AppSummary }): ReactNode {
         {owners.isSuccess ? (
           <DescriptionList
             items={[
-              { term: t("manage.accountable"), value: <code>{owners.data.accountable ?? "–"}</code> },
-              { term: t("manage.deputy"), value: owners.data.deputy === null || owners.data.deputy === undefined ? <span className="meta">{t("manage.noDeputy")}</span> : <code>{owners.data.deputy}</code> },
+              // Names, not account ids (SK-6); the id only where the directory knows no name.
+              { term: t("manage.accountable"), value: personOf(owners.data.accountable_name, owners.data.accountable) ?? "–" },
+              { term: t("manage.deputy"), value: personOf(owners.data.deputy_name, owners.data.deputy) ?? <span className="meta">{t("manage.noDeputy")}</span> },
             ]}
           />
         ) : null}
@@ -370,24 +377,29 @@ function OwnersTab({ app }: { readonly app: AppSummary }): ReactNode {
         <DeputyPicker appId={app.id} />
       </Card>
       <Card title={t("manage.transferTitle")} description={t("manage.transferIntro")} level={2}>
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (validate()) setConfirming(true);
-          }}
-          className="stack-sm"
-        >
-          <TextField label={t("manage.accountable")} hint={t("manage.subHint")} value={accountable} onChange={setAccountable} required error={errors.accountable} maxLength={255} />
-          <Button type="submit" variant="primary" icon="user-cog">
-            {t("manage.transfer")}
-          </Button>
-        </form>
-        {me.isSuccess ? (
-          <p className="meta">
-            {t("manage.yourId")} <code>{me.data.sub}</code>
-          </p>
-        ) : null}
+        {/* By name from the own team (SK-6); the identifier stays as a way for other cases. */}
+        <DeputyPicker appId={app.id} mode="accountable" app={{ name: app.name, slug: app.slug }} />
+        <details className="share-details">
+          <summary>{t("share.handover.byId")}</summary>
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (validate()) setConfirming(true);
+            }}
+            className="stack-sm"
+          >
+            <TextField label={t("manage.accountable")} hint={t("manage.subHint")} value={accountable} onChange={setAccountable} required error={errors.accountable} maxLength={255} />
+            <Button type="submit" variant="primary" icon="user-cog">
+              {t("manage.transfer")}
+            </Button>
+          </form>
+          {me.isSuccess ? (
+            <p className="meta">
+              {t("manage.yourId")} <code>{me.data.sub}</code>
+            </p>
+          ) : null}
+        </details>
       </Card>
       <ConfirmDialog
         open={confirming}

@@ -103,17 +103,68 @@ export function nameFrom(description: string): string {
   return capitalised(words.slice(0, 6).join(" ").slice(0, 80).trim());
 }
 
-/** Column types read from the words of a field name (German and English stems); then the words of the number formats count. */
+/*
+ * Field types and personal data read from the words of a field name (German
+ * and English). Words are matched as whole words or as the end of a German
+ * compound ("Rechnungsdatum", "Kostenstelle"), never as any part of a word:
+ * "Kostenstelle" holds "kosten" but names a cost centre, not an amount (CT-1).
+ * The order matters; the first rule that matches decides.
+ */
+
+/** A word on its own: no letter before or after it. */
+const whole = (words: string): RegExp => new RegExp(`(?<!\\p{L})(?:${words})(?!\\p{L})`, "iu");
+/** A word on its own or the end of a compound ("Geburtsdatum"). */
+const ending = (words: string): RegExp => new RegExp(`(?:${words})(?!\\p{L})`, "iu");
+
+/**
+ * "Ausgeliehen von", "Genehmigt von": a participle before "von"/"by" names a
+ * person, not the start of a period. Such a field is text and personal.
+ */
+const BY_PERSON = /(?:^|\s)(?:ge\p{L}+|\p{L}*(?:iert|ellt|liehen|eitet|ldet|ndet))\s+von$|\b(?:\p{L}+ed)\s+by$/iu;
+
+/** Numbers that name something (a cost centre, a postcode, an account): text, so nobody sums them or writes 4.712 (CT-1). */
+const CODE = ending("nummer|nr\\.?|konto|plz|postleitzahl|kennung|kennzeichen|stelle|kostenart|telefon|telefonnummer|handy|mobil|fax|iban|bic|e-mail|email|mail|code|sku|ean");
+const CODE_EN = whole("id|no\\.?|number|zip|postcode|account|phone|cost cent(?:er|re)|cost type");
+
+/** Column types by word; numbers then follow the words of the number formats (`numberTypeOf`). */
 const TYPE_WORDS: readonly (readonly [ColumnType, RegExp])[] = [
-  ["date", /(datum|date|\bam$|\btag\b|termin|frist|deadline|\bon$|\bday\b|seit|bis\b|until|since)/iu],
+  // A point in time: "Uhrzeit", "Ankunft", "Abfahrt" (there is no time-only column, SK-10).
+  ["datetime", ending("uhrzeit|zeitpunkt|ankunft|ankunftszeit|abfahrt|abfahrtszeit|startzeit|endzeit|beginnzeit")],
+  ["datetime", whole("time|arrival|departure")],
+  ["datetime", /(?<!\p{L})um$/iu],
+  ["date", ending("datum|termin|frist|stichtag|monat|geburtstag")],
+  ["date", whole("date|tag|day|deadline|seit|since|month|due")],
+  // "Urlaub von", "Urlaub bis", "gültig ab", "Rückgabe am": the last word opens or closes a period.
+  ["date", /(?<!\p{L})(?:am|von|bis|ab|on|from|until)$/iu],
+  ["boolean", whole("erledigt|genehmigt|abgegeben|vorhanden|bezahlt|erhalten|geprüft|geprueft|bestätigt|bestaetigt|anwesend|zugestimmt|ja/nein|ja oder nein|done|approved|paid|present|confirmed|returned|yes/no|ok\\?")],
   ["photo", /(foto|bild|photo|picture|image)/iu],
-  ["decimal", /(betrag|preis|kosten|summe|wert|euro|€|amount|price|cost|total|value)/iu],
-  ["integer", /(anzahl|menge|stück|stueck|count|quantity|number of|qty)/iu],
-  ["boolean", /(erledigt|ja\/nein|ja oder nein|done|yes\/no|ok\?)/iu],
   ["longtext", /(notiz|bemerkung|beschreibung|kommentar|hinweis|note|remark|description|comment)/iu],
+  // Planned and actual figures of controlling (CT-1).
+  // "Plan", "Ist" and "Soll" are also ordinary words ("Was ist passiert"): only a label of two words at most.
+  ["decimal", /^\s*(?:\p{L}+[\s/-]+(?:plan|ist|soll)|(?:plan|ist|soll)(?:[\s/-]+\p{L}+)?)\s*$/iu],
+  ["decimal", whole("budget|ergebnis|umsatz|marge|wert|forecast|actual|target|result|margin|value")],
 ];
 
-/** "Gerät, Ausgeliehen von, Rückgabe am" -> fields with types guessed from their words. */
+/** Words that say a field holds data about a person (SK-4); the table then counts as personal. */
+const PERSONAL_WORDS: readonly RegExp[] = [
+  whole("name|vorname|nachname|familienname|geburtsname|first name|last name|full name|surname"),
+  ending("besucher|besucherin|mitarbeiter|mitarbeiterin|mitarbeitende|beschäftigte|kollege|kollegin|person|ansprechpartner|ansprechpartnerin|kontaktperson|vertretung|fahrer|fahrerin|antragsteller|antragstellerin"),
+  ending("mitarbeitername|besuchername|personalnummer|telefon|telefonnummer|handy|mobilnummer|e-mail|email|geburtsdatum|geburtstag|adresse|anschrift|wohnort|straße|strasse|unterschrift"),
+  whole("visitor|employee|colleague|driver|applicant|phone|address|birthday|date of birth|signature"),
+];
+
+/** The type of a field named `label`, and whether it holds personal data. */
+export function fieldOf(label: string): NeutralField {
+  const byPerson = BY_PERSON.test(label);
+  const type: ColumnType = byPerson
+    ? "text"
+    : (TYPE_WORDS.find(([, pattern]) => pattern.test(label))?.[0] ?? (CODE.test(label) || CODE_EN.test(label) ? "text" : (numberTypeOf(label) ?? "text")));
+  // "Anzahl Besucher" counts people but names nobody.
+  const personal = byPerson || (type !== "integer" && type !== "decimal" && PERSONAL_WORDS.some((pattern) => pattern.test(label)));
+  return personal ? { label, type, personal: true } : { label, type };
+}
+
+/** "Gerät, Ausgeliehen von, Rückgabe am" -> fields with types (and personal data) guessed from their words. */
 export function fieldsFrom(text: string): NeutralField[] {
   const seen = new Set<string>();
   const fields: NeutralField[] = [];
@@ -121,14 +172,22 @@ export function fieldsFrom(text: string): NeutralField[] {
     const label = part.trim().replace(/\s+/gu, " ").slice(0, 120);
     if (label === "" || seen.has(label.toLocaleLowerCase())) continue;
     seen.add(label.toLocaleLowerCase());
-    const type = TYPE_WORDS.find(([, pattern]) => pattern.test(label))?.[0] ?? numberTypeOf(label) ?? "text";
-    fields.push({ label, type });
+    fields.push(fieldOf(label));
     if (fields.length >= 30) break;
   }
   return fields;
 }
 
 /** `slugFrom(name)`, made unique against `taken` with `-2`, `-3`, ... */
+/**
+ * A slug nobody in the tenant is likely to hold: the name and a short random
+ * suffix. Used once a slug turned out taken by an app the person cannot see.
+ */
+export function randomSlug(name: string, random: () => number = Math.random): string {
+  const suffix = `-${Array.from({ length: 5 }, () => "abcdefghijkmnpqrstuvwxyz23456789"[Math.floor(random() * 32)]).join("")}`;
+  return `${slugFrom(name).slice(0, 40 - suffix.length).replace(/-+$/u, "")}${suffix}`;
+}
+
 export function uniqueSlug(name: string, taken: Iterable<string>): string {
   const used = new Set(taken);
   const base = slugFrom(name);

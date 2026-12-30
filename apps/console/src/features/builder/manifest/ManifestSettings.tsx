@@ -111,7 +111,17 @@ function focusPath(root: HTMLElement | null, path: Path | undefined): void {
   }
 }
 
-/** Server findings about the manifest, located at the field of their line. */
+/**
+ * Fields that findings about a missing value point at: a missing field has no
+ * line, so without this the hint would lead into the file instead of to the
+ * field that fills it (SK-8).
+ */
+const MISSING_FIELD: Readonly<Record<string, Path>> = {
+  "manifest.retention_missing": ["metadata", "retention_days"],
+  "manifest.purpose_missing": ["metadata", "purpose"],
+};
+
+/** Server findings about the manifest, located at the field of their line (or the field a missing value belongs in). */
 export function locateFindings(findings: readonly CheckFinding[], text: string | undefined, message: (f: CheckFinding) => string): Located[] {
   const manifest = text === undefined ? undefined : openManifest(text);
   return findings
@@ -120,7 +130,7 @@ export function locateFindings(findings: readonly CheckFinding[], text: string |
       let path = f.line !== null && manifest?.problems.length === 0 ? pathAtLine(manifest, f.line) : undefined;
       // "- kind: tool" is the first line of a permission; the finding is about the permission.
       if (path?.[path.length - 1] === "kind") path = path.slice(0, -1);
-      return { path, message: message(f), server: true };
+      return { path: path ?? MISSING_FIELD[f.code], message: message(f), server: true };
     });
 }
 

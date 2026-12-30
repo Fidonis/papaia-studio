@@ -101,6 +101,7 @@
           "clearAfterSubmit": true
         },
         {
+          "editable": true,
           "id": "report-list",
           "type": "table",
           "width": "half",

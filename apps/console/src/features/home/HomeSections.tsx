@@ -17,6 +17,7 @@ import { Button } from "../../components/Button";
 import { Loading } from "../../components/Feedback";
 import { useI18n } from "../../i18n";
 import { runnerPath } from "../catalog/AppCard";
+import { OwnDrafts } from "../catalog/OwnDrafts";
 import { Due, hintsIn, kindOf, sourceIn, TaskLink, titleIn } from "../inbox/InboxPage";
 import { cameFrom } from "../runner/wayBack";
 import "../catalog/catalog.css";
@@ -148,6 +149,7 @@ export function MyAppsSection(): ReactNode {
       {lists.isError ? <Unavailable onRetry={() => void lists.refetch()} /> : null}
       {lists.isSuccess && apps.length === 0 ? <p>{t("home.apps.none")}</p> : null}
       {apps.length === 0 ? null : <AppTiles apps={apps} />}
+      <OwnDrafts level={3} limit={4} />
     </Section>
   );
 }
