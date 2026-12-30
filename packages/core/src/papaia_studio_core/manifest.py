@@ -248,18 +248,22 @@ class ColumnType(StrEnum):
     DATETIME = "datetime"
     PRINCIPAL = "principal"
     JSON = "json"
-    #: Id of a photo uploaded through the shell (ADR-0042). The gateway accepts
-    #: only attachment ids of the same app, and the row label joins the label of
-    #: the attachment, so a photo cannot be laundered into a lower-class row.
+    #: Id of a photo or a file uploaded through the shell (ADR-0042, ADR-0117).
+    #: The gateway accepts only attachment ids of the same app, and the row label
+    #: joins the label of the attachment, so neither can be laundered into a
+    #: lower-class row.
     ATTACHMENT = "attachment"
 
 
 class MediaCapture(StrEnum):
-    """Device media an app may ask the shell to capture (ADR-0042, ADR-0090)."""
+    """Device media an app may ask the shell to capture (ADR-0042, ADR-0090, ADR-0117)."""
 
     PHOTO = "photo"
     #: Spoken words turned into text; the recording itself is never kept.
     SPEECH = "speech"
+    #: A document the person picks in the shell (PDF, picture, text, Office
+    #: file); checked by content and optionally scanned before storage (ADR-0117).
+    FILE = "file"
 
 
 #: Limits of ``max_bytes`` on attachment columns (contract section 2.1).

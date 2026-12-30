@@ -822,10 +822,11 @@
       "type": "object"
     },
     "MediaCapture": {
-      "description": "Device media an app may ask the shell to capture (ADR-0042, ADR-0090).",
+      "description": "Device media an app may ask the shell to capture (ADR-0042, ADR-0090, ADR-0117).",
       "enum": [
         "photo",
-        "speech"
+        "speech",
+        "file"
       ],
       "title": "MediaCapture",
       "type": "string"
