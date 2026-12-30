@@ -19210,13 +19210,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.audience.levelHelp",
+    "text": "Ihre Stufe zeigt, welche Apps Sie bauen und mit wem Sie sie teilen dürfen; die nächste bekommen Sie über ein kurzes Modul mit Quiz.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.audience.levelLink",
+    "text": "Meine Qualifikation öffnen",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.audience.listDecides",
     "text": "Sie haben diese App unter „Teilen“ freigegeben oder eingeschränkt. Seitdem entscheidet diese Liste, wer die App öffnen darf. Ihre Wahl hier ändert daran nichts; sie bestimmt, wie die Version geprüft wird.",
     "kind": "text"
   },
   {
     "key": "i18n/user:user.share.audience.needsLevel",
-    "text": "Dafür brauchen Sie Stufe {level}.",
+    "text": "Dafür brauchen Sie die Stufe „{level}“.",
     "kind": "text"
   },
   {

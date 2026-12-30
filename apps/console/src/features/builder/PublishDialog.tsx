@@ -34,6 +34,7 @@
  * qualification, separation of duties and the check result again.
  */
 import { type SubmitEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 
 import { useApi } from "../../api/context";
 import { useRead, useWrite } from "../../api/queries";
@@ -151,6 +152,15 @@ const STEPS = ["checks", "changes", "sheet", "send"] as const;
 const SIMPLE_STEPS = ["audience", ...STEPS] as const;
 type StepId = (typeof SIMPLE_STEPS)[number];
 
+/** Names of the levels an audience needs, as the qualification page shows them. */
+const LEVEL_NAME: Readonly<Record<number, "qualification.levels.q0" | "qualification.levels.q1" | "qualification.levels.q2" | "qualification.levels.q3" | "qualification.levels.q4">> = {
+  0: "qualification.levels.q0",
+  1: "qualification.levels.q1",
+  2: "qualification.levels.q2",
+  3: "qualification.levels.q3",
+  4: "qualification.levels.q4",
+};
+
 /** "Who should use the app?": one card per audience with its consequence. */
 function AudienceStep({ value, onChange, level, team, listDecides, privateReview }: { readonly listDecides: boolean; readonly value: Reach; readonly onChange: (reach: Reach) => void; readonly level: number | undefined; readonly team: string; readonly privateReview: string }): ReactNode {
   const { t } = useI18n();
@@ -187,12 +197,18 @@ function AudienceStep({ value, onChange, level, team, listDecides, privateReview
               <span id={`${id}-text`} className="share-audience__text">
                 {t(`share.audience.${reach}.text`)}
                 {reach === "private" ? ` ${privateReview}` : ""}
-                {locked ? ` ${t("share.audience.needsLevel", { level: `Q${String(needed)}` })}` : ""}
+                {locked ? ` ${t("share.audience.needsLevel", { level: t(LEVEL_NAME[needed] ?? "qualification.levels.q4") })}` : ""}
               </span>
             </label>
           );
         })}
       </div>
+      {/* What a level is and where to get it, once a card is out of reach (GF-4). */}
+      {level !== undefined && AUDIENCES.some((reach) => level < AUDIENCE_LEVEL[reach]) ? (
+        <p className="meta">
+          {t("share.audience.levelHelp")} <Link to="/qualification">{t("share.audience.levelLink")}</Link>
+        </p>
+      ) : null}
     </fieldset>
   );
 }

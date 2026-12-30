@@ -19210,13 +19210,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.audience.levelHelp",
+    "text": "Your level shows which apps you may build and whom you may share them with; a short module with a quiz gives you the next one.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.audience.levelLink",
+    "text": "Open my qualification",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.audience.listDecides",
     "text": "You have shared or restricted this app under “Share”. Since then that list decides who may open the app. Your choice here does not change it; it decides how the version is reviewed.",
     "kind": "text"
   },
   {
     "key": "i18n/user:user.share.audience.needsLevel",
-    "text": "You need level {level} for this.",
+    "text": "This needs the level “{level}”.",
     "kind": "text"
   },
   {

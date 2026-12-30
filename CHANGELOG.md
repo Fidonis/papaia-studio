@@ -123,6 +123,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A common app name no longer stops a new app:** when the short address is taken by an app of somebody else in
   the organisation, the new app gets the name with a short random suffix instead of the message "Diese Kurzadresse
   ist bereits vergeben".
+- **A locked audience explains the level:** "Wer soll die App nutzen?" names the needed level with its meaning
+  ("Q2 – Team-Apps bauen"), says in one sentence what a level is and links to "Meine Qualifikation".
 
 ## [0.3.0] - 2026-12-29
 

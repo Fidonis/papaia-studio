@@ -316,7 +316,10 @@ describe("PublishDialog", () => {
     await vi.waitFor(() => {
       expect(org).toBeDisabled();
     });
-    expect(org).toHaveAccessibleDescription(/You need level Q3 for this\./u);
+    // The level by its name, what levels are, and where to get one (GF-4).
+    expect(org).toHaveAccessibleDescription(/This needs the level “Q3 – /u);
+    expect(within(group).getByText(/Your level shows which apps you may build/u)).toBeInTheDocument();
+    expect(within(group).getByRole("link", { name: "Open my qualification" })).toHaveAttribute("href", "/qualification");
     await userEvent.click(within(group).getByRole("radio", { name: "My team (Purchasing)" }));
     await next();
     expect(writeManifest).toHaveBeenCalledTimes(1);
@@ -349,7 +352,7 @@ describe("PublishDialog", () => {
     const { container } = open(refused, { "GET /api/v1/builder/manifest-options": OPTIONS }, { simple: true, reach: "private", writeManifest: vi.fn(), teamLabel: "Purchasing" });
     await screen.findByRole("group", { name: "Who should use the app?" });
     expect(await screen.findByText(/Q3/u, { selector: "p" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /qualification/iu })).toHaveAttribute("href", "/qualification");
+    for (const link of screen.getAllByRole("link", { name: /qualification/iu })) expect(link).toHaveAttribute("href", "/qualification");
     expect(await axe(container)).toHaveNoViolations();
   });
 
