@@ -102,7 +102,7 @@ function stepUpHref(stepUpUrl: string): string {
 }
 
 /** Part 3 of a message: the reference and a button that copies it. */
-function ReferenceLine({ reference }: { readonly reference: string }): ReactNode {
+export function ReferenceLine({ reference }: { readonly reference: string }): ReactNode {
   const { locale } = useI18n();
   return (
     <p data-pk-part="id">

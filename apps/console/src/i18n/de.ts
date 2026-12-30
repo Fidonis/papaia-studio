@@ -41,6 +41,14 @@ const base = {
     alerts: "Warnungen",
   },
   errors: {
+    page: {
+      title: "Diese Seite ließ sich nicht anzeigen",
+      what: "Beim Anzeigen dieser Seite ist ein Fehler aufgetreten.",
+      todo: "Laden Sie die Seite neu. Hilft das nicht, gehen Sie zur Übersicht und nennen Sie Ihrer Ansprechstelle den Support-Code.",
+      reload: "Neu laden",
+      overview: "Zur Übersicht",
+      details: "Technische Angaben",
+    },
     title: "Das hat nicht geklappt",
     generic: "Die Anfrage konnte nicht ausgeführt werden. Bitte versuchen Sie es später erneut.",
     network: "Die Plattform ist gerade nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",

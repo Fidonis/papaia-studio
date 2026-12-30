@@ -38,6 +38,14 @@ const base = {
     alerts: "Alerts",
   },
   errors: {
+    page: {
+      title: "This page could not be shown",
+      what: "An error occurred while showing this page.",
+      todo: "Reload the page. If that does not help, go to the overview and give your contact the support code.",
+      reload: "Reload",
+      overview: "Go to the overview",
+      details: "Technical details",
+    },
     title: "That did not work",
     generic: "The request could not be completed. Please try again later.",
     network: "The platform cannot be reached right now. Check your connection and try again.",

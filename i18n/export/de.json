@@ -23280,6 +23280,36 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.errors.page.details",
+    "text": "Technische Angaben",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.overview",
+    "text": "Zur Übersicht",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.reload",
+    "text": "Neu laden",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.title",
+    "text": "Diese Seite ließ sich nicht anzeigen",
+    "kind": "title"
+  },
+  {
+    "key": "i18n:base.errors.page.todo",
+    "text": "Laden Sie die Seite neu. Hilft das nicht, gehen Sie zur Übersicht und nennen Sie Ihrer Ansprechstelle den Support-Code.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.what",
+    "text": "Beim Anzeigen dieser Seite ist ein Fehler aufgetreten.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.errors.payloadTooLarge",
     "text": "Die Daten sind zu groß für diese Aktion.",
     "kind": "text"

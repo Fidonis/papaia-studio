@@ -160,8 +160,13 @@ export function CatalogPage(): ReactNode {
     };
   }, [text]);
 
+  // The key's "pages" part keeps this paged cache entry apart from plain
+  // reads of the catalog (the overview's `useRead("catalog", [{}])` holds a
+  // single page under `["catalog", {}]`); sharing it crashed the page when the
+  // tour came here from the overview (SK-1). The leading "catalog" keeps the
+  // entry under the invalidations of `queries.ts`.
   const results = useInfiniteQuery({
-    queryKey: ["catalog", apiFilters(query)],
+    queryKey: ["catalog", "pages", apiFilters(query)],
     queryFn: ({ pageParam }) => api.catalog({ ...apiFilters(query), ...(pageParam === "" ? {} : { page_token: pageParam }) }),
     initialPageParam: "",
     getNextPageParam: (last) => last.next_page_token ?? undefined,

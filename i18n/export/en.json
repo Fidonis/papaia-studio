@@ -23280,6 +23280,36 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.errors.page.details",
+    "text": "Technical details",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.overview",
+    "text": "Go to the overview",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.reload",
+    "text": "Reload",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.title",
+    "text": "This page could not be shown",
+    "kind": "title"
+  },
+  {
+    "key": "i18n:base.errors.page.todo",
+    "text": "Reload the page. If that does not help, go to the overview and give your contact the support code.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.page.what",
+    "text": "An error occurred while showing this page.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.errors.payloadTooLarge",
     "text": "The data is too large for this action.",
     "kind": "text"

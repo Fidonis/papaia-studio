@@ -27,6 +27,7 @@ import { TaskPage } from "./features/runner/TaskPage";
 import { TourProvider } from "./features/tour/TourProvider";
 import { AppLayout } from "./layout/AppLayout";
 import { HaltSurface } from "./layout/PlatformHaltNotice";
+import { RouteError } from "./layout/RouteError";
 import { type CrumbDef, page } from "./lib/routeTable";
 
 /*
@@ -114,6 +115,8 @@ export const routes: RouteObject[] = [
   // themselves, as the shell does (PLT-61-A1).
   {
     element: <HaltSurface />,
+    // A page that fails to render shows a plain German or English page with a way back (SK-2).
+    errorElement: <RouteError />,
     children: [
       // The runner has its own full-height layout with the frame bar. `/run/{app_id}`
       // is the catalog target `studio:app_run` (S-25); `/a/{slug}` the app's own link.
@@ -133,6 +136,7 @@ export const routes: RouteObject[] = [
         <AppLayout isAvailable={isAvailable} />
       </TourProvider>
     ),
+    errorElement: <RouteError />,
     children: shellRoutes,
   },
 ];
