@@ -574,6 +574,18 @@ describe("simple workspace", () => {
     expect(screen.queryByRole("button", { name: "Simple mode" })).toBeNull();
   });
 
+  it("shows the new name in the heading right after a rename", async () => {
+    renderApp("/build/app-1", { routes: workspaceRoutes() });
+    await screen.findByRole("list", { name: "Building blocks on “Overview”" });
+    await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    const name = await screen.findByRole("textbox", { name: /^Name/u });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Machine stops");
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Machine stops");
+    });
+  });
+
   it("keeps the code workspace reachable with ?mode=code", async () => {
     renderApp("/build/app-1?mode=code", { routes: workspaceRoutes() });
     expect(await screen.findByRole("button", { name: "Simple mode" })).toBeInTheDocument();
