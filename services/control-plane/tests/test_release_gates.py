@@ -804,6 +804,11 @@ async def test_the_review_reads_the_tables_in_words(flow: Flow) -> None:
     table = manifest["spec"]["store"]["tables"][0]
     table["class"] = "personal"
     table["columns"].append({"name": "driver", "type": "text", "personal": True})
+    # A table without grants belongs to the owners alone, and the sheet says so.
+    manifest["spec"]["store"]["tables"].append(
+        {"name": "notes", "columns": [{"name": "text", "type": "text"}]}
+    )
+    manifest["spec"]["permissions"] = [{"kind": "store", "tables": ["vermerke", "notes"]}]
     await flow.commit(app_id, {"papaia-studio.yaml": yaml.safe_dump(manifest, sort_keys=False)})
     release = await flow.request_release(app_id)
     assert release.status_code == 201, release.text
@@ -840,6 +845,22 @@ async def test_the_review_reads_the_tables_in_words(flow: Flow) -> None:
                         "assign": False,
                     },
                 ],
-            }
+            },
+            {
+                "name": "notes",
+                "data_class": "internal",
+                "columns": 1,
+                "personal_columns": [],
+                "grants": [
+                    {
+                        "who": "owner",
+                        "group": None,
+                        "label": None,
+                        "operations": ["delete", "insert", "read", "update"],
+                        "rows": "all",
+                        "assign": False,
+                    }
+                ],
+            },
         ],
     }

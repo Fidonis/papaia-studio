@@ -249,7 +249,7 @@ function ReviewSummaryCard({ detail }: { readonly detail: ReviewDetail }): React
     const where = m.locations
       .map((location, i) => {
         const host = m.hosts?.[i];
-        return host === undefined ? label("llmLocation", location) : t("review.modelWhere", { location: label("llmLocation", location), host });
+        return host === undefined || host === "" ? label("llmLocation", location) : t("review.modelWhere", { location: label("llmLocation", location), host });
       })
       .join(" / ");
     return t("review.modelLine", { alias: m.alias, where, class: label("dataClass", m.max_class) });

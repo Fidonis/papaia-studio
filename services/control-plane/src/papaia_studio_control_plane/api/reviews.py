@@ -306,7 +306,7 @@ def _data_sheet(release: Release) -> ReviewDataSheetOut:
                     rows=grant.rows.value,
                     assign=grant.assign,
                 )
-                for grant in table.grants
+                for grant in table.effective_grants
             ],
         )
         for table in manifest.spec.store.tables

@@ -318,6 +318,7 @@ describe("ReviewDetailView for the information security review (usability review
       models: [
         { alias: "vision", with_data: true, locations: ["local", "eu"], hosts: ["llm.internal", "llm.eu.example"], max_class: "confidential" },
         { alias: "gone", with_data: false, locations: [], hosts: [], max_class: null },
+        { alias: "nohost", with_data: false, locations: ["local"], hosts: [""], max_class: "internal" },
       ],
     },
   };
@@ -327,6 +328,7 @@ describe("ReviewDetailView for the information security review (usability review
     expect(await screen.findByText(/vision: Local at llm\.internal \/ EU at llm\.eu\.example, at most Confidential/u)).toBeInTheDocument();
     expect(screen.getByText("(receives company data)")).toBeInTheDocument();
     expect(screen.getByText("gone: not in the model catalog")).toBeInTheDocument();
+    expect(screen.getByText(/nohost: Local, at most Internal/u)).toBeInTheDocument();
     // One row for the model, the one that sends data.
     expect(screen.queryByText("llm:vision")).toBeNull();
     expect(screen.getByText("llm:vision:data")).toBeInTheDocument();
