@@ -282,6 +282,7 @@ STEP_UP_REQUIRED = [
     ("POST", "apps/a1:erase"),
     ("PUT", "apps/a1/owners"),
     ("PUT", "apps/a1/deputy"),
+    ("PUT", "apps/a1/accountable"),
     ("PUT", "admin/settings"),
     ("PUT", "connectors/c1"),
     ("PUT", "data-sources/s1"),
