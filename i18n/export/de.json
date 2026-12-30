@@ -12175,6 +12175,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templateBooking",
+    "text": "Buchungsvorschlag als Datei für die Warenwirtschaft",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templateGo",
     "text": "Vorlage verwenden",
     "kind": "text"
@@ -12227,6 +12232,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templates.list",
     "text": "Bestand mit Standort und Anzahl führen und durchsuchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.notes",
+    "text": "Vermerke auf der Baustelle diktieren und einem Kunden und einer Baustelle aus einer Liste zuordnen.",
     "kind": "text"
   },
   {

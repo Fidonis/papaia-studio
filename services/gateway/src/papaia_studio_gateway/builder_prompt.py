@@ -108,7 +108,7 @@ platform; never edit them by hand in a block app.
   format?, unit?, target?, better?: up|down, compare?: {field, period}, spark?: {field, period}}`,
   `chart {source, x, y?, aggregate, chart: bar|horizontal_bar|stacked_bar|line|area|pie|donut,
   title?, series?, dateGroup?, limit?, drill?}`,
-  `table {source, columns?: [{field, label?}], search?, editable?, export?, pageSize?}`,
+  `table {source, columns?: [{field, label?}], search?, editable?, export?, file?, pageSize?}`,
   `form {table, fields: [{column, label?, help?, default?}], submitLabel?, successMessage?,
   process?, offline?}`,
   `checklist {table, items, period: day|shift|none, notes?}` (its table has the columns `item`
@@ -123,7 +123,7 @@ platform; never edit them by hand in a block app.
   and shows its state; `requests {target, title?}` lists the person's own requests with date and
   state. `target` is one of the "processes" of the request, and the fields belong to the process:
   the author takes them over in the builder. Use both together for a form with approval.
-- `document {model, table, fields: [{column, label?, hint?, unitColumn?}], title?, input?:
+- `document {model, table, fields: [{column, label?, hint?, unitColumn?, lookup?}], title?, input?:
   document|text|both, maxPages?: 1..8, pageColumn?, morePageColumns?, textColumn?,
   checks?: [{kind: dangerous_goods|hazardous_waste, resultColumn?, signsColumn?,
   articles?: {table, articleColumn, unColumn}}],
@@ -143,6 +143,18 @@ platform; never edit them by hand in a block app.
   `undecided`. Take only limits the author names, never one you know or guess. Without named limits
   leave `rules` empty. A number with a printed unit gets `unitColumn` (another field) and its rules
   the same `unit`; a good result needs a rule with `tone: good`.
+- `lookup: {source, labelField, keyField?, keyColumn?, within?: {field, column}}` of a text field
+  of a `document` matches what was read against the rows of a source (customers, sites, orders):
+  the person picks a suggestion, an unknown value stays without a match. `keyColumn` (text) gets
+  the key of the picked row; `within` narrows the rows to the key another lookup of the block
+  puts into `column`. The rows never go to the model.
+- `file: {label, columns: [{header, field?|lookup?|value?, map?}], only?: [{column, value}],
+  delimiter?: ";"|","|"\\t"|"|", decimal?: ","|".", dateFormat?: dd.mm.yyyy|yyyy-mm-dd|dd/mm/yyyy|
+  mm/dd/yyyy|yyyymmdd, encoding?: utf-8|utf-8-sig|cp1252, header?, filename?, lookup?: {source,
+  field, column}}` of a `table` with `export: true` on an app table writes an import file for
+  another system: only entries that meet `only`, each column one of a column, a field of the row
+  found by `lookup` or a fixed text, `map` replaces stored values (for example a check result by a
+  mark).
 - `process: {target, fields: [{name, column}], link?}` of a form or a `document` hands every
   saved entry over to a process: `name` is a field of the process, `column` one of the table (never
   a photo), `link` a text field of the process that gets the address of the entry.

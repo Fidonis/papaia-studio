@@ -58,6 +58,7 @@ export const simpleEn: Widen<typeof simpleDe> = {
     simpleStart: "Simple start",
     templateWaste: "Also check for hazardous waste",
     templateHandOver: "Hand over to a workflow for approval",
+    templateBooking: "Booking proposal as a file for the business system",
     templatesTitle: "Or take a ready-made template",
     templatesIntro: "Templates are finished example apps with sample content. They open in the app builder; replace the examples with your own.",
     templateKicker: "Template",
@@ -72,6 +73,7 @@ export const simpleEn: Widen<typeof simpleDe> = {
       document: "Check a delivery note: read it, compare it and look for dangerous goods.",
       lab: "Read a laboratory report and compare its values with your own limits. You enter the limits yourself.",
       orders: "Record orders on the road, also without a connection, pass them on for approval, and give them to a driver who confirms them.",
+      notes: "Dictate notes on site and file them to a customer and a site chosen from a list.",
     },
   },
   source: {

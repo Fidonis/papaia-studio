@@ -194,6 +194,13 @@ describe("typed API", () => {
     expect(decodeURIComponent(file.url)).toContain("'=cmd()");
   });
 
+  it("sends the layout of an import file with the export (ADR-0114)", async () => {
+    h = harness({ host: { download: vi.fn() } });
+    const csv = { delimiter: ";", decimal: ",", date_format: "dd.mm.yyyy", encoding: "cp1252", headers: ["Beleg"], types: { c1: "text" } } as const;
+    await h.client.export.create({ format: "csv", rows: [{ c1: "LS-1" }], columns: ["c1"], csv });
+    expect(JSON.stringify(h.transport.calls)).toContain('"encoding":"cp1252"');
+  });
+
   it("returns unsupported for exports when the shell cannot deliver files", async () => {
     h = harness();
     await expect(h.client.export.create({ format: "csv", rows: [] })).rejects.toMatchObject({ code: "unsupported" });

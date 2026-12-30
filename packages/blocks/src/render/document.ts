@@ -25,6 +25,7 @@ import { html, tableByName, uid, type Env } from "./env.js";
 import { errorKey, isKilled, type Value } from "./format.js";
 import { localeTag, type MessageKey, type Translate } from "./i18n.js";
 import { columnInput, parseDraft, toDraft, type Draft } from "./inputs.js";
+import { candidates, suggest, type Candidate } from "./lookup.js";
 import { MicMark, ToneMark } from "./marks.js";
 import { problemText } from "./workflow.js";
 
@@ -41,6 +42,14 @@ interface BoundField {
   readonly field: DocumentField;
   readonly column: Column;
   readonly label: string;
+}
+
+/** The rows a field is matched against (ADR-0114). */
+interface LookupList {
+  readonly status: "loading" | "ready" | "failed";
+  readonly rows: readonly Readonly<Record<string, unknown>>[];
+  /** The source has more rows than were read: not every row can be suggested. */
+  readonly cut: boolean;
 }
 
 interface Articles {
@@ -80,6 +89,10 @@ interface State {
   readonly reading: DocumentReading | undefined;
   readonly articles: Articles;
   readonly drafts: Readonly<Record<string, Draft>>;
+  /** Rows to match against, by the source they come from. */
+  readonly lists: Readonly<Record<string, LookupList>>;
+  /** The row the person picked for a field that is looked up, by column. Nothing is picked for them. */
+  readonly chosen: Readonly<Record<string, Candidate>>;
   /** Fields the person has changed: the notes about the reading no longer apply. */
   readonly touched: Readonly<Record<string, true>>;
   readonly errors: Readonly<Record<string, MessageKey>>;
@@ -98,7 +111,7 @@ interface State {
   readonly canRead: boolean;
 }
 
-const EMPTY: Pick<State, "phase" | "pages" | "words" | "dictating" | "images" | "shown" | "large" | "reading" | "articles" | "drafts" | "touched" | "errors" | "saving" | "failure" | "notice" | "problems" | "unknown" | "waiting"> = {
+const EMPTY: Pick<State, "phase" | "pages" | "words" | "dictating" | "images" | "shown" | "large" | "reading" | "articles" | "drafts" | "lists" | "chosen" | "touched" | "errors" | "saving" | "failure" | "notice" | "problems" | "unknown" | "waiting"> = {
   phase: "start",
   pages: [],
   words: "",
@@ -109,6 +122,8 @@ const EMPTY: Pick<State, "phase" | "pages" | "words" | "dictating" | "images" | 
   reading: undefined,
   articles: { rows: [], missing: false },
   drafts: {},
+  lists: {},
+  chosen: {},
   touched: {},
   errors: {},
   saving: false,
@@ -320,6 +335,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
   private review(reading: DocumentReading | undefined, articles: Articles, failure: MessageKey | undefined): void {
     const drafts = Object.fromEntries(this.fields().map(({ column }) => [column.name, this.draftOf(column, reading?.fields[column.name])]));
     this.abort = undefined;
+    void this.loadLists(this.generation);
     this.setState({ phase: "review", reading, articles, drafts, touched: {}, errors: {}, failure }, () => {
       // The sentence that gets the focus is read anyway; the results are said once after it.
       this.reviewRef.current?.focus();
@@ -395,6 +411,66 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     return { rows, missing: true };
   }
 
+  /**
+   * The rows of every source a field is matched against, read as the person.
+   * They stay on this page; the model never sees them.
+   */
+  private async loadLists(generation: number): Promise<void> {
+    const { env } = this.props;
+    const ids = [...new Set(this.fields().flatMap(({ field }) => (field.lookup === undefined ? [] : [field.lookup.source])))];
+    if (ids.length === 0) return;
+    this.setState({ lists: Object.fromEntries(ids.map((id) => [id, { status: "loading", rows: [], cut: false }])) });
+    await Promise.all(
+      ids.map(async (id) => {
+        let list: LookupList;
+        try {
+          const loaded = await env.hub.load(id);
+          list = { status: "ready", rows: loaded.rows, cut: loaded.cut };
+        } catch (error) {
+          if (isKilled(error)) env.killed();
+          list = { status: "failed", rows: [], cut: false };
+        }
+        if (generation === this.generation && this.mounted) this.setState((state) => ({ lists: { ...state.lists, [id]: list } }));
+      }),
+    );
+  }
+
+  /** The key another field puts into `column`, once the person picked its row. */
+  private keyIn(column: string): string | undefined {
+    const owner = this.fields().find(({ field }) => field.lookup?.keyColumn === column);
+    return owner === undefined ? undefined : this.state.chosen[owner.column.name]?.key;
+  }
+
+  /** Rows of the list of a field, narrowed by the row picked in the field it depends on. */
+  private candidatesOf(field: DocumentField): Candidate[] {
+    const { lookup } = field;
+    if (lookup === undefined) return [];
+    const rows = this.state.lists[lookup.source]?.rows ?? [];
+    const parent = lookup.within === undefined ? undefined : this.keyIn(lookup.within.column);
+    return candidates(rows, lookup.labelField, lookup.keyField, lookup.within === undefined || parent === undefined ? undefined : { field: lookup.within.field, value: parent });
+  }
+
+  /** The person picks a row: the field shows its label. Rows that depended on another pick are given up. */
+  private choose(column: string, candidate: Candidate | undefined): void {
+    const keyColumn = this.fields().find((f) => f.column.name === column)?.field.lookup?.keyColumn;
+    const dependent = this.fields().filter(({ field }) => keyColumn !== undefined && field.lookup?.within?.column === keyColumn).map((f) => f.column.name);
+    this.setState((state) => {
+      const chosen: Record<string, Candidate> = Object.fromEntries(Object.entries(state.chosen).filter(([key]) => key !== column && !dependent.includes(key)));
+      if (candidate !== undefined) chosen[column] = candidate;
+      return {
+        chosen,
+        drafts: candidate === undefined ? state.drafts : { ...state.drafts, [column]: candidate.label },
+        touched: { ...state.touched, [column]: true },
+        errors: Object.fromEntries(Object.entries(state.errors).filter(([key]) => key !== column)),
+      };
+    });
+  }
+
+  /** Fields with words that nobody matched to a row. */
+  private unmatched(): BoundField[] {
+    return this.fields().filter(({ field, column }) => field.lookup !== undefined && this.state.chosen[column.name] === undefined && String(this.state.drafts[column.name] ?? "").trim() !== "");
+  }
+
   private fail(error: unknown): void {
     const { env } = this.props;
     if (isKilled(error)) env.killed();
@@ -428,6 +504,8 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
   }
 
   private set(column: string, value: Draft): void {
+    const picked = this.state.chosen[column];
+    if (picked !== undefined && value !== picked.label) this.choose(column, undefined);
     this.setState((state) => ({
       drafts: { ...state.drafts, [column]: value },
       touched: { ...state.touched, [column]: true },
@@ -475,6 +553,11 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
       if (page !== undefined) extra[column] = page.attachmentId;
     });
     if (block.textColumn !== undefined && text !== "") extra[block.textColumn] = text;
+    for (const { field, column } of this.fields()) {
+      const keyColumn = field.lookup?.keyColumn;
+      const picked = this.state.chosen[column.name];
+      if (keyColumn !== undefined && picked !== undefined) extra[keyColumn] = picked.key;
+    }
     for (const check of block.checks ?? []) {
       const result = this.check(check);
       if (check.resultColumn !== undefined) extra[check.resultColumn] = result.state;
@@ -487,7 +570,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
       const values = { ...row, ...extra };
       if (this.correcting === undefined) await this.send({ key: crypto.randomUUID(), values });
       // A field the person emptied is emptied in the saved entry too.
-      else await this.correct(this.correcting, { ...Object.fromEntries(this.fields().map((f) => [f.column.name, null])), ...values });
+      else await this.correct(this.correcting, { ...Object.fromEntries([...this.fields().map((f) => f.column.name), ...this.keyColumns()].map((name) => [name, null])), ...values });
       return;
     }
     this.setState({ saving: true, failure: undefined });
@@ -604,6 +687,10 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     return html`<div class="pb-form-actions">
       <button type="button" class="pb-button" disabled=${saving || env.isKilled} onClick=${() => void this.handOver(waiting.id)}>${env.t(waiting.check ? "entry.check" : "entry.submit")}</button>
     </div>`;
+  }
+
+  private keyColumns(): string[] {
+    return this.fields().flatMap(({ field }) => (field.lookup?.keyColumn === undefined ? [] : [field.lookup.keyColumn]));
   }
 
   /** Everything a check has to say, one sentence per line. */
@@ -753,7 +840,54 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
           }}>${env.t("document.confirm_value")}</button>`
         : null}
       ${ids.help === undefined ? null : html`<p class="pb-help" id=${ids.help}>${field.hint}</p>`}
+      ${field.lookup === undefined ? null : this.lookupView(field, column, label)}
       ${ids.error === undefined || error === undefined ? null : html`<p class="pb-field-error" id=${ids.error}>${error}</p>`}
+    </div>`;
+  }
+
+  /** The suggestions for a field that is looked up; nothing is picked for the person (ADR-0114). */
+  private lookupView(field: DocumentField, column: Column, label: string): ComponentChild {
+    const { env } = this.props;
+    const { lookup } = field;
+    if (lookup === undefined) return null;
+    const id = this.fieldId(column.name);
+    const list = this.state.lists[lookup.source];
+    const picked = this.state.chosen[column.name];
+    const words = String(this.state.drafts[column.name] ?? "");
+    const offered = suggest(words, this.candidatesOf(field));
+    // The picked row stays in the list even when other words would not suggest it.
+    const shown = picked === undefined || offered.some((s) => s.key === picked.key) ? offered : [{ ...picked, score: 1 }, ...offered].slice(0, offered.length + 1);
+    const disabled = this.state.saving || this.state.unknown !== undefined || env.isKilled;
+    const named = (c: Candidate): string => (c.key === c.label ? c.label : `${c.label} (${c.key})`);
+    return html`<div class="pb-lookup">
+      ${picked !== undefined
+        ? html`<p class="pb-lookup-state" id=${`${id}-match`}><${ToneMark} tone="good" />${env.t("lookup.matched", { entry: named(picked) })}</p>`
+        : words.trim() !== ""
+          ? html`<p class="pb-field-note" id=${`${id}-match`}><${ToneMark} tone="warn" />${env.t("lookup.unmatched")}</p>`
+          : null}
+      ${list === undefined || list.status === "loading" ? html`<p class="pb-help">${env.t("lookup.loading")}</p>` : null}
+      ${list?.status === "failed" ? html`<p class="pb-field-note"><${ToneMark} tone="warn" />${env.t("lookup.failed")}</p>` : null}
+      ${list?.status === "ready" && list.cut ? html`<p class="pb-help">${env.t("lookup.cut")}</p>` : null}
+      ${list?.status === "ready" && words.trim() !== "" && shown.length === 0 ? html`<p class="pb-help">${env.t("lookup.none")}</p>` : null}
+      ${shown.length === 0
+        ? null
+        : html`<fieldset class="pb-lookup-choices">
+            <legend class="pb-label">${env.t("lookup.suggestions", { field: label })}</legend>
+            ${shown.map(
+              (s) => html`<label class="pb-lookup-choice" key=${s.key}>
+                <input type="radio" name=${`${id}-pick`} value=${s.key} checked=${picked?.key === s.key} disabled=${disabled} onChange=${() => {
+                  this.choose(column.name, { key: s.key, label: s.label });
+                }} />
+                <span>${named(s)}</span>
+              </label>`,
+            )}
+            <label class="pb-lookup-choice">
+              <input type="radio" name=${`${id}-pick`} value="" checked=${picked === undefined} disabled=${disabled} onChange=${() => {
+                this.choose(column.name, undefined);
+              }} />
+              <span>${env.t("lookup.keep")}</span>
+            </label>
+          </fieldset>`}
     </div>`;
   }
 
@@ -845,10 +979,14 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
   private heedView(): ComponentChild {
     const { env } = this.props;
     const heed = this.findings().filter((f) => f.heed);
-    if (heed.length === 0) return null;
+    const unmatched = this.unmatched();
+    if (heed.length === 0 && unmatched.length === 0) return null;
     return html`<div class="pb-finding-heed" id=${`${this.prefix}-heed`}>
       <p>${env.t("check.heed")}</p>
-      <ul>${heed.map(({ name, tone, title }) => html`<li key=${name}><${ToneMark} tone=${tone} /><span>${title}</span></li>`)}</ul>
+      <ul>
+        ${heed.map(({ name, tone, title }) => html`<li key=${name}><${ToneMark} tone=${tone} /><span>${title}</span></li>`)}
+        ${unmatched.map(({ column, label }) => html`<li key=${`lookup-${column.name}`}><${ToneMark} tone="warn" /><span>${env.t("lookup.heed", { field: label })}</span></li>`)}
+      </ul>
     </div>`;
   }
 
@@ -881,7 +1019,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
           ${text.trim() === "" ? null : html`<details class="pb-document-text" open=${words !== ""}><summary>${env.t(words === "" ? "document.text" : "document.words")}</summary><pre>${text}</pre></details>`}
           ${this.heedView()}
           <div class="pb-form-actions">
-            <button type="submit" class="pb-button pb-button-primary pb-button-large" aria-describedby=${this.findings().some((f) => f.heed) ? `${this.prefix}-heed` : undefined} disabled=${saving || env.isKilled}>${block.submitLabel !== undefined && block.submitLabel !== "" ? block.submitLabel : env.t(block.process === undefined ? "document.save" : "document.save_hand_over")}</button>
+            <button type="submit" class="pb-button pb-button-primary pb-button-large" aria-describedby=${this.findings().some((f) => f.heed) || this.unmatched().length > 0 ? `${this.prefix}-heed` : undefined} disabled=${saving || env.isKilled}>${block.submitLabel !== undefined && block.submitLabel !== "" ? block.submitLabel : env.t(block.process === undefined ? "document.save" : "document.save_hand_over")}</button>
             ${reading === undefined && (words !== "" || (pages.length > 0 && this.state.canRead))
               ? html`<button type="button" class="pb-button" disabled=${saving || env.isKilled} onClick=${() => void this.read(words === "" ? { pages } : { words })}>${env.t("document.again")}</button>`
               : null}

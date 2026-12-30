@@ -58,6 +58,12 @@ The highest class of the backend decides which apps can use it. An app whose voi
 `personal`, or which has already read personal data, needs a speech model approved for `personal`.
 Otherwise the recording is refused, not sent to a weaker backend.
 
+## Voice notes
+
+The template **Voice notes** lets people dictate a note on site and file it to a customer and a site picked from a
+list; the setup of the lists is in [documents.md](documents.md#values-matched-against-a-list). Its notes and its
+voice section are of the class `personal`, so the speech model needs approval for that class.
+
 ## Before you switch it on
 
 - [ ] Backend checked: who runs it, where, what it logs and keeps, processor agreement.

@@ -1,0 +1,222 @@
+{
+  "description": "Lookups and an import file that do not fit: an unknown source, a key column without its key, a site narrowed by its own key, a number that keeps words, an import file without export, columns with none or two contents and unknown columns.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "customers": {
+        "kind": "view",
+        "view": "erp-customers"
+      },
+      "sites": {
+        "kind": "tool",
+        "connector": "erp",
+        "tool": "list_sites",
+        "rows": "items"
+      },
+      "notes": {
+        "kind": "table",
+        "table": "notes"
+      },
+      "orders": {
+        "kind": "view",
+        "view": "erp-orders"
+      }
+    },
+    "tables": [
+      {
+        "name": "notes",
+        "class": "personal",
+        "columns": [
+          {
+            "name": "customer",
+            "type": "text"
+          },
+          {
+            "name": "customer_no",
+            "type": "text"
+          },
+          {
+            "name": "site",
+            "type": "text"
+          },
+          {
+            "name": "site_no",
+            "type": "text"
+          },
+          {
+            "name": "order_no",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "confirmed",
+            "type": "boolean"
+          },
+          {
+            "name": "text",
+            "type": "longtext",
+            "personal": true
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Notes",
+        "blocks": [
+          {
+            "id": "note",
+            "type": "document",
+            "model": "text",
+            "table": "notes",
+            "input": "text",
+            "fields": [
+              {
+                "column": "customer",
+                "lookup": {
+                  "source": "nowhere",
+                  "labelField": "name",
+                  "keyColumn": "customer_no"
+                }
+              },
+              {
+                "column": "site",
+                "lookup": {
+                  "source": "sites",
+                  "labelField": "name",
+                  "keyField": "site_no",
+                  "keyColumn": "site_no",
+                  "within": {
+                    "field": "customer_no",
+                    "column": "site_no"
+                  }
+                }
+              },
+              {
+                "column": "amount",
+                "lookup": {
+                  "source": "customers",
+                  "labelField": "name"
+                }
+              },
+              {
+                "column": "text"
+              }
+            ]
+          },
+          {
+            "id": "list",
+            "type": "table",
+            "source": "notes",
+            "export": false,
+            "file": {
+              "label": "Import file",
+              "only": [
+                {
+                  "column": "missing",
+                  "value": true
+                }
+              ],
+              "columns": [
+                {
+                  "header": "Nothing"
+                },
+                {
+                  "header": "Twice",
+                  "field": "amount",
+                  "value": "x"
+                },
+                {
+                  "header": "Unknown",
+                  "field": "missing"
+                },
+                {
+                  "header": "Photo",
+                  "field": "photo"
+                },
+                {
+                  "header": "Order",
+                  "lookup": "order_id"
+                }
+              ],
+              "encoding": "cp1252"
+            }
+          },
+          {
+            "id": "orders",
+            "type": "table",
+            "source": "orders",
+            "export": true,
+            "file": {
+              "label": "From a view",
+              "columns": [
+                {
+                  "header": "Order",
+                  "field": "order_no"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "unknown_source",
+      "path": "/screens/0/blocks/0/fields/0/lookup/source"
+    },
+    {
+      "code": "document_lookup",
+      "path": "/screens/0/blocks/0/fields/0/lookup/keyColumn"
+    },
+    {
+      "code": "document_lookup",
+      "path": "/screens/0/blocks/0/fields/1/lookup/within/column"
+    },
+    {
+      "code": "document_lookup",
+      "path": "/screens/0/blocks/0/fields/2/column"
+    },
+    {
+      "code": "file_export",
+      "path": "/screens/0/blocks/1/file"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/1/file/only/0/column"
+    },
+    {
+      "code": "file_column",
+      "path": "/screens/0/blocks/1/file/columns/0"
+    },
+    {
+      "code": "file_column",
+      "path": "/screens/0/blocks/1/file/columns/1"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/1/file/columns/2/field"
+    },
+    {
+      "code": "file_column",
+      "path": "/screens/0/blocks/1/file/columns/3/field"
+    },
+    {
+      "code": "file_column",
+      "path": "/screens/0/blocks/1/file/columns/4/lookup"
+    },
+    {
+      "code": "file_source",
+      "path": "/screens/0/blocks/2/file"
+    }
+  ]
+}
