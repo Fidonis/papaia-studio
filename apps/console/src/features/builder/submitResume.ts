@@ -3,11 +3,12 @@
  * (step-up). The sign-in leaves the page; on the way back the workspace opens
  * the dialog again at that step. Answers of the earlier steps are already in
  * the draft, so the step and the last choice are all that is kept, for a
- * quarter of an hour and in this browser tab only.
+ * quarter of an hour, through `lib/storage.ts` (best effort).
  */
 import { ApiError } from "../../api/http";
+import { readPreference, writePreference } from "../../lib/storage";
 
-const KEY = "papaia.submit.resume";
+const KEY = "submit.resume";
 const KEPT_MS = 15 * 60 * 1000;
 
 export interface SubmitResume {
@@ -22,18 +23,15 @@ export function asksForSignIn(error: unknown): boolean {
 }
 
 export function rememberSubmit(resume: SubmitResume): void {
-  try {
-    window.sessionStorage.setItem(KEY, JSON.stringify({ ...resume, at: Date.now() }));
-  } catch {
-    // Without storage the dialog starts at its first step again, as before.
-  }
+  // Without storage the dialog starts at its first step again, as before.
+  writePreference(KEY, JSON.stringify({ ...resume, at: Date.now() }));
 }
 
 /** The kept place for `draftId`, if it is recent. */
 export function resumedSubmit(draftId: string): SubmitResume | undefined {
   try {
-    const raw = window.sessionStorage.getItem(KEY);
-    if (raw === null) return undefined;
+    const raw = readPreference(KEY);
+    if (raw === undefined) return undefined;
     const kept = JSON.parse(raw) as Partial<SubmitResume> & { readonly at?: number };
     if (kept.draftId !== draftId || typeof kept.step !== "string" || typeof kept.at !== "number" || Date.now() - kept.at > KEPT_MS) return undefined;
     return { draftId, step: kept.step, promote: kept.promote !== false };
@@ -43,9 +41,5 @@ export function resumedSubmit(draftId: string): SubmitResume | undefined {
 }
 
 export function forgetSubmit(): void {
-  try {
-    window.sessionStorage.removeItem(KEY);
-  } catch {
-    // Nothing kept, nothing to forget.
-  }
+  writePreference(KEY, undefined);
 }

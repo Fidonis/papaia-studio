@@ -185,7 +185,7 @@ describe("PublishDialog", () => {
   });
 
   it("goes on at the last step after the fresh sign-in the platform asked for", async () => {
-    window.sessionStorage.clear();
+    window.localStorage.removeItem("papaia-studio.submit.resume");
     const SENT = { ...PREVIEW, capability_diff: [], approvers: [], approval: { when: "none", reason: "unchanged", entries: [], days: 0, distinct_people: true, rules_version: 0 }, tier: "G", purpose_required: false, retention_required: false, review_required: false, outcome: "auto_promote" } as PublishPreview;
     const first = open(SENT, { "POST /api/v1/apps/app-1/releases": json({ code: "step_up_required", step_up_url: "/gw/v1/auth/login?step_up=1" }, 401) });
     await screen.findByText("Green – no blockers or warnings");
@@ -194,13 +194,13 @@ describe("PublishDialog", () => {
     await next();
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() => {
-      expect(window.sessionStorage.getItem("papaia.submit.resume")).toContain('"step":"send"');
+      expect(window.localStorage.getItem("papaia-studio.submit.resume")).toContain('"step":"send"');
     });
     first.unmount();
     // Back from the sign-in: the same draft opens at the step it left.
     open(SENT, { "POST /api/v1/apps/app-1/releases": { id: "r", status: "approved", promoted_at: "2026-11-14T10:00:00Z", sampled: false } });
     expect(await screen.findByRole("button", { name: "Submit" })).toBeInTheDocument();
-    expect(window.sessionStorage.getItem("papaia.submit.resume")).toBeNull();
+    expect(window.localStorage.getItem("papaia-studio.submit.resume")).toBeNull();
     expect(resumedSubmit("d-1")).toBeUndefined();
   });
 
