@@ -350,6 +350,7 @@ ENTRA_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/docker-compose.entra-mock.yml
 MAIL_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/docker-compose.mail-test.yml
 SPEECH_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/docker-compose.speech-test.yml
 SUITE_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/docker-compose.suite-test.yml
+SUITE_DEMO_COMPOSE := $(SUITE_COMPOSE) -f $(COMPOSE_DIR)/docker-compose.speech-test.yml -f $(COMPOSE_DIR)/docker-compose.suite-demo.yml
 LOADTEST_PEAK_VUS ?= 30
 K6_IMAGE ?= docker.io/grafana/k6:1.3.0@sha256:3ddc8b1a33a2c3d8edc6e99b6a762ae36cba08788463458f5e6a7703e14eb77d
 LOADTEST_PROFILE ?= load
@@ -413,6 +414,24 @@ suite-test-up: ## Start the stack beside a stand-in for papaia Flow, found in a 
 	$(COMPOSE_DIR)/suite-double/prepare.sh
 	@PAPAIA_STUDIO_BUILDER_CLIENT_SECRET="$${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET:-$$(openssl rand -hex 32)}" \
 		$(SUITE_COMPOSE) --profile dev --profile builder up -d --build --wait
+
+.PHONY: suite-demo-up
+suite-demo-up: ## Start the suite test stack with every stand-in (model, speech, wiki, Flow) and seed it, for a click-through of the templates
+	@test -f $(COMPOSE_ENV) || { echo "$(COMPOSE_ENV) missing"; exit 1; }
+	$(COMPOSE_DIR)/suite-double/prepare.sh
+	@PAPAIA_STUDIO_BUILDER_CLIENT_SECRET="$${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET:-$$(openssl rand -hex 32)}" \
+		$(SUITE_DEMO_COMPOSE) --profile dev --profile builder up -d --build --wait
+	$(MAKE) suite-demo-seed
+
+.PHONY: suite-demo-seed
+suite-demo-seed: ## Pin the wiki's tool, enable the template workflows and publish the decision app (`make suite-demo-up` runs it)
+	$(NEEDS_STACK)
+	npm run build -w @papaia-studio/sdk && npm run vendor -w @papaia-studio/templates
+	cd tests/e2e && PAPAIA_STUDIO_E2E_BASE_URL="$(PAPAIA_STUDIO_E2E_BASE_URL)" npx playwright test -c suite/seed.config.ts
+
+.PHONY: suite-demo-down
+suite-demo-down: ## Stop the stack of `make suite-demo-up` (volumes are kept)
+	$(SUITE_DEMO_COMPOSE) --profile dev --profile builder down
 
 .PHONY: suite-test
 suite-test: ## Run the suite tests against `make suite-test-up`

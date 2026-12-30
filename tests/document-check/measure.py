@@ -184,7 +184,8 @@ async def measure(
             timeout=args.timeout,
         )
         for case in CASES:
-            if args.only and case.id not in args.only:
+            # The acceptance reports are for the suite test overlay, not for the scoring.
+            if (args.only and case.id not in args.only) or case.kind == "acceptance":
                 continue
             for _ in range(args.repeat):
                 reading = await read(llm, backend, case, folder, args)

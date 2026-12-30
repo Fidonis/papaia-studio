@@ -55,8 +55,44 @@ LAB_FIELDS = [
     ),
     {"name": "ph", "label": "pH", "type": "decimal"},
 ]
-FIELDS = {"note": NOTE_FIELDS, "waste": WASTE_FIELDS, "lab": LAB_FIELDS}
-CHECK = {"note": "dangerous_goods", "waste": "hazardous_waste", "lab": "hazardous_waste"}
+ACCEPTANCE = next(c for c in CASES if c.kind == "acceptance")
+#: Every field of the acceptance template, as the template asks for it.
+ACCEPTANCE_FIELDS = [
+    {
+        "name": name,
+        "label": name,
+        "type": "date"
+        if name == "sampled_on"
+        else "text"
+        if name.endswith("_unit") or name in {"report_no", "sample", "material", "laboratory"}
+        else "decimal",
+    }
+    for name in ACCEPTANCE.fields
+]
+FIELDS = {
+    "note": NOTE_FIELDS,
+    "waste": WASTE_FIELDS,
+    "lab": LAB_FIELDS,
+    "acceptance": ACCEPTANCE_FIELDS,
+}
+CHECK = {
+    "note": "dangerous_goods",
+    "waste": "hazardous_waste",
+    "lab": "hazardous_waste",
+    "acceptance": "hazardous_waste",
+}
+NOTES_FIELDS = [
+    {"name": "customer", "label": "Customer", "type": "text"},
+    {"name": "site", "label": "Site", "type": "text"},
+    {"name": "process_no", "label": "Order", "type": "text"},
+    {
+        "name": "category",
+        "label": "Category",
+        "type": "choice",
+        "options": ["Mangel", "Absprache", "Material", "Sonstiges"],
+    },
+    {"name": "note", "label": "Note", "type": "longtext"},
+]
 
 
 @pytest.fixture(scope="module")
@@ -132,3 +168,50 @@ async def test_a_note_comes_back_with_its_text_and_values(desk: Harness, case: C
     unsure = {n for n, f in result["fields"].items() if f["status"] == "read" and not f["in_text"]}
     assert unsure == ({"delivery_date"} if case.id == "06-en-acid-words" else set())
     assert result["opinions"] == {CHECK[case.kind]: "yes" if case.dangerous else "no"}
+
+
+def test_every_acceptance_report_holds_every_parameter_with_its_unit() -> None:
+    reports = [c for c in CASES if c.kind == "acceptance"]
+    assert {c.light for c in reports} == {"good", "warn", "bad", "undecided"}
+    for case in reports:
+        assert set(case.fields) == set(ACCEPTANCE.fields), case.id
+        units = {k: v for k, v in case.fields.items() if k.endswith("_unit") and v is not None}
+        assert all(unit in case.pages[0] for unit in units.values()), case.id
+
+
+@pytest.mark.parametrize(
+    ("said", "expected"),
+    [
+        (
+            "Kunde Musterbau, Baustelle Lindenweg, Auftrag 4711: Das Gerüst bleibt bis Freitag "
+            "stehen, Abbau erst nach der Abnahme.",
+            {
+                "customer": "Musterbau",
+                "site": "Lindenweg",
+                "process_no": "4711",
+                "category": "Absprache",
+                "note": "Das Gerüst bleibt bis Freitag stehen, Abbau erst nach der Abnahme.",
+            },
+        ),
+        (
+            "Bitte morgen anrufen.",
+            {
+                "customer": None,
+                "site": None,
+                "process_no": None,
+                "category": None,
+                "note": "Bitte morgen anrufen.",
+            },
+        ),
+    ],
+)
+async def test_a_dictated_text_fills_the_fields_it_names(
+    desk: Harness, said: str, expected: dict[str, Any]
+) -> None:
+    answer = await desk.rpc(
+        "document.read", {"model": "vision", "text": said, "fields": NOTES_FIELDS}
+    )
+    assert answer.json()["ok"], answer.text
+    result = answer.json()["result"]
+    assert {name: field["value"] for name, field in result["fields"].items()} == expected
+    assert result["pages"] == [said]

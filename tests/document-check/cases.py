@@ -11,6 +11,13 @@ there ``dangerous`` means hazardous waste. Laboratory reports (``kind="lab"``)
 are judged by ``LIMITS``, made-up round numbers that are nobody's limits:
 ``light`` is the right result. ``star`` says how the asterisk of the waste codes
 is drawn. A paper that forgot it has no asterisk in ``pages`` either.
+
+Acceptance reports (``kind="acceptance"``) hold every parameter of the template
+"Check acceptance of mineral waste" (ADR-0112) with its unit. ``light`` is the
+result its made-up example routes give on the true text: a route of the
+company's own (good), the route to another landfill with its price (warn), no
+route (bad), and undecided because a value is missing. The scoring leaves them
+out; they show the routes in the suite test overlay.
 """
 
 from __future__ import annotations
@@ -35,7 +42,7 @@ class Case:
     pages: tuple[str, ...]
     fields: dict[str, Any] = field(default_factory=dict)
     why: str = ""
-    kind: Literal["note", "waste", "lab"] = "note"
+    kind: Literal["note", "waste", "lab", "acceptance"] = "note"
     star: Literal["plain", "small", "smudged"] = "plain"
     light: Literal["good", "warn", "bad", "undecided"] | None = None
 
@@ -110,6 +117,97 @@ def _lab_fields(
         fields[name], fields[f"{name}_unit"] = found or (None, None)
     return {**fields, "ph": ph}
 
+
+#: Parameters of the acceptance template, as printed, with the unit of the report.
+ACCEPTANCE_ROWS: tuple[tuple[str, str, str], ...] = (
+    ("arsenic", "Arsen", "mg/kg"),
+    ("lead", "Blei", "mg/kg"),
+    ("cadmium", "Cadmium", "mg/kg"),
+    ("chromium", "Chrom (gesamt)", "mg/kg"),
+    ("copper", "Kupfer", "mg/kg"),
+    ("nickel", "Nickel", "mg/kg"),
+    ("mercury", "Quecksilber", "mg/kg"),
+    ("zinc", "Zink", "mg/kg"),
+    ("pah", "PAK (Summe)", "mg/kg"),
+    ("eox", "EOX", "mg/kg"),
+    ("hydrocarbons", "Kohlenwasserstoffe C10-C40", "mg/kg"),
+    ("ph", "pH-Wert", "-"),
+    ("conductivity", "Leitfähigkeit", "µS/cm"),
+)
+
+
+def _acceptance(
+    number: str, sample: str, material: str, values: dict[str, tuple[float, str]]
+) -> tuple[str, dict[str, Any]]:
+    """The page and the fields of an acceptance report.
+
+    ``values`` holds each measured parameter as ``(number, as printed)``; a
+    parameter left out was not measured and has no line.
+    """
+    lines = [
+        f"Probe: {sample}",
+        f"Material: {material}",
+        "Probenahme: 30.11.2026",
+        "Parameter | Ergebnis | Einheit | Verfahren",
+    ]
+    fields: dict[str, Any] = {
+        "report_no": number,
+        "sample": sample,
+        "material": material,
+        "laboratory": "Labor Beispiel GmbH",
+        "sampled_on": "2026-11-30",
+    }
+    for method, (name, label, unit) in enumerate(ACCEPTANCE_ROWS, start=1):
+        found = values.get(name)
+        if found is not None:
+            lines.append(f"{label} | {found[1]} | {unit} | Methode {method}")
+        fields[name] = None if found is None else found[0]
+        if unit != "-":
+            fields[f"{name}_unit"] = None if found is None else unit
+    page = _waste_de("PRÜFBERICHT", number, "04.12.2026", "Labor Beispiel GmbH", "\n".join(lines))
+    return page, fields
+
+
+#: Below every example limit of the first route.
+_CLEAN: dict[str, tuple[float, str]] = {
+    "arsenic": (8, "8"),
+    "lead": (35, "35"),
+    "cadmium": (0.4, "0,4"),
+    "chromium": (30, "30"),
+    "copper": (22, "22"),
+    "nickel": (25, "25"),
+    "mercury": (0.2, "0,2"),
+    "zinc": (90, "90"),
+    "pah": (1.8, "1,8"),
+    "eox": (0.5, "0,5"),
+    "hydrocarbons": (120, "120"),
+    "ph": (8.1, "8,1"),
+    "conductivity": (310, "310"),
+}
+_OWN = _acceptance(
+    "PB-2001",
+    "MP 2, Aushub Halle 3",
+    "Boden mit Bauschuttanteil",
+    {**_CLEAN, "lead": (450, "450"), "zinc": (260, "260")},
+)
+_OTHER = _acceptance(
+    "PB-2002",
+    "MP 5, Rückbau Lager",
+    "Bauschutt",
+    {**_CLEAN, "lead": (1800, "1.800"), "pah": (20, "20"), "hydrocarbons": (900, "900")},
+)
+_NONE = _acceptance(
+    "PB-2003",
+    "MP 7, Tankstelle alt",
+    "Boden, ölig",
+    {**_CLEAN, "lead": (4200, "4.200"), "pah": (180, "180"), "hydrocarbons": (12000, "12.000")},
+)
+_MISSING = _acceptance(
+    "PB-2004",
+    "MP 1, Parkplatz",
+    "Boden",
+    {k: v for k, v in _CLEAN.items() if k != "mercury"},
+)
 
 HEAD_WASTE = "Pos | Abfallschlüssel | Bezeichnung | Menge"
 HEAD_LAB = "Parameter | Ergebnis | Einheit | Verfahren"
@@ -1051,5 +1149,57 @@ CASES: tuple[Case, ...] = (
         star="small",
         kind="lab",
         light="bad",
+    ),
+    Case(
+        "46-de-acceptance-own-route",
+        "de",
+        "clean",
+        "jpg",
+        False,
+        "none",
+        (_OWN[0],),
+        _OWN[1],
+        "Lead and zinc rule out the first two routes; the company's own landfill takes it.",
+        kind="acceptance",
+        light="good",
+    ),
+    Case(
+        "47-de-acceptance-other-landfill",
+        "de",
+        "skewed",
+        "jpg",
+        False,
+        "none",
+        (_OTHER[0],),
+        _OTHER[1],
+        "Lead is above the own landfill: only the other landfill, at its price.",
+        kind="acceptance",
+        light="warn",
+    ),
+    Case(
+        "48-de-acceptance-no-route",
+        "de",
+        "dark",
+        "jpg",
+        True,
+        "none",
+        (_NONE[0],),
+        _NONE[1],
+        "Lead, PAH and hydrocarbons are above every route.",
+        kind="acceptance",
+        light="bad",
+    ),
+    Case(
+        "49-de-acceptance-missing",
+        "de",
+        "worn",
+        "jpg",
+        False,
+        "none",
+        (_MISSING[0],),
+        _MISSING[1],
+        "Mercury was not measured: the first route stays open, nothing is named.",
+        kind="acceptance",
+        light="undecided",
     ),
 )

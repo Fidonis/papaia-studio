@@ -1,0 +1,27 @@
+[
+  {
+    "name": "answer_question",
+    "description": "Answers a question from the wiki, with the pages the answer is taken from. An empty answer: the wiki says nothing about it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"question": {"type": "string", "maxLength": 1000}},
+      "required": ["question"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "answer": {"type": "string"},
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {"title": {"type": "string"}, "url": {"type": "string"}},
+            "required": ["title", "url"]
+          }
+        }
+      },
+      "required": ["answer", "sources"]
+    }
+  }
+]

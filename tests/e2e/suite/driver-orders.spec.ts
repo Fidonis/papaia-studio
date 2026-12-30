@@ -195,7 +195,8 @@ test("only this driver sees it, confirms it with a photo and can do nothing else
   await expect(order).toContainText(/Angenommen: \d/u);
   const proof = await takePhoto(page, /^Foto hinzufügen/u);
   await order.getByRole("button", { name: /^Erledigt/u }).click();
-  await expect(list.getByText(`„${GIVEN}“: Erledigt.`)).toBeVisible();
+  // With `driver-order-done` enabled (the suite demo seed), "done" is handed over as well.
+  await expect(list.getByText(new RegExp(`^„${GIVEN}“: Erledigt(, übergeben)?\\.$`, "u"))).toBeVisible();
   await expect(order).toContainText(/Erledigt: \d/u);
   await shot(page, info, "done-de");
   expect(await frameOf(page).locator("body").evaluate((body) => body.scrollWidth <= body.ownerDocument.documentElement.clientWidth)).toBe(true);

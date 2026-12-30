@@ -47,6 +47,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - **Review page:** the rights of a table read in words ("read, add, change, delete (all entries)") instead of JSON, and long settings such as acceptance routes or the fields of a document reading open on demand.
+- **A refused reading says why:** when the model of a document block may not take the data class of the app (for
+  example a dictated note into a personal table), the block says so in one sentence where the fields begin, instead of
+  only asking to fill them in.
+- **The suite test stack shows every template's case without manual steps:** `make suite-test-up` pairs the gateway
+  with the stand-in for papaia Flow at the development identity provider; the stand-in offers the guide's example
+  workflows, among them `driver-order-done` with its notes; the model stand-in reads all parameters of the acceptance
+  template from four new test reports (one per result) and fills the voice-notes template from known dictations, and
+  the platform catalog lets it and the speech stand-in take personal data. `make suite-demo-up` adds the speech
+  stand-in with those dictations, a wiki stand-in for "Help at the terminal" and a seed that pins its tool, enables
+  the workflows and publishes the app that decides Flow's tasks. Test only.
 - **Submitting an app** says why the audience could not be saved when the platform names a reason, for
   example a missing authorisation, instead of only asking to try again.
 - **A confirmed step whose hand-over did not start** no longer says "handed over": the message names the

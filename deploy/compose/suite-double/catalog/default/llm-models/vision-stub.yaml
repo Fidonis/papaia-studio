@@ -1,0 +1,12 @@
+# Catalog alias of the stand-in for a model that reads images and dictated texts
+# (tests/document-check/stub.py, docker-compose.suite-demo.yml). It reads
+# nothing; never copy this entry into a real catalog.
+---
+alias: vision-stub
+backends:
+  - id: vision-stub
+    base_url: http://vision-stub:8099/v1
+    model: vision-stub
+    location: local
+    max_class: personal
+    images: true

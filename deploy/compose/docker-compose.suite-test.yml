@@ -19,6 +19,11 @@
 #   at the start. The suite puts the lock of a platform update there.
 # - `vision-stub` stands in for a model that reads images: it knows the pictures of
 #   tests/document-check and reads nothing (driver-story.spec.ts adds its alias).
+#   The catalog lets it take personal data, as a local model may: the template
+#   "notes" reads a dictated text into a personal table.
+# - `suite-pairing` confirms at the development identity provider what the core
+#   confirms in the papaia stack: the gateway may exchange a person's token for
+#   the audience `flow` (suite-double/pair.py). It runs once and exits.
 # - The builder MCP server carries its suite name as a network alias.
 #
 # prepare.sh copies the catalog into suite-double/run (ignored by Git), because
@@ -43,6 +48,7 @@ services:
       - ./suite-double/run/state:/run/papaia-halt:ro
     depends_on:
       suite-double: {condition: service_healthy}
+      suite-pairing: {condition: service_completed_successfully}
 
   builder-mcp:
     environment:
@@ -86,6 +92,37 @@ services:
       resources:
         limits: {cpus: "0.25", memory: 160M}
 
+  suite-pairing:
+    profiles: [dev]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.3.0}
+    entrypoint: ["python", "/double/pair.py"]
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+    init: true
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+    environment:
+      SUITE_IDP_ISSUER: ${PAPAIA_STUDIO_OIDC_ISSUER:?required}
+      SUITE_IDP_ADMIN_USER: ${KEYCLOAK_ADMIN_USER:-admin}
+      SUITE_IDP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?required}
+      # Comma-separated audiences the gateway may exchange a person's token for.
+      SUITE_AUDIENCES: flow
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./suite-double/pair.py:/double/pair.py:ro
+    # Only the admin API of the development identity provider.
+    networks: [egress]
+    depends_on:
+      keycloak: {condition: service_healthy}
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 96M}
+
   suite-double:
     profiles: [dev]
     image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.3.0}
@@ -105,9 +142,12 @@ services:
       SUITE_IDP_ISSUER: ${PAPAIA_STUDIO_OIDC_ISSUER:?required}
       # q4-reviewer of the development realm.
       SUITE_APPROVER_ID: "805a8545-5275-5c6e-9fbf-3eaf0be85eec"
+      # The guide's example workflows, which the app templates hand over to.
+      SUITE_EXAMPLES: /examples
       PYTHONUNBUFFERED: "1"
     volumes:
       - ./suite-double/neighbours.py:/double/neighbours.py:ro
+      - ../../docs/guides/examples:/examples:ro
     # egress only to read the signing keys of the development identity provider.
     networks:
       connectors:

@@ -99,6 +99,8 @@ interface State {
   readonly errors: Readonly<Record<string, MessageKey>>;
   readonly saving: boolean;
   readonly failure: MessageKey | undefined;
+  /** Why the document or the text was not read: said where the fields begin, instead of a plain "fill in". */
+  readonly unread: MessageKey | undefined;
   /** What became of a hand-over that did not go all the way. */
   readonly notice: string;
   /** What the process says about single fields of the saved entry. */
@@ -112,7 +114,7 @@ interface State {
   readonly canRead: boolean;
 }
 
-const EMPTY: Pick<State, "phase" | "pages" | "words" | "dictating" | "images" | "shown" | "large" | "reading" | "articles" | "drafts" | "lists" | "chosen" | "touched" | "errors" | "saving" | "failure" | "notice" | "problems" | "unknown" | "waiting"> = {
+const EMPTY: Pick<State, "phase" | "pages" | "words" | "dictating" | "images" | "shown" | "large" | "reading" | "articles" | "drafts" | "lists" | "chosen" | "touched" | "errors" | "saving" | "failure" | "unread" | "notice" | "problems" | "unknown" | "waiting"> = {
   phase: "start",
   pages: [],
   words: "",
@@ -129,6 +131,7 @@ const EMPTY: Pick<State, "phase" | "pages" | "words" | "dictating" | "images" | 
   errors: {},
   saving: false,
   failure: undefined,
+  unread: undefined,
   notice: "",
   problems: {},
   unknown: undefined,
@@ -136,6 +139,16 @@ const EMPTY: Pick<State, "phase" | "pages" | "words" | "dictating" | "images" | 
 };
 
 const PARSE_ERRORS = { missing: "form.missing", number: "form.number", integer: "form.integer" } as const;
+
+/**
+ * Why a reading failed, in one short sentence that ends with what to do. The
+ * data class of the app is above what the model may receive: that is no
+ * fault of the person, and "not allowed to do this" would not tell them so.
+ */
+export function readFailure(error: unknown): MessageKey {
+  const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+  return code === "data_class" ? "document.class_refused" : errorKey(error, "document.failed");
+}
 
 /** Notes about a value nobody has confirmed yet: no limit is decided on it, and a button confirms it. */
 const UNCONFIRMED: ReadonlySet<MessageKey | undefined> = new Set<MessageKey>(["document.not_in_text", "document.not_checkable"]);
@@ -325,7 +338,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     } catch (error) {
       if (generation !== this.generation) return;
       if (isKilled(error)) env.killed();
-      failure = abort.signal.aborted ? undefined : errorKey(error, "document.failed");
+      failure = abort.signal.aborted ? undefined : readFailure(error);
     }
     const list = await articles;
     if (generation !== this.generation) return;
@@ -337,7 +350,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     const drafts = Object.fromEntries(this.fields().map(({ column }) => [column.name, this.draftOf(column, reading?.fields[column.name])]));
     this.abort = undefined;
     void this.loadLists(this.generation);
-    this.setState({ phase: "review", reading, articles, drafts, touched: {}, errors: {}, failure }, () => {
+    this.setState({ phase: "review", reading, articles, drafts, touched: {}, errors: {}, failure: undefined, unread: failure }, () => {
       // The sentence that gets the focus is read anyway; the results are said once after it.
       this.reviewRef.current?.focus();
       this.said = [];
@@ -346,7 +359,8 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
   }
 
   private leadKey(reading: DocumentReading | undefined): MessageKey {
-    return reading === undefined ? "document.fill_in" : this.state.words === "" ? "document.compare" : "document.compare_text";
+    if (reading === undefined) return this.state.unread ?? "document.fill_in";
+    return this.state.words === "" ? "document.compare" : "document.compare_text";
   }
 
   private readonly byHand = async (): Promise<void> => {

@@ -22,6 +22,7 @@ from starlette.testclient import TestClient
 OVERLAY = COMPOSE_DIR / "docker-compose.suite-test.yml"
 CATALOG = COMPOSE_DIR / "suite-double" / "platform" / "services.json"
 REALM = COMPOSE_DIR / "keycloak" / "realm-papaia-studio.json"
+EXAMPLES = COMPOSE_DIR.parent.parent / "docs" / "guides" / "examples"
 ISSUER = "http://idp.test/realms/dev"
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 ORDER = {"item": "Monitor", "kind": "Kauf", "amount": 100}
@@ -38,6 +39,7 @@ APPROVER = _overlay()["suite-double"]["environment"]["SUITE_APPROVER_ID"]
 def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("SUITE_IDP_ISSUER", ISSUER)
     monkeypatch.setenv("SUITE_APPROVER_ID", APPROVER)
+    monkeypatch.setenv("SUITE_EXAMPLES", str(EXAMPLES))
     spec = importlib.util.spec_from_file_location(
         "suite_double", COMPOSE_DIR / "suite-double" / "neighbours.py"
     )
@@ -173,3 +175,52 @@ def test_an_order_is_decided_once_and_never_by_the_one_who_sent_it(client: TestC
     state = client.get(f"/api/v1/runs/{run}", headers=_person("p-1")).json()
     assert state["steps"][0]["output"]["decision"] == "rejected"
     assert client.get(f"/api/v1/runs/{run}", headers=_person("p-2")).status_code == 404
+
+
+def test_the_targets_of_the_app_templates_are_the_guide_s_examples(client: TestClient) -> None:
+    path = "/api/v1/workflows?startable=true&channel=studio"
+    listed = {
+        w["workflow"]: w for w in client.get(path, headers=_person("p-1")).json()["workflows"]
+    }
+    assert {"driver-orders", "driver-order-done", "delivery-note"} <= set(listed)
+    done = listed["driver-order-done"]
+    # Only what the relay lists, the start form of the example.
+    assert set(done) == {"workflow", "title", "description", "input_schema", "digest", "version"}
+    assert "order_link" in done["input_schema"]["required"]
+
+
+def test_a_confirmed_order_goes_to_dispatch_and_the_driver_reads_the_note(
+    client: TestClient,
+) -> None:
+    done = {
+        "customer": "Kranich Bau",
+        "delivery": "Lager Süd, Tor 2",
+        "due_on": "2026-12-30",
+        "done_at": "2026-12-30T10:15:00Z",
+        "order_link": "https://studio.example/a/orders/assign/1",
+    }
+    sent = {"workflow": "driver-order-done", "input": done}
+    run = client.post("/api/v1/runs", json=sent, headers=_person("p-1")).json()["run_id"]
+    (task,) = client.get("/api/v1/me/tasks", headers=_person(APPROVER)).json()["tasks"]
+    assert task["title"]["de"] == "Erledigt: Kranich Bau, 2026-12-30"
+    assert task["app_ref"] == "suite-approval"
+    step = client.get(f"/api/v1/tasks/{run}", headers=_person(APPROVER)).json()
+    assert step["parameters"]["form"]["initial"]["item"] == "Kranich Bau"
+    # Nothing to read before dispatch decided.
+    assert "notes" not in client.get(f"/api/v1/runs/{run}", headers=_person("p-1")).json()
+    vote = {"outcome": "approved", "parameter_hash": step["parameter_hash"]}
+    path = f"/api/v1/tasks/{run}/decision"
+    assert client.post(path, json=vote, headers=_person(APPROVER)).json()["decided"] is True
+    mine = client.get(f"/api/v1/runs/{run}", headers=_person("p-1")).json()
+    assert mine["payload_view"] == "full"
+    assert mine["notes"] == {"result": "Abgeschlossen von der Disposition."}
+    theirs = client.get(f"/api/v1/runs/{run}", headers=_person(APPROVER)).json()
+    assert theirs["payload_view"] == "withheld" and "notes" not in theirs
+
+
+def test_an_example_takes_only_its_own_fields(client: TestClient) -> None:
+    sent = {"workflow": "driver-orders", "input": {"customer": "Kranich Bau", "pallets": -1}}
+    refused = client.post("/api/v1/runs", json=sent, headers=_person("p-1"))
+    assert refused.status_code == 422
+    rules = {(e["field"], e["rule"]) for e in refused.json()["errors"]}
+    assert ("pallets", "range") in rules and ("order_link", "required") in rules

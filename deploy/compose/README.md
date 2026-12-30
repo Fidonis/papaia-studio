@@ -125,6 +125,8 @@ The realm is imported when the `keycloak` container starts. After changing
 | `identity-probe` | `papaia-studio-demo-connector` | connectors, egress | Profile `dev` only. Test server for the end-to-end suite: records which identity a downstream system sees (`sub`, `aud`, `azp`, `act`) for `gateway_sts`, `token_exchange` and `service_view`, and answers with per-person rows ([identity-probe/](identity-probe/)). Needs egress only to read the dev IdP's signing keys |
 | `builder-mcp` | `papaia-studio-builder-mcp` | shell | Profile `builder`, served at `/builder/mcp` (listens on `/mcp`, port 8090); needs `PAPAIA_STUDIO_BUILDER_CLIENT_SECRET` |
 | `suite-double` | `papaia-studio-demo-connector` | connectors, egress | Only with `docker-compose.suite-test.yml` (`make suite-test-up`): a stand-in for papaia Flow that the gateway finds in a platform catalog ([suite-double/](suite-double/)). Test use only |
+| `suite-pairing` | `papaia-studio-demo-connector` | egress | One-shot, only with `docker-compose.suite-test.yml`: pairs the gateway with the audience `flow` at the development Keycloak. Test use only |
+| `wiki-stub` | `papaia-studio-demo-connector` | connectors | Only with `docker-compose.suite-demo.yml`: a stand-in for a wiki's MCP server. Test use only |
 | `postgres-image` | `papaia-studio-postgres` | none | One-shot: builds the image from [services/postgres](../../services/postgres/) and exits |
 | `postgres` | `papaia-studio-postgres`, or `POSTGRES_IMAGE` | backend | PostgreSQL 16 as user `70:70`. Roles and schemas from [postgres/initdb](postgres/initdb/) |
 | `redis` | `valkey/valkey:8.1.4-alpine` | backend | Profile `redis`; shared rate limits, no persistence |
@@ -149,10 +151,46 @@ file-backed data views (C3).
 | [docker-compose.entra-mock.yml](docker-compose.entra-mock.yml) | Sign-in against a mock of Entra ID and Graph: subject `oid`, group overage, on-behalf-of (S7; mock in [mock-entra/](mock-entra/)) | `make entra-mock-up`, then `make entra-test` |
 | [docker-compose.mail-test.yml](docker-compose.mail-test.yml) | Mailpit with required STARTTLS and a throw-away test CA ([mailpit/make-test-cert.sh](mailpit/make-test-cert.sh)) that the gateway validates; app mail, workflow webhooks to a verifying stub ([workflow-sink/](workflow-sink/), published on `WORKFLOW_SINK_PORT`, default 8444) and the works-council mail reminder switched on (S12, M8, ADR-0056) | `make mail-test-up`, then `make mail-test` |
 | [docker-compose.speech-test.yml](docker-compose.speech-test.yml) | Voice input without a speech model (ADR-0090): a stand-in on an internal network ([speech-stub/](speech-stub/)) that recognises nothing and answers every recording with a fixed sentence, "Hilfe" or "Help" (`SPEECH_STUB_TEXT_DE`, `SPEECH_STUB_TEXT_EN`); the catalog seed creates its model alias `speech-test` | `make speech-test-up`, then `make speech-test` |
-| [docker-compose.suite-test.yml](docker-compose.suite-test.yml) | Studio beside other modules (ADR-0091): mode `suite`, a platform catalog, a stand-in for papaia Flow and the builder MCP server. `make suite-test-up`, then `make suite-test`. Test only |
+| [docker-compose.suite-test.yml](docker-compose.suite-test.yml) | Studio beside other modules (ADR-0091): mode `suite`, a platform catalog, a stand-in for papaia Flow and the builder MCP server. A one-shot job pairs the gateway with the audience `flow` at the development Keycloak (`suite-pairing`). `make suite-test-up`, then `make suite-test`. Test only |
+| [docker-compose.suite-demo.yml](docker-compose.suite-demo.yml) | Every template's case end to end on top of the suite and speech overlays, see [Suite demo](#suite-demo-every-template-end-to-end) | `make suite-demo-up` |
 | [../loadtest/](../loadtest/) | k6 load test and sizing table (C1) | `make loadtest` |
 
 All of them use synthetic people and data only and never belong in front of real users.
+
+### Suite demo: every template end to end
+
+One command starts the suite test stack with every stand-in and seeds it, so that each template of
+the builder can be clicked through without a model, a speech model, a wiki or papaia Flow:
+
+```bash
+deploy/compose/scripts/init-env.sh    # once; with options for a second stack, see above
+make suite-demo-up                    # suite + speech + demo overlay, then `make suite-demo-seed`
+make suite-demo-down                  # stop it (add `-v` by hand to drop the volumes)
+```
+
+| Stand-in | What it does |
+|---|---|
+| `suite-double` ([suite-double/neighbours.py](suite-double/neighbours.py)) | papaia Flow: its own `suite-*` workflows and the guide's examples under their names (`driver-orders`, `driver-order-done`, `delivery-note`). Every approval goes to `q4-reviewer` and opens in the app `suite-approval`; whoever started a run reads its notes once it is decided |
+| `suite-pairing` ([suite-double/pair.py](suite-double/pair.py)) | Runs once: client `flow`, client scope `aud-flow`, optional on the gateway's client, as the core's pairing would |
+| `vision-stub` ([../../tests/document-check/stub.py](../../tests/document-check/stub.py)) | Model alias `vision-stub`: knows the pictures of `tests/document-check/files` (delivery notes, waste papers, laboratory and acceptance reports) and the dictations of `tests/document-check/dictations.json`; it reads nothing. Allowed up to `personal` |
+| `speech-stub` | Model alias `speech-test`: answers recordings with the dictations of that file in turn (German: three site notes, then "Hilfe"; English: one note, then "Help") |
+| `wiki-stub` ([suite-double/wiki.py](suite-double/wiki.py)) | Connector `wiki`, tool `answer_question` (class `internal`): made-up answers with pages for questions about weighing, doors and gates, dangerous goods and deliveries; an empty answer otherwise |
+
+The seed ([tests/e2e/suite/demo.seed.ts](../../tests/e2e/suite/demo.seed.ts)) pins the wiki's tool,
+enables the workflows `driver-orders`, `driver-order-done` and `delivery-note` for the
+group `purchasing`, and publishes `suite-approval`. Choose `vision-stub` as the model of a template.
+
+| Template | Try it with |
+|---|---|
+| Check a delivery note (with hand-over) | Photos `01`–`28` of `tests/document-check/files`; the task goes to `q4-reviewer` |
+| Check acceptance of mineral waste | `46` own route (good), `47` other landfill with price (warn), `48` no route (bad), `49` mercury missing (undecided) |
+| Read laboratory reports | `42`–`45` |
+| Voice notes | Dictate or type a text of `dictations.json`; add customers `Musterbau` and `Beispiel Wohnbau` and their sites under "Lists" first |
+| Driver orders | A driver of `purchasing` records and confirms; `q4-reviewer` decides in "My tasks", the driver reads the note |
+| Help at the terminal | "Wie buche ich eine Wägung?" is answered with pages; any other question can be passed on |
+
+Sign in with the synthetic users above, in a private window when another stack runs under the same
+host names. The builder MCP server needs the HTTPS port 8443 (see above); nothing here needs it.
 
 [docker-compose.flow.yml](docker-compose.flow.yml) is not a test overlay: it joins the gateway to
 papaia Flow's module network so apps can start Flow workflows ([contract](../../docs/contracts/studio-flow.md#network)).
