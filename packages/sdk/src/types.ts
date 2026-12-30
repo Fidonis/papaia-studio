@@ -305,10 +305,19 @@ export interface StepHandoverState {
   readonly step: string;
   /** Whether the signed-in person confirmed it; only they can hand it over again. */
   readonly mine: boolean;
-  /** `submitted`: Flow has the run, which it shows to the person who confirmed. */
-  readonly status: "open" | "unclear" | "submitted";
+  /**
+   * `open` and `unclear` as in {@link SubmitResult}; `submitted`: handed over by
+   * somebody else, whose run Flow shows only to them; for the person who
+   * confirmed, the state of their run now, as in {@link EntryState}.
+   */
+  readonly status: FlowRunItem["status"] | "open" | "unclear" | "submitted";
   /** Only with `unclear`. */
   readonly repeatable?: boolean;
+  /** Only for the person who confirmed. */
+  readonly runId?: string;
+  readonly decision?: string;
+  /** Notes of the person's own run, as in {@link FlowRunState}. */
+  readonly notes?: Readonly<Record<string, string>>;
 }
 
 /** Result of `store.update` and `store.delete`. */

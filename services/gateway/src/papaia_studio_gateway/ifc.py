@@ -87,6 +87,8 @@ class IfcReason(StrEnum):
     TOOL_ARGUMENT_LABEL = "ifc_tool_argument_label"
     #: An update or delete would change rows readable below the frame label.
     STORE_WRITE_DOWN = "ifc_store_write_down"
+    #: A write would label a row above what its own writer may read (nothing is stored).
+    STORE_ABOVE_CLEARANCE = "ifc_store_above_clearance"
     #: The daily data volume of the user or app is used up.
     VOLUME_BUDGET = "volume_budget"
     #: The app was frozen automatically after a volume anomaly.

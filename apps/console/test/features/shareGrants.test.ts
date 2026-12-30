@@ -66,6 +66,25 @@ describe("what a screen hands over, checks and reads (ADR-0103, ADR-0104)", () =
     expect(plainChanges(createTranslator("de"), changes)[2]).toBe("Diese Prüfung gelesener Dokumente entfällt: Gefahrgut.");
   });
 
+  it("names the confirmation that starts a process, not an empty field (ADR-0113)", () => {
+    const labels = { tables: { orders: "Orders" }, columns: { "orders.done_at": "Done", "orders.customer": "Customer" } };
+    const changes = [
+      change("handover", "added", "driver-order-done: (orders.done_at)", "start"),
+      change("handover", "added", "driver-order-done:customer (orders.done_at)", "orders.customer"),
+      change("handover", "removed", "driver-order-done:pallets (orders.done_at)"),
+      change("handover", "removed", "driver-order-done: (orders.accepted_at)"),
+    ];
+    expect(plainChanges(createTranslator("en"), changes, labels)).toEqual([
+      "The process “driver-order-done” starts once “Done” is confirmed.",
+      "After “Done”, the process “driver-order-done” gets in the field “customer”: Customer.",
+      "After “Done”, the process “driver-order-done” no longer gets the field “pallets”.",
+      "The process “driver-order-done” no longer starts when “orders.accepted_at” is confirmed.",
+    ]);
+    const german = plainChanges(createTranslator("de"), changes, labels);
+    expect(german[0]).toBe("Der Prozess „driver-order-done“ startet, sobald „Done“ bestätigt ist.");
+    expect(german.join(" ")).not.toContain("„ (");
+  });
+
   it("names other wording and other values for a connection", () => {
     const changes = [
       { ...change("label", "changed", "orders.approved", "Rejected"), before: "Approved" },

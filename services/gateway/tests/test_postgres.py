@@ -7,6 +7,7 @@ shared for the session (see ``gateway_testkit.postgres_dsn``).
 from __future__ import annotations
 
 import asyncio
+import json
 import secrets
 import time
 import uuid
@@ -987,3 +988,64 @@ async def test_device_code_transitions_are_atomic(pool: AsyncConnectionPool[Any]
     assert not await store.transition_device(replace(request, last_poll=now), expected="pending")
     final = await store.device_by_hash(request.device_hash)
     assert final is not None and final.status == "consumed"
+
+
+CAROL = default_identity(sub="u-carol", groups=frozenset({"purchasing"}))
+
+
+async def test_a_row_above_the_writers_clearance_is_refused_not_hidden(
+    store_harness: Harness, pool: AsyncConnectionPool[Any]
+) -> None:
+    """A frame raised above the person's clearance (a model, a voice route, a photo)
+    must not store a row that the person then never sees again (ADR-0104)."""
+    h = store_harness
+    h.control_plane.bundle["clearances"] = [{"groups": ["hr"], "max_class": "personal"}]
+    h.reload_bundle()
+    await h.login(CAROL)
+    await _ok(h, "store.insert", {"table": "requests", "rows": [{"title": "plain"}]})
+    await h.raise_label(DataClass.PERSONAL, sub="u-carol")
+    refused = (
+        await h.rpc("store.insert", {"table": "requests", "rows": [{"title": "Ms X is ill"}]})
+    ).json()
+    assert refused["ok"] is False
+    error = refused["error"]
+    assert error["code"] == "data_class"
+    assert error["reason_codes"] == ["ifc_store_above_clearance"]
+    assert error["message_key"] == "gateway.ifc_store_above_clearance"
+    # The answer names no class: the label is neither leaked nor lowered.
+    assert "personal" not in json.dumps(error)
+    # An update would raise the row's label above the writer as well.
+    refused = (
+        await h.rpc(
+            "store.update",
+            {"table": "requests", "where": {"title": "plain"}, "set": {"title": "changed"}},
+        )
+    ).json()
+    assert refused["error"]["reason_codes"] == ["ifc_store_above_clearance"]
+    # Nothing was stored or changed, for nobody.
+    async with pool.connection() as conn:
+        result = await conn.execute(
+            f'SELECT title, _label FROM "{schema_name(APP_ID)}".requests'  # noqa: S608 - test
+        )
+        assert await result.fetchall() == [("plain", "public")]
+    # A person whose clearance covers the frame stores and reads the row back.
+    await h.login(HANNA)
+    await h.raise_label(DataClass.PERSONAL, sub="u-hanna")
+    await _ok(h, "store.insert", {"table": "requests", "rows": [{"title": "Ms X is ill"}]})
+    seen = await _ok(h, "store.query", {"table": "requests"})
+    assert sorted(r["title"] for r in seen["rows"]) == ["Ms X is ill", "plain"]
+
+
+async def test_without_clearance_levels_the_derived_clearance_decides(
+    store_harness: Harness,
+) -> None:
+    """No clearance levels: the catalog's sources give Carol ``employee``, so a row the
+    frame raised to ``confidential`` is refused instead of stored and withheld."""
+    h = store_harness
+    await h.login(CAROL)
+    await h.raise_label(DataClass.CONFIDENTIAL, sub="u-carol")
+    refused = (
+        await h.rpc("store.insert", {"table": "requests", "rows": [{"title": "note"}]})
+    ).json()
+    assert refused["error"]["reason_codes"] == ["ifc_store_above_clearance"]
+    assert (await _ok(h, "store.query", {"table": "requests"}))["rows"] == []

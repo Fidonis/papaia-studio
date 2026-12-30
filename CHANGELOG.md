@@ -46,6 +46,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **No "saved" for a row its author cannot see:** a form, a document or a voice note whose model or voice route raised
+  the data above the person's clearance stored the row and then withheld it from that person without a word, also in
+  an installation without clearance levels. The gateway now refuses such a write before anything is stored
+  (`ifc_store_above_clearance`, ADR-0104) and the app says "Ihre Freigabe reicht für diese Daten nicht …". The suite
+  demo seed sets a clearance level (four eyes), so the template "Voice notes" saves out of the box.
+- **A confirmation handed over to Flow shows what became of it:** for the driver who confirmed, the list of assigned
+  entries reads the run back from Flow, with its state, decision and notes, instead of "handed over" for good
+  (ADR-0113). Nobody else's run is read.
+- **Status lines go away:** "Die Felder werden ausgefüllt …" and "Foto hinzugefügt." no longer stay in the app's live
+  region once the fields are filled or the photo is taken.
+- **Change list:** the start of a process after a confirmation reads "Der Prozess „…“ startet, sobald „Erledigt am“
+  bestätigt ist." instead of a field with an empty name.
 - **Review page:** the rights of a table read in words ("read, add, change, delete (all entries)") instead of JSON, and long settings such as acceptance routes or the fields of a document reading open on demand.
 - **A refused reading says why:** when the model of a document block may not take the data class of the app (for
   example a dictated note into a personal table), the block says so in one sentence where the fields begin, instead of

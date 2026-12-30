@@ -19260,8 +19260,28 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.plain.handoverAtStep",
+    "text": "After “{step}”, the process “{process}” gets in the field “{field}”: {value}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.handoverAtStepRemoved",
+    "text": "After “{step}”, the process “{process}” no longer gets the field “{field}”.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.plain.handoverRemoved",
     "text": "The process “{process}” no longer gets the field “{field}”.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.handoverStep",
+    "text": "The process “{process}” starts once “{step}” is confirmed.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.handoverStepRemoved",
+    "text": "The process “{process}” no longer starts when “{step}” is confirmed.",
     "kind": "text"
   },
   {

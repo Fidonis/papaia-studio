@@ -76,6 +76,8 @@ class FlowDouble:
     mode: str = "ok"
     requests: int = 0
     status: str = "waiting"
+    #: More of Flow's run view, for every run: decided steps, notes, ``payload_view``.
+    view: dict[str, Any] = field(default_factory=dict)
 
     def start(self, request: httpx.Request) -> httpx.Response:
         self.requests += 1
@@ -118,6 +120,7 @@ class FlowDouble:
                 "workflow": "driver-order",
                 "state": self.status,
                 "started_by": run["by"],
+                **self.view,
             },
         )
 

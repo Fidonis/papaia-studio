@@ -58,6 +58,8 @@ const ALIASES: Readonly<Record<string, ReasonId>> = {
   // Data would flow to a less protected source or to rows others can see.
   ifc_tool_argument_label: "ifc_egress",
   ifc_store_write_down: "ifc_egress",
+  // The row would be above what its own writer may see.
+  ifc_store_above_clearance: "ifc_label",
   ifc_export_label: "ifc_export",
   ifc_llm_label: "ifc_llm",
   ifc_frame_foreign_release: "app_unavailable",

@@ -100,6 +100,22 @@ whoever may read a row that holds it, by the grants and the row scope of the tab
 app could read a photo whose id they knew. The id of a photo one may not read is refused in a row as well,
 otherwise writing it into an own row would open it.
 
+### A row its writer could not read
+
+A row takes the label of the frame that writes it (ADR-0020), and a frame can rise above the person's clearance:
+a model or a voice route, a photo, the class of a table read for a dictation. Such a row was saved, the app said
+"saved", and every read then withheld it from the very person who wrote it, without a word, also in an installation
+without clearance levels, where the catalog gives most people `internal`.
+
+Two answers keep the class rules: refuse before storing, or store and say that the row is above the person's
+clearance. Storing leaves an entry its author can never read, correct, hand over or delete, and with `rows: own`
+nobody else can either. So `store.insert` and `store.update` refuse a write whose label the writer could not read
+back (`ifc_store_above_clearance`), with the frame's label before anybody is asked and with the full label (photos,
+the table's class of an assigned entry, an offline entry) before the write. Nothing is stored. The answer names no
+class: the label is neither shown nor lowered. The app says "Ihre Freigabe reicht für diese Daten nicht. Der Eintrag
+wurde nicht gespeichert …" and keeps the typed values. An administrator sets a clearance level (four eyes) for the
+people who need it.
+
 ### Rights
 
 For the hand-over `rows: own` for the drivers and a group with `rows: all` for the dispatcher (ADR-0076) say
@@ -248,6 +264,7 @@ model answer in the same and in another frame, two drivers and a dispatcher, for
 `test_assignment.py` does the same for the assignment: every way to read, every write a driver must not do, people who
 cannot take an entry, the trail, a change of the driver, the row policy without any condition.
 `test_injection_defence.py` and `test_flow_steps.py` cover token, changed content, another session and a second use.
+`test_postgres.py` refuses a row above its writer's clearance, with and without clearance levels.
 `packages/blocks/test/process.test.ts` covers what the person reads; `packages/sdk/test/process.test.ts` the bridge;
 `apps/console/test` the builder, the dialog and the queue. `tests/e2e/suite/driver-orders.spec.ts` runs the whole way
 in a browser and also against a real papaia Flow.
