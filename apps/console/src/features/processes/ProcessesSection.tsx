@@ -80,7 +80,6 @@ export function LinksTable({ links, console, label }: { readonly links: readonly
         <tbody>
           {links.map((link, index) => (
             // Links have no id of their own; the order is the release's and stable.
-            // eslint-disable-next-line react/no-array-index-key
             <tr key={`${link.kind}-${link.target ?? ""}-${link.table ?? ""}-${String(index)}`}>
               <td><WorkflowCell link={link} console={console} /></td>
               <td>{t(`processes.directions.${link.direction}`)}</td>
@@ -184,7 +183,7 @@ export function RequestWorkflowDialog({ appName, onClose }: { readonly appName: 
           <Button
             variant="secondary"
             onClick={() => {
-              void navigator.clipboard?.writeText(text).then(() => { toast.show(t("processes.wish.copied"), "success"); });
+              void navigator.clipboard.writeText(text).then(() => { toast.show(t("processes.wish.copied"), "success"); });
             }}
           >
             {t("processes.wish.copy")}

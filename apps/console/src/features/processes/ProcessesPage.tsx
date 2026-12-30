@@ -82,7 +82,6 @@ export function ProcessesPage(): ReactNode {
                   </thead>
                   <tbody>
                     {rows.map(({ app, link }, index) => (
-                      // eslint-disable-next-line react/no-array-index-key
                       <tr key={`${app.app_id}-${String(index)}`}>
                         <td><Link to={`/apps/${encodeURIComponent(app.app_id)}`}>{app.name}</Link></td>
                         <td><WorkflowCell link={link} console={console} /></td>

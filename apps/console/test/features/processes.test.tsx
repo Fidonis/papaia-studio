@@ -75,8 +75,11 @@ describe("addresses of Flow's console", () => {
 
   it("words the data that goes over and filters the overview", () => {
     const words = { typed: "typed", link: "link", person: "person" };
-    expect(fieldLine(ORDERS.links[0] as FlowLink, words)).toBe("customer ← orders.customer, order_link ← link");
-    expect(fieldLine(LEAVE.links[0] as FlowLink, words)).toBe("days (Days)");
+    const [handover] = ORDERS.links;
+    const [start] = LEAVE.links;
+    if (handover === undefined || start === undefined) throw new Error("no link");
+    expect(fieldLine(handover, words)).toBe("customer ← orders.customer, order_link ← link");
+    expect(fieldLine(start, words)).toBe("days (Days)");
     expect(filterRows([LEAVE, ORDERS], { query: "", direction: "flow_uses", workflow: "" })).toHaveLength(1);
     expect(filterRows([LEAVE, ORDERS], { query: "driver", direction: "", workflow: "" })).toHaveLength(2);
     expect(filterRows([LEAVE, ORDERS], { query: "", direction: "", workflow: "leave-request" })).toHaveLength(1);
