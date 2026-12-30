@@ -17,8 +17,36 @@ import { Icon } from "../../components/Icon";
 import { Input } from "../../components/Form";
 import { PageHeader } from "../../components/PageHeader";
 import { useI18n } from "../../i18n";
+import { useSession } from "../../api/context";
+import { NAVIGATION, type NavItem, visibleNavigation } from "../../layout/navigation";
 import { useCommands } from "../../lib/commands";
 import { fuzzyFilter } from "../../lib/fuzzy";
+
+/** Pages the person's roles do not open, that match the words, with the roles that would. */
+function LockedPages({ query, shown }: { readonly query: string; readonly shown: ReadonlySet<string> }): ReactNode {
+  const { t, tp, label } = useI18n();
+  const { user } = useSession();
+  const locked = useMemo(() => {
+    const open = new Set(visibleNavigation(user.roles, user.qualification).flatMap((s) => s.items.map((i) => i.id)));
+    const candidates = NAVIGATION.flatMap((s) => s.items).filter((i) => !open.has(i.id) && i.roles.length > 0 && !shown.has(i.to));
+    return fuzzyFilter(candidates, query, (i: NavItem) => [t(i.label), ...(i.keywords ?? []).map((k) => t(k))]).slice(0, MAX_LOCKED);
+  }, [query, shown, t, user.qualification, user.roles]);
+  if (locked.length === 0) return null;
+  return (
+    <details>
+      <summary>{tp("search.lockedSummary", locked.length)}</summary>
+      <ul>
+        {locked.map((item) => (
+          <li key={item.id}>
+            {t(item.label)}: <span className="meta">{t("search.lockedNeeds", { roles: [...new Set(item.roles)].map((r) => label("adminArea.roles", r)).join(", ") })}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+const MAX_LOCKED = 5;
 
 /** Longest search text taken from the address or the field (the catalog's limit). */
 export const MAX_SEARCH_LENGTH = 200;
@@ -91,6 +119,7 @@ export function SearchPage(): ReactNode {
               ))}
             </ul>
           )}
+          <LockedPages query={query} shown={new Set(pages.map((p) => p.to ?? ""))} />
           <p>
             <Link to={`/catalog?${new URLSearchParams({ q: query }).toString()}`}>{t("search.inCatalog", { query })}</Link>
           </p>

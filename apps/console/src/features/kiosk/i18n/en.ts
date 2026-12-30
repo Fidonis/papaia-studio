@@ -6,7 +6,11 @@ export const kioskEn = {
   signIn: "Sign in",
   signedInAs: "Signed in as {name}",
   switchPerson: "Switch person",
-  noApps: "No apps are released for this device.",
+  noApps: "No app is assigned to this device, and no app is released for you.",
+  noAppsForYou: {
+    one: "{count} app is assigned to this device, but it is not released for you. Ask the people responsible for the app to share it with you.",
+    other: "{count} apps are assigned to this device, but none of them is released for you. Ask the people responsible for the apps to share them with you.",
+  },
   notKiosk: "Kiosk",
   notKioskText: "This browser is not an enrolled kiosk device. You see your usual apps.",
   idleTitle: "Session ending soon",

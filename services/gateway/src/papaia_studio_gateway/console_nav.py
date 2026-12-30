@@ -15,7 +15,11 @@ come from the platform catalog's manager surface, pre-filtered on Studio,
 and are left out when the catalog has no manager. The group titles,
 "Not-Aus", "Anbindungen freischalten" and the manager rows take their wording
 from the kit's administration map; the kit adds "(in Manager)" and the
-manager's symbol to a row that names the manager.
+manager's symbol to a row that names the manager. Without a manager the row
+"Audit-Log" leads to Studio's own audit page, outside the papaia stack. A
+fourth group, "Betrieb", lists the pages that show the running platform
+(overview, inventory, data paths, access simulator, kiosk devices), so every
+administration page has its row (usability review 0.4.0).
 
 The former page "Personen" is gone: people and every role, Studio's build
 levels included, are managed only in the manager (PLT-77). Its old addresses
@@ -75,6 +79,14 @@ _CATALOG_READERS: Final = (
 _TOOL_CHANGE_READERS: Final = _CATALOG_READERS | {"data_owner"}
 _POLICY_READERS: Final = frozenset({"platform_admin"}) | _COMPLIANCE_READERS
 _PLATFORM_WRITERS: Final = frozenset({"platform_admin"})
+#: ``GET /inventory`` (``_INVENTORY_READERS``).
+_INVENTORY_READERS: Final = _COMPLIANCE_READERS | {"inventory_admin", "platform_admin", "helpdesk"}
+#: The access simulator: ``POST /admin/access-simulations`` (``_SIMULATORS``) and the
+#: gateway's simulation (``READ_ROLES``) for the administration readers, whose
+#: page loads the RBAC overview first; the helpdesk uses its "reach" tab.
+_SIMULATOR_USERS: Final = frozenset({"platform_admin", "inventory_admin", "helpdesk"}) | (
+    _ADMIN_READERS & {"auditor", "dpo_reader"}
+)
 #: Legacy name of a review role; it also stands for a person who may approve
 #: without any review role (``routes_console.page_roles``).
 REVIEWER: Final = "reviewer"
@@ -120,7 +132,9 @@ class NavPage:
     """One entry of the navigation: catalogue key, group, symbol, address and rule.
 
     ``path`` is an own console path; ``target`` names a manager target instead
-    (``users``, ``audit``), resolved from the catalog per request. ``symbol``
+    (``users``, ``audit``), resolved from the catalog per request. An entry with
+    both links to the manager when the catalog offers the target, else to its
+    own page. ``symbol``
     is a symbol of the kit's sprite, without the prefix ``pk-icon-``.
     """
 
@@ -132,8 +146,15 @@ class NavPage:
     target: str | None = None
 
 
-#: Group order and catalogue keys of the group titles.
-GROUPS: Final = ("studio.nav.group.main", "studio.nav.group.review", "studio.nav.group.admin")
+#: Group order and catalogue keys of the group titles. "Betrieb" holds the
+#: pages that show the running platform (overview, inventory, data paths,
+#: simulator, kiosk devices), so "Verwaltung" stays the list of what is set.
+GROUPS: Final = (
+    "studio.nav.group.main",
+    "studio.nav.group.review",
+    "studio.nav.group.admin",
+    "studio.nav.group.operations",
+)
 
 #: Every entry of the navigation in display order (S-24 Nr. 3).
 PAGES: Final[tuple[NavPage, ...]] = (
@@ -198,13 +219,6 @@ PAGES: Final[tuple[NavPage, ...]] = (
         path="/admin/tool-changes",
     ),
     NavPage(
-        "studio.nav.data_paths",
-        GROUPS[2],
-        "arrow-right",
-        PageRule(_ADMIN_READERS),
-        path="/admin/data-paths",
-    ),
-    NavPage(
         "studio.nav.approvals",
         GROUPS[2],
         "circle-check",
@@ -226,10 +240,67 @@ PAGES: Final[tuple[NavPage, ...]] = (
         path="/admin/clearances",
     ),
     NavPage(
-        "studio.nav.setup", GROUPS[2], "settings", PageRule(_PLATFORM_WRITERS), path="/admin/setup"
+        "studio.nav.role_mapping",
+        GROUPS[2],
+        "table",
+        PageRule(_ADMIN_READERS),
+        path="/admin/role-mapping",
+    ),
+    NavPage(
+        "studio.nav.setup", GROUPS[2], "list", PageRule(_PLATFORM_WRITERS), path="/admin/setup"
+    ),
+    NavPage(
+        "studio.nav.settings",
+        GROUPS[2],
+        "settings",
+        PageRule(_PLATFORM_WRITERS),
+        path="/admin/settings",
     ),
     NavPage("studio.nav.roles", GROUPS[2], "user", PageRule(_PLATFORM_WRITERS), target="users"),
-    NavPage("studio.nav.audit_log", GROUPS[2], "history", PageRule(_TRAIL_READERS), target="audit"),
+    # The manager's audit log when the catalog has one, else Studio's own page.
+    NavPage(
+        "studio.nav.audit_log",
+        GROUPS[2],
+        "history",
+        PageRule(_TRAIL_READERS),
+        path="/compliance/audit",
+        target="audit",
+    ),
+    NavPage(
+        "studio.nav.overview",
+        GROUPS[3],
+        "chart-column",
+        PageRule(_ADMIN_READERS),
+        path="/admin/overview",
+    ),
+    NavPage(
+        "studio.nav.inventory",
+        GROUPS[3],
+        "database",
+        PageRule(_INVENTORY_READERS),
+        path="/inventory",
+    ),
+    NavPage(
+        "studio.nav.data_paths",
+        GROUPS[3],
+        "arrow-right",
+        PageRule(_ADMIN_READERS),
+        path="/admin/data-paths",
+    ),
+    NavPage(
+        "studio.nav.access",
+        GROUPS[3],
+        "funnel",
+        PageRule(_SIMULATOR_USERS),
+        path="/admin/access",
+    ),
+    NavPage(
+        "studio.nav.kiosk_devices",
+        GROUPS[3],
+        "presentation",
+        PageRule(_PLATFORM_WRITERS),
+        path="/admin/kiosk-devices",
+    ),
 )
 
 #: Rules of addresses without an entry of their own: building (``/build/new``,
@@ -257,6 +328,12 @@ _OWN_TEXTS: Final[Mapping[str, Mapping[str, str]]] = {
     "studio.nav.policies": {"de": "Richtlinien", "en": "Policies"},
     "studio.nav.clearances": {"de": "Freigabestufen", "en": "Clearances"},
     "studio.nav.setup": {"de": "Einrichtung", "en": "Setup"},
+    "studio.nav.role_mapping": {"de": "Rollen-Zuordnung", "en": "Role mapping"},
+    "studio.nav.group.operations": {"de": "Betrieb", "en": "Operations"},
+    "studio.nav.overview": {"de": "Verwaltungsübersicht", "en": "Administration overview"},
+    "studio.nav.inventory": {"de": "App-Inventar", "en": "App inventory"},
+    "studio.nav.access": {"de": "Zugriffssimulator", "en": "Access simulator"},
+    "studio.nav.kiosk_devices": {"de": "Kiosk-Geräte", "en": "Kiosk devices"},
 }
 
 _SUFFIX: Final = " (in Manager)"
@@ -276,6 +353,7 @@ def _admin_texts(admin: AdminMap) -> dict[str, Mapping[str, str]]:
         "studio.nav.group.admin": admin.group_title,
         "studio.nav.emergency_stop": entries["emergency_stop"],
         "studio.nav.integrations": entries["integrations"],
+        "studio.nav.settings": entries["settings"],
         "studio.nav.roles": plain(entries["roles"]),
         "studio.nav.audit_log": plain(entries["audit_log"]),
     }
@@ -369,10 +447,20 @@ def _current(path: str, hrefs: Iterable[str]) -> str:
     return max(covering, key=len) if covering else path
 
 
-def navigation(
-    *, path: str, roles: Iterable[str], level: int, lang: str, catalog: Catalog | None
+def navigation(  # noqa: PLR0913 - the page, the person and the installation
+    *,
+    path: str,
+    roles: Iterable[str],
+    level: int,
+    lang: str,
+    catalog: Catalog | None,
+    audit_page: bool = True,
 ) -> dict[str, Any]:
-    """The ``nav`` member of the shell input for one page and one person."""
+    """The ``nav`` member of the shell input for one page and one person.
+
+    ``audit_page`` is false in the papaia stack: Studio's own audit page answers
+    ``404`` there, so the row "Audit-Log" appears only with the manager's.
+    """
     held = frozenset(roles)
     texts = nav_texts()
     rows: dict[str, list[dict[str, str]]] = {group: [] for group in GROUPS}
@@ -380,14 +468,14 @@ def navigation(
         if not page.rule.allows(held, level):
             continue
         item: dict[str, str] = {"label": texts[page.key][lang], "symbol": page.symbol}
-        if page.target is not None:
-            href = manager_link(catalog, page.target)
-            if href is None:
-                continue
+        href = None if page.target is None else manager_link(catalog, page.target)
+        if href is not None:
             item.update(href=href, module=MANAGER)
-        else:
-            assert page.path is not None  # noqa: S101 - a page names a path or a target
+        elif page.path is not None and (audit_page or page.key != "studio.nav.audit_log"):
+            # An own page stands in for a manager target the catalog does not offer.
             item["href"] = page.path
+        else:
+            continue
         rows[page.group].append(item)
     hrefs = [item["href"] for items in rows.values() for item in items]
     groups = [

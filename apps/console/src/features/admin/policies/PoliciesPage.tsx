@@ -147,7 +147,20 @@ function Changes(): ReactNode {
     { id: "name", header: t("adminArea.common.name"), rowHeader: true, sortValue: (c) => `${c.collection}/${c.name}`, cell: (c) => <button type="button" className="link-button" onClick={() => { setViewing(c); }}><code>{c.collection}/{c.name}</code></button> },
     { id: "proposed", header: t("adminArea.policies.proposedAt"), sortValue: (c) => c.proposed_at, cell: (c) => dateTime(c.proposed_at) },
     { id: "status", header: t("adminArea.policies.status"), cell: (c) => <Badge tone={c.status === "pending" ? "warning" : c.status === "approved" ? "success" : "neutral"}>{label("adminArea.policies.statuses", c.status)}</Badge> },
-    { id: "own", header: t("adminArea.policies.proposer"), cell: (c) => (c.is_own ? t("adminArea.policies.you") : t("adminArea.policies.someoneElse")) },
+    { id: "own", header: t("adminArea.policies.proposer"), cell: (c) => (c.is_own ? t("adminArea.policies.you") : (c.proposed_by_name ?? t("adminArea.policies.someoneElse"))) },
+    {
+      id: "decision",
+      header: t("adminArea.policies.decision"),
+      cell: (c) =>
+        c.decided_at == null ? (
+          "–"
+        ) : (
+          <>
+            {t("adminArea.policies.decidedBy", { name: c.decided_by_name ?? t("adminArea.policies.someoneElse"), when: dateTime(c.decided_at) })}
+            {c.decision_reason == null ? null : <div className="meta">{t("adminArea.policies.reasonGiven", { reason: c.decision_reason })}</div>}
+          </>
+        ),
+    },
     ...(can("platformWrite")
       ? [{
           id: "actions",

@@ -51,9 +51,14 @@ export interface GroupDecision {
   readonly error: boolean;
 }
 
-/** Declared scopes of an app's current release, from the RBAC overview (keys of `required_groups`). */
+/**
+ * Declared scopes of an app's current release, from the RBAC overview: every
+ * scope (models, storage and exports too); an older control plane names only
+ * those with a group requirement (keys of `required_groups`).
+ */
 export function declaredScopes(app: RbacOverview["apps"][number] | undefined): string[] {
-  return app === undefined ? [] : Object.keys(app.required_groups).sort();
+  if (app === undefined) return [];
+  return [...(app.scopes ?? Object.keys(app.required_groups))].sort();
 }
 
 /**
@@ -252,7 +257,12 @@ function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
   const release = releaseId !== "" ? releaseId : (promoted[0]?.id ?? releases.items[0]?.id ?? "");
 
   const runGroup = async (): Promise<void> => {
-    if (app === undefined || release === "") return;
+    if (app === undefined) return;
+    if (release === "") {
+      // Without a version there is nothing to ask the gateway; say why instead of doing nothing.
+      setError(t(releases.isError ? "adminArea.access.releasesFailed" : releases.isPending ? "adminArea.access.releasesLoading" : "adminArea.access.noRelease"));
+      return;
+    }
     const groups = parseList(groupText);
     const roles = parseList(roleText);
     setGroupBusy(true);

@@ -76,6 +76,11 @@ export const CAPABILITIES = {
   inventoryRead: [...COMPLIANCE_READERS, R.inventoryAdmin, R.platformAdmin, R.helpdesk],
   /** `GET /apps?view=all` returns every app only for these roles. */
   appsReadAll: [...COMPLIANCE_READERS, R.inventoryAdmin],
+  /**
+   * `GET /apps/{id}`, its releases and owners for any app (`_REGISTRY_READERS`
+   * in `api/apps.py`), so an inventory row opens the app; not the helpdesk.
+   */
+  appRecordRead: [...COMPLIANCE_READERS, R.inventoryAdmin, R.platformAdmin],
   /** `POST /apps/{id}:freeze|:unfreeze`. */
   appsFreeze: [R.platformAdmin, R.inventoryAdmin],
   /** `GET /killswitches`. */

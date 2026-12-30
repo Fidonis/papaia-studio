@@ -352,6 +352,8 @@ async def decide_change(
     row.decided_by = actor.sub
     row.decided_at = now
     row.decision_reason = reason
+    # The reason of an approval belongs in the trail as much as that of a rejection.
+    detail: dict[str, Any] = {**flag, **({"reason": reason} if reason else {})}
     if approve and apply is not None:
         row.status = "approved"
         await apply(row)
@@ -362,11 +364,11 @@ async def decide_change(
             actor_sub=actor.sub,
             now=now,
             subject={"collection": row.collection, "name": row.name, "change_id": str(row.id)},
-            data={"content_hash": row.content_hash, **flag},
+            data={"content_hash": row.content_hash, **detail},
         )
     elif approve and is_removal(row.spec) and row.collection in REMOVABLE:
         row.status = "approved"
-        await _remove_document(ctx, session, actor.tenant, row, actor.sub, flag)
+        await _remove_document(ctx, session, actor.tenant, row, actor.sub, detail)
     elif approve:
         row.status = "approved"
         await store_document(
@@ -379,7 +381,7 @@ async def decide_change(
             actor.sub,
             event=TrailEventType.CONFIG_APPROVED,
             change_id=row.id,
-            detail=flag,
+            detail=detail,
         )
     else:
         row.status = "rejected"

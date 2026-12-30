@@ -48,6 +48,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     `studio.api`), with every check of the console. Flow calls it once it runs REST operations of the catalog.
   - The person who started a run reads its notes under the state, in apps and in "My requests".
 
+- **Role mapping page:** Administration -> Role mapping shows read-only how the gateway reads roles, groups and the
+  qualification level from the sign-in token, which platform role names it translates, the group mappings and the
+  active accounts per role (`GET /gw/v1/admin/role-mapping`). It is found by searching for roles or the identity
+  provider. Changes stay at the identity provider or in the manager.
+- **Models on the review page:** the review names each model of the version once, with location and host of each
+  backend and the highest data class (`ReviewDiffOut.models`).
+- **Data sheet on the review page:** each table of the version with its data class, personal columns, who may do what
+  and how long entries are kept (`ReviewDiffOut.data_sheet`).
+- **Search names closed pages on demand:** matching pages the person's roles do not open are listed behind a
+  disclosure, with the roles that open them.
+
 ### Fixed
 
 - **The table download opens right in a spreadsheet:** "Download as CSV" writes the column labels, the names for
@@ -104,6 +115,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   next person signs in (ADR-0115).
 - **Apps on an iPhone home screen** get their name, symbol and colour: the manifest comes from an
   address that holds all of it and needs no session (ADR-0115, amends ADR-0105).
+
+- **Every administration page in the sidebar:** overview, app inventory, access simulator, kiosk devices, settings,
+  role mapping and Studio's own audit log (without a manager) have a row; the pages that show the running platform
+  form the new group "Betrieb" / "Operations".
+- **Inventory rows open the app for the platform administration:** platform administrators read one app's metadata,
+  releases and owners (`GET /api/v1/apps/{id}`, `/releases`, `/owners`), never drafts or history; app links elsewhere
+  are shown only to roles that can open them.
+- **Group simulation answers:** "Simulate" in group mode says why it cannot run (no version, versions not loaded) and
+  checks every declared permission, models, storage and exports included; the RBAC overview lists them
+  (`AppAccessOut.scopes`).
+- **Four eyes with names and reasons:** the reason of an approval lands in the audit log as that of a rejection does;
+  the change list names proposer and decider and shows the reason (`ConfigChangeOut.proposed_by_name`,
+  `decided_by_name`, `decision_reason`); the clearances page shows its requester a rejected proposal with who decided
+  and why, and calls a clearance that is not in force yet new.
+- **Empty kiosk start page says why:** no app assigned to the device, or apps assigned but none shared with the person
+  (`kiosk.assigned_apps` in `GET /gw/v1/session`, a count only).
+- **Review page in words:** data classes in changes read in words, a model shows as one row, and a private app says it
+  is used only by the person who built it.
+- **Emergency stop names the role** that may trigger it and links the role mapping.
+- **Review page on a phone:** the decision comes right after the summary and the code changes stay closed until
+  opened; the claim button reads "Claim review"; the approval asks to confirm the presentation only when the version
+  runs and can be opened; the risk heading speaks of the tier like its badge.
 
 ## [0.3.0] - 2026-12-29
 

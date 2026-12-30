@@ -41,7 +41,7 @@ import { useI18n } from "../../../i18n";
 import { cx } from "../../../lib/cx";
 import { usePageTokens } from "../../../lib/pageTokens";
 import { ImpactPreview, KILL_LEVELS } from "../KillSwitchPanel";
-import { useCan } from "../permissions";
+import { PLATFORM_ROLES, useCan } from "../permissions";
 import { RequireCapability } from "../shared/ui";
 import { isListed, TargetPicker, useTargetName } from "./TargetPicker";
 
@@ -138,7 +138,7 @@ function KillTargetCell({ ks }: { readonly ks: KillSwitch }): ReactNode {
   const appId = ks.target_app_id ?? null;
   return (
     <span className="stack-xs">
-      {appId !== null && can("appsReadAll") ? <Link to={`/inventory/${encodeURIComponent(appId)}`}>{text}</Link> : <span>{text}</span>}
+      {appId !== null && can("appRecordRead") ? <Link to={`/inventory/${encodeURIComponent(appId)}`}>{text}</Link> : <span>{text}</span>}
       <ShortId value={ks.target} copyLabel={t("adminArea.kill.targetId")} />
     </span>
   );
@@ -480,7 +480,14 @@ function KillSwitches(): ReactNode {
       <PageHeader eyebrow={t("nav.sections.admin")} title={t("adminArea.kill.title")} intro={t("kill.intro")} />
       <div className="stack-lg">
         {can("killWrite") && me.data !== undefined ? <Trigger tenant={me.data.tenant} /> : null}
-        {can("killWrite") ? null : <Alert tone="info"><p>{t("adminArea.kill.readOnly")}</p></Alert>}
+        {can("killWrite") ? null : (
+          <Alert tone="info">
+            <p>
+              {t("adminArea.kill.readOnly", { claim: PLATFORM_ROLES.killswitch })}
+              {can("adminRead") ? <> <Link to="/admin/role-mapping">{t("adminArea.roleMapping.title")}</Link></> : null}
+            </p>
+          </Alert>
+        )}
         <ActiveSwitches />
       </div>
     </>

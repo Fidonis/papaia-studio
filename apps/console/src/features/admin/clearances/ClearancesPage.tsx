@@ -22,7 +22,7 @@ import { Button } from "../../../components/Button";
 import { CodeBlock } from "../../../components/CodeBlock";
 import { type Column, DataTable } from "../../../components/DataTable";
 import { ConfirmDialog, Drawer } from "../../../components/Dialog";
-import { Badge, ErrorState } from "../../../components/Feedback";
+import { Alert, Badge, ErrorState } from "../../../components/Feedback";
 import { SelectField, TextField } from "../../../components/Form";
 import { PageHeader } from "../../../components/PageHeader";
 import { useToast } from "../../../components/Toasts";
@@ -143,16 +143,16 @@ interface Row {
   readonly change: ConfigChange | undefined;
 }
 
-function Pending({ changes }: { readonly changes: readonly ConfigChange[] }): ReactNode {
+function Pending({ changes, known }: { readonly changes: readonly ConfigChange[]; readonly known: ReadonlySet<string> }): ReactNode {
   const { t, dateTime } = useI18n();
   const fourEyes = useFourEyesOn();
   const [viewing, setViewing] = useState<ConfigChange | null>(null);
   const [deciding, setDeciding] = useState<{ readonly change: ConfigChange; readonly mode: "approve" | "reject" } | null>(null);
   const columns: Column<ConfigChange>[] = [
     { id: "name", header: t("adminArea.clearances.name"), rowHeader: true, sortValue: (c) => c.name, cell: (c) => <code>{c.name}</code> },
-    { id: "kind", header: t("adminArea.clearances.kind"), cell: (c) => t(isRemoval(c) ? "adminArea.clearances.kinds.removal" : "adminArea.clearances.kinds.change") },
+    { id: "kind", header: t("adminArea.clearances.kind"), cell: (c) => t(isRemoval(c) ? "adminArea.clearances.kinds.removal" : known.has(c.name) ? "adminArea.clearances.kinds.change" : "adminArea.clearances.kinds.added") },
     { id: "proposed", header: t("adminArea.clearances.proposedAt"), sortValue: (c) => c.proposed_at, cell: (c) => dateTime(c.proposed_at) },
-    { id: "own", header: t("adminArea.clearances.proposer"), cell: (c) => t(c.is_own ? "adminArea.clearances.you" : "adminArea.clearances.someoneElse") },
+    { id: "own", header: t("adminArea.clearances.proposer"), cell: (c) => (c.is_own ? t("adminArea.clearances.you") : (c.proposed_by_name ?? t("adminArea.clearances.someoneElse"))) },
     {
       id: "actions",
       header: t("adminArea.common.actions"),
@@ -185,6 +185,36 @@ function Pending({ changes }: { readonly changes: readonly ConfigChange[] }): Re
       </Drawer>
       {deciding === null ? null : <ChangeDecision key={`${deciding.change.id}-${deciding.mode}`} change={deciding.change} mode={deciding.mode} onClose={() => { setDeciding(null); }} />}
     </section>
+  );
+}
+
+/** Days a rejection of one's own proposal stays on the page. */
+const REJECTION_DAYS = 30;
+
+/**
+ * Own proposals a second person rejected lately, with who decided and why
+ * (usability review): without it a rejected proposal just vanished.
+ */
+function OwnRejections(): ReactNode {
+  const { t, dateTime } = useI18n();
+  const decided = useRead("configChanges", [false, undefined, "desc", COLLECTION]);
+  // Taken once per mount: the window need not move while the page is open.
+  const [since] = useState(() => Date.now() - REJECTION_DAYS * 86_400_000);
+  const rejected = (decided.data?.items ?? []).filter(
+    (c) => c.collection === COLLECTION && c.is_own && c.status === "rejected" && c.decided_at != null && new Date(c.decided_at).getTime() >= since,
+  );
+  if (rejected.length === 0) return null;
+  return (
+    <Alert tone="warning" title={t("adminArea.clearances.rejectedTitle")}>
+      <ul>
+        {rejected.map((c) => (
+          <li key={c.id}>
+            {t("adminArea.clearances.rejectedBy", { name: c.name, by: c.decided_by_name ?? t("adminArea.clearances.someoneElse"), when: dateTime(c.decided_at ?? "") })}
+            {c.decision_reason == null ? null : <> {t("adminArea.clearances.rejectedReason", { reason: c.decision_reason })}</>}
+          </li>
+        ))}
+      </ul>
+    </Alert>
   );
 }
 
@@ -268,7 +298,8 @@ function Clearances(): ReactNode {
           emptyTitle={t("adminArea.clearances.emptyTitle")}
           emptyText={t("adminArea.clearances.empty")}
         />
-        {pending.isError ? <ErrorState error={pending.error} onRetry={() => void pending.refetch()} /> : <Pending changes={changes} />}
+        <OwnRejections />
+        {pending.isError ? <ErrorState error={pending.error} onRetry={() => void pending.refetch()} /> : <Pending changes={changes} known={known} />}
       </div>
       {editing === null ? null : <ClearanceDialog key={editing.doc?.name ?? "new"} doc={editing.doc} onClose={() => { setEditing(null); }} />}
       {removing === null ? null : <RemoveDialog key={removing.name} doc={removing} onClose={() => { setRemoving(null); }} />}

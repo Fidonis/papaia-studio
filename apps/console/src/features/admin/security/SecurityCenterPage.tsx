@@ -47,6 +47,13 @@ import { categoryOf, detailNumber, detailText, EVENT_CATEGORIES, type EventCateg
 
 const SEVERITY_TONE: Readonly<Record<string, BadgeTone>> = { info: "neutral", warn: "warning", high: "danger", critical: "danger" };
 
+
+/** The app's record for roles that can open it; the plain text for the others (usability review). */
+function AppRecordLink({ appId, children }: { readonly appId: string; readonly children: ReactNode }): ReactNode {
+  const can = useCan();
+  return can("appRecordRead") ? <Link to={`/inventory/${encodeURIComponent(appId)}`}>{children}</Link> : children;
+}
+
 export function SeverityBadge({ severity }: { readonly severity: string }): ReactNode {
   const { label } = useI18n();
   const s = severityOf(severity);
@@ -102,7 +109,7 @@ function EventDetail({ event, onClose }: { readonly event: SecurityEvent | null;
             { term: t("adminArea.security.kind"), value: <code>{event.kind}</code> },
             { term: t("adminArea.security.source"), value: label("adminArea.security.sources", event.source) },
             { term: t("adminArea.security.count"), value: number(event.count) },
-            { term: t("adminArea.security.app"), value: event.app_id === null ? "–" : <Link to={`/inventory/${encodeURIComponent(event.app_id)}`}>{t("adminArea.security.openApp")}</Link> },
+            { term: t("adminArea.security.app"), value: event.app_id === null ? "–" : <AppRecordLink appId={event.app_id}>{t("adminArea.security.openApp")}</AppRecordLink> },
             { term: t("adminArea.security.release"), value: <ShortId value={event.release_id} /> },
             { term: t("adminArea.security.scope"), value: event.scope === null ? "–" : <code>{event.scope}</code> },
             { term: t("adminArea.security.sink"), value: event.sink === null ? "–" : label("adminArea.sinks", event.sink) },
@@ -301,7 +308,7 @@ function Events(): ReactNode {
     },
     { id: "category", header: t("adminArea.security.category"), cell: (e) => label("adminArea.security.categories", categoryOf(e.kind)) },
     { id: "class", header: t("adminArea.security.class"), cell: (e) => <ClassPill value={e.data_class} /> },
-    { id: "app", header: t("adminArea.security.app"), cell: (e) => (e.app_id === null ? "–" : <Link to={`/inventory/${encodeURIComponent(e.app_id)}`}><ShortId value={e.app_id} length={8} /></Link>) },
+    { id: "app", header: t("adminArea.security.app"), cell: (e) => (e.app_id === null ? "–" : <AppRecordLink appId={e.app_id}><ShortId value={e.app_id} length={8} /></AppRecordLink>) },
     { id: "count", header: t("adminArea.security.count"), numeric: true, align: "end", sortValue: (e) => e.count, cell: (e) => number(e.count) },
     { id: "state", header: t("adminArea.security.state"), cell: (e) => (e.acknowledged_at === null ? <Badge tone={isUrgent(e) ? "danger" : "warning"}>{t("adminArea.security.open")}</Badge> : <Badge tone="success">{t("adminArea.security.done")}</Badge>) },
   ];
@@ -327,7 +334,7 @@ function Events(): ReactNode {
           columns={[
             { id: "kind", header: t("adminArea.security.kind"), rowHeader: true, sortValue: (g) => label("adminArea.security.kinds", g.kind), cell: (g) => label("adminArea.security.kinds", g.kind) },
             { id: "severity", header: t("adminArea.security.severity"), sortValue: (g) => SEVERITIES.indexOf(severityOf(g.severity)), cell: (g) => <SeverityBadge severity={g.severity} /> },
-            { id: "app", header: t("adminArea.security.app"), cell: (g) => (g.appId === null ? t("adminArea.security.noApp") : <Link to={`/inventory/${encodeURIComponent(g.appId)}`}><ShortId value={g.appId} length={8} /></Link>) },
+            { id: "app", header: t("adminArea.security.app"), cell: (g) => (g.appId === null ? t("adminArea.security.noApp") : <AppRecordLink appId={g.appId}><ShortId value={g.appId} length={8} /></AppRecordLink>) },
             { id: "events", header: t("adminArea.security.groupEvents"), numeric: true, align: "end", sortValue: (g) => g.events.length, cell: (g) => number(g.events.length) },
             { id: "open", header: t("adminArea.security.open"), numeric: true, align: "end", sortValue: (g) => g.open.length, cell: (g) => number(g.open.length) },
             { id: "latest", header: t("adminArea.security.latest"), sortValue: (g) => g.latest, cell: (g) => <time dateTime={g.latest}>{dateTime(g.latest)}</time> },
@@ -420,7 +427,7 @@ function Anomalies(): ReactNode {
             columns={[
               { id: "when", header: t("adminArea.security.when"), sortValue: (e) => e.occurred_at, cell: (e) => dateTime(e.occurred_at) },
               { id: "kind", header: t("adminArea.security.kind"), rowHeader: true, cell: (e) => <button type="button" className="link-button" onClick={() => { setSelected(e); }}>{e.kind}</button> },
-              { id: "app", header: t("adminArea.security.app"), cell: (e) => (e.app_id === null ? "–" : <Link to={`/inventory/${encodeURIComponent(e.app_id)}`}><ShortId value={e.app_id} length={8} /></Link>) },
+              { id: "app", header: t("adminArea.security.app"), cell: (e) => (e.app_id === null ? "–" : <AppRecordLink appId={e.app_id}><ShortId value={e.app_id} length={8} /></AppRecordLink>) },
               { id: "observed", header: t("adminArea.security.observedToday"), numeric: true, align: "end", cell: (e) => { const v = detailNumber(e, "rows_today"); return v === null ? "–" : number(v); } },
               { id: "baseline", header: t("adminArea.security.baseline"), numeric: true, align: "end", cell: (e) => { const v = detailNumber(e, "baseline"); return v === null ? "–" : number(v); } },
               { id: "severity", header: t("adminArea.security.severity"), cell: (e) => <SeverityBadge severity={e.severity} /> },
@@ -541,7 +548,7 @@ function Freezes(): ReactNode {
             <DataTable
               caption={t("adminArea.security.freezesCaption")}
               columns={[
-                { id: "app", header: t("adminArea.security.app"), rowHeader: true, cell: (f) => <Link to={`/inventory/${encodeURIComponent(f.app_id)}`}><ShortId value={f.app_id} length={12} /></Link> },
+                { id: "app", header: t("adminArea.security.app"), rowHeader: true, cell: (f) => <AppRecordLink appId={f.app_id}><ShortId value={f.app_id} length={12} /></AppRecordLink> },
                 { id: "reason", header: t("adminArea.security.reason"), cell: (f) => tr.label("adminArea.security.kinds", f.reason) },
                 { id: "since", header: t("adminArea.security.since"), cell: (f) => dateTime(f.since) },
                 { id: "rows", header: t("adminArea.security.observedToday"), numeric: true, align: "end", cell: (f) => number(f.rows_today) },
