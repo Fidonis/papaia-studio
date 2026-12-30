@@ -79,6 +79,8 @@ class SharesOut(BaseModel):
     list_decides: bool
     #: The recipients while the list does not decide yet.
     from_release: list[ShareReachOut]
+    #: Who will open the app once the version waiting for review is approved (empty without one).
+    after_review: list[ShareReachOut] = []
 
 
 class ShareGroupOut(BaseModel):

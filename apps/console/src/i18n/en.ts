@@ -241,7 +241,7 @@ const base = {
     testgroup: "Test group",
     team: "Team",
     department: "Department",
-    org: "Whole organisation",
+    org: "Everyone in the company",
   },
   access: { read: "Read", write: "Write", delete: "Delete" },
   criticality: { low: "Low", medium: "Medium", high: "High" },

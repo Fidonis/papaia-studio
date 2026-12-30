@@ -13740,6 +13740,11 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n:sharing.afterReview",
+    "text": "Die eingereichte Version wartet auf Prüfung. Nach der Freigabe nutzen die App:",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n:sharing.audience.idp_group",
     "text": "Gruppen aus dem Verzeichnis",
     "kind": "text"
@@ -13751,7 +13756,7 @@
   },
   {
     "key": "features/myapps/i18n:sharing.audience.organisation",
-    "text": "Ganze Organisation",
+    "text": "Alle im Unternehmen",
     "kind": "text"
   },
   {
@@ -13781,7 +13786,7 @@
   },
   {
     "key": "features/myapps/i18n:sharing.audienceLabel",
-    "text": "Wer darf die App öffnen?",
+    "text": "Wer darf die App nutzen?",
     "kind": "text"
   },
   {
@@ -14031,7 +14036,7 @@
   },
   {
     "key": "features/myapps/i18n:sharing.wholeOrganisation",
-    "text": "Ganze Organisation",
+    "text": "Alle im Unternehmen",
     "kind": "text"
   },
   {
@@ -19266,7 +19271,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.question",
-    "text": "Wer soll die App nutzen?",
+    "text": "Wer darf die App nutzen?",
     "kind": "text"
   },
   {
@@ -25226,12 +25231,12 @@
   },
   {
     "key": "i18n:base.reach.org",
-    "text": "Ganze Organisation",
+    "text": "Alle im Unternehmen",
     "kind": "text"
   },
   {
     "key": "i18n:base.reach.private",
-    "text": "Nur für mich",
+    "text": "Nur ich",
     "kind": "text"
   },
   {

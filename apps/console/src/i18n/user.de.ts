@@ -802,7 +802,7 @@ export const userDe = {
     intro: "Legen Sie fest, wer die App nutzen soll. Die Plattform prüft die App und sagt, ob jemand sie freigeben muss.",
     submitButton: "Einreichen",
     audience: {
-      question: "Wer soll die App nutzen?",
+      question: "Wer darf die App nutzen?",
       intro: "Sie können das später jederzeit ändern. Jede Erweiterung wird erneut geprüft.",
       private: { title: "Nur ich", text: "Niemand sonst sieht die App." },
       privateNoReview: "Keine Prüfung nötig.",

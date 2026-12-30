@@ -10660,6 +10660,11 @@ export interface components {
          * @description The app's shares; ``owner_active`` is false once the accountable owner left (PLT-68).
          */
         readonly SharesOut: {
+            /**
+             * After Review
+             * @default []
+             */
+            readonly after_review?: readonly components["schemas"]["ShareReachOut"][];
             /** From Release */
             readonly from_release: readonly components["schemas"]["ShareReachOut"][];
             /** List Decides */

@@ -3,6 +3,7 @@ export const sharingEn = {
   listTitle: "Shared with",
   listIntro: "Who may open the app. The app's data is kept when a share is revoked.",
   none: "The app is not shared with anybody. Only its owners open it.",
+  afterReview: "The submitted version is waiting for review. Once it is approved, the app is used by:",
   fromRelease: "Through the audience you chose when submitting. It applies until you share something here.",
   endAll: "End access",
   endAllTitle: "End access for everyone?",
@@ -11,12 +12,12 @@ export const sharingEn = {
   listDecides: "by the list under “Share”",
   share: "Share",
   dialogTitle: "Share app",
-  audienceLabel: "Who may open the app?",
+  audienceLabel: "Who may use the app?",
   audience: {
     only_me: "Only me",
     persons: "Named people",
     idp_group: "Groups from the directory",
-    organisation: "Whole organisation",
+    organisation: "Everyone in the company",
   },
   audienceHint: {
     only_me: "Takes effect at once. Everybody else loses access within one minute.",
@@ -45,7 +46,7 @@ export const sharingEn = {
   submit: "Submit",
   shared: "Shared. The extension takes effect once the next version of the app has been reviewed.",
   restricted: "Only you open the app now.",
-  wholeOrganisation: "Whole organisation",
+  wholeOrganisation: "Everyone in the company",
   onlyMe: "Only me",
   state: {
     pending_review: "Waiting for review",

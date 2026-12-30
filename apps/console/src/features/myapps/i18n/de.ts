@@ -3,6 +3,7 @@ export const sharingDe = {
   listTitle: "Geteilt mit",
   listIntro: "Wer die App öffnen darf. Daten der App bleiben beim Zurücknehmen erhalten.",
   none: "Die App ist mit niemandem geteilt. Nur die Verantwortlichen öffnen sie.",
+  afterReview: "Die eingereichte Version wartet auf Prüfung. Nach der Freigabe nutzen die App:",
   fromRelease: "Über den Nutzerkreis, den Sie beim Einreichen gewählt haben. Solange Sie hier nichts teilen, gilt er.",
   endAll: "Zugriff beenden",
   endAllTitle: "Zugriff für alle beenden?",
@@ -11,12 +12,12 @@ export const sharingDe = {
   listDecides: "nach der Liste unter „Teilen“",
   share: "Teilen",
   dialogTitle: "App teilen",
-  audienceLabel: "Wer darf die App öffnen?",
+  audienceLabel: "Wer darf die App nutzen?",
   audience: {
     only_me: "Nur ich",
     persons: "Benannte Personen",
     idp_group: "Gruppen aus dem Verzeichnis",
-    organisation: "Ganze Organisation",
+    organisation: "Alle im Unternehmen",
   },
   audienceHint: {
     only_me: "Wirkt sofort. Alle anderen verlieren den Zugriff binnen einer Minute.",
@@ -45,7 +46,7 @@ export const sharingDe = {
   submit: "Einreichen",
   shared: "Geteilt. Die Erweiterung wird wirksam, sobald die nächste Version der App geprüft ist.",
   restricted: "Nur noch Sie öffnen die App.",
-  wholeOrganisation: "Ganze Organisation",
+  wholeOrganisation: "Alle im Unternehmen",
   onlyMe: "Nur ich",
   state: {
     pending_review: "Wartet auf Prüfung",

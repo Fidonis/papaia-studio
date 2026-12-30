@@ -381,7 +381,7 @@ describe("keyboard only", () => {
     await tabTo(user, share);
     await user.keyboard("{Enter}");
     const dialog = await screen.findByRole("dialog", { name: "Share app" });
-    const audience = within(dialog).getByRole("group", { name: "Who may open the app?" });
+    const audience = within(dialog).getByRole("group", { name: "Who may use the app?" });
     await tabTo(user, within(audience).getAllByRole("radio").find((r) => (r as HTMLInputElement).checked) ?? within(audience).getAllByRole("radio")[0] ?? dialog);
     // Radio buttons move with the arrow keys.
     const groups = within(audience).getByRole("radio", { name: "Groups from the directory" });

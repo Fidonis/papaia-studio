@@ -802,7 +802,7 @@ export const userEn: Shape<typeof userDe> = {
     intro: "Choose who should use the app. The platform checks the app and tells you whether someone has to approve it.",
     submitButton: "Submit",
     audience: {
-      question: "Who should use the app?",
+      question: "Who may use the app?",
       intro: "You can change this at any time. Every widening is checked again.",
       private: { title: "Only me", text: "Nobody else sees the app." },
       privateNoReview: "No review needed.",

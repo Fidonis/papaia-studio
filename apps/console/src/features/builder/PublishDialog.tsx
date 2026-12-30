@@ -2,7 +2,7 @@
  * "Request review" (spec §11) as a four-step flow; block apps (`simple`) get
  * an audience step first (ADR-0062):
  *
- * 0. **Audience** (block apps): "Who should use the app?" as cards (only me,
+ * 0. **Audience** (block apps): "Who may use the app?" as cards (only me,
  *    my team, my department, everyone). The choice is written into
  *    `spec.visibility` of the manifest (`manifestEdit.setReach`) through the
  *    workspace's own save, so it is part of the reviewed release. A reach the
@@ -161,7 +161,7 @@ const LEVEL_NAME: Readonly<Record<number, "qualification.levels.q0" | "qualifica
   4: "qualification.levels.q4",
 };
 
-/** "Who should use the app?": one card per audience with its consequence. */
+/** "Who may use the app?": one card per audience with its consequence. */
 function AudienceStep({ value, onChange, level, team, listDecides, privateReview }: { readonly listDecides: boolean; readonly value: Reach; readonly onChange: (reach: Reach) => void; readonly level: number | undefined; readonly team: string; readonly privateReview: string }): ReactNode {
   const { t } = useI18n();
   return (

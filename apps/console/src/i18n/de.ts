@@ -240,11 +240,11 @@ const base = {
     professional_secret: "Berufsgeheimnis (§ 203 StGB)",
   },
   reach: {
-    private: "Nur für mich",
+    private: "Nur ich",
     testgroup: "Testgruppe",
     team: "Team",
     department: "Abteilung",
-    org: "Ganze Organisation",
+    org: "Alle im Unternehmen",
   },
   access: { read: "Lesen", write: "Schreiben", delete: "Löschen" },
   criticality: { low: "Niedrig", medium: "Mittel", high: "Hoch" },

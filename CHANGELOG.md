@@ -125,6 +125,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   ist bereits vergeben".
 - **A locked audience explains the level:** "Wer soll die App nutzen?" names the needed level with its meaning
   ("Q2 – Team-Apps bauen"), says in one sentence what a level is and links to "Meine Qualifikation".
+- **One question, one set of words for who uses an app:** the submit dialog, the sharing tab and the settings all
+  ask "Wer darf die App nutzen?" and say "Alle im Unternehmen" for the whole organisation. While a version waits for
+  review, the sharing tab names whom it will open the app to (`after_review` in `GET /apps/{id}/shares`) instead of
+  "mit niemandem geteilt".
 
 ## [0.3.0] - 2026-12-29
 

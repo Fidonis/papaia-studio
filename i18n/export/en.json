@@ -13740,6 +13740,11 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n:sharing.afterReview",
+    "text": "The submitted version is waiting for review. Once it is approved, the app is used by:",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n:sharing.audience.idp_group",
     "text": "Groups from the directory",
     "kind": "text"
@@ -13751,7 +13756,7 @@
   },
   {
     "key": "features/myapps/i18n:sharing.audience.organisation",
-    "text": "Whole organisation",
+    "text": "Everyone in the company",
     "kind": "text"
   },
   {
@@ -13781,7 +13786,7 @@
   },
   {
     "key": "features/myapps/i18n:sharing.audienceLabel",
-    "text": "Who may open the app?",
+    "text": "Who may use the app?",
     "kind": "text"
   },
   {
@@ -14031,7 +14036,7 @@
   },
   {
     "key": "features/myapps/i18n:sharing.wholeOrganisation",
-    "text": "Whole organisation",
+    "text": "Everyone in the company",
     "kind": "text"
   },
   {
@@ -19266,7 +19271,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.question",
-    "text": "Who should use the app?",
+    "text": "Who may use the app?",
     "kind": "text"
   },
   {
@@ -25226,7 +25231,7 @@
   },
   {
     "key": "i18n:base.reach.org",
-    "text": "Whole organisation",
+    "text": "Everyone in the company",
     "kind": "text"
   },
   {

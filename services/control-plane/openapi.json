@@ -14507,6 +14507,14 @@
       "SharesOut": {
         "description": "The app's shares; ``owner_active`` is false once the accountable owner left (PLT-68).",
         "properties": {
+          "after_review": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ShareReachOut"
+            },
+            "title": "After Review",
+            "type": "array"
+          },
           "from_release": {
             "items": {
               "$ref": "#/components/schemas/ShareReachOut"

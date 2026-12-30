@@ -65,7 +65,7 @@
 .template-card__text { margin: 0; flex: 1; }
 .template-card__facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); }
 
-/* Share dialog: "Who should use the app?" (ADR-0062) */
+/* Share dialog: "Who may use the app?" (ADR-0062) */
 .share-audience { margin: 0; padding: 0; border: 0; min-width: 0; }
 .share-audience__legend { padding: 0; margin-bottom: var(--space-1); font-weight: 600; font-size: var(--text-lg); }
 .share-audience__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-3); margin-top: var(--space-3); }

@@ -258,6 +258,7 @@ async def list_shares(
         "shares": [share_out(r, labels[r.id]) for r in rows],
         "list_decides": any(r.state in _IN_FORCE for r in rows),
         "from_release": await _reach_in_force(ctx, session, app, rows),
+        "after_review": await _reach_after_review(ctx, session, app, rows),
     }
 
 
@@ -267,7 +268,35 @@ async def _reach_in_force(
     """Who opens the app through the reach of its live version; empty once the list decides."""
     if app.current_release_id is None or any(r.state in _IN_FORCE for r in rows):
         return []
-    reaches = _manifest_audience(ctx, app, await session.get(Release, app.current_release_id))
+    return await _reach_rows(ctx, session, app, await session.get(Release, app.current_release_id))
+
+
+async def _reach_after_review(
+    ctx: AppContext, session: AsyncSession, app: App, rows: Sequence[AppShare]
+) -> list[dict[str, Any]]:
+    """Who will open the app once the version in review is approved; empty once the list decides."""
+    if any(r.state in _IN_FORCE for r in rows):
+        return []
+    waiting = (
+        await session.execute(
+            select(Release)
+            .where(
+                Release.tenant_id == app.tenant_id,
+                Release.app_id == app.id,
+                Release.status == "pending_review",
+            )
+            .order_by(Release.number.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    return await _reach_rows(ctx, session, app, waiting)
+
+
+async def _reach_rows(
+    ctx: AppContext, session: AsyncSession, app: App, release: Release | None
+) -> list[dict[str, Any]]:
+    """The reach of ``release`` with display names, as the share list shows it."""
+    reaches = _manifest_audience(ctx, app, release)
     subs = [r.principal for r in reaches if r.kind == "persons" and r.principal]
     names: dict[str, str | None] = {}
     if subs:

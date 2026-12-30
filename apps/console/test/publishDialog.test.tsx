@@ -279,7 +279,7 @@ describe("PublishDialog", () => {
       { simple: true, labels: { tables: { defects: "Defect reports" } } },
     );
     // Block apps start with the audience; keeping it unchanged writes nothing.
-    expect(await screen.findByRole("group", { name: "Who should use the app?" })).toBeInTheDocument();
+    expect(await screen.findByRole("group", { name: "Who may use the app?" })).toBeInTheDocument();
     await next();
     expect(await screen.findByText("Please note:")).toBeInTheDocument();
     expect(screen.getByText("(2 times)")).toBeInTheDocument();
@@ -308,7 +308,7 @@ describe("PublishDialog", () => {
       return Promise.resolve("c-10");
     });
     const { calls } = open(PREVIEW, { "GET /api/v1/builder/manifest-options": OPTIONS }, { simple: true, reach: "private", writeManifest, teamLabel: "Purchasing" });
-    const group = await screen.findByRole("group", { name: "Who should use the app?" });
+    const group = await screen.findByRole("group", { name: "Who may use the app?" });
     expect(screen.getByRole("dialog", { name: "Submit the app" })).toBeInTheDocument();
     expect(within(group).getByRole("radio", { name: "Only me" })).toBeChecked();
     // A reach above the author's level is shown with the reason, not hidden.
@@ -335,14 +335,14 @@ describe("PublishDialog", () => {
     const OPTIONS = { author: { level: "Q3", state: "valid", attribute_names: [] }, teams: [], views: [], connectors: [], llm_models: [], export_formats: [], egress_targets: [] };
     const privatePreview: PublishPreview = { ...PREVIEW, data_sheet: { ...PREVIEW.data_sheet, reach: "private" } };
     const shown = open(privatePreview, { "GET /api/v1/builder/manifest-options": OPTIONS }, { simple: true, reach: "private", writeManifest: vi.fn(), teamLabel: "Purchasing" });
-    const group = await screen.findByRole("group", { name: "Who should use the app?" });
+    const group = await screen.findByRole("group", { name: "Who may use the app?" });
     const only = within(group).getByRole("radio", { name: "Only me" });
     expect(only).toHaveAccessibleDescription(/^Nobody else sees the app\. .*5 working days/u);
     expect(only).not.toHaveAccessibleDescription(/No review needed/u);
     shown.unmount();
 
     open({ ...privatePreview, review_required: false, approval: null, outcome: "auto_promote" }, { "GET /api/v1/builder/manifest-options": OPTIONS }, { simple: true, reach: "private", writeManifest: vi.fn(), teamLabel: "Purchasing" });
-    const again = await screen.findByRole("group", { name: "Who should use the app?" });
+    const again = await screen.findByRole("group", { name: "Who may use the app?" });
     expect(within(again).getByRole("radio", { name: "Only me" })).toHaveAccessibleDescription("Nobody else sees the app. No review needed.");
   });
 
@@ -350,7 +350,7 @@ describe("PublishDialog", () => {
     const OPTIONS = { author: { level: "Q2", state: "valid", attribute_names: [] }, teams: [], views: [], connectors: [], llm_models: [], export_formats: [], egress_targets: [] };
     const refused: PublishPreview = { ...PREVIEW, authorization: { allowed: false, reason_code: "qualification_required", message_key: "policy.qualification_required", required_level: "Q3" } };
     const { container } = open(refused, { "GET /api/v1/builder/manifest-options": OPTIONS }, { simple: true, reach: "private", writeManifest: vi.fn(), teamLabel: "Purchasing" });
-    await screen.findByRole("group", { name: "Who should use the app?" });
+    await screen.findByRole("group", { name: "Who may use the app?" });
     expect(await screen.findByText(/Q3/u, { selector: "p" })).toBeInTheDocument();
     for (const link of screen.getAllByRole("link", { name: /qualification/iu })) expect(link).toHaveAttribute("href", "/qualification");
     expect(await axe(container)).toHaveNoViolations();
@@ -370,7 +370,7 @@ describe("PublishDialog", () => {
     const refused = new ApiError(403, { status: 403, code: "attribute_required", message_key: "policy.attribute_required" });
     const writeManifest = vi.fn(() => Promise.reject(refused));
     open(PREVIEW, { "GET /api/v1/builder/manifest-options": OPTIONS }, { simple: true, reach: "private", writeManifest, teamLabel: "Purchasing" });
-    const group = await screen.findByRole("group", { name: "Who should use the app?" });
+    const group = await screen.findByRole("group", { name: "Who may use the app?" });
     await userEvent.click(within(group).getByRole("radio", { name: "My team (Purchasing)" }));
     await next();
     const alert = await screen.findByRole("alert");
@@ -416,7 +416,7 @@ spec:
 
     it("suggests own entries for a form, asks for a checklist, and saves once with the audience", async () => {
       const { saved, writeManifest } = share(manifestOf("private"), "private");
-      await screen.findByRole("group", { name: "Who should use the app?" });
+      await screen.findByRole("group", { name: "Who may use the app?" });
       // Only me: nobody else needs a right.
       expect(screen.queryByRole("group", { name: /Entries in/u })).toBeNull();
       await userEvent.click(screen.getByRole("radio", { name: "My team (Purchasing)" }));
@@ -445,7 +445,7 @@ spec:
 
     it("uses the audience for the whole company", async () => {
       const { saved } = share(manifestOf("private"), "private");
-      await screen.findByRole("group", { name: "Who should use the app?" });
+      await screen.findByRole("group", { name: "Who may use the app?" });
       await userEvent.click(screen.getByRole("radio", { name: "Everyone in the company" }));
       await userEvent.click(within(screen.getByRole("group", { name: "Entries in “Checks”" })).getByRole("radio", { name: "Only me" }));
       await next();
@@ -471,10 +471,10 @@ spec:
       const finding = { severity: "warn", code: "store.unreachable", file: "papaia-studio.yaml", line: null, message_key: "check.store.unreachable", detail: "requests" } as const;
       const warned = { ...PREVIEW, check_report: { blocked: false, counts: { info: 0, warn: 1, block: 0 }, findings: [finding] } } as unknown as PublishPreview;
       share(manifestOf("private"), "private", warned);
-      await screen.findByRole("group", { name: "Who should use the app?" });
+      await screen.findByRole("group", { name: "Who may use the app?" });
       await next();
       await userEvent.click(await screen.findByRole("button", { name: "Choose rights" }));
-      expect(screen.getByRole("group", { name: "Who should use the app?" })).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Who may use the app?" })).toBeInTheDocument();
     });
   });
 
@@ -487,7 +487,7 @@ spec:
       { "POST /api/v1/apps/app-1/releases": json({ id: "r", status: "approved", promoted_at: "2026-11-14T10:00:00Z", sampled: false }, 201) },
       { simple: true, reach: "team", appSlug: "loans", writeManifest: () => Promise.resolve("c-9") },
     );
-    await screen.findByRole("group", { name: "Who should use the app?" });
+    await screen.findByRole("group", { name: "Who may use the app?" });
     await next();
     await next();
     await next();
