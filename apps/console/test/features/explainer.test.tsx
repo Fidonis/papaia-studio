@@ -1,7 +1,7 @@
 /**
  * "Why can't I ...?": reason mapping and the explainer page.
  */
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -31,7 +31,10 @@ describe("explainer page", () => {
   it("focuses the explanation for the code in the URL", async () => {
     const { container } = renderApp("/help/why?code=policy.separation_of_duties");
     const entry = await screen.findByRole("article", { name: "Four-eyes principle" });
-    expect(entry).toHaveFocus();
+    // Focus moves in an effect after the entry is shown; a busy machine runs it a moment later.
+    await waitFor(() => {
+      expect(entry).toHaveFocus();
+    });
     expect(await axe(container)).toHaveNoViolations();
   });
 
