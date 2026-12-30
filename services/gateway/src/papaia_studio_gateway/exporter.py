@@ -314,7 +314,10 @@ def _import_cell(
     labels = options.labels.get(column) if column is not None else None
     if labels is not None and value is not None and _cell_text(value) in labels:
         return escape_formula(labels[_cell_text(value)])[:_MAX_CELL]
-    if kind == "number":
+    if kind == "number" or (
+        kind is None and isinstance(value, int | float | Decimal) and not isinstance(value, bool)
+    ):
+        # A JSON number is a number, also in a column without a type.
         number = _number_text(value, options.decimal)
         if number is not None:
             return number

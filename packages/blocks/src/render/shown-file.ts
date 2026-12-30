@@ -25,27 +25,34 @@ export interface FileColumnOfTable {
   readonly column: Column | undefined;
 }
 
-function typeOf(screens: Pick<ScreensV1, "formats">, c: FileColumnOfTable): CsvColumnType | undefined {
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u;
+
+/** How a column is written: by its type, else by its format, else by its values (columns of views). */
+function typeOf(screens: Pick<ScreensV1, "formats">, c: FileColumnOfTable, rows: readonly Readonly<Record<string, unknown>>[]): CsvColumnType | undefined {
   const type = c.column?.type;
   if (type === "integer" || type === "decimal") return "number";
   if (type === "date" || type === "datetime") return type;
-  if (type === undefined) {
-    const format = fieldFormat(screens, c.field);
-    if (format !== undefined && format.kind !== "text") return "number";
-  }
-  return undefined;
+  if (type !== undefined) return undefined;
+  const format = fieldFormat(screens, c.field);
+  if (format !== undefined && format.kind !== "text") return "number";
+  const filled = rows.map((row) => row[c.field]).filter((value) => value !== null && value !== undefined && value !== "");
+  if (filled.length === 0 || !filled.every((value) => typeof value === "string")) return undefined;
+  if (filled.every((value) => ISO_DATE.test(value as string))) return "date";
+  return filled.every((value) => ISO_DATETIME.test(value as string)) ? "datetime" : undefined;
 }
 
 /** The layout of the download in the notation of `locale`. */
-export function shownLayout(env: { readonly screens: Pick<ScreensV1, "formats" | "labels">; readonly locale: Locale; readonly t: Translate }, columns: readonly FileColumnOfTable[]): CsvLayout {
+export function shownLayout(env: { readonly screens: Pick<ScreensV1, "formats" | "labels">; readonly locale: Locale; readonly t: Translate }, columns: readonly FileColumnOfTable[], rows: readonly Readonly<Record<string, unknown>>[] = []): CsvLayout {
   const german = env.locale === "de";
   const types: Record<string, CsvColumnType> = {};
   const labels: Record<string, Record<string, string>> = {};
   for (const c of columns) {
-    const type = typeOf(env.screens, c);
+    const type = typeOf(env.screens, c, rows);
     if (type !== undefined) types[c.field] = type;
     const named = env.screens.labels !== undefined && Object.hasOwn(env.screens.labels, c.field) ? env.screens.labels[c.field] : undefined;
-    const yesNo = c.column?.type === "boolean" ? { true: env.t("value.yes"), false: env.t("value.no") } : {};
+    const yesNoColumn = c.column === undefined ? rows.some((row) => typeof row[c.field] === "boolean") : c.column.type === "boolean";
+    const yesNo = yesNoColumn ? { true: env.t("value.yes"), false: env.t("value.no") } : {};
     const all = { ...yesNo, ...(named ?? {}) };
     if (Object.keys(all).length > 0) labels[c.field] = all;
   }

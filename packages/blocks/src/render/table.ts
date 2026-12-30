@@ -275,10 +275,10 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     const table = tableOfSource(env.screens, block.source);
     const kept = columns.filter((c) => c.column?.type !== "photo");
     const fields = kept.map((c) => c.field);
-    // Labels, choices, numbers and dates as the table shows them, in the notation of the language.
-    const csv = shownLayout(env, kept);
-    const filename = `${block.id}.csv`;
     const rows = scope.all ? this.state.rows : scope.rows;
+    // Labels, choices, numbers and dates as the table shows them, in the notation of the language.
+    const csv = shownLayout(env, kept, table === undefined ? rows : []);
+    const filename = `${block.id}.csv`;
     this.setState({ busy: true, failure: undefined });
     try {
       const result =

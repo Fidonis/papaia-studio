@@ -360,6 +360,8 @@ describe("renderApp", () => {
     button(block("t"), "Download as CSV").click();
     await flush();
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ rows: [{ name: "A", amount: 3, due: "2026-01-02" }], columns: ["name", "amount", "due"] }));
+    // The values of a view say which column holds dates.
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ csv: expect.objectContaining({ types: { due: "date" } }) }));
   });
 
   it("form: validates in plain language and focuses the first problem", async () => {

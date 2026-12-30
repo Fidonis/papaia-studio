@@ -152,6 +152,18 @@ def test_xlsx_and_pdf_write_typed_numbers_as_numbers() -> None:
     assert pdf.content.startswith(b"%PDF")
 
 
+def test_a_json_number_is_a_number_in_a_column_without_a_type() -> None:
+    document = render(
+        "csv",
+        columns=["n", "s"],
+        rows=[{"n": -12.5, "s": "-12.5"}],
+        meta=META,
+        filename="f.csv",
+        csv_options=CsvOptions(delimiter=";", decimal=","),
+    )
+    assert _read(document.content, "utf-8-sig", ";") == [["n", "s"], ["-12,5", "'-12.5"]]
+
+
 def test_labels_stand_for_stored_values() -> None:
     options = CsvOptions(
         delimiter=";",
