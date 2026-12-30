@@ -1,0 +1,14 @@
+name: Vermerke per Sprache
+summary: Diktierte Vermerke werden einem Kunden und einer Baustelle aus Ihrer Liste zugeordnet.
+description: >-
+  Sprechen Sie den Vermerk ein, die App macht Text daraus und ordnet ihn mit Hilfe eines
+  Sprachmodells einem Kunden und einer Baustelle zu. Kunden und Baustellen pflegen Sie als
+  Liste in der App oder laden sie als Datei hoch.
+version: 1.0.0
+categories: [Service, Büro]
+icon: pencil
+metadata:
+  purpose: Vermerke zu Kunden und Baustellen diktieren und ablegen
+  criticality: low
+  retention_days: 365
+  labels: [catalog, blocks, voice]

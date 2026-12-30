@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "sources": {
+    "leave_requests": {
+      "kind": "table",
+      "table": "leave_requests"
+    }
+  },
+  "tables": [
+    {
+      "name": "leave_requests",
+      "label": "Urlaubsanträge",
+      "class": "employee",
+      "columns": [
+        {
+          "name": "kind",
+          "label": "Art",
+          "type": "choice",
+          "options": [
+            "Erholungsurlaub",
+            "Sonderurlaub",
+            "Freizeitausgleich"
+          ],
+          "required": true
+        },
+        {
+          "name": "first_day",
+          "label": "Erster Tag",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "last_day",
+          "label": "Letzter Tag",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "days",
+          "label": "Arbeitstage",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "deputy",
+          "label": "Vertretung geklärt",
+          "type": "choice",
+          "options": [
+            "Ja",
+            "Nein"
+          ],
+          "required": true
+        },
+        {
+          "name": "remark",
+          "label": "Bemerkung",
+          "type": "longtext"
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "requests",
+      "title": "Meine Urlaubsanträge",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "text",
+          "text": "Hier sehen Sie Ihre Anträge und ob sie genehmigt sind. Die Genehmigung läuft über einen Ablauf in papaia Flow."
+        },
+        {
+          "id": "leave-list",
+          "type": "requests",
+          "target": "leave-request",
+          "title": "Gestellte Anträge",
+          "table": "leave_requests",
+          "labelColumn": "kind"
+        }
+      ]
+    },
+    {
+      "id": "new",
+      "title": "Neuer Antrag",
+      "blocks": [
+        {
+          "id": "leave-form",
+          "type": "form",
+          "table": "leave_requests",
+          "title": "Urlaub beantragen",
+          "fields": [
+            {
+              "column": "kind"
+            },
+            {
+              "column": "first_day"
+            },
+            {
+              "column": "last_day"
+            },
+            {
+              "column": "days",
+              "help": "Nur Arbeitstage, ohne Wochenenden und Feiertage"
+            },
+            {
+              "column": "deputy"
+            },
+            {
+              "column": "remark",
+              "help": "Keine Gründe aus dem privaten Bereich, nur was die Planung braucht"
+            }
+          ],
+          "submitLabel": "Antrag stellen",
+          "clearAfterSubmit": true,
+          "process": {
+            "target": "leave-request",
+            "fields": [
+              {
+                "name": "kind",
+                "column": "kind"
+              },
+              {
+                "name": "first_day",
+                "column": "first_day"
+              },
+              {
+                "name": "last_day",
+                "column": "last_day"
+              },
+              {
+                "name": "days",
+                "column": "days"
+              },
+              {
+                "name": "deputy",
+                "column": "deputy"
+              }
+            ],
+            "link": "request_link"
+          }
+        }
+      ]
+    }
+  ]
+}

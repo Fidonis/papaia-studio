@@ -1,0 +1,13 @@
+name: Aufträge für Fahrer
+summary: Die Disposition erfasst Aufträge, Fahrer sehen ihre Fahrten des Tages und melden sie erledigt.
+description: >-
+  Aufträge gehen an einen Ablauf in papaia Flow, der sie verteilt. Fahrer sehen auf dem Handy
+  nur ihre eigenen Aufträge, nehmen sie an und melden sie mit Foto erledigt, auch ohne Netz.
+version: 1.0.0
+categories: [Logistik]
+icon: send
+metadata:
+  purpose: Fahraufträge verteilen und erledigte Lieferungen zurückmelden
+  criticality: low
+  retention_days: 90
+  labels: [catalog, blocks, orders]

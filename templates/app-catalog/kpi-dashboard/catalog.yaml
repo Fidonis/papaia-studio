@@ -1,0 +1,12 @@
+name: Kennzahlen-Dashboard
+summary: Umsatz, Rechnungen und Kunden aus Ihren Firmendaten auf einen Blick.
+description: >-
+  Kennzahlen, Verläufe und überfällige Rechnungen auf zwei Seiten, mit einem Filter für alle
+  Zahlen. Die Daten kommen über einen Anschluss an Ihre Buchhaltung; die App speichert nichts.
+version: 1.0.0
+categories: [Auswertung]
+icon: layout-grid
+metadata:
+  purpose: Umsatz, Rechnungen und Kunden im Blick behalten
+  criticality: low
+  labels: [catalog, blocks, dashboard]

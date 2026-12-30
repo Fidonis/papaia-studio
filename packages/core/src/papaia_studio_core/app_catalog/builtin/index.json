@@ -1,0 +1,325 @@
+{
+  "format": "papaia-studio/app-catalog/v1",
+  "id": "fidonis-micro-apps",
+  "name": "Fidonis Mikro-Apps",
+  "publisher": "Fidonis",
+  "apps": [
+    {
+      "id": "defect-report",
+      "name": "Mängelmeldung",
+      "summary": "Mängel und Schäden an Maschinen und Gebäuden mit Foto melden und nachverfolgen.",
+      "description": "Ein kurzes Formular mit Bereich, Dringlichkeit und Foto, daneben die Liste der letzten Meldungen. Die App speichert keine Namen von Personen.",
+      "vendor": "Fidonis",
+      "version": "1.0.0",
+      "categories": [
+        "Instandhaltung"
+      ],
+      "icon": "wrench",
+      "bundle": "bundles/defect-report-1.0.0.zip",
+      "sha256": "851449316cedca31877c2a59e43e4444405e10bdf18f44b6ee3aeccd6145dcfa",
+      "size": 405043,
+      "requires": {
+        "connectors": {},
+        "views": [],
+        "flow": [],
+        "models": [],
+        "egress": [],
+        "data_classes": [
+          "internal"
+        ],
+        "personal_data": false,
+        "media": [
+          "photo"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "delivery-note-booking",
+      "name": "Lieferschein mit Buchungsvorschlag",
+      "summary": "Liest Lieferscheine, prüft sie auf Gefahrgut und erstellt einen Buchungsvorschlag als Importdatei.",
+      "description": "Ein Foto des Lieferscheins genügt: ein Sprachmodell liest Nummer, Lieferant und Positionen, die App gleicht sie mit Ihren Bestellungen ab und markiert Gefahrgut. Die geprüften Lieferscheine laden Sie als CSV-Datei für Ihr Warenwirtschaftssystem herunter.",
+      "vendor": "Fidonis",
+      "version": "1.0.0",
+      "categories": [
+        "Lager",
+        "Büro"
+      ],
+      "icon": "file-text",
+      "bundle": "bundles/delivery-note-booking-1.0.0.zip",
+      "sha256": "4693ce7d80db56f9227ae349cd0a9fdea339eabe37dad8b70076f301b6832637",
+      "size": 407731,
+      "requires": {
+        "connectors": {},
+        "views": [],
+        "flow": [],
+        "models": [
+          "default"
+        ],
+        "egress": [],
+        "data_classes": [
+          "internal"
+        ],
+        "personal_data": false,
+        "media": [
+          "photo"
+        ],
+        "exports": [
+          "csv"
+        ]
+      }
+    },
+    {
+      "id": "driver-orders",
+      "name": "Aufträge für Fahrer",
+      "summary": "Die Disposition erfasst Aufträge, Fahrer sehen ihre Fahrten des Tages und melden sie erledigt.",
+      "description": "Aufträge gehen an einen Ablauf in papaia Flow, der sie verteilt. Fahrer sehen auf dem Handy nur ihre eigenen Aufträge, nehmen sie an und melden sie mit Foto erledigt, auch ohne Netz.",
+      "vendor": "Fidonis",
+      "version": "1.0.0",
+      "categories": [
+        "Logistik"
+      ],
+      "icon": "send",
+      "bundle": "bundles/driver-orders-1.0.0.zip",
+      "sha256": "dc23715e1e54aec214a8d965abdb0fea7bc46fdf70b1ab0d47d9d9ee7bccd360",
+      "size": 406451,
+      "requires": {
+        "connectors": {},
+        "views": [],
+        "flow": [
+          "driver-order-done",
+          "driver-orders"
+        ],
+        "models": [],
+        "egress": [],
+        "data_classes": [
+          "internal"
+        ],
+        "personal_data": false,
+        "media": [
+          "photo"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "goods-receipt",
+      "name": "Wareneingang",
+      "summary": "Eingehende Ware mit Lieferschein, Menge, Zustand und Foto erfassen.",
+      "description": "Am Tor erfassen Sie Lieferant, Lieferscheinnummer, Ware und Zustand, bei Schäden mit Foto. Die Liste aller Eingänge lässt sich durchsuchen und als Datei exportieren.",
+      "vendor": "Fidonis",
+      "version": "1.0.0",
+      "categories": [
+        "Lager"
+      ],
+      "icon": "boxes",
+      "bundle": "bundles/goods-receipt-1.0.0.zip",
+      "sha256": "e42daa1c62b38f42ef48bad39a623b8b6511fa0901429285fdc61de55c5e10ae",
+      "size": 405137,
+      "requires": {
+        "connectors": {},
+        "views": [],
+        "flow": [],
+        "models": [],
+        "egress": [],
+        "data_classes": [
+          "internal"
+        ],
+        "personal_data": false,
+        "media": [
+          "photo"
+        ],
+        "exports": [
+          "csv"
+        ]
+      }
+    },
+    {
+      "id": "kpi-dashboard",
+      "name": "Kennzahlen-Dashboard",
+      "summary": "Umsatz, Rechnungen und Kunden aus Ihren Firmendaten auf einen Blick.",
+      "description": "Kennzahlen, Verläufe und überfällige Rechnungen auf zwei Seiten, mit einem Filter für alle Zahlen. Die Daten kommen über einen Anschluss an Ihre Buchhaltung; die App speichert nichts.",
+      "vendor": "Fidonis",
+      "version": "1.0.0",
+      "categories": [
+        "Auswertung"
+      ],
+      "icon": "layout-grid",
+      "bundle": "bundles/kpi-dashboard-1.0.0.zip",
+      "sha256": "ff56f1116b9d302e2b8edecd1fc6a8076038947e5cdf3a56cb2ce4ce88da6a23",
+      "size": 406483,
+      "requires": {
+        "connectors": {
+          "demo": [
+            "list_invoices",
+            "search_customers"
+          ]
+        },
+        "views": [],
+        "flow": [],
+        "models": [],
+        "egress": [],
+        "data_classes": [],
+        "personal_data": false,
+        "media": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "leave-request",
+      "name": "Urlaubsantrag mit Genehmigung",
+      "summary": "Urlaub beantragen, die Genehmigung läuft über einen Ablauf in papaia Flow.",
+      "description": "Mitarbeitende stellen den Antrag in der App, ein Ablauf in papaia Flow holt die Genehmigung ein. In der App sieht jede Person nur ihre eigenen Anträge und deren Stand.",
+      "vendor": "Fidonis",
+      "version": "1.0.0",
+      "categories": [
+        "Personal"
+      ],
+      "icon": "calendar",
+      "bundle": "bundles/leave-request-1.0.0.zip",
+      "sha256": "2180ca4873acb30dc2b2b4a296efd9e752fb5646ed15f563e7fadd261e394077",
+      "size": 405246,
+      "requires": {
+        "connectors": {},
+        "views": [],
+        "flow": [
+          "leave-request"
+        ],
+        "models": [],
+        "egress": [],
+        "data_classes": [
+          "employee"
+        ],
+        "personal_data": true,
+        "media": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "mineral-waste-acceptance",
+      "name": "Annahme mineralischer Abfälle",
+      "summary": "Prüft Laborberichte zu Bauschutt und Boden gegen Grenzwerte und schlägt einen Annahmeweg vor.",
+      "description": "Ein Sprachmodell liest den Laborbericht als Foto oder PDF, die App vergleicht die Werte mit den hinterlegten Grenzwerten und nennt den passenden Annahmeweg. Die Beispielgrenzwerte ersetzen Sie vor dem Einsatz durch die Ihrer Genehmigung.",
+      "vendor": "Fidonis",
+      "version": "1.0.0",
+      "categories": [
+        "Entsorgung"
+      ],
+      "icon": "clipboard-check",
+      "bundle": "bundles/mineral-waste-acceptance-1.0.0.zip",
+      "sha256": "b03121e9046eacca25d5345f98384184b1bb17cc6b8040dacd1a0fc3b65b3ffb",
+      "size": 408713,
+      "requires": {
+        "connectors": {},
+        "views": [],
+        "flow": [],
+        "models": [
+          "default"
+        ],
+        "egress": [],
+        "data_classes": [
+          "internal"
+        ],
+        "personal_data": false,
+        "media": [
+          "photo"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "terminal-help",
+      "name": "Hilfe am Terminal",
+      "summary": "Beantwortet Fragen am gemeinsamen Terminal oder am Handy aus dem Firmenwiki.",
+      "description": "Wer eine Frage hat, tippt oder spricht sie ein und bekommt die Antwort aus dem Wiki. Fragen ohne Antwort landen in einer Liste, die jemand aus dem Team abarbeitet.",
+      "vendor": "Fidonis",
+      "version": "1.0.0",
+      "categories": [
+        "Service"
+      ],
+      "icon": "circle-help",
+      "bundle": "bundles/terminal-help-1.0.0.zip",
+      "sha256": "486b32b152386a9ec369dae3d4b3a4b50264a65942449518819cb401555562d4",
+      "size": 405060,
+      "requires": {
+        "connectors": {
+          "wiki": [
+            "answer_question"
+          ]
+        },
+        "views": [],
+        "flow": [],
+        "models": [],
+        "egress": [],
+        "data_classes": [
+          "internal"
+        ],
+        "personal_data": false,
+        "media": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "visitor-registration",
+      "name": "Besucheranmeldung",
+      "summary": "Besuch am Empfang anmelden, Ausweis ausgeben und das Gehen festhalten.",
+      "description": "Der Empfang erfasst Name, Firma und besuchte Abteilung, die Ausweisnummer und ob die Sicherheitshinweise übergeben wurden. Die Einträge sind personenbezogen und werden nach 30 Tagen gelöscht.",
+      "vendor": "Fidonis",
+      "version": "1.0.0",
+      "categories": [
+        "Empfang"
+      ],
+      "icon": "users",
+      "bundle": "bundles/visitor-registration-1.0.0.zip",
+      "sha256": "eb99adc91f16fcf07ac8eb4d6009459fe68db81041e55a71b4248d06257f4957",
+      "size": 405130,
+      "requires": {
+        "connectors": {},
+        "views": [],
+        "flow": [],
+        "models": [],
+        "egress": [],
+        "data_classes": [
+          "personal"
+        ],
+        "personal_data": true,
+        "media": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "voice-notes",
+      "name": "Vermerke per Sprache",
+      "summary": "Diktierte Vermerke werden einem Kunden und einer Baustelle aus Ihrer Liste zugeordnet.",
+      "description": "Sprechen Sie den Vermerk ein, die App macht Text daraus und ordnet ihn mit Hilfe eines Sprachmodells einem Kunden und einer Baustelle zu. Kunden und Baustellen pflegen Sie als Liste in der App oder laden sie als Datei hoch.",
+      "vendor": "Fidonis",
+      "version": "1.0.0",
+      "categories": [
+        "Service",
+        "Büro"
+      ],
+      "icon": "pencil",
+      "bundle": "bundles/voice-notes-1.0.0.zip",
+      "sha256": "32a0e4c2b2f1576318f691e9b2ed655d434e021cb1751fbc2eb6374fd9f7c607",
+      "size": 406241,
+      "requires": {
+        "connectors": {},
+        "views": [],
+        "flow": [],
+        "models": [
+          "default"
+        ],
+        "egress": [],
+        "data_classes": [
+          "internal",
+          "personal"
+        ],
+        "personal_data": true,
+        "media": [
+          "speech"
+        ],
+        "exports": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "sources": {
+    "wiki": {
+      "kind": "tool",
+      "connector": "wiki",
+      "tool": "answer_question"
+    }
+  },
+  "tables": [
+    {
+      "name": "questions",
+      "label": "Weitergegebene Fragen",
+      "class": "internal",
+      "columns": [
+        {
+          "name": "question",
+          "label": "Frage",
+          "type": "longtext",
+          "required": true
+        },
+        {
+          "name": "answered_at",
+          "label": "Antwort im Wiki seit",
+          "type": "datetime"
+        }
+      ],
+      "assignment": {
+        "steps": [
+          {
+            "label": "Antwort steht im Wiki",
+            "column": "answered_at"
+          }
+        ]
+      }
+    }
+  ],
+  "screens": [
+    {
+      "id": "ask",
+      "title": "Hilfe am Terminal",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "text",
+          "text": "Fragen Sie in eigenen Worten, zum Beispiel: „Wie buche ich eine Wägung?“ Die Antwort kommt aus dem Wiki, mit den Seiten, auf denen sie steht. Hilft sie nicht, geben Sie die Frage weiter: Jemand schreibt die Antwort ins Wiki."
+        },
+        {
+          "id": "help",
+          "type": "ask",
+          "source": "wiki",
+          "label": "Frage stellen",
+          "questionArg": "question",
+          "answerField": "answer",
+          "citationsField": "sources",
+          "unanswered": {
+            "table": "questions",
+            "column": "question"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mine",
+      "title": "Fragen an mich",
+      "onlyFor": {
+        "table": "questions",
+        "right": "read"
+      },
+      "blocks": [
+        {
+          "id": "mine-intro",
+          "type": "text",
+          "text": "Diese Fragen hat das Wiki nicht beantwortet. Schreiben Sie die Antwort ins Wiki und bestätigen Sie es hier."
+        },
+        {
+          "id": "my-questions",
+          "type": "assignments",
+          "table": "questions",
+          "view": "mine",
+          "title": "Fragen an mich",
+          "labelColumn": "question"
+        }
+      ]
+    },
+    {
+      "id": "assign",
+      "title": "Fragen zuweisen",
+      "onlyFor": {
+        "table": "questions",
+        "right": "assign"
+      },
+      "blocks": [
+        {
+          "id": "assign-questions",
+          "type": "assignments",
+          "table": "questions",
+          "view": "all",
+          "title": "Fragen zuweisen",
+          "labelColumn": "question"
+        }
+      ]
+    }
+  ]
+}

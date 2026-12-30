@@ -114,6 +114,11 @@ BEARER_FORBIDDEN = [
     ("POST", "admin/users/u1:revoke-access"),
     ("POST", "apps:import"),
     ("POST", "apps/a1/drafts/d1/imports/i1:apply-fixes"),
+    # app catalog (ADR-0116): console only
+    ("GET", "app-catalog"),
+    ("POST", "app-catalog/fidonis-micro-apps/apps/a1:install"),
+    ("GET", "apps/a1/catalog-origin"),
+    ("POST", "apps/a1/catalog-origin:update"),
     ("GET", "works-council/feed"),
     ("POST", "works-council/feed/f1:object"),
     ("PUT", "admin/profile"),
@@ -339,6 +344,8 @@ STEP_UP_NOT_REQUIRED = [
     ("POST", "presets:validate"),
     ("GET", "policies/p1/diff"),
     ("GET", "builder/prompt-pack"),
+    ("POST", "app-catalog/fidonis-micro-apps/apps/a1:install"),
+    ("POST", "apps/a1/catalog-origin:update"),
 ]
 
 

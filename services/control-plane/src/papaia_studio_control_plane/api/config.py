@@ -18,6 +18,7 @@ YAML diff:
 
 ``DELETE /config/clearances/{name}`` proposes removing a clearance: it stays
 in force until the removal is approved (HTTP 202, ``pending_confirmation``).
+Sources of app catalogs (``app-catalogs``) are removed the same way.
 
 Collections and who may apply them:
 
@@ -40,6 +41,7 @@ approval-rules        config documents       while four eyes are on, and always 
                                              command line (ADR-0109; name ``default``)
 tenant-settings       config documents       yes, when links, budgets or the anomaly
                                              response get weaker (name ``default``)
+app-catalogs          config documents       yes (ADR-0116); removable like clearances
 ====================  =====================  ===========================================
 """
 
@@ -83,6 +85,7 @@ from papaia_studio_control_plane.models import (
 from papaia_studio_control_plane.pagination import Page, PageDep, paginate
 from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services import (
+    app_catalog,
     approval_rules,
     branding_changes,
     configdocs,
@@ -120,6 +123,7 @@ Collection = Literal[
     "qualification-courses",
     "tenant-settings",
     "approval-rules",
+    "app-catalogs",
 ]
 DocName = Annotated[str, Path(pattern=r"^[a-z0-9][a-z0-9._-]{0,127}$")]
 
@@ -319,6 +323,8 @@ _DOCUMENTS: dict[str, tuple[type[BaseModel], bool]] = {
     COURSES_COLLECTION: (QuizModule, False),
     SETTINGS_COLLECTION: (TenantSettings, False),
     approval_rules.COLLECTION: (ApprovalRules, True),
+    # A catalog source decides which code people can take over (ADR-0116).
+    app_catalog.COLLECTION: (app_catalog.AppCatalogSourceSpec, True),
 }
 
 

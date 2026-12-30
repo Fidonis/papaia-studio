@@ -210,6 +210,10 @@ _NO_STEP_UP = {
     "POST apps/{app_id}/drafts/{draft}/commits",
     "POST apps/{app_id}/drafts/{draft}/preview",
     "POST apps/{app_id}/commits/{sha}:restore",
+    # Taking an app over from a catalog, or its update: a private draft commit
+    # through the upload pipeline; nothing goes live (ADR-0116).
+    "POST app-catalog/{catalog}/apps/{entry}:install",
+    "POST apps/{app_id}/catalog-origin:update",
     # Lifecycle actions that keep or reduce what an app can do.
     "POST apps/{app_id}:keep",
     "POST apps/{app_id}:seasonal",
@@ -255,6 +259,7 @@ def _sample(path: str) -> str:
 def test_every_mutating_route_is_step_up_or_explicitly_exempt() -> None:
     from papaia_studio_control_plane.api import (  # noqa: PLC0415 - only this test needs the routers
         admin,
+        app_catalog,
         apps,
         builder,
         catalog,
@@ -273,6 +278,8 @@ def test_every_mutating_route_is_step_up_or_explicitly_exempt() -> None:
         operations.router,
         admin.router,
         admin.app_router,
+        app_catalog.router,
+        app_catalog.app_router,
         config.router,
         config.changes_router,
     ]
