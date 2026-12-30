@@ -18,7 +18,7 @@
  */
 import { classes } from "@papaia/kit";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
-import { Outlet, useLocation, useSearchParams } from "react-router";
+import { Navigate, Outlet, useLocation, useSearchParams } from "react-router";
 
 import { useSession } from "../api/context";
 import { CommandPalette } from "../components/CommandPalette";
@@ -26,10 +26,11 @@ import { useI18n } from "../i18n";
 import { type Command, useRegisterCommands } from "../lib/commands";
 import { BrandingProvider } from "../lib/branding";
 import { frameHeading } from "../lib/frameHeader";
-import { uiProfileOf } from "../api/contract02";
+import { kioskOf, uiProfileOf } from "../api/contract02";
 import { useRead } from "../api/queries";
 import { ROLES } from "../api/types";
 import { delegableRoles, DEPUTIES_PATH } from "../features/deputies/Deputies";
+import { KIOSK_HOME } from "../features/kiosk/KioskIdle";
 import { OfflineStatus } from "../features/offline/OfflineStatus";
 import { AppDomainNotice } from "./AppDomainNotice";
 import { HiddenInProfileNote } from "./HiddenInProfileNote";
@@ -118,6 +119,11 @@ function useRouteFocus(main: RefObject<HTMLElement | null>): string {
 }
 
 export function AppLayout(props: AppLayoutProps = {}): ReactNode {
+  const session = useSession();
+  // A shared terminal has no console pages: its start page lists the device's
+  // apps (S9). The gateway sends such addresses there too; this covers a link
+  // followed inside the page.
+  if (kioskOf(session) !== null) return <Navigate to={KIOSK_HOME} replace />;
   return (
     <BrandingProvider>
       <Console {...props} />

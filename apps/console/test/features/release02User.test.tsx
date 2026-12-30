@@ -218,6 +218,18 @@ describe("kiosk", () => {
     expect(calls.some((c) => c.url.includes("/admin/branding"))).toBe(false);
   });
 
+  it("leads a console page at a terminal to the start page, never to the catalog (S9)", async () => {
+    const session = { ...SESSION, kiosk: { device_name: "Hall 3", idle_seconds: 300, max_session_minutes: 60 } };
+    const { calls } = renderApp("/catalog", {
+      session,
+      routes: { "GET /api/v1/apps/catalog": { items: [], next_page_token: null } },
+    });
+    expect(await screen.findByRole("heading", { level: 1, name: "Hall 3" })).toBeInTheDocument();
+    // The catalog's filters are not open to a terminal; the page that asks for them is never shown.
+    expect(calls.some((c) => c.url.includes("/apps/facets"))).toBe(false);
+    expect(screen.queryByText(/filters could not be loaded/iu)).toBeNull();
+  });
+
   it("shows no device line on a browser that is not enrolled", async () => {
     window.history.pushState({}, "", "/kiosk");
     renderApp("/kiosk", {

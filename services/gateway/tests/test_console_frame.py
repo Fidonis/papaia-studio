@@ -486,6 +486,34 @@ async def test_a_person_at_a_terminal_may_record_in_the_shell(console: Harness, 
     assert 'allow="microphone' not in response.text
 
 
+@pytest.mark.parametrize("path", ["/kiosk", "/a/shift-checklist/", f"/run/{APP_ID}"])
+async def test_a_terminal_shows_its_pages_without_the_frame(console: Harness, path: str) -> None:
+    """S9: signed in at a terminal, the start page and the device's apps fill the screen;
+    the frame's navigation, module switcher and account menu lead nowhere a terminal goes."""
+    session = await console.login()
+    device = KioskInfo("d-1", "Hall 2", 30, 30, False, frozenset())
+    await console.sessions.create(dataclasses.replace(session, kind="kiosk", kiosk=device))
+    response = await console.client.get(path, headers=HTML, follow_redirects=False)
+    assert response.status_code == 200
+    assert "/assets/index-Bx1.js" in response.text
+    assert 'class="pk-shell' not in response.text
+    assert "/admin/" not in response.text and "/catalog" not in response.text
+
+
+@pytest.mark.parametrize(
+    "path", ["/", "/catalog", "/search", "/tasks", "/admin/overview", "/help", "/a/", "/run/"]
+)
+async def test_a_terminal_leads_every_other_page_to_its_start(console: Harness, path: str) -> None:
+    """S9: a kiosk session has no catalog, search, tasks or administration; the terminal's
+    start page lists the device's apps instead (the catalog's filters are not open to it)."""
+    session = await console.login()
+    device = KioskInfo("d-1", "Hall 2", 30, 30, False, frozenset())
+    await console.sessions.create(dataclasses.replace(session, kind="kiosk", kiosk=device))
+    response = await console.client.get(path, headers=HTML, follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/kiosk"
+
+
 @pytest.mark.parametrize("path", ["/kiosk/other", "/kiosk/enrol/x", "/kiosks"])
 async def test_no_other_kiosk_path_is_open(console: Harness, path: str) -> None:
     response = await console.client.get(path, headers=HTML, follow_redirects=False)
