@@ -1,10 +1,11 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "../src/api/http";
 import type { PublishPreview } from "../src/api/types";
 import { manifestChanges, PublishDialog, validatePublishForm } from "../src/features/builder/PublishDialog";
+import { resumedSubmit } from "../src/features/builder/submitResume";
 import { axe, json, renderWithProviders } from "./utils";
 
 const PREVIEW: PublishPreview = {
@@ -181,6 +182,26 @@ describe("PublishDialog", () => {
     await next();
     expect(screen.getByText("This purpose is not allowed")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
+  it("goes on at the last step after the fresh sign-in the platform asked for", async () => {
+    window.sessionStorage.clear();
+    const SENT = { ...PREVIEW, capability_diff: [], approvers: [], approval: { when: "none", reason: "unchanged", entries: [], days: 0, distinct_people: true, rules_version: 0 }, tier: "G", purpose_required: false, retention_required: false, review_required: false, outcome: "auto_promote" } as PublishPreview;
+    const first = open(SENT, { "POST /api/v1/apps/app-1/releases": json({ code: "step_up_required", step_up_url: "/gw/v1/auth/login?step_up=1" }, 401) });
+    await screen.findByText("Green – no blockers or warnings");
+    await next();
+    await next();
+    await next();
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => {
+      expect(window.sessionStorage.getItem("papaia.submit.resume")).toContain('"step":"send"');
+    });
+    first.unmount();
+    // Back from the sign-in: the same draft opens at the step it left.
+    open(SENT, { "POST /api/v1/apps/app-1/releases": { id: "r", status: "approved", promoted_at: "2026-11-14T10:00:00Z", sampled: false } });
+    expect(await screen.findByRole("button", { name: "Submit" })).toBeInTheDocument();
+    expect(window.sessionStorage.getItem("papaia.submit.resume")).toBeNull();
+    expect(resumedSubmit("d-1")).toBeUndefined();
   });
 
   it("reports auto-promotion with sampling", async () => {

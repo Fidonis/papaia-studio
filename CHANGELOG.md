@@ -131,6 +131,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   "mit niemandem geteilt".
 - **The builder heading follows a rename:** the heading, the way back and the phone link of the simple builder show
   the name from the settings at once instead of the name the app had when it was opened.
+- **A fresh sign-in no longer ends the submit dialog:** when the platform asks to sign in again before submitting,
+  the builder opens the dialog again at the step it left once the sign-in is done (kept for 15 minutes in this
+  browser tab).
 
 ## [0.3.0] - 2026-12-29
 

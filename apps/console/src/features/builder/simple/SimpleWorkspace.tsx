@@ -29,6 +29,7 @@ import { PhoneButton } from "../manifest/PhoneButton";
 import { MANIFEST_PATH } from "../manifest/model";
 import { useProcesses } from "../processes/api";
 import { readMetadata, readReach } from "../manifestEdit";
+import { resumedSubmit } from "../submitResume";
 import { PublishDialog } from "../PublishDialog";
 import { type PlainLabels, saveRefusalOf } from "../shareText";
 import { Canvas, type Device } from "./Canvas";
@@ -311,7 +312,8 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
   /** The preview has the whole width; palette and settings step aside. */
   const [wide, setWide] = useState(false);
   const [side, setSide] = useState<SideTab>("block");
-  const [publishOpen, setPublishOpen] = useState(false);
+  // Back from a fresh sign-in the submit dialog asked for: open it again (submitResume).
+  const [publishOpen, setPublishOpen] = useState(() => resumedSubmit(draft.id) !== undefined);
   const [announcement, setAnnouncement] = useState("");
   const [notice, setNotice] = useState<StartNotice | undefined>(() => {
     const state = location.state as { notice?: unknown } | null;

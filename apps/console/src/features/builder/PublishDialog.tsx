@@ -42,6 +42,7 @@ import { publishOutcomeOf, type PublishPreview, type PublishRequestResult } from
 import { ApprovalSentence, approvalSentence } from "../../components/Approval";
 import { Button, LinkButton } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
+import { asksForSignIn, forgetSubmit, rememberSubmit, resumedSubmit } from "./submitResume";
 import { Alert, ErrorState, errorMessage, LoadingBlock } from "../../components/Feedback";
 import { Checkbox, TextArea, TextField } from "../../components/Form";
 import { Ampel, DataSheetView } from "../../components/Governance";
@@ -328,7 +329,9 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   const { t } = tr;
   const api = useApi();
   const steps: readonly StepId[] = simple ? SIMPLE_STEPS : STEPS;
-  const [step, setStep] = useState<StepId>(steps[0] ?? "checks");
+  // After a fresh sign-in the dialog goes on where it stood (the answers before are in the draft).
+  const [resume] = useState(() => resumedSubmit(draftId));
+  const [step, setStep] = useState<StepId>(() => (resume !== undefined && (steps as readonly string[]).includes(resume.step) ? (resume.step as StepId) : (steps[0] ?? "checks")));
   const [reach, setReachChoice] = useState<Reach>(initialReach);
   const [savedReach, setSavedReach] = useState<Reach>(initialReach);
   const [audienceBusy, setAudienceBusy] = useState(false);
@@ -358,7 +361,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   const level = options.data === undefined ? undefined : Number(/^Q([0-4])$/u.exec(options.data.author.level)?.[1] ?? "0");
   const [purpose, setPurpose] = useState(preview.data_sheet.purpose ?? "");
   const [retention, setRetention] = useState(preview.data_sheet.retention_days === null ? "" : String(preview.data_sheet.retention_days));
-  const [promote, setPromote] = useState(true);
+  const [promote, setPromote] = useState(resume?.promote ?? true);
   const [errors, setErrors] = useState<FormErrors>({});
   const [manifestError, setManifestError] = useState(false);
   // The release pins this commit; it moves when the data sheet is written into the manifest.
@@ -369,6 +372,15 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
       onDone(result, savedReach);
     },
   });
+
+  useEffect(() => {
+    if (resume !== undefined) forgetSubmit();
+  }, [resume]);
+  // The step-up link leaves the page: keep the place, so the way back opens the dialog there again.
+  const signInNeeded = [request.error, saveFile.error, audienceError?.cause].some(asksForSignIn);
+  useEffect(() => {
+    if (signInNeeded) rememberSubmit({ draftId, step, promote });
+  }, [signInNeeded, draftId, step, promote]);
 
   const [changingDeputy, setChangingDeputy] = useState(false);
   // The data sheet still asks for some answers, so they do not end the way to it.
