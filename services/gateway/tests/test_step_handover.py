@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
+import httpx
 import pytest
 import respx
 from assistant_keys import AssistKeys
@@ -164,7 +165,9 @@ async def test_done_goes_on_to_the_process_as_the_driver_once(rig: Rig) -> None:
     assert again["result"] == {"status": "started", "run_id": "1"}
     assert len(rig.flow.runs) == 1
     (state,) = await rig.handovers(row)
-    assert (state["step"], state["status"], state["mine"]) == ("done_at", "submitted", True)
+    # The driver reads what Flow says about their run now.
+    assert (state["step"], state["status"], state["mine"]) == ("done_at", "waiting", True)
+    assert state["run_id"] == "1"
     # Who sees the list sees that it went on, not whose run it is.
     await rig.h.login(DISPATCHER)
     (state,) = await rig.handovers(row)
@@ -386,3 +389,43 @@ async def test_the_route_is_off_without_the_channel(rig: Rig, idp: Any) -> None:
     row = await rig.order()
     answer = await _run_assign(rig, idp, row, "u-ben")
     assert answer.status_code == 404
+
+
+APPROVED = {
+    "state": "succeeded",
+    "steps": [{"type": "approval", "output": {"decision": "approve"}}],
+    "payload_view": "full",
+    "notes": {"dispatch": "Rechnung geht morgen raus."},
+}
+
+
+async def test_the_driver_reads_the_outcome_and_notes_of_their_run(rig: Rig) -> None:
+    row = await _given_to_ben(rig)
+    await rig.confirm(row)
+    rig.flow.view = APPROVED
+    (state,) = await rig.handovers(row)
+    assert state["status"] == "approved"
+    assert state["decision"] == "approve"
+    assert state["notes"] == {"dispatch": "Rechnung geht morgen raus."}
+    assert state["mine"] is True
+    reads = rig.flow.requests
+    # Nobody else reads the run, its decision or its notes, not even the dispatcher;
+    # Flow is not even asked for it.
+    await rig.h.login(DISPATCHER)
+    (state,) = await rig.handovers(row)
+    assert state == {"step": "done_at", "mine": False, "at": state["at"], "status": "submitted"}
+    assert rig.flow.requests == reads
+
+
+async def test_without_flow_the_state_of_the_run_is_unknown_and_the_list_stays(
+    rig: Rig,
+    network: respx.MockRouter,  # noqa: F811
+) -> None:
+    row = await _given_to_ben(rig)
+    await rig.confirm(row)
+    network.get(url__regex=rf"{FLOW_API}/api/v1/runs/\d+").mock(
+        side_effect=httpx.ConnectError("no route")
+    )
+    (state,) = await rig.handovers(row)
+    assert (state["status"], state["mine"], state["run_id"]) == ("unknown", True, "1")
+    assert "decision" in state and state["decision"] is None

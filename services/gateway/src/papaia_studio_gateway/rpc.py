@@ -53,7 +53,7 @@ import re
 import time
 import uuid
 from collections import Counter
-from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Final, Literal
@@ -3915,6 +3915,9 @@ class RpcService:
             access=access,
         )
         await self._raise(call, label)
+        runs = await self._step_runs(
+            call, (mark for entry in found.values() for mark in entry.handovers.values())
+        )
         names: dict[str, str] = {}
         if named:
             subs = {
@@ -3959,7 +3962,7 @@ class RpcService:
                     if not entry.handovers
                     else {
                         "handovers": [
-                            _step_state(column, mark, me, call.now)
+                            _step_state(column, mark, me, call.now, runs)
                             for column, mark in sorted(entry.handovers.items())
                         ]
                     }
@@ -3970,6 +3973,40 @@ class RpcService:
         ]
         call.rows = call.result_size = len(items)
         return {"items": items}
+
+    async def _step_runs(
+        self, call: _Call, marks: Iterable[FlowMark]
+    ) -> dict[tuple[str, str], FlowRun]:
+        """What Flow says now about the runs of the person's own confirmations (ADR-0113).
+
+        Read as the person, per start target, as for the runs of a form
+        (``flow.entries``). Runs of other people are never read: Flow decides
+        who may see a run, and Studio keeps no copy of its state. Without Flow
+        the list still shows; the state of the run is then unknown.
+        """
+        me = call.principal.sub
+        own: dict[str, list[FlowRunRecord]] = {}
+        for mark in marks:
+            if mark.by == me and mark.state == "started" and mark.run_id is not None:
+                own.setdefault(mark.target, []).append(
+                    FlowRunRecord(run_id=mark.run_id, started_at=mark.at)
+                )
+        runs: dict[tuple[str, str], FlowRun] = {}
+        preset = call.bundle.parsed_preset().egress_max_class
+        for name, records in sorted(own.items()):
+            try:
+                target = await self._start_target(call, name)
+                states = await self._run_states(call, target, records[:_MAX_RUNS])
+            except RpcError as exc:
+                if exc.code is ErrorCode.SESSION_EXPIRED:
+                    raise
+                call.notes.append("flow_states_unavailable")
+                continue
+            if states:
+                noted = any(run.notes for run in states.values())
+                await self._raise(call, _run_label(target, noted=noted, preset=preset))
+            runs.update({(name, run_id): run for run_id, run in states.items()})
+        return runs
 
     async def _people(
         self,
@@ -5986,11 +6023,19 @@ def _entry_item(
     return item
 
 
-def _step_state(column: str, mark: FlowMark, me: str, now: datetime) -> dict[str, Any]:
+def _step_state(
+    column: str,
+    mark: FlowMark,
+    me: str,
+    now: datetime,
+    runs: Mapping[tuple[str, str], FlowRun],
+) -> dict[str, Any]:
     """The hand-over of one confirmation as the list of entries shows it (ADR-0113).
 
-    Whose confirmation it is says only "you" or "somebody else", like the trail;
-    the run itself Flow shows to the person who confirmed.
+    Whose confirmation it is says only "you" or "somebody else", like the trail.
+    The person who confirmed reads the state, the decision and the notes of
+    their run as Flow gives them now, like the hand-over of a form; everybody
+    else reads "handed over" and no more.
     """
     item: dict[str, Any] = {"step": column, "mine": mark.by == me}
     if mark.state == "open":
@@ -5998,7 +6043,17 @@ def _step_state(column: str, mark: FlowMark, me: str, now: datetime) -> dict[str
     item["at"] = mark.at.astimezone(UTC).isoformat()
     if mark.state == "sent":
         return item | _unclear(mark, now, mark.target)
-    return item | {"status": "submitted"}
+    if mark.by != me or mark.run_id is None:
+        return item | {"status": "submitted"}
+    run = runs.get((mark.target, mark.run_id))
+    item |= {
+        "run_id": mark.run_id,
+        "status": "unknown" if run is None else run.status,
+        "decision": None if run is None else run.decision,
+    }
+    if run is not None and run.notes:
+        item["notes"] = dict(run.notes)
+    return item
 
 
 def _egress_refused(exc: EgressNotAllowedError) -> RpcError:

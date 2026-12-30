@@ -16,6 +16,7 @@ import { errorKey, isKilled, localDate, type DataRow } from "./format.js";
 import { REFRESH_ALL } from "./hub.js";
 import type { MessageKey } from "./i18n.js";
 import { ToneMark } from "./marks.js";
+import { RunNotes, RunState, runStatus } from "./requests.js";
 import { Empty, Loading } from "./source-block.js";
 
 const PAGE = 20;
@@ -291,6 +292,12 @@ export class Assignments extends Component<Props, State> {
     if (shown.length === 0) return null;
     const idle = this.state.busy === undefined && !env.editor;
     const line = (step: AssignmentStepDef, h: StepHandoverState): ComponentChild => {
+      if (h.status !== "open" && h.status !== "unclear" && h.status !== "submitted") {
+        // The person's own run, as Flow gives it to them now (ADR-0113): state, decision and notes.
+        return html`<li key=${h.step}>
+          <span>${env.t("assign.handover.run", { step: step.label })}</span> <${RunState} status=${runStatus(h.status)} decision=${h.decision} env=${env} /><${RunNotes} notes=${h.notes} />
+        </li>`;
+      }
       const again = h.mine && (h.status === "open" || (h.status === "unclear" && h.repeatable === true));
       const action = h.status === "open" ? "entry.submit" : "entry.check";
       return html`<li key=${h.step}>

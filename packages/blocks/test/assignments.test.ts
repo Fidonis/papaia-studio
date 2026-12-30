@@ -252,4 +252,18 @@ describe("confirmations handed over to a process (ADR-0113)", () => {
     expect(root.textContent).toContain("Done: confirmed, not handed over yet");
     expect(button("Hand over now: Example Ltd, Done")).toBeUndefined();
   });
+
+  it("shows the driver what became of their run, with its notes, and offers nothing to repeat", async () => {
+    const handovers = [{ step: "done_at", mine: true, status: "approved", runId: "4", decision: "approve", notes: { dispatch: "Invoice goes out tomorrow." } }] as const;
+    mount("mine", [order({ accepted_at: AT, done_at: AT })], { handovers });
+    await flush();
+    await press("All");
+    const line = root.querySelector(".pb-entry-handovers li")?.textContent ?? "";
+    expect(line).toContain("Done, handed over:");
+    expect(line).toContain("Approved");
+    expect(line).toContain("Invoice goes out tomorrow.");
+    expect(root.querySelector(".pb-entry-handovers .pb-run-state")).not.toBeNull();
+    expect(button("Hand over now: Example Ltd, Done")).toBeUndefined();
+    expect(button("Check again: Example Ltd, Done")).toBeUndefined();
+  });
 });
