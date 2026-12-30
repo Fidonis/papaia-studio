@@ -311,6 +311,13 @@ async def test_a_workflow_run_gives_an_entry_to_a_driver_as_the_dispatcher(
     assert [r["id"] for r in mine["rows"]] == [row]
     (item,) = (await rig.ok("store.assignments", {"table": "orders", "ids": [row]}))["items"]
     assert item["assignee"] == {"me": True}
+    assert [(s["kind"], s["by"]) for s in item["steps"]] == [("assigned", {"me": False})]
+    await rig.h.login(DISPATCHER)
+    (item,) = (await rig.ok("store.assignments", {"table": "orders", "ids": [row]}))["items"]
+    assert [(s["kind"], s["by"]["name"], s["to"]["name"]) for s in item["steps"]] == [
+        ("assigned", "Dora", "Ben")
+    ]
+    await rig.h.login(DRIVER_B)
     decisions = [d for d in rig.h.decisions() if d.method == "store.assign"]
     assert decisions[-1].channel == "flow"
     assert decisions[-1].decision == "allow"
@@ -350,6 +357,29 @@ async def test_only_the_person_token_of_a_run_is_taken(
     answer = await _run_assign(rig, idp, row, "u-ben", **claims)
     assert (answer.status_code, answer.json().get("code")) == (status, code)
     assert [d for d in rig.h.decisions() if d.method == "store.assign"] == []
+
+
+async def test_the_shell_cannot_name_the_release_in_force(rig: Rig, idp: AssistKeys) -> None:
+    """Only a run names no version; the shell sends the one it was started with."""
+    _runs(rig, idp)
+    answer = (await rig.h.rpc("store.query", {"table": "orders"}, version="current")).json()
+    assert answer["ok"] is False and answer["error"]["code"] == "not_found"
+
+
+async def test_a_run_cannot_write_down_what_it_has_seen(rig: Rig, idp: AssistKeys) -> None:
+    """The class of the run is where the frame starts: above the table, nothing is written."""
+    _runs(rig, idp)
+    row = await rig.order()
+    bearer = idp.token("u-dora", aud="papaia-studio", azp="flow-engine", groups=["dispatch"])
+    answer = await rig.h.client.post(
+        f"/api/v1/apps/purchase-requests/tables/orders/entries/{row}/assignment",
+        headers={"Authorization": f"Bearer {bearer}"},
+        json={"person": "u-ben", "data_class": "special"},
+    )
+    assert answer.status_code == 403, answer.text
+    await rig.h.login(DRIVER_B)
+    mine = await rig.ok("store.query", {"table": "orders", "where": {"_assigned": "me"}})
+    assert mine["rows"] == []
 
 
 async def test_the_route_is_off_without_the_channel(rig: Rig, idp: Any) -> None:

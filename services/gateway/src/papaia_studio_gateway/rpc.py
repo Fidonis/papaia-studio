@@ -1239,9 +1239,17 @@ class RpcService:
 
     # ------------------------------------------------------------------ entry
     async def resolve(
-        self, session: Session, *, slug: str, release_id: str
+        self, session: Session, *, slug: str, release_id: str, current: bool = False
     ) -> tuple[ReleaseDocument, Manifest, Principal]:
-        """Resolve a visible release for the session's user (or raise ``not_found``)."""
+        """Resolve a visible release for the session's user (or raise ``not_found``).
+
+        ``current``: ``release_id`` may be :data:`CURRENT_RELEASE`, the release in
+        force. Only a call of a workflow run names no version (ADR-0113); the
+        shell always sends the release it was started with, so that a promotion
+        or rollback reaches it.
+        """
+        if release_id == CURRENT_RELEASE and not current:
+            raise RpcError.gateway(ErrorCode.NOT_FOUND, "release not resolvable")
         identity = session.identity
         principal = identity.principal(session.created_at)
         assertion = self._tokens.mint_principal_assertion(
@@ -1389,10 +1397,19 @@ class RpcService:
             raise RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after)
 
     async def _new_call(
-        self, session: Session, *, slug: str, version: str, app_id: str | None, method: str
+        self,
+        session: Session,
+        *,
+        slug: str,
+        version: str,
+        app_id: str | None,
+        method: str,
+        current: bool = False,
     ) -> _Call:
-        """Resolve the release and build the per-call state."""
-        release, manifest, principal = await self.resolve(session, slug=slug, release_id=version)
+        """Resolve the release and build the per-call state (``current`` as in :meth:`resolve`)."""
+        release, manifest, principal = await self.resolve(
+            session, slug=slug, release_id=version, current=current
+        )
         pseudonym = self._log.pseudonym(principal.tenant, principal.sub)
         if app_id is not None and app_id != release.app_id:
             # The shell is trusted to send its own state; a mismatch means a
@@ -3737,7 +3754,12 @@ class RpcService:
         """
         started = time.monotonic()
         call = await self._new_call(
-            session, slug=slug, version=CURRENT_RELEASE, app_id=None, method="store.assign"
+            session,
+            slug=slug,
+            version=CURRENT_RELEASE,
+            app_id=None,
+            method="store.assign",
+            current=True,
         )
         call.channel = RUN_CHANNEL
         raw: dict[str, Any] = {"table": table, "id": entry, "assignee": None}
@@ -4861,7 +4883,12 @@ class RpcService:
             # Runs of other people are not readable from an app (STU-20-A5),
             # whatever Flow would show the person elsewhere.
             raise reason_error("flow_run_not_found", ErrorCode.NOT_FOUND)
-        await self._raise(call, _run_label(target, noted=bool(run.notes)))
+        await self._raise(
+            call,
+            _run_label(
+                target, noted=bool(run.notes), preset=call.bundle.parsed_preset().egress_max_class
+            ),
+        )
         return run.to_dict()
 
     async def _start_target(self, call: _Call, name: str) -> EgressTargetConfig:
@@ -4915,7 +4942,12 @@ class RpcService:
             items.append(item)
         if items:
             noted = any(run.notes for run in states.values())
-            await self._raise(call, _run_label(target, noted=noted))
+            await self._raise(
+                call,
+                _run_label(
+                    target, noted=noted, preset=call.bundle.parsed_preset().egress_max_class
+                ),
+            )
         call.rows = call.result_size = len(items)
         return {"items": items}
 
@@ -5378,7 +5410,12 @@ class RpcService:
                 target = await self._start_target(call, params.target)
                 states = await self._run_states(call, target, own)
                 noted = any(run.notes for run in states.values())
-                await self._raise(call, _run_label(target, noted=noted))
+                await self._raise(
+                    call,
+                    _run_label(
+                        target, noted=noted, preset=call.bundle.parsed_preset().egress_max_class
+                    ),
+                )
             except RpcError as exc:
                 if exc.code is ErrorCode.SESSION_EXPIRED:
                     raise
@@ -5949,7 +5986,9 @@ def _own_run(run: FlowRun, principal: Principal, target: EgressTargetConfig) -> 
     )
 
 
-def _run_label(target: EgressTargetConfig, *, noted: bool = False) -> Label:
+def _run_label(
+    target: EgressTargetConfig, *, noted: bool = False, preset: DataClass | None = None
+) -> Label:
     """Label of what the person's runs of a start target say: state, time and decision.
 
     The target's own ceiling is the class administrators approved for what
@@ -5958,11 +5997,13 @@ def _run_label(target: EgressTargetConfig, *, noted: bool = False) -> Label:
     least ``internal``, because it is about a person, and at most the class of a
     Flow step, because no content comes back. ``noted``: the answer carries the
     run's notes (ADR-0113), which are content of the run; then the target's
-    ceiling holds without the cap, and without a ceiling the highest class.
+    ceiling holds without the cap. Without a ceiling it is ``preset``, the
+    installation's ``egress_max_class``: the most any target may receive, so
+    the frame can still send what the egress check would let through.
     """
     if noted:
-        top = DataClass.ordered()[-1]
-        ceiling = parse_data_class(target.max_class) if target.max_class else top
+        fallback = preset if preset is not None else DataClass.ordered()[-1]
+        ceiling = parse_data_class(target.max_class) if target.max_class else fallback
         return Label.of_source(max(DataClass.INTERNAL, ceiling))
     ceiling = parse_data_class(target.max_class) if target.max_class else TASK_DATA_CLASS
     return Label.of_source(max(DataClass.INTERNAL, min(ceiling, TASK_DATA_CLASS)))

@@ -74,7 +74,12 @@ const ORDERS = fromRuntime(starterScreens("orders", { locale: "en" }));
 describe("the rights", () => {
   it("sharing the starter lets everybody see their own and assigned entries, and the owners assign", () => {
     const manifest = manifestFor(ORDERS);
-    expect(tableIn(manifest).assignment).toEqual({ confirm: ["accepted_at", "done_at", "done_photo"], screen: "mine" });
+    expect(tableIn(manifest).assignment).toEqual({
+      confirm: ["accepted_at", "done_at", "done_photo"],
+      screen: "mine",
+      // "Done" goes on to dispatch's process, with a link to the entry (ADR-0113).
+      handover: [{ step: "done_at", target: "driver-order-done", fields: { customer: "customer", delivery: "delivery", due_on: "due_on", done_at: "done_at" }, link: { field: "order_link", screen: "assign" } }],
+    });
     const [orders] = ownTables(manifest, JSON.stringify(ORDERS));
     const people = sharedWith("org", []);
     expect(initialRights(present(orders), people, [])).toBe("own");

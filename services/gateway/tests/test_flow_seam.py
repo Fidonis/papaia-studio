@@ -423,8 +423,9 @@ def test_notes_carry_the_class_of_the_target() -> None:
     # State and decision stay at the class of a Flow step; notes are content.
     assert _run_label(target("confidential")).data_class is DataClass.PERSONAL
     assert _run_label(target("confidential"), noted=True).data_class is DataClass.CONFIDENTIAL
-    top = DataClass.ordered()[-1]
-    assert _run_label(target(None), noted=True).data_class is top
+    # Without a ceiling, the most any target of the installation may receive.
+    preset = DataClass.CONFIDENTIAL
+    assert _run_label(target(None), noted=True, preset=preset).data_class is preset
 
 
 async def test_the_starter_reads_the_notes_of_their_run(flow: Harness) -> None:
