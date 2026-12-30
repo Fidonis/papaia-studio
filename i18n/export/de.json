@@ -15365,6 +15365,266 @@
     "kind": "text"
   },
   {
+    "key": "features/security/i18n:securitySheet.approvalBy",
+    "text": "von {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalLine",
+    "text": "Version {version}: freigegeben am {when} ({role})",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalsNone",
+    "text": "Keine Freigabe durch eine prüfende Person aufgezeichnet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalsTitle",
+    "text": "Geprüft und freigegeben",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.dataClass",
+    "text": "Höchste Datenklasse",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.dataTitle",
+    "text": "Welche Daten",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceMedia",
+    "text": "Fotos und Aufnahmen entstehen nur, wenn Sie zustimmen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceNone",
+    "text": "Die App legt keine Einträge auf Ihrem Gerät ab.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceOffline",
+    "text": "Neue Einträge in {tables} können ohne Verbindung verschlüsselt auf dem Gerät warten, bis sie gesendet sind.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceTitle",
+    "text": "Was auf dem Gerät bleibt",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.download",
+    "text": "Als Datei speichern",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.flow",
+    "text": "Übergabe an Prozesse in Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.mail",
+    "text": "E-Mail an festgelegte Empfänger",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.web_search",
+    "text": "Websuche",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.workflow",
+    "text": "Übergabe an Abläufe",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egressCount",
+    "text": "{what}: {count}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.exportsNone",
+    "text": "Kein Export.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.exportsTitle",
+    "text": "Export",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fullNote",
+    "text": "Sie sehen das vollständige Blatt, weil Sie für die App verantwortlich sind oder sie prüfen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.generated",
+    "text": "Stand: {when}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.groups",
+    "text": "Gruppen",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.intro",
+    "text": "Was {app} mit Daten macht. Die Angaben entstehen aus der freigegebenen Version {version} und den Einstellungen der Plattform, nicht aus einem frei geschriebenen Text.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.leaves",
+    "text": "Mindestens ein Modell mit Daten läuft außerhalb der eigenen Infrastruktur. Das hat die Verwaltung so eingerichtet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.menu",
+    "text": "Sicherheit & Datenschutz",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelWithData",
+    "text": "erhält Daten der App",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelWithoutData",
+    "text": "erhält nur Text ohne Daten der App",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelsNone",
+    "text": "Die App nutzt kein Modell.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelsTitle",
+    "text": "Modelle",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.noVersion",
+    "text": "Für diese App ist noch keine Version freigegeben, oder Sie dürfen sie nicht öffnen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.outsideNone",
+    "text": "Die App gibt keine Daten an andere Stellen weiter.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.outsideTitle",
+    "text": "Weitergabe",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.personalNo",
+    "text": "Die App verarbeitet keine personenbezogenen Daten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.personalYes",
+    "text": "Die App verarbeitet personenbezogene Daten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.print",
+    "text": "Drucken",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.purposeMissing",
+    "text": "Kein Zweck angegeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.purposeTitle",
+    "text": "Wofür",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.reach",
+    "text": "Nutzerkreis",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.runsText",
+    "text": "Auf der eigenen Infrastruktur Ihres Unternehmens, abgeschottet in einem eigenen Bereich des Browsers. Die App erreicht Daten nur über die Plattform, die jede Anfrage prüft.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.runsTitle",
+    "text": "Wo die App läuft",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.selfApproval",
+    "text": "selbst freigegeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesCount.one",
+    "text": "Eine angebundene Quelle",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesCount.other",
+    "text": "{count} angebundene Quellen",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesNone",
+    "text": "Keine angebundenen Quellen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesTitle",
+    "text": "Anbindungen",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.staysInside",
+    "text": "Alle Daten bleiben in der eigenen Infrastruktur.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.tablesNoneForYou",
+    "text": "Keine Tabelle, auf die Sie Zugriff haben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.tablesTitle",
+    "text": "Tabellen und wer welche Einträge sieht",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.targets",
+    "text": "Ziele: {targets}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.title",
+    "text": "Sicherheit & Datenschutz",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.titleNamed",
+    "text": "Sicherheit & Datenschutz: {app}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.userNote",
+    "text": "Sie sehen, was Sie betrifft. Verantwortliche und Prüfende sehen zusätzlich Gruppen, Quellen und Namen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.usersTitle",
+    "text": "Wer die App nutzt",
+    "kind": "title"
+  },
+  {
     "key": "features/tour/i18n:tour.back",
     "text": "Zurück",
     "kind": "text"

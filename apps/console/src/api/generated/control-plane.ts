@@ -1497,6 +1497,30 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/apps/{app_id}/security-sheet": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Security Sheet
+         * @description Security and data-protection sheet of the app's current release.
+         *
+         *     Owners, compliance readers and administrators get the full view; people who
+         *     may open the app get the user view; everyone else gets the 404 of an
+         *     unknown app.
+         */
+        readonly get: operations["get_security_sheet_api_v1_apps__app_id__security_sheet_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/apps/{app_id}/share-options": {
         readonly parameters: {
             readonly query?: never;
@@ -10614,6 +10638,67 @@ export interface components {
             readonly source: string;
         };
         /**
+         * SecuritySheetOut
+         * @description The security and data-protection sheet of an app's current release.
+         */
+        readonly SecuritySheetOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** App Name */
+            readonly app_name: string;
+            /** Approvals */
+            readonly approvals: readonly components["schemas"]["SheetApprovalOut"][];
+            /** Connector Count */
+            readonly connector_count: number;
+            /** Connectors */
+            readonly connectors?: readonly string[];
+            /**
+             * Data Class
+             * @enum {string}
+             */
+            readonly data_class: "public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret";
+            /** Data Leaves Infrastructure */
+            readonly data_leaves_infrastructure: boolean;
+            readonly data_sheet: components["schemas"]["ReviewDataSheetOut"];
+            /** Egress */
+            readonly egress: readonly components["schemas"]["SheetEgressOut"][];
+            /** Exports */
+            readonly exports: readonly string[];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            readonly generated_at: string;
+            /** Groups */
+            readonly groups?: readonly string[];
+            /** Media */
+            readonly media: readonly string[];
+            /** Models */
+            readonly models: readonly components["schemas"]["ReviewModelOut"][];
+            /** Offline Tables */
+            readonly offline_tables: readonly string[];
+            /** Personal Data */
+            readonly personal_data: boolean;
+            /** Purpose */
+            readonly purpose: string | null;
+            /** Reach */
+            readonly reach: string;
+            /** Release Number */
+            readonly release_number: number;
+            /** Released At */
+            readonly released_at: string | null;
+            /** Team */
+            readonly team: string;
+            /**
+             * View
+             * @enum {string}
+             */
+            readonly view: "user" | "full";
+        };
+        /**
          * SetupOut
          * @description State of the three setup steps.
          */
@@ -10775,6 +10860,43 @@ export interface components {
             readonly owner_active: boolean;
             /** Shares */
             readonly shares: readonly components["schemas"]["ShareOut"][];
+        };
+        /**
+         * SheetApprovalOut
+         * @description One approval of a version of the app.
+         */
+        readonly SheetApprovalOut: {
+            /** Approver */
+            readonly approver?: string | null;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            readonly decided_at: string;
+            /** Release Number */
+            readonly release_number: number;
+            /** Role */
+            readonly role: string;
+            /**
+             * Self Approval
+             * @default false
+             */
+            readonly self_approval?: boolean;
+        };
+        /**
+         * SheetEgressOut
+         * @description One channel data may leave the app through; targets only in the full view.
+         */
+        readonly SheetEgressOut: {
+            /**
+             * Channel
+             * @enum {string}
+             */
+            readonly channel: "workflow" | "mail" | "web_search" | "flow";
+            /** Count */
+            readonly count: number;
+            /** Targets */
+            readonly targets?: readonly string[];
         };
         /**
          * SimilarAppOut
@@ -14909,6 +15031,37 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["ReleaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_security_sheet_api_v1_apps__app_id__security_sheet_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SecuritySheetOut"];
                 };
             };
             /** @description Validation Error */

@@ -45,6 +45,7 @@ from papaia_studio_control_plane.api import (
     reviews,
     runner,
     scim,
+    security_sheet,
     setup,
     shares,
     studio_notices,
@@ -105,6 +106,8 @@ def _routes() -> tuple[BaseRoute, ...]:
     api.include_router(co_authors.router)
     # ``/apps/{app_id}/handover`` and ``/handovers/{id}:draft`` (S-15).
     api.include_router(data_handovers.router)
+    # ``/apps/{app_id}/security-sheet``: the app's security and data-protection sheet.
+    api.include_router(security_sheet.router)
     for router in (
         operations.router,
         tasks.router,

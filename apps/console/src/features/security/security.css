@@ -1,0 +1,11 @@
+/* The security sheet prints as a plain document: no frame, no buttons, sections kept whole. */
+@media print {
+  .security-sheet__actions {
+    display: none;
+  }
+
+  .security-sheet__section {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+}

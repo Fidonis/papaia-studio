@@ -10,6 +10,7 @@ import { manifestFormEn } from "../features/builder/manifest/i18n/en";
 import { handoverEn } from "../features/handover/i18n/en";
 import { deputiesEn } from "../features/deputies/i18n/en";
 import { sharingEn } from "../features/myapps/i18n/en";
+import { securitySheetEn } from "../features/security/i18n/en";
 import { inboxEn } from "../features/inbox/i18n/en";
 import { kioskEn } from "../features/kiosk/i18n/en";
 import { deviceEn } from "../features/runner/i18n/en";
@@ -23,6 +24,7 @@ export const release02En = {
   deputies: deputiesEn,
   handover: handoverEn,
   sharing: sharingEn,
+  securitySheet: securitySheetEn,
   inbox: inboxEn,
   kiosk: kioskEn,
   device: deviceEn,
