@@ -480,6 +480,10 @@ def _release_status(release: Release, reach: str) -> str:
     return "draft" if reach in {"private", "testgroup"} else "team"
 
 
+#: ``release`` of a resolve that asks for the release in force (ADR-0113).
+CURRENT_RELEASE = "current"
+
+
 @router.get("/releases/resolve")
 async def resolve_release(
     request: Request,
@@ -491,21 +495,28 @@ async def resolve_release(
 ) -> dict[str, Any]:
     """The current release of an app if the requesting user may see it.
 
-    ``release`` is the release id the shell was started with; only the app's
+    ``release`` is the release id the shell was started with, or ``current`` for
+    a call of a workflow run that names only the app; only the app's
     current release resolves, so a promotion or rollback (which also bumps
     ``policy_version``) sends running shells to the new version. Owners always
     see their own app, also while it is private.
     """
     actor = await _requesting_actor(request, ctx, session, tenant)
-    try:
-        release_id = uuid.UUID(release)
-    except ValueError as exc:
-        raise not_found("release") from exc
+    release_id: uuid.UUID | None = None
+    if release != CURRENT_RELEASE:
+        try:
+            release_id = uuid.UUID(release)
+        except ValueError as exc:
+            raise not_found("release") from exc
     app = (
         await session.execute(select(App).where(App.tenant_id == tenant, App.slug == slug))
     ).scalar_one_or_none()
+    if app is not None and release_id is None:
+        # A call of a workflow run names the app, not a version (ADR-0113).
+        release_id = app.current_release_id
     if (
         app is None
+        or release_id is None
         or app.state not in {*_RESOLVABLE_STATES, "killed"}
         or app.current_release_id != release_id
     ):
@@ -526,8 +537,9 @@ async def resolve_release(
         row = await session.get(Release, release_id)
     if row is None:
         raise not_found("release")
-    if actor.sub not in owners:
-        # Opening an app shared with them closes the person's task "App ansehen".
+    if actor.sub not in owners and release != CURRENT_RELEASE:
+        # Opening an app shared with them closes the person's task "App ansehen";
+        # a workflow run working in it for them does not.
         await studio_notices.mark_opened(session, actor, app.id, ctx.clock())
     if app.state == "killed":
         # Only after the visibility check, so nobody learns that an app they

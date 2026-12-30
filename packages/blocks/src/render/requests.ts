@@ -36,6 +36,16 @@ export function RunState({ status, decision, env }: { status: RunStatus; decisio
   return html`<span class="pb-run-state"><${ToneMark} tone=${TONES[status]} />${env.t(`run.${status}`)}${outcome === undefined ? null : ` · ${outcome}`}</span>`;
 }
 
+/**
+ * What a run says to the person who started it (its notes, ADR-0113): plain
+ * text, never markup, in the order Flow gives them.
+ */
+export function RunNotes({ notes }: { notes?: Readonly<Record<string, string>> | undefined }): ComponentChild {
+  const texts = notes === undefined ? [] : Object.values(notes);
+  if (texts.length === 0) return null;
+  return html`<span class="pb-help pb-run-notes">${texts.map((text, index) => html`<span class="pb-run-note" key=${index}>${text}</span>`)}</span>`;
+}
+
 interface RequestsState {
   readonly status: "loading" | "ready" | "error";
   readonly items: readonly FlowRunItem[];
@@ -102,6 +112,7 @@ export class Requests extends Component<{ readonly block: RequestsBlock; readonl
         (item) => html`<li class="pb-states-item" key=${item.runId}>
           <span class="pb-states-label">${env.t("requests.sent_on", { date: formatAsOf(item.startedAt, env) })} <span class="pb-help">${env.t("workflow.other_run", { run: item.runId })}</span></span>
           <${RunState} status=${runStatus(item.status)} decision=${item.decision} env=${env} />
+          <${RunNotes} notes=${item.notes} />
         </li>`,
       )}
     </ul>`;

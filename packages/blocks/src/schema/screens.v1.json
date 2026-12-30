@@ -400,6 +400,50 @@
                     "type": "string",
                     "pattern": "^[a-z][a-z0-9_]{0,62}$",
                     "description": "Column of type photo; the person may add a photo to this step."
+                  },
+                  "process": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Hands the entry over to a papaia Flow process when this step is confirmed, once per confirmation and as the person who confirms (ADR-0113). The confirmation is saved whatever becomes of the start.",
+                    "required": [
+                      "target",
+                      "fields"
+                    ],
+                    "properties": {
+                      "target": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9:_.-]{0,127}$",
+                        "description": "Name of a flow egress target; it fixes the process."
+                      },
+                      "fields": {
+                        "type": "array",
+                        "maxItems": 50,
+                        "description": "Fields of the process and the column each one gets. Photos cannot be handed over; the link leads to them.",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "name",
+                            "column"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+                            },
+                            "column": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                            }
+                          }
+                        }
+                      },
+                      "link": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+                        "description": "Text field of the process that gets the address of the entry in this app."
+                      }
+                    }
                   }
                 }
               }

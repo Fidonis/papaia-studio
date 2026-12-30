@@ -519,7 +519,8 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
     FLOW_RUN_ID.test(p["run_id"]) &&
     Object.keys(p).every((key) => key === "target" || key === "run_id"),
   "flow.runs": (p) => typeof p["target"] === "string" && EGRESS_TARGET.test(p["target"]) && Object.keys(p).length === 1,
-  "flow.submit": (p) => isId(p["table"]) && isAttachmentId(p["id"]) && isProcess(p, ["table", "id"]),
+  // With `step`: the confirmation of that column, as the release declares it (ADR-0113).
+  "flow.submit": (p) => isId(p["table"]) && isAttachmentId(p["id"]) && ("step" in p ? isId(p["step"]) && onlyKeys(p, ["table", "id", "step"]) : isProcess(p, ["table", "id"])),
   "flow.entries": (p) =>
     isId(p["table"]) &&
     isTarget(p["target"]) &&

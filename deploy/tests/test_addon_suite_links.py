@@ -19,6 +19,7 @@ from papaia_kit.names import lookup
 from papaia_studio_core.channels import APP_LIST_PATH, APP_LIST_QUERY, CALLER_RULES
 from papaia_studio_core.roles import PLATFORM_ROLE_NAMES
 from papaia_studio_gateway.claims import BASE_ROLES
+from papaia_studio_gateway.routes_runs import ASSIGN_PATH
 
 GATEWAY = "papaia-studio-gateway"
 MODULES = "papaia-studio-modules"
@@ -103,8 +104,19 @@ def test_one_entry_carries_studios_audience(manifest: dict[str, Any]) -> None:
 def test_the_entry_declares_the_routes_of_the_caller_table_and_no_other(
     manifest: dict[str, Any],
 ) -> None:
-    operations = _entry(manifest, "studio.api")["operations"]
-    assert {o["name"] for o in operations} == {"list_tasks", "list_tasks_summary", "list_apps"}
+    declared = _entry(manifest, "studio.api")["operations"]
+    assert {o["name"] for o in declared} == {
+        "list_tasks",
+        "list_tasks_summary",
+        "list_apps",
+        "assign_entry",
+    }
+    # The one write is the gateway's own route for steps of runs (ADR-0113).
+    (assign,) = [o for o in declared if o["name"] == "assign_entry"]
+    assert (assign["method"], assign["effect"], assign["path"]) == ("POST", "write", ASSIGN_PATH)
+    assert assign["rights_check"] == "server"
+    assert set(assign["input_schema"]["required"]) >= {"app", "table", "entry"}
+    operations = [o for o in declared if o is not assign]
     for operation in operations:
         assert (operation["method"], operation["effect"], operation["retry"]) == (
             "GET",
@@ -162,6 +174,7 @@ def test_the_readme_names_every_pairing_and_role() -> None:
         ("papaia-me", "papaia-studio-me"),
         ("papaia-work", "papaia-studio-builder-mcp"),
         ("papaia-studio-gateway", "flow"),
+        ("flow-engine", "papaia-studio"),
     ):
         assert re.search(rf"\| `{client}` \| `{audience}` \|", text), (client, audience)
     for role, given in BASE_ROLES.items():

@@ -21,6 +21,7 @@ STARTERS = (REPO / "packages" / "blocks" / "src" / "starters.ts").read_text(enco
 PAIRS = [
     ("flow-driver-order.yaml", "driver-orders", "order_link"),
     ("flow-delivery-note.yaml", "delivery-note", "note_link"),
+    ("flow-driver-order-done.yaml", "driver-order-done", "order_link"),
 ]
 
 

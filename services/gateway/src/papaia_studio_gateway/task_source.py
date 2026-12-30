@@ -256,6 +256,9 @@ class TaskSourceSurface:
     rate_per_minute: int = 120
     #: Groups of the person's last console sign-in, for a token without groups.
     known_groups: Callable[[str, str], Awaitable[Iterable[str]]] | None = None
+    #: Verifier of the person's token of a papaia Flow run (ADR-0113): the same
+    #: rules, the run client of Flow as the only caller.
+    runs: TaskSourceAuth | None = None
 
     async def identity(self, caller: TaskCaller) -> Identity:
         """The caller's person with the groups Studio decides by."""

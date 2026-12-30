@@ -57,6 +57,8 @@ import type {
   SpokenText,
   StoreAggregateQuery,
   StoreAggregateResult,
+  StepHandoverState,
+  StepSubmitResult,
   StoreCountResult,
   StoreFigures,
   StoreInsertResult,
@@ -195,6 +197,12 @@ export interface StudioClient {
      * with the reason when nothing was started; the row stays as it is.
      */
     submit(table: string, id: string, process: ProcessRequest, options?: CallOptions): Promise<SubmitResult>;
+    /**
+     * Hands the confirmation of `step` over to the process the release declares
+     * for it (ADR-0113), also again: one confirmation starts at most one
+     * process. Only the person who confirmed can.
+     */
+    submitStep(table: string, id: string, step: string, options?: CallOptions): Promise<SubmitResult>;
     /** Hand-over state of up to 50 rows, in the order asked; rows the person may not read are left out. */
     entries(table: string, ids: readonly string[], target: string, options?: CallOptions): Promise<EntryState[]>;
   };
@@ -455,6 +463,24 @@ function decisionOf(value: unknown): { readonly decision?: string } {
   return typeof value === "string" && DECISION.test(value) ? { decision: value } : {};
 }
 
+const NOTE_NAME = /^[a-z][a-z0-9_-]{0,62}$/u;
+const NOTES_MAX = 10;
+const NOTE_MAX = 1000;
+
+/** The notes of a run (ADR-0113): plain text by name, bounded; anything else is left out. */
+function notesOf(value: unknown): { readonly notes?: Readonly<Record<string, string>> } {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+  const notes: Record<string, string> = {};
+  for (const [name, text] of Object.entries(value as Record<string, unknown>).slice(0, NOTES_MAX)) {
+    if (NOTE_NAME.test(name) && typeof text === "string" && text.length > 0) {
+      notes[name] = text.slice(0, NOTE_MAX);
+    }
+  }
+  return Object.keys(notes).length > 0 ? { notes } : {};
+}
+
 function toFlowRunItems(value: unknown): FlowRunItem[] {
   const items = asRecord(value)["items"];
   if (!Array.isArray(items)) {
@@ -469,7 +495,7 @@ function toFlowRunItems(value: unknown): FlowRunItem[] {
     }
     // A status this version does not know is as good as none.
     const status = typeof r["status"] === "string" && RUN_STATUS.has(r["status"]) ? (r["status"] as FlowRunState["status"]) : "unknown";
-    return { runId, startedAt, status, ...decisionOf(r["decision"]) };
+    return { runId, startedAt, status, ...decisionOf(r["decision"]), ...notesOf(r["notes"]) };
   });
 }
 
@@ -507,8 +533,28 @@ function toEntryStates(value: unknown): EntryState[] {
       ...(typeof runId === "string" && FLOW_ID.test(runId) ? { runId } : {}),
       ...(typeof at === "string" && !Number.isNaN(Date.parse(at)) ? { at } : {}),
       ...decisionOf(r["decision"]),
+      ...notesOf(r["notes"]),
     };
   });
+}
+
+function toStepSubmitResult(value: unknown): StepSubmitResult {
+  const r = asRecord(value);
+  return { ...toSubmitResult(r), id: asString(r["id"]), step: asString(r["step"]) };
+}
+
+const HANDOVER_STATUS: ReadonlySet<string> = new Set(["open", "unclear", "submitted"]);
+
+function toStepHandovers(value: unknown): { handovers?: StepHandoverState[] } {
+  if (!Array.isArray(value)) return {};
+  return {
+    handovers: value.map(asRecord).flatMap((r): StepHandoverState[] => {
+      const status = asString(r["status"]);
+      // Anything this version does not know may have started something.
+      const known = HANDOVER_STATUS.has(status) ? (status as StepHandoverState["status"]) : "unclear";
+      return [{ step: asString(r["step"]), mine: r["mine"] === true, status: known, ...(known === "unclear" ? { repeatable: r["repeatable"] === true } : {}) }];
+    }),
+  };
 }
 
 function toPersonMark(value: unknown): PersonMark {
@@ -552,6 +598,7 @@ function toAssignmentStates(value: unknown): AssignmentState[] {
           },
         ];
       }),
+      ...toStepHandovers(r["handovers"]),
     };
   });
 }
@@ -580,7 +627,7 @@ function toFlowRunState(value: unknown): FlowRunState {
   if (!RUN_STATUS.has(status) || !FLOW_ID.test(runId) || !FLOW_ID.test(state)) {
     throw protocolError();
   }
-  return { runId, state, status: status as FlowRunState["status"], ...decisionOf(r["decision"]) };
+  return { runId, state, status: status as FlowRunState["status"], ...decisionOf(r["decision"]), ...notesOf(r["notes"]) };
 }
 
 function deepFreeze<T>(value: T): T {
@@ -927,7 +974,8 @@ export function createClient(options: ClientOptions = {}): StudioClient {
       },
       async update(table: string, where: Where, set: Row, o?: CallOptions): Promise<StoreCountResult> {
         const r = asRecord(await call("store.update", { table, where, set }, asking(o)));
-        return { count: asCount(r["count"]) };
+        const handovers = r["handovers"];
+        return Array.isArray(handovers) ? { count: asCount(r["count"]), handovers: handovers.map(toStepSubmitResult) } : { count: asCount(r["count"]) };
       },
       async delete(table: string, where: Where, o?: CallOptions): Promise<StoreCountResult> {
         const r = asRecord(await call("store.delete", { table, where }, asking(o)));
@@ -1017,6 +1065,9 @@ export function createClient(options: ClientOptions = {}): StudioClient {
       },
       async submit(table: string, id: string, process: ProcessRequest, o?: CallOptions): Promise<SubmitResult> {
         return toSubmitResult(await call("flow.submit", compact({ table, id, target: process.target, fields: process.fields, link: process.link }), asking(o)));
+      },
+      async submitStep(table: string, id: string, step: string, o?: CallOptions): Promise<SubmitResult> {
+        return toSubmitResult(await call("flow.submit", { table, id, step }, asking(o)));
       },
       async entries(table: string, ids: readonly string[], target: string, o?: CallOptions): Promise<EntryState[]> {
         return ids.length === 0 ? [] : toEntryStates(await call("flow.entries", { table, ids, target }, o));

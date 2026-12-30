@@ -48,6 +48,7 @@ __all__ = [
     "BUILTIN_BUILDER_CLIENT",
     "CALLER_RULES",
     "RESERVED_BUILDER_CLIENTS",
+    "RUN_CALLER",
     "STEP_UP_RULES",
     "TASK_RULES",
     "WORKPLACE_CALLER",
@@ -191,6 +192,11 @@ CALLER_RULES: Mapping[str, tuple[Rule, ...]] = MappingProxyType(
         APP_LIST_CALLER: TASK_RULES + _rules((("GET", re.escape(APP_LIST_PATH)),)),
     }
 )
+
+#: The client of papaia Flow whose exchanged token a step of a run carries
+#: (ADR-0113). It reaches no route of the proxy, only the gateway's own route
+#: for assigning an entry (``routes_runs``).
+RUN_CALLER = "flow-engine"
 
 #: The module API for the personal area (contract version 2): channel ``me`` only.
 _ME_SECTION = re.compile(r"me/section(?:/[^/]+){0,4}")

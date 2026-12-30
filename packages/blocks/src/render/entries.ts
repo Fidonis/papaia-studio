@@ -15,7 +15,7 @@ import { errorKey, isKilled, type DataRow } from "./format.js";
 import { REFRESH_ALL, requestKey } from "./hub.js";
 import type { MessageKey, Translate } from "./i18n.js";
 import { ToneMark } from "./marks.js";
-import { RunState, runStatus } from "./requests.js";
+import { RunNotes, RunState, runStatus } from "./requests.js";
 import { Empty, Loading } from "./source-block.js";
 
 /** Entries read at a time; the platform answers for at most 50. */
@@ -70,7 +70,7 @@ const TONES: Readonly<Partial<Record<EntryState["status"], readonly [StatusTone,
 function State({ state, env }: { state: EntryState | undefined; env: Env }): ComponentChild {
   const own = state === undefined ? undefined : TONES[state.status];
   if (own !== undefined) return html`<span class="pb-run-state"><${ToneMark} tone=${own[0]} />${env.t(own[1])}</span>`;
-  return html`<${RunState} status=${runStatus(state?.status ?? "unknown")} decision=${state?.decision} env=${env} />`;
+  return html`<${RunState} status=${runStatus(state?.status ?? "unknown")} decision=${state?.decision} env=${env} /><${RunNotes} notes=${state?.notes} />`;
 }
 
 interface PhotoState {

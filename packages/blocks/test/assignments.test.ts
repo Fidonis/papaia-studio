@@ -204,3 +204,50 @@ it.each(["mine", "assign"] as const)("the screen %s has no accessibility finding
   const result = await axe.run(root, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });
   expect(result.violations.map((v) => v.id)).toEqual([]);
 });
+
+describe("confirmations handed over to a process (ADR-0113)", () => {
+  it("says that “Done” went on, and what is missing when it did not", async () => {
+    const started = { id: ROW, step: "done_at", status: "started", runId: "4" } as const;
+    const update = vi.fn(() => Promise.resolve({ count: 1, handovers: [started] }));
+    mount("mine", [order({ accepted_at: AT })], {}, { update });
+    await flush();
+    await press("Done: Example Ltd");
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(root.textContent).toContain("“Example Ltd”: Done, handed over.");
+    handle?.destroy();
+    const open = { id: ROW, step: "done_at", status: "open", code: "unavailable", messageKey: "gateway.flow_target_missing" } as const;
+    mount("mine", [order({ accepted_at: AT })], {}, { update: () => Promise.resolve({ count: 1, handovers: [open] }) });
+    await flush();
+    await press("Done: Example Ltd");
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain("“Example Ltd”: Done, handed over.");
+  });
+
+  it("offers the person who confirmed to hand it over again, and nobody else", async () => {
+    const submitStep = vi.fn<StudioClient["flow"]["submitStep"]>(() => Promise.resolve({ status: "started", runId: "4" }));
+    const base = sampleClient(APP, { locale: "en" });
+    const handovers = [{ step: "done_at", mine: true, status: "open" }] as const;
+    const client: StudioClient = {
+      ...base,
+      flow: { ...base.flow, submitStep },
+      store: {
+        ...base.store,
+        query: (() => Promise.resolve({ rows: [order({ accepted_at: AT, done_at: AT })], nextPageToken: null })) as StudioClient["store"]["query"],
+        assignments: (_table, ids) => Promise.resolve(ids.map((id) => ({ id, steps: [], handovers }))),
+      },
+    };
+    handle = renderApp(root, APP, { client, locale: "en", screenId: "mine" });
+    await flush();
+    await press("All");
+    expect(root.textContent).toContain("Done: confirmed, not handed over yet");
+    await press("Hand over now: Example Ltd, Done");
+    expect(submitStep).toHaveBeenCalledWith("orders", ROW, "done_at");
+    expect(root.textContent).toContain("“Example Ltd”: Done, handed over.");
+    handle.destroy();
+    const theirs = [{ step: "done_at", mine: false, status: "open" }] as const;
+    mount("assign", [order({ accepted_at: AT, done_at: AT })], { handovers: theirs });
+    await flush();
+    await press("All");
+    expect(root.textContent).toContain("Done: confirmed, not handed over yet");
+    expect(button("Hand over now: Example Ltd, Done")).toBeUndefined();
+  });
+});

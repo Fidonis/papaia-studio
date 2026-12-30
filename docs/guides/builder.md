@@ -305,6 +305,11 @@ the building block **Assigned entries** twice:
 A person finds a newly assigned entry in **My tasks** as well, also in the other modules of the platform, until the first
 step is confirmed. The task names the app and nothing of the entry; there is no mail.
 
+A step can go on to a workflow of papaia Flow: the starter **Driver orders** hands **Done** over once the driver
+presses it, with the customer, the times and a link to the entry. If Flow does not answer, the entry shows
+**Hand over now** to the driver until it went on; nothing starts twice. Whatever the workflow tells the driver at the end
+appears under its state ([ADR-0113](../adr/0113-dispatching-orders-with-flow.md)).
+
 While an entry is assigned, the person can only confirm it. Its content is changed by those who may edit all
 entries. **History** shows who assigned, changed and confirmed it and when; names are shown only to people who
 assign.

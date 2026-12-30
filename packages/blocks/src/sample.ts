@@ -652,6 +652,7 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
       run: () => Promise.reject(unsupported("Starting a workflow")),
       runs: () => Promise.resolve(sampleRuns()),
       submit: () => Promise.reject(unsupported("Starting a workflow")),
+      submitStep: () => Promise.reject(unsupported("Starting a workflow")),
       entries: (_table: string, ids: readonly string[]) => Promise.resolve(sampleStates(ids)),
     },
     task: {

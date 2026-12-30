@@ -590,6 +590,28 @@
       "title": "GrantSubjectKind",
       "type": "string"
     },
+    "HandoverLink": {
+      "additionalProperties": false,
+      "description": "Which field of the process gets the address of the entry, and the screen it opens.",
+      "properties": {
+        "field": {
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+          "title": "Field",
+          "type": "string"
+        },
+        "screen": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$",
+          "title": "Screen",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "screen"
+      ],
+      "title": "HandoverLink",
+      "type": "object"
+    },
     "HomeScreenColor": {
       "description": "Ground colours of the home screen symbol; the symbol itself is white.",
       "enum": [
@@ -1141,6 +1163,50 @@
       "title": "Spec",
       "type": "object"
     },
+    "StepHandover": {
+      "additionalProperties": false,
+      "description": "A confirmation that hands the entry over to a papaia Flow process (ADR-0113).\n\nWhen ``step``, one of the ``confirm`` columns, gets its first value, the\ngateway starts ``target`` as the person who confirmed, once, with the\nvalues of the named columns. The mapping is reviewed with the release; an\napp never names it in a call.",
+      "properties": {
+        "fields": {
+          "maxProperties": 50,
+          "patternProperties": {
+            "^[A-Za-z_][A-Za-z0-9_]{0,63}$": {
+              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "type": "string"
+            }
+          },
+          "title": "Fields",
+          "type": "object"
+        },
+        "link": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HandoverLink"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "step": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "title": "Step",
+          "type": "string"
+        },
+        "target": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step",
+        "target"
+      ],
+      "title": "StepHandover",
+      "type": "object"
+    },
     "StoreColumn": {
       "additionalProperties": false,
       "description": "A column of an app store table.",
@@ -1340,6 +1406,15 @@
           "maxItems": 16,
           "minItems": 1,
           "title": "Confirm",
+          "type": "array"
+        },
+        "handover": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/StepHandover"
+          },
+          "maxItems": 16,
+          "title": "Handover",
           "type": "array"
         },
         "screen": {

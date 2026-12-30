@@ -58,6 +58,7 @@ __all__ = [
     "EgressPermission",
     "ExportFormat",
     "ExportPermission",
+    "HandoverLink",
     "LlmPermission",
     "LlmSpec",
     "Manifest",
@@ -85,6 +86,7 @@ __all__ = [
     "GrantSubject",
     "GrantSubjectKind",
     "RowScope",
+    "StepHandover",
     "TableAssignment",
     "Spec",
     "StoreColumn",
@@ -611,6 +613,32 @@ _OWNER_DEFAULT = (
 )
 
 
+class HandoverLink(_Model):
+    """Which field of the process gets the address of the entry, and the screen it opens."""
+
+    field: Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")]
+    screen: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,40}$")]
+
+
+class StepHandover(_Model):
+    """A confirmation that hands the entry over to a papaia Flow process (ADR-0113).
+
+    When ``step``, one of the ``confirm`` columns, gets its first value, the
+    gateway starts ``target`` as the person who confirmed, once, with the
+    values of the named columns. The mapping is reviewed with the release; an
+    app never names it in a call.
+    """
+
+    step: SqlIdent
+    target: EgressTarget
+    #: Names of the process and the column each one gets.
+    fields: Annotated[
+        dict[Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")], SqlIdent],
+        Field(max_length=50),
+    ] = Field(default_factory=dict)
+    link: HandoverLink | None = None
+
+
 class TableAssignment(_Model):
     """Entries of a table are assigned to a person who confirms them (ADR-0104).
 
@@ -623,12 +651,26 @@ class TableAssignment(_Model):
     confirm: tuple[SqlIdent, ...] = Field(min_length=1, max_length=16)
     #: Screen of the app that lists a person's own entries; tasks open it.
     screen: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,40}$")] | None = None
+    #: Confirmations that hand the entry over to a process (ADR-0113).
+    handover: tuple[StepHandover, ...] = Field(default=(), max_length=16)
 
     @field_validator("confirm")
     @classmethod
     def _unique_columns(cls, value: tuple[str, ...]) -> tuple[str, ...]:
         _unique(value, "confirmation column")
         return value
+
+    @model_validator(mode="after")
+    def _handover_on_steps(self) -> TableAssignment:
+        _unique((h.step for h in self.handover), "hand-over step")
+        foreign = sorted({h.step for h in self.handover} - set(self.confirm))
+        if foreign:
+            raise ValueError("a hand-over needs a confirmation column: " + ", ".join(foreign))
+        return self
+
+    def handover_of(self, step: str) -> StepHandover | None:
+        """The hand-over of one confirmation column, if it has one."""
+        return next((h for h in self.handover if h.step == step), None)
 
 
 class StoreTable(_Model):
@@ -653,6 +695,24 @@ class StoreTable(_Model):
         missing = set(self.assignment.confirm) - {c.name for c in self.columns}
         if missing:
             raise ValueError("unknown confirmation column(s): " + ", ".join(sorted(missing)))
+        kinds = {c.name: c.type for c in self.columns}
+        for handover in self.assignment.handover:
+            if kinds[handover.step] is not ColumnType.DATETIME:
+                # The time of the confirmation, not its photo, is what goes on.
+                raise ValueError(f"the hand-over step {handover.step!r} needs a datetime column")
+            unknown = sorted(set(handover.fields.values()) - set(kinds))
+            if unknown:
+                raise ValueError("unknown hand-over column(s): " + ", ".join(unknown))
+            files = sorted(
+                c
+                for c in handover.fields.values()
+                if kinds[c] in {ColumnType.ATTACHMENT, ColumnType.JSON}
+            )
+            if files:
+                # Flow takes text, numbers, dates and yes/no; the link leads to a photo.
+                raise ValueError(
+                    "attachment and JSON columns cannot be handed over: " + ", ".join(files)
+                )
         return self
 
     @field_validator("columns")
@@ -1111,6 +1171,20 @@ class Spec(_Model):
                 if missing:
                     raise ValueError(
                         "store permission references undeclared table(s): " + ", ".join(missing)
+                    )
+        flow = {
+            target
+            for permission in self.permissions
+            if isinstance(permission, EgressPermission) and permission.channel is EgressChannel.FLOW
+            for target in permission.targets
+        }
+        for table in self.store.tables:
+            for handover in () if table.assignment is None else table.assignment.handover:
+                # The hand-over is a start in Flow like any other: declared and reviewed.
+                if handover.target not in flow:
+                    raise ValueError(
+                        f"hand-over of {table.name}.{handover.step} needs the flow "
+                        f"target {handover.target!r} in an egress permission"
                     )
         # An answer that knows the company's entries must not leave the platform (ADR-0102).
         if any(isinstance(p, LlmPermission) and p.company_memory for p in self.permissions) and any(

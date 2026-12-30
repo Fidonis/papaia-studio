@@ -4436,7 +4436,8 @@ export interface paths {
          * Resolve Release
          * @description The current release of an app if the requesting user may see it.
          *
-         *     ``release`` is the release id the shell was started with; only the app's
+         *     ``release`` is the release id the shell was started with, or ``current`` for
+         *     a call of a workflow run that names only the app; only the app's
          *     current release resolves, so a promotion or rollback (which also bumps
          *     ``policy_version``) sends running shells to the new version. Owners always
          *     see their own app, also while it is private.

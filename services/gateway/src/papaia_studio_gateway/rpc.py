@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import functools
 import hashlib
 import json
 import logging
@@ -315,6 +316,7 @@ from papaia_studio_gateway.submissions import (
     SubmissionInputError,
     entry_link,
     flow_input,
+    step_key,
     submission_key,
 )
 from papaia_studio_gateway.token_exchange import (
@@ -649,6 +651,18 @@ class _FlowSubmit(_Process):
     id: Annotated[str, Field(pattern=_UUID)]
 
 
+class _StepSubmit(_Strict):
+    """Hands the confirmation of a step over once more (ADR-0113).
+
+    Target and fields are those the release declares for the step; an app names
+    neither.
+    """
+
+    table: Identifier
+    id: Annotated[str, Field(pattern=_UUID)]
+    step: Identifier
+
+
 class _FlowEntries(_Strict):
     target: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9:_.-]{0,127}$")]
     table: Identifier
@@ -696,6 +710,10 @@ TASK_DATA_CLASS = DataClass.PERSONAL
 _MAX_TASK_FIELDS = 64 * 1024
 #: What the shell's dialog calls the module a process runs in.
 FLOW_NAME: Final = "papaia Flow"
+#: Channel of a call a papaia Flow run makes as a person (ADR-0113), for the decision log.
+RUN_CHANNEL: Final = "flow"
+#: Release id the control plane answers with the release in force (ADR-0113).
+CURRENT_RELEASE: Final = "current"
 #: ``flow.runs``: runs answered at most, states read from Flow at the same time
 #: and seconds for all of them; what is missing then has the status ``unknown``.
 _MAX_RUNS: Final = 20
@@ -703,6 +721,9 @@ _RUN_READS: Final = 4
 _RUN_READS_SECONDS: Final = 10.0
 #: Seconds the start of a run waits for its entry in the person's list.
 _RUN_RECORD_SECONDS: Final = 3.0
+#: Entries one update hands over to the processes of their confirmations; the
+#: others keep their mark and go with ``flow.submit`` (ADR-0113).
+_MAX_STEP_HANDOVERS: Final = 10
 
 
 class _MediaRead(_Strict):
@@ -1240,9 +1261,17 @@ class RpcService:
 
     # ------------------------------------------------------------------ entry
     async def resolve(
-        self, session: Session, *, slug: str, release_id: str
+        self, session: Session, *, slug: str, release_id: str, current: bool = False
     ) -> tuple[ReleaseDocument, Manifest, Principal]:
-        """Resolve a visible release for the session's user (or raise ``not_found``)."""
+        """Resolve a visible release for the session's user (or raise ``not_found``).
+
+        ``current``: ``release_id`` may be :data:`CURRENT_RELEASE`, the release in
+        force. Only a call of a workflow run names no version (ADR-0113); the
+        shell always sends the release it was started with, so that a promotion
+        or rollback reaches it.
+        """
+        if release_id == CURRENT_RELEASE and not current:
+            raise RpcError.gateway(ErrorCode.NOT_FOUND, "release not resolvable")
         identity = session.identity
         principal = identity.principal(session.created_at)
         assertion = self._tokens.mint_principal_assertion(
@@ -1390,10 +1419,19 @@ class RpcService:
             raise RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after)
 
     async def _new_call(
-        self, session: Session, *, slug: str, version: str, app_id: str | None, method: str
+        self,
+        session: Session,
+        *,
+        slug: str,
+        version: str,
+        app_id: str | None,
+        method: str,
+        current: bool = False,
     ) -> _Call:
-        """Resolve the release and build the per-call state."""
-        release, manifest, principal = await self.resolve(session, slug=slug, release_id=version)
+        """Resolve the release and build the per-call state (``current`` as in :meth:`resolve`)."""
+        release, manifest, principal = await self.resolve(
+            session, slug=slug, release_id=version, current=current
+        )
         pseudonym = self._log.pseudonym(principal.tenant, principal.sub)
         if app_id is not None and app_id != release.app_id:
             # The shell is trusted to send its own state; a mismatch means a
@@ -1450,7 +1488,7 @@ class RpcService:
             await self._check_volume(call)
             call.frame = (
                 self._call_frame(call)
-                if call.channel == "assistant"
+                if call.channel in {"assistant", RUN_CHANNEL}
                 else await self._resolve_frame(call, frame_token)
             )
             call.label = call.frame.label
@@ -3714,6 +3752,63 @@ class RpcService:
     async def _store_assign(self, call: _Call, raw: dict[str, Any]) -> Any:
         """Give an entry to a person, or take it back (ADR-0104)."""
         params: _StoreAssign = self._parse(_StoreAssign, raw)
+        return await self._assign(call, params, raw)
+
+    async def run_assign(  # noqa: PLR0913 - the parts of one call of a workflow run
+        self,
+        session: Session,
+        *,
+        slug: str,
+        table: str,
+        entry: str,
+        person: str | None,
+        data_class: DataClass,
+    ) -> dict[str, Any]:
+        """``store.assign`` for a step of a papaia Flow run acting as a person (ADR-0113).
+
+        ``session`` is a transient session of the verified run token (never
+        stored). The release is the one in force for that person; the call takes
+        the decision, the grant ``assign``, the row scope, the rule against
+        writing down, the trail and the task of the driver exactly as the
+        console does. ``person`` is the subject Flow names people by, never a
+        reference of the app; ``data_class`` is the class of the run, which the
+        frame of the call starts from.
+        """
+        started = time.monotonic()
+        call = await self._new_call(
+            session,
+            slug=slug,
+            version=CURRENT_RELEASE,
+            app_id=None,
+            method="store.assign",
+            current=True,
+        )
+        call.channel = RUN_CHANNEL
+        raw: dict[str, Any] = {"table": table, "id": entry, "assignee": None}
+        call.audit = self._audit_target(call, "store.assign", raw)
+
+        async def body(call: _Call) -> dict[str, Any]:
+            await self._raise(call, Label(data_class))
+            params: _StoreAssign = self._parse(_StoreAssign, raw)
+            result: dict[str, Any] = await self._assign(call, params, raw, subject=person)
+            return result
+
+        answer: dict[str, Any] = await self._run(call, None, body, started)
+        return answer
+
+    async def _assign(
+        self,
+        call: _Call,
+        params: _StoreAssign,
+        raw: dict[str, Any],
+        *,
+        subject: str | None = None,
+    ) -> dict[str, Any]:
+        """The one way an entry is given to a person or taken back, from every channel.
+
+        ``subject`` names the person by their subject instead of ``params.assignee``
+        (a workflow run, which knows no references of the app).
+        """
         scope, table = self._store_table(call, params.table)
         call.detail = True
         await self._decide(call, scope)
@@ -3721,11 +3816,12 @@ class RpcService:
         if table is None:  # pragma: no cover - refused above
             raise error_for_reason(ReasonCode.UNDECLARED)
         person: AppPerson | None = None
-        if params.assignee is not None:
+        wanted = params.assignee if subject is None else _person_ref(call, subject)
+        if wanted is not None:
             # The reference names nobody by itself: the person must be in the
             # directory now and still be able to do the work.
-            for candidate in (await self._people(call, ref=params.assignee)).people:
-                if _person_ref(call, candidate.sub) == params.assignee:
+            for candidate in (await self._people(call, ref=wanted)).people:
+                if _person_ref(call, candidate.sub) == wanted:
                     person = candidate
             if person is None or not _may_take(table, call.release, person):
                 raise reason_error("assignee_unknown", ErrorCode.INVALID_PARAMS)
@@ -3858,6 +3954,16 @@ class RpcService:
                     }
                     for step in entry.trail
                 ],
+                **(
+                    {}
+                    if not entry.handovers
+                    else {
+                        "handovers": [
+                            _step_state(column, mark, me, call.now)
+                            for column, mark in sorted(entry.handovers.items())
+                        ]
+                    }
+                ),
             }
             for row_id in dict.fromkeys(params.ids)
             if (entry := found.get(row_id)) is not None
@@ -4232,6 +4338,7 @@ class RpcService:
         )
         store, table = await self._store_ready(call, table)
         label = await self._attachment_label(call, table, [params.set])
+        step = self._update_step(call, table, params.set)
         written = await self._store_write(
             call,
             store.update(
@@ -4242,12 +4349,77 @@ class RpcService:
                 values=params.set,
                 access=access,
                 label=label,
-                step=self._update_step(call, table, params.set),
+                step=step,
+                due=self._due_handovers(call, table, params.set, step),
             ),
         )
         await self._observe_write(call, store, table)
         call.result_size = written.count
-        return {"count": written.count}
+        if not written.due:
+            return {"count": written.count}
+        return {
+            "count": written.count,
+            "handovers": await self._hand_over_steps(call, table, written.due),
+        }
+
+    @staticmethod
+    def _due_handovers(
+        call: _Call, table: StoreTable, values: Mapping[str, Any], step: TrailStep | None
+    ) -> list[tuple[str, FlowMark]]:
+        """Marks of the confirmations this update gives that go on to a process (ADR-0113).
+
+        The store writes them only into rows assigned to the calling person whose
+        column was empty: whoever else fills the column starts nothing.
+        """
+        if table.assignment is None or step is None or step.kind != "confirmed":
+            return []
+        due: list[tuple[str, FlowMark]] = []
+        for column, value in values.items():
+            handover = table.assignment.handover_of(column)
+            if handover is not None and value is not None:
+                mark = FlowMark(
+                    "open", handover.target, call.now, by=call.principal.sub, since=call.now
+                )
+                due.append((column, mark))
+        return due
+
+    async def _hand_over_steps(
+        self, call: _Call, table: StoreTable, due: Mapping[str, tuple[str, ...]]
+    ) -> list[dict[str, Any]]:
+        """Start the processes of the confirmations just given; the update stands anyway.
+
+        A confirmation that is not handed over here keeps its ``open`` mark in the
+        row, and ``flow.submit`` with its step hands it over later.
+        """
+        answers: list[dict[str, Any]] = []
+        for row_id, columns in list(due.items())[:_MAX_STEP_HANDOVERS]:
+            for column in columns:
+                params = _StepSubmit(table=table.name, id=row_id, step=column)
+                try:
+                    answer: dict[str, Any] = await self._nested(
+                        call,
+                        "flow.submit",
+                        {"target": self._step_target(table, column)},
+                        # Nobody saw what goes to the process: in an app with a model,
+                        # the dialog of ``flow.submit`` asks, and the mark stays open.
+                        functools.partial(self._submit_step, params=params, confirmed=False),
+                    )
+                except RpcError as exc:
+                    answer = {
+                        "status": "open",
+                        "code": exc.code.value,
+                        "message_key": exc.message_key,
+                    }
+                except Exception:
+                    _LOG.exception("hand-over of a confirmation failed")
+                    answer = {"status": "unclear", "repeatable": True}
+                answers.append({"id": row_id, "step": column, **answer})
+        return answers
+
+    @staticmethod
+    def _step_target(table: StoreTable, column: str) -> str:
+        handover = None if table.assignment is None else table.assignment.handover_of(column)
+        return "" if handover is None else handover.target
 
     @staticmethod
     def _update_step(call: _Call, table: StoreTable, values: Mapping[str, Any]) -> TrailStep | None:
@@ -4758,7 +4930,12 @@ class RpcService:
             # Runs of other people are not readable from an app (STU-20-A5),
             # whatever Flow would show the person elsewhere.
             raise reason_error("flow_run_not_found", ErrorCode.NOT_FOUND)
-        await self._raise(call, _run_label(target))
+        await self._raise(
+            call,
+            _run_label(
+                target, noted=bool(run.notes), preset=call.bundle.parsed_preset().egress_max_class
+            ),
+        )
         return run.to_dict()
 
     async def _start_target(self, call: _Call, name: str) -> EgressTargetConfig:
@@ -4801,16 +4978,23 @@ class RpcService:
         items: list[dict[str, Any]] = []
         for record in records:
             run = states.get(record.run_id)
-            items.append(
-                {
-                    "run_id": record.run_id,
-                    "started_at": record.started_at.astimezone(UTC).isoformat(),
-                    "status": "unknown" if run is None else run.status,
-                    "decision": None if run is None else run.decision,
-                }
-            )
+            item: dict[str, Any] = {
+                "run_id": record.run_id,
+                "started_at": record.started_at.astimezone(UTC).isoformat(),
+                "status": "unknown" if run is None else run.status,
+                "decision": None if run is None else run.decision,
+            }
+            if run is not None and run.notes:
+                item["notes"] = dict(run.notes)
+            items.append(item)
         if items:
-            await self._raise(call, _run_label(target))
+            noted = any(run.notes for run in states.values())
+            await self._raise(
+                call,
+                _run_label(
+                    target, noted=noted, preset=call.bundle.parsed_preset().egress_max_class
+                ),
+            )
         call.rows = call.result_size = len(items)
         return {"items": items}
 
@@ -4951,15 +5135,58 @@ class RpcService:
 
     async def _flow_submit(self, call: _Call, raw: dict[str, Any]) -> Any:
         """Hand an entry over later, or once more after an answer that never came."""
+        if "step" in raw:
+            step: _StepSubmit = self._parse(_StepSubmit, raw)
+            return await self._submit_step(call, step, confirmed=False)
         params: _FlowSubmit = self._parse(_FlowSubmit, raw)
         return await self._submit(call, params, confirmed=False)
 
-    async def _own_row(self, call: _Call, params: _FlowSubmit) -> tuple[Scope, _OwnRow]:
-        """The rights of table and channel, and the row as only its creator reaches it."""
+    async def _submit_step(
+        self, call: _Call, params: _StepSubmit, *, confirmed: bool
+    ) -> dict[str, Any]:
+        """Hand the confirmation of one step over, at most once (ADR-0113).
+
+        Only the person who confirmed it does, while they still may confirm the
+        entry: the run is theirs, as Flow keeps keys per person.
+        """
+        _, table = self._store_table(call, params.table)
+        handover = (
+            None
+            if table is None or table.assignment is None
+            else table.assignment.handover_of(params.step)
+        )
+        if handover is None:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "this step hands nothing over")
+        link = (
+            None
+            if handover.link is None
+            else _EntryLink(field=handover.link.field, screen=handover.link.screen)
+        )
+        submit = _FlowSubmit(
+            table=params.table,
+            id=params.id,
+            target=handover.target,
+            fields=dict(handover.fields),
+            link=link,
+        )
+        return await self._submit(call, submit, confirmed=confirmed, step=params.step)
+
+    async def _own_row(
+        self, call: _Call, params: _FlowSubmit, step: str | None = None
+    ) -> tuple[Scope, _OwnRow]:
+        """The rights of table and channel, and the row as only its creator reaches it.
+
+        For the confirmation of ``step``: the row as whoever may confirm it reaches it;
+        the mark says whose confirmation it is.
+        """
         store_scope, table = self._store_table(call, params.table)
         call.detail = True
         await self._decide(call, store_scope, consume_rate=False)
-        call.table_access(table, TableOperation.INSERT)
+        if step is None:
+            call.table_access(table, TableOperation.INSERT)
+            access = RowAccess(call.clearance, call.principal.groups, owner_sub=call.principal.sub)
+        else:
+            access = call.table_access(table, TableOperation.UPDATE, [step])
         try:
             scope = Scope.egress(EgressChannel.FLOW, params.target)
         except ScopeError as exc:
@@ -4975,7 +5202,8 @@ class RpcService:
             tenant=call.principal.tenant,
             app_id=call.release.app_id,
             row_id=params.id,
-            access=RowAccess(call.clearance, call.principal.groups, owner_sub=call.principal.sub),
+            access=access,
+            step=step,
         )
 
     @staticmethod
@@ -5004,13 +5232,14 @@ class RpcService:
         await row.claim(ask)
         return True
 
-    async def _submit(
+    async def _submit(  # noqa: PLR0915 - one start, its checks and its marks
         self,
         call: _Call,
         params: _FlowSubmit,
         *,
         confirmed: bool,
         typed: Mapping[str, Any] | None = None,
+        step: str | None = None,
     ) -> dict[str, Any]:
         """Start the process of one stored row, at most once (ADR-0104).
 
@@ -5023,12 +5252,14 @@ class RpcService:
         If the row says something else by now, they have not seen what would go
         out: the mark remembers that, so every later attempt asks first.
         """
-        scope, row = await self._own_row(call, params)
+        scope, row = await self._own_row(call, params, step)
         table = row.table
         seen: list[RowClaim] = []
 
         def look(claim: RowClaim) -> None:
-            seen.append(claim)
+            # A confirmation is handed over by the person who gave it, and no one else.
+            if step is None or (claim.mark is not None and claim.mark.by == call.principal.sub):
+                seen.append(claim)
 
         mark = await row.claim(look)
         if not seen:
@@ -5087,6 +5318,7 @@ class RpcService:
         base_url, token = await self._flow_access(call, target)
         now = self._clock()
         repeat = False
+        seen_since = None if seen[0].mark is None else seen[0].mark.since
 
         def mark_sent(claim: RowClaim) -> FlowMark | None:
             nonlocal repeat
@@ -5094,11 +5326,23 @@ class RpcService:
             if not label.join(claim.label).flows_to(label):
                 # Changed to a higher class since it was decided on.
                 raise RpcError.gateway(ErrorCode.CONFLICT, "entry changed, retry")
+            if step is not None and (
+                before is None or before.by != call.principal.sub or before.since != seen_since
+            ):
+                # Confirmed again, or by somebody else, since the first look.
+                raise RpcError.gateway(ErrorCode.CONFLICT, "entry changed, retry")
             if before is None or before.state == "open":
                 if build(claim) != content:
                     raise RpcError.gateway(ErrorCode.CONFLICT, "entry changed, retry")
                 return FlowMark(
-                    "sent", params.target, now, first_at=now, input=content, ask=changed
+                    "sent",
+                    params.target,
+                    now,
+                    first_at=now,
+                    input=content,
+                    ask=changed,
+                    by=None if before is None else before.by,
+                    since=None if before is None else before.since,
                 )
             if (
                 before.state == "started"
@@ -5137,20 +5381,14 @@ class RpcService:
         key, so the first start may well have run. Only its check of the input,
         which comes after the key, tells.
         """
-        refused = FlowMark("open", mark.target, mark.at, ask=mark.ask)
+        refused = FlowMark("open", mark.target, mark.at, ask=mark.ask, by=mark.by, since=mark.since)
         try:
             result = await self._egress.deliver_flow(
                 target,
                 token=token,
                 payload=dict(mark.input or {}),
                 request_id=current_request_id(),
-                idempotency_key=submission_key(
-                    tenant=row.tenant,
-                    app_id=row.app_id,
-                    table=row.table.name,
-                    row_id=row.row_id,
-                    target=mark.target,
-                ),
+                idempotency_key=row.key(mark),
                 origin=origin_label(call.release.name, slug=call.release.slug),
                 base_url=base_url,
             )
@@ -5177,7 +5415,9 @@ class RpcService:
         if result.run_id is None:
             call.notes.append("flow_start_unclear")
             return _unclear(mark, mark.at, mark.target)
-        started = FlowMark("started", mark.target, mark.at, run_id=result.run_id)
+        started = FlowMark(
+            "started", mark.target, mark.at, run_id=result.run_id, by=mark.by, since=mark.since
+        )
         await row.settle(started)
         await self._record_run(call, mark.target, result.run_id)
         return _submitted(started)
@@ -5216,7 +5456,13 @@ class RpcService:
             try:
                 target = await self._start_target(call, params.target)
                 states = await self._run_states(call, target, own)
-                await self._raise(call, _run_label(target))
+                noted = any(run.notes for run in states.values())
+                await self._raise(
+                    call,
+                    _run_label(
+                        target, noted=noted, preset=call.bundle.parsed_preset().egress_max_class
+                    ),
+                )
             except RpcError as exc:
                 if exc.code is ErrorCode.SESSION_EXPIRED:
                     raise
@@ -5660,6 +5906,8 @@ class _OwnRow:
     app_id: str
     row_id: str
     access: RowAccess
+    #: The confirmation column whose hand-over this is (ADR-0113); ``None``: the row's own.
+    step: str | None = None
 
     async def claim(self, decide: Callable[[RowClaim], FlowMark | None]) -> FlowMark | None:
         return await self.store.claim_flow(
@@ -5669,6 +5917,7 @@ class _OwnRow:
             row_id=self.row_id,
             access=self.access,
             decide=decide,
+            step=self.step,
         )
 
     async def settle(self, mark: FlowMark) -> None:
@@ -5677,6 +5926,26 @@ class _OwnRow:
             app_id=self.app_id,
             table=self.table,
             row_id=self.row_id,
+            mark=mark,
+            step=self.step,
+        )
+
+    def key(self, mark: FlowMark) -> str:
+        """Flow's idempotency key of this hand-over."""
+        if self.step is None:
+            return submission_key(
+                tenant=self.tenant,
+                app_id=self.app_id,
+                table=self.table.name,
+                row_id=self.row_id,
+                target=mark.target,
+            )
+        return step_key(
+            tenant=self.tenant,
+            app_id=self.app_id,
+            table=self.table.name,
+            row_id=self.row_id,
+            step=self.step,
             mark=mark,
         )
 
@@ -5708,10 +5977,28 @@ def _entry_item(
     if not mine:
         return item | {"status": "submitted"}
     run = states.get(mark.run_id or "")
-    return item | {
+    item |= {
         "status": "unknown" if run is None else run.status,
         "decision": None if run is None else run.decision,
     }
+    if run is not None and run.notes:
+        item["notes"] = dict(run.notes)
+    return item
+
+
+def _step_state(column: str, mark: FlowMark, me: str, now: datetime) -> dict[str, Any]:
+    """The hand-over of one confirmation as the list of entries shows it (ADR-0113).
+
+    Whose confirmation it is says only "you" or "somebody else", like the trail;
+    the run itself Flow shows to the person who confirmed.
+    """
+    item: dict[str, Any] = {"step": column, "mine": mark.by == me}
+    if mark.state == "open":
+        return item | {"status": "open"}
+    item["at"] = mark.at.astimezone(UTC).isoformat()
+    if mark.state == "sent":
+        return item | _unclear(mark, now, mark.target)
+    return item | {"status": "submitted"}
 
 
 def _egress_refused(exc: EgressNotAllowedError) -> RpcError:
@@ -5749,15 +6036,25 @@ def _own_run(run: FlowRun, principal: Principal, target: EgressTargetConfig) -> 
     )
 
 
-def _run_label(target: EgressTargetConfig) -> Label:
+def _run_label(
+    target: EgressTargetConfig, *, noted: bool = False, preset: DataClass | None = None
+) -> Label:
     """Label of what the person's runs of a start target say: state, time and decision.
 
     The target's own ceiling is the class administrators approved for what
     goes into the workflow, and so for what became of it: the frame may still
     send the next request to this target, but no longer to a lower one. At
     least ``internal``, because it is about a person, and at most the class of a
-    Flow step, because no content comes back.
+    Flow step, because no content comes back. ``noted``: the answer carries the
+    run's notes (ADR-0113), which are content of the run; then the target's
+    ceiling holds without the cap. Without a ceiling it is ``preset``, the
+    installation's ``egress_max_class``: the most any target may receive, so
+    the frame can still send what the egress check would let through.
     """
+    if noted:
+        fallback = preset if preset is not None else DataClass.ordered()[-1]
+        ceiling = parse_data_class(target.max_class) if target.max_class else fallback
+        return Label.of_source(max(DataClass.INTERNAL, ceiling))
     ceiling = parse_data_class(target.max_class) if target.max_class else TASK_DATA_CLASS
     return Label.of_source(max(DataClass.INTERNAL, min(ceiling, TASK_DATA_CLASS)))
 
