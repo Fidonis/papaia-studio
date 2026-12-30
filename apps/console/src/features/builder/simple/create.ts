@@ -74,6 +74,8 @@ export interface CreateInput {
   readonly waste?: boolean;
   /** For the delivery-note template: every checked note goes on to a process (ADR-0104). */
   readonly handOver?: boolean;
+  /** For the delivery-note template: a booking proposal as an import file (ADR-0114). */
+  readonly booking?: boolean;
   /** "Request with approval": the app starts this process and shows the person's requests. */
   readonly process?: ProcessStart;
   /** Default name when the description is empty (the card's title). */
@@ -158,7 +160,7 @@ export function useCreateBlockApp(options: ManifestOptions | undefined, groups: 
 
   const startScreens = async (input: CreateInput, name: string): Promise<{ screens: Screens; notice: StartNotice }> => {
     if (input.template !== undefined) {
-      return { screens: fromRuntime(starterScreens(input.template, { title: name, locale, ...model, waste: input.waste === true, handOver: input.handOver === true })), notice: { source: "template", kind: input.template } };
+      return { screens: fromRuntime(starterScreens(input.template, { title: name, locale, ...model, waste: input.waste === true, handOver: input.handOver === true, booking: input.booking === true })), notice: { source: "template", kind: input.template } };
     }
     if (input.process !== undefined) return { screens: requestScreens(input.process, name), notice: { source: "starter", kind: "request" } };
     const neutral = (of: StarterKind, fields = input.fields): Screens =>

@@ -113,7 +113,7 @@ brings sources and the rights of the person asking. A process of Flow is closed 
   recording, a late text never reaches the app), `release02User.test.tsx` (the event comes before the
   sign-out), `homeScreen.test.tsx`.
 - Blocks and core: `knowledge.test.ts` (only the question, only on the press, the box empties; the
-  template validates and derives), fixtures `87-ask-unanswered` and `88-invalid-ask-unanswered`.
+  template validates and derives), fixtures `23-ask-unanswered` and `90-invalid-ask-unanswered`.
 - Phone suite (`tests/e2e/phone`, Chromium and WebKit): the linked manifest is read without a session;
   every screen of the driver orders template fits a phone of 320 px and 390 px.
 

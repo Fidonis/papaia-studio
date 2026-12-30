@@ -33,9 +33,18 @@ export type {
   DocumentField,
   DocumentInput,
   DocumentLimits,
+  DocumentRoutes,
   DocumentsBlock,
+  ExportFile,
   FieldFormat,
   FieldFormatKind,
+  FieldLookup,
+  FileColumn,
+  FileCondition,
+  FileDateFormat,
+  FileDelimiter,
+  FileEncoding,
+  FileLookup,
   FilterBlock,
   FilterControl,
   FilterDefault,
@@ -54,8 +63,11 @@ export type {
   ParamBinding,
   Period,
   AssignmentsBlock,
+  AcceptanceRoute,
   AssignmentStepDef,
   RequestsBlock,
+  RouteLimit,
+  RouteTone,
   TableRight,
   Screen,
   ScreenMode,
@@ -81,7 +93,7 @@ export type {
   WorkflowField,
   WorkflowFieldType,
 } from "./types.js";
-export { BLOCK_TYPES, CHECK_STATES, COLUMN_TYPES, DATA_CLASSES, DATE_RANGE_NAMES, FIELD_FORMAT_KINDS, LIMIT_STATES, PERIODS, WIDTHS } from "./types.js";
+export { BLOCK_TYPES, CHECK_STATES, COLUMN_TYPES, DATA_CLASSES, DATE_RANGE_NAMES, FIELD_FORMAT_KINDS, FILE_DATE_FORMATS, FILE_ENCODINGS, LIMIT_STATES, PERIODS, WIDTHS } from "./types.js";
 export { DISPLAY_REFUSED_BLOCKS, DISPLAY_REFUSED_OPTIONS, validateScreens } from "./validate.js";
 export { unfilledTables } from "./derive.js";
 export { foldPhrase } from "./phrases.js";
@@ -91,6 +103,8 @@ export type { DerivedPermission, ManifestSpecPart, StoreColumnSpec, StoreColumnT
 export { checkDangerousGoods } from "./checks/dangerous-goods.js";
 export { checkHazardousWaste } from "./checks/hazardous-waste.js";
 export { judge } from "./checks/limits.js";
+export { judgeRoutes } from "./checks/routes.js";
+export type { RouteCheck, RouteVerdict, RoutesResult } from "./checks/routes.js";
 export type { CheckInput, CheckResult, CheckSign, CheckState } from "./checks/engine.js";
 export { renderApp } from "./render/app.js";
 export type { AppHandle, EditorOptions, RenderOptions } from "./render/app.js";

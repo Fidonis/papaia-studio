@@ -342,6 +342,7 @@ REACHING = (
     "DocumentBlock",
     "DocumentCheck",
     "DocumentLimits",
+    "DocumentRoutes",
     "TableBlock",
     "WorkflowBlock",
     "AskBlock",
@@ -359,6 +360,7 @@ LOOKS = {
     "FormBlock.clearAfterSubmit",
     "FormBlock.offline",  # derived into spec.offline, compared there
     "DocumentLimits.title",
+    "DocumentRoutes.title",
     *(
         f"{b}.{f}"
         for b in (
@@ -375,6 +377,9 @@ LOOKS = {
     *(f"{b}.title" for b in ("ChecklistBlock", "AssignmentsBlock")),
     *(f"TableBlock.{f}" for f in ("columns", "search", "pageSize")),
     "TableBlock.export",  # a permission of the manifest
+    # An import file is that export; the source it looks values up in is a view or a tool of the
+    # manifest, and its calls are among the facts of the scope (ADR-0114).
+    "TableBlock.file",
     "TableBlock.editable",  # the grants of the table decide, and only whole tables are edited
     "WorkflowBlock.label",
     "WorkflowBlock.successMessage",
@@ -424,6 +429,13 @@ SCREEN_CHANGES: dict[str, dict[str, Any]] = {
     "DocumentLimits.rules": {"limits": {"rules": []}},
     "DocumentLimits.resultColumn": {"limits": {"rules": [], "resultColumn": "r"}},
     "DocumentLimits.reasonColumn": {"limits": {"rules": [], "reasonColumn": "r"}},
+    "DocumentBlock.routes": {"routes": {"routes": []}},
+    "DocumentRoutes.routes": {
+        "routes": {"routes": [{"name": "Recycling", "tone": "good", "limits": [{"field": "x"}]}]}
+    },
+    "DocumentRoutes.resultColumn": {"routes": {"routes": [], "resultColumn": "r"}},
+    "DocumentRoutes.routeColumn": {"routes": {"routes": [], "routeColumn": "r"}},
+    "DocumentRoutes.reasonColumn": {"routes": {"routes": [], "reasonColumn": "r"}},
     "TableBlock.source": {"source": "other_rows"},
     "TableBlock.action": {"action": {**_ACTION, "args": {"amount": {"field": "salary"}}}},
     "WorkflowBlock.target": {"target": "payroll"},

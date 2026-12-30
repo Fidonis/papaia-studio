@@ -9490,6 +9490,151 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.document.routeAdd",
+    "text": "Add route",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeDefault",
+    "text": "Route {n}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeDown",
+    "text": "Move route “{name}” down",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeLabel",
+    "text": "Acceptance route",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeLimitAdd",
+    "text": "Add limit",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeLimitField",
+    "text": "Value",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeLimitRemove",
+    "text": "Remove the limit of “{field}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeLimits",
+    "text": "Limits of “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeMax",
+    "text": "At most",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeMin",
+    "text": "At least",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeN",
+    "text": "Route {n}: {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeName",
+    "text": "Name of the route",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routePrice",
+    "text": "Price",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routePriceHint",
+    "text": "Shown as written, for example 48 EUR/t.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeReasonLabel",
+    "text": "Reasons for the route",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeRemove",
+    "text": "Remove route “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeResultLabel",
+    "text": "Result of the routes",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeTone",
+    "text": "Kind",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeTones.good",
+    "text": "Own route",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeTones.warn",
+    "text": "External route",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeUnit",
+    "text": "Unit: {unit}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeUp",
+    "text": "Move route “{name}” up",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routes",
+    "text": "Acceptance routes",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routesEmpty",
+    "text": "No routes yet: every result is “not decidable” until you add one.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routesHelp",
+    "text": "How is it checked?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routesHelpText",
+    "text": "The routes are checked from top to bottom. A route is ruled out by a confirmed value beyond one of its limits. A missing or unconfirmed value stops the check: the result stays “not decidable”. If no route fits, the result is “no route fits”. A person always decides on acceptance.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routesHint",
+    "text": "Checks routes in order and names the first one whose limits all hold.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routesOther",
+    "text": "Only one of limits and acceptance routes can be on.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routesTitle",
+    "text": "Name of the assessment",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.document.saveIntoHint",
     "text": "Every checked document becomes one new entry in this table.",
     "kind": "text"
@@ -12175,6 +12320,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templateBooking",
+    "text": "Booking proposal as a file for the business system",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templateGo",
     "text": "Use template",
     "kind": "text"
@@ -12192,6 +12342,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templateWaste",
     "text": "Also check for hazardous waste",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.acceptance",
+    "text": "Read the laboratory report of mineral waste and name the first acceptance route that fits. Comes with example limits that you replace.",
     "kind": "text"
   },
   {
@@ -12232,6 +12387,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templates.list",
     "text": "Keep and search stock with location and quantity.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.notes",
+    "text": "Dictate notes on site and file them to a customer and a site chosen from a list.",
     "kind": "text"
   },
   {

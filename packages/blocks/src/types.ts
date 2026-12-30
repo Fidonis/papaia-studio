@@ -200,9 +200,66 @@ export interface TableBlock {
   search?: boolean;
   editable?: boolean;
   export?: boolean;
+  /** A file for another system to import, made from the entries of the app table (ADR-0114). Needs `export`. */
+  file?: ExportFile;
   pageSize?: number;
   /** A row button that writes into a connection after the shell's confirmation (S-04). */
   action?: TableAction;
+}
+
+/** Separators of an import file. */
+export type FileDelimiter = ";" | "," | "\t" | "|";
+export type FileDateFormat = "dd.mm.yyyy" | "yyyy-mm-dd" | "dd/mm/yyyy" | "mm/dd/yyyy" | "yyyymmdd";
+/** `cp1252` is Windows-1252. */
+export type FileEncoding = "utf-8" | "utf-8-sig" | "cp1252";
+
+/** An entry goes into the file only when this column holds this value. */
+export interface FileCondition {
+  column: string;
+  value: DataScalar;
+}
+
+/** One column of the file: exactly one of `field`, `lookup` and `value`. */
+export interface FileColumn {
+  header: string;
+  /** Column of the table. */
+  field?: string;
+  /** Field of the row found by the file's `lookup`. */
+  lookup?: string;
+  /** The same text in every row. */
+  value?: string;
+  /** Replaces stored values; other values stay as they are. */
+  map?: Record<string, string>;
+}
+
+/** Finds one row of a source per entry, for example the order by its number. */
+export interface FileLookup {
+  source: string;
+  /** Field of the source rows that holds the value. */
+  field: string;
+  /** Column of the table with the value. */
+  column: string;
+}
+
+/** A file for another system to import (ADR-0114). */
+export interface ExportFile {
+  /** Text of the button. */
+  label: string;
+  filename?: string;
+  /** Only entries that meet every condition. */
+  only?: FileCondition[];
+  columns: FileColumn[];
+  /** Default `;`. */
+  delimiter?: FileDelimiter;
+  /** Default `,`. */
+  decimal?: "," | ".";
+  /** Default `dd.mm.yyyy`. */
+  dateFormat?: FileDateFormat;
+  /** Default `utf-8`. */
+  encoding?: FileEncoding;
+  /** First line with the headers; default true. */
+  header?: boolean;
+  lookup?: FileLookup;
 }
 
 /** An argument of a row action: a field of the row or a fixed value. */
@@ -397,6 +454,26 @@ export interface DocumentField {
   hint?: string;
   /** Another field of the block that holds the unit of this number. */
   unitColumn?: string;
+  /** Matches the value against the rows of a source; the person picks one (ADR-0114). */
+  lookup?: FieldLookup;
+}
+
+/**
+ * Matches what was read against the rows of a source. The person picks a
+ * suggestion; a value nobody picked stays visibly without a match. The rows
+ * never go to the model.
+ */
+export interface FieldLookup {
+  /** A data view, a reading tool or a table of the app. */
+  source: string;
+  /** Compared with what was read and shown; the column gets it from the chosen row. */
+  labelField: string;
+  /** Identifies a row, for example the customer number. */
+  keyField?: string;
+  /** Gets the key of the chosen row; empty while none is chosen. Needs `keyField`. */
+  keyColumn?: string;
+  /** Only rows whose `field` holds the key another lookup of the block puts into `column`. */
+  within?: { field: string; column: string };
 }
 
 /** The customer's own list: articles and their UN numbers. */
@@ -445,6 +522,43 @@ export interface DocumentLimits {
   reasonColumn?: string;
 }
 
+/** A limit of an acceptance route: the value lies between `min` and `max`, both included. */
+export interface RouteLimit {
+  /** Column of a number field of the block. */
+  field: string;
+  /** Highest value that still fits. */
+  max?: number;
+  /** Lowest value that still fits. */
+  min?: number;
+  /** Unit of `min` and `max`; needed as soon as the field has a `unitColumn`. Never converted. */
+  unit?: string;
+}
+
+/** Own routes are `good`; a route outside the company is `warn`. */
+export type RouteTone = "good" | "warn";
+
+/** One way a material can be accepted, with the limits it has to keep. */
+export interface AcceptanceRoute {
+  name: string;
+  tone: RouteTone;
+  /** A price the person sees with the route, as written ("38 EUR/t"). */
+  price?: string;
+  limits: RouteLimit[];
+}
+
+/** Routes looked at in order; the first one whose limits all hold is named (ADR-0112). */
+export interface DocumentRoutes {
+  title?: string;
+  /** Best route first. Without a route every result is undecided. */
+  routes: AcceptanceRoute[];
+  /** A choice column with good, warn, bad and undecided as options, or a text column. */
+  resultColumn?: string;
+  /** Text column that gets the name of the route found. */
+  routeColumn?: string;
+  /** Longtext column that gets the reasons. */
+  reasonColumn?: string;
+}
+
 /** What the block reads: pages, a dictated or typed text, or either. */
 export type DocumentInput = "document" | "text" | "both";
 
@@ -471,6 +585,8 @@ export interface DocumentBlock {
   /** Each kind once. */
   checks?: DocumentCheck[];
   limits?: DocumentLimits;
+  /** Acceptance routes checked in order; not together with `limits` (ADR-0112). */
+  routes?: DocumentRoutes;
   submitLabel?: string;
   successMessage?: string;
   /** Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). */
@@ -645,5 +761,9 @@ export const PERIODS: readonly Period[] = ["day", "week", "month", "quarter", "y
 export const DATE_RANGE_NAMES: readonly DateRangeName[] = ["today", "last_7_days", "last_30_days", "this_month", "this_quarter", "this_year"];
 
 export const FIELD_FORMAT_KINDS: readonly FieldFormatKind[] = ["number", "integer", "currency", "percent", "text"];
+
+export const FILE_DATE_FORMATS: readonly FileDateFormat[] = ["dd.mm.yyyy", "yyyy-mm-dd", "dd/mm/yyyy", "mm/dd/yyyy", "yyyymmdd"];
+
+export const FILE_ENCODINGS: readonly FileEncoding[] = ["utf-8", "utf-8-sig", "cp1252"];
 
 export const WIDTHS: readonly Width[] = ["full", "half", "third", "quarter"];

@@ -108,7 +108,7 @@ platform; never edit them by hand in a block app.
   format?, unit?, target?, better?: up|down, compare?: {field, period}, spark?: {field, period}}`,
   `chart {source, x, y?, aggregate, chart: bar|horizontal_bar|stacked_bar|line|area|pie|donut,
   title?, series?, dateGroup?, limit?, drill?}`,
-  `table {source, columns?: [{field, label?}], search?, editable?, export?, pageSize?}`,
+  `table {source, columns?: [{field, label?}], search?, editable?, export?, file?, pageSize?}`,
   `form {table, fields: [{column, label?, help?, default?}], submitLabel?, successMessage?,
   process?, offline?}`,
   `checklist {table, items, period: day|shift|none, notes?}` (its table has the columns `item`
@@ -125,12 +125,14 @@ platform; never edit them by hand in a block app.
   and shows its state; `requests {target, title?}` lists the person's own requests with date and
   state. `target` is one of the "processes" of the request, and the fields belong to the process:
   the author takes them over in the builder. Use both together for a form with approval.
-- `document {model, table, fields: [{column, label?, hint?, unitColumn?}], title?, input?:
+- `document {model, table, fields: [{column, label?, hint?, unitColumn?, lookup?}], title?, input?:
   document|text|both, maxPages?: 1..8, pageColumn?, morePageColumns?, textColumn?,
   checks?: [{kind: dangerous_goods|hazardous_waste, resultColumn?, signsColumn?,
   articles?: {table, articleColumn, unColumn}}],
   limits?: {title?, rules: [{field, op: eq|gte|lte|gt|lt, value, unit?, tone: good|warn|bad,
-  text}], resultColumn?, reasonColumn?}, submitLabel?, successMessage?}` reads a photographed
+  text}], resultColumn?, reasonColumn?}, routes?: {title?, routes: [{name, tone: good|warn,
+  price?, limits: [{field, max?, min?, unit?}]}], resultColumn?, routeColumn?, reasonColumn?},
+  submitLabel?, successMessage?}` reads a photographed
   document, a PDF or (`input`) a dictated or typed text into the columns of an app table; the
   person compares and corrects before it is saved. `model` is one of the "image models" of the
   request. `pageColumn` (photo, not for `text`) keeps the first page and
@@ -144,7 +146,23 @@ platform; never edit them by hand in a block app.
   first matching rule decides; its `resultColumn` is a `choice` with `good`, `warn`, `bad`,
   `undecided`. Take only limits the author names, never one you know or guess. Without named limits
   leave `rules` empty. A number with a printed unit gets `unitColumn` (another field) and its rules
-  the same `unit`; a good result needs a rule with `tone: good`.
+  the same `unit`; a good result needs a rule with `tone: good`. `routes` (never with `limits`)
+  are acceptance routes in order, best first: the first route whose limits all hold is named,
+  `tone: good` for an own route, `warn` for one outside the company with an optional `price` text;
+  `max` and `min` are included, `resultColumn` is as for limits and `routeColumn` a `text`. Take
+  only routes and values the author names.
+- `lookup: {source, labelField, keyField?, keyColumn?, within?: {field, column}}` of a text field
+  of a `document` matches what was read against the rows of a source (customers, sites, orders):
+  the person picks a suggestion, an unknown value stays without a match. `keyColumn` (text) gets
+  the key of the picked row; `within` narrows the rows to the key another lookup of the block
+  puts into `column`. The rows never go to the model.
+- `file: {label, columns: [{header, field?|lookup?|value?, map?}], only?: [{column, value}],
+  delimiter?: ";"|","|"\\t"|"|", decimal?: ","|".", dateFormat?: dd.mm.yyyy|yyyy-mm-dd|dd/mm/yyyy|
+  mm/dd/yyyy|yyyymmdd, encoding?: utf-8|utf-8-sig|cp1252, header?, filename?, lookup?: {source,
+  field, column}}` of a `table` with `export: true` on an app table writes an import file for
+  another system: only entries that meet `only`, each column one of a column, a field of the row
+  found by `lookup` or a fixed text, `map` replaces stored values (for example a check result by a
+  mark).
 - `process: {target, fields: [{name, column}], link?}` of a form or a `document` hands every
   saved entry over to a process: `name` is a field of the process, `column` one of the table (never
   a photo), `link` a text field of the process that gets the address of the entry.

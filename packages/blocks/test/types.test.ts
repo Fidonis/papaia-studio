@@ -16,6 +16,8 @@ import {
   PERIODS,
   WIDTHS,
   FIELD_FORMAT_KINDS,
+  FILE_DATE_FORMATS,
+  FILE_ENCODINGS,
   type Display,
   type FieldFormat,
   type FilterBlock,
@@ -37,8 +39,16 @@ import {
   type DocumentBlock,
   type DocumentCheck,
   type DocumentLimits,
+  type DocumentRoutes,
+  type AcceptanceRoute,
+  type RouteLimit,
   type LimitRule,
   type DocumentField,
+  type ExportFile,
+  type FieldLookup,
+  type FileColumn,
+  type FileCondition,
+  type FileLookup,
   type DocumentsBlock,
   type PageBlock,
   type ToolSource,
@@ -127,10 +137,13 @@ const CASES: [string, Schema, Record<string, string>][] = [
   [
     "DocumentBlock",
     def("DocumentBlock"),
-    { id: "required", type: "required", width: "optional", title: "optional", model: "required", table: "required", fields: "required", maxPages: "optional", pageColumn: "optional", morePageColumns: "optional", process: "optional", textColumn: "optional", input: "optional", checks: "optional", limits: "optional", submitLabel: "optional", successMessage: "optional" } satisfies Keys<DocumentBlock>,
+    { id: "required", type: "required", width: "optional", title: "optional", model: "required", table: "required", fields: "required", maxPages: "optional", pageColumn: "optional", morePageColumns: "optional", process: "optional", textColumn: "optional", input: "optional", checks: "optional", limits: "optional", routes: "optional", submitLabel: "optional", successMessage: "optional" } satisfies Keys<DocumentBlock>,
   ],
-  ["DocumentField", items(def("DocumentBlock"), "fields"), { column: "required", label: "optional", hint: "optional", unitColumn: "optional" } satisfies Keys<DocumentField>],
+  ["DocumentField", items(def("DocumentBlock"), "fields"), { column: "required", label: "optional", hint: "optional", unitColumn: "optional", lookup: "optional" } satisfies Keys<DocumentField>],
   ["DocumentLimits", def("DocumentLimits"), { title: "optional", rules: "required", resultColumn: "optional", reasonColumn: "optional" } satisfies Keys<DocumentLimits>],
+  ["DocumentRoutes", def("DocumentRoutes"), { title: "optional", routes: "required", resultColumn: "optional", routeColumn: "optional", reasonColumn: "optional" } satisfies Keys<DocumentRoutes>],
+  ["AcceptanceRoute", items(def("DocumentRoutes"), "routes"), { name: "required", tone: "required", price: "optional", limits: "required" } satisfies Keys<AcceptanceRoute>],
+  ["RouteLimit", items(items(def("DocumentRoutes"), "routes"), "limits"), { field: "required", max: "optional", min: "optional", unit: "optional" } satisfies Keys<RouteLimit>],
   ["LimitRule", items(def("DocumentLimits"), "rules"), { field: "required", op: "required", value: "required", unit: "optional", tone: "required", text: "required" } satisfies Keys<LimitRule>],
   ["DocumentCheck", def("DocumentCheck"), { kind: "required", resultColumn: "optional", signsColumn: "optional", articles: "optional" } satisfies Keys<DocumentCheck>],
   ["DocumentArticles", prop(def("DocumentCheck"), "articles"), { table: "required", articleColumn: "required", unColumn: "required" } satisfies Keys<DocumentArticles>],
@@ -167,10 +180,20 @@ const CASES: [string, Schema, Record<string, string>][] = [
       search: "optional",
       editable: "optional",
       export: "optional",
+      file: "optional",
       pageSize: "optional",
       action: "optional",
     } satisfies Keys<TableBlock>,
   ],
+  [
+    "ExportFile",
+    prop(def("TableBlock"), "file"),
+    { label: "required", filename: "optional", only: "optional", columns: "required", delimiter: "optional", decimal: "optional", dateFormat: "optional", encoding: "optional", header: "optional", lookup: "optional" } satisfies Keys<ExportFile>,
+  ],
+  ["FileColumn", items(prop(def("TableBlock"), "file"), "columns"), { header: "required", field: "optional", lookup: "optional", value: "optional", map: "optional" } satisfies Keys<FileColumn>],
+  ["FileCondition", items(prop(def("TableBlock"), "file"), "only"), { column: "required", value: "required" } satisfies Keys<FileCondition>],
+  ["FileLookup", prop(prop(def("TableBlock"), "file"), "lookup"), { source: "required", field: "required", column: "required" } satisfies Keys<FileLookup>],
+  ["FieldLookup", prop(items(def("DocumentBlock"), "fields"), "lookup"), { source: "required", labelField: "required", keyField: "optional", keyColumn: "optional", within: "optional" } satisfies Keys<FieldLookup>],
   [
     "TableAction",
     at((def("TableBlock")["properties"] as Record<string, Schema | undefined>)["action"], "action"),
@@ -255,6 +278,11 @@ describe("types match screens.v1.json", () => {
     expect(enumOf(prop(chart, "chart"))).toEqual(["bar", "line", "pie", "area", "donut", "stacked_bar", "horizontal_bar"] satisfies ChartBlock["chart"][]);
     expect(enumOf(prop(chart, "aggregate"))).toEqual(["count", "sum", "avg"] satisfies ChartBlock["aggregate"][]);
     expect(enumOf(def("Period"))).toEqual([...PERIODS]);
+    const file = prop(def("TableBlock"), "file");
+    expect(enumOf(prop(file, "delimiter"))).toEqual([";", ",", "\t", "|"] satisfies ExportFile["delimiter"][]);
+    expect(enumOf(prop(file, "decimal"))).toEqual([",", "."] satisfies ExportFile["decimal"][]);
+    expect(enumOf(prop(file, "dateFormat"))).toEqual([...FILE_DATE_FORMATS]);
+    expect(enumOf(prop(file, "encoding"))).toEqual([...FILE_ENCODINGS]);
     expect(enumOf(prop(kpi, "better"))).toEqual(["up", "down"] satisfies KpiBlock["better"][]);
     expect(enumOf(prop(items(def("FilterBlock"), "fields"), "control"))).toEqual(["select", "multi", "daterange", "search"] satisfies FilterField["control"][]);
     const rule = items(def("StatusBlock"), "rules");

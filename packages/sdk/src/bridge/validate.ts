@@ -46,7 +46,7 @@ export const LIMITS = {
   mediaEdgeMin: 640,
   mediaEdgeMax: 4096,
   documentPages: 8,
-  documentFields: 40,
+  documentFields: 56,
   documentOptions: 50,
   documentText: 12_000,
   listenSeconds: 60,
