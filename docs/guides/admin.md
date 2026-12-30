@@ -208,9 +208,9 @@ for it yet.
   more people see more. The API call is `DELETE /api/v1/config/clearances/{name}`; it only
   proposes the removal.
 
-## App catalog sources
+## App catalogs
 
-Administration → Catalog sources. People take ready-made apps over from catalogs as private drafts
+Administration → App catalogs. People take ready-made apps over from catalogs as private drafts
 ([ADR-0116](../adr/0116-app-catalogs-pinned-bundles-taken-over-as-drafts.md)). The catalog "Fidonis
 Mikro-Apps" ships with Studio and is always available. Further catalogs are documents of the
 collection `app-catalogs`: `PUT /api/v1/config/app-catalogs/{name}` with
@@ -220,7 +220,7 @@ collection `app-catalogs`: `PUT /api/v1/config/app-catalogs/{name}` with
 - Adding, changing and removing a source takes effect only after an approval, by a second
   administrator while the four-eyes setting is on, exactly like clearances; removal is
   `DELETE /api/v1/config/app-catalogs/{name}` and only proposes it. Apps already taken over stay.
-- This release keeps and lists configured sources but does not fetch them yet; people see them as
+- This release keeps and lists configured app catalogs but does not fetch them yet; people see them as
   "loaded in a later version". Only the built-in catalog can be taken over from.
 - Nothing of a catalog runs before the checks: a bundle must match the SHA-256 its index pins,
   stay within the upload limits (10 MiB compressed, 25 MiB unpacked, 500 files) and ask for no more

@@ -681,12 +681,12 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.add",
-    "text": "New source",
+    "text": "New app catalog",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.addTitle",
-    "text": "New catalog source",
+    "text": "Add an entry",
     "kind": "title"
   },
   {
@@ -696,7 +696,7 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.caption",
-    "text": "Catalog sources",
+    "text": "App catalogs",
     "kind": "text"
   },
   {
@@ -711,27 +711,27 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.editTitle",
-    "text": "Change catalog source “{name}”",
+    "text": "Change “{name}”",
     "kind": "title"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.empty",
-    "text": "People only see the catalog that comes with Studio.",
+    "text": "People only see the app catalog that comes with Studio.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.emptyTitle",
-    "text": "No further sources",
+    "text": "Nothing added yet",
     "kind": "title"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.formIntro",
-    "text": "The source takes effect only after an approval.",
+    "text": "The app catalog takes effect only after an approval.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.helpBuiltin",
-    "text": "The catalog “Fidonis Mikro-Apps” comes with Studio and is always there. Add further catalogs with an https address here.",
+    "text": "The catalog “Fidonis Mikro-Apps” comes with Studio and is always there. Add further app catalogs with an https address here.",
     "kind": "text"
   },
   {
@@ -741,12 +741,12 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.helpFourEyes",
-    "text": "New, changed and removed sources take effect only after an approval, by a second person while the four-eyes principle is on.",
+    "text": "New, changed and removed app catalogs take effect only after an approval, by a second person while the four-eyes principle is on.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.helpToggle",
-    "text": "How do catalog sources work?",
+    "text": "How do app catalogs work?",
     "kind": "text"
   },
   {
@@ -786,7 +786,7 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.pendingCaption",
-    "text": "Proposed changes to catalog sources",
+    "text": "Proposed changes to app catalogs",
     "kind": "text"
   },
   {
@@ -856,7 +856,7 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.removeTitle",
-    "text": "Remove catalog source “{name}”?",
+    "text": "Remove “{name}”?",
     "kind": "title"
   },
   {
@@ -886,22 +886,22 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.title",
-    "text": "Catalog sources",
+    "text": "App catalogs",
     "kind": "title"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.url",
-    "text": "Catalog address",
+    "text": "Address",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.urlHint",
-    "text": "https address of the file index.json, without credentials.",
+    "text": "https address of the app catalog's index file, without credentials.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.urlInvalid",
-    "text": "Enter an https address that ends in index.json.",
+    "text": "Enter the https address of the index file.",
     "kind": "text"
   },
   {
@@ -7386,12 +7386,12 @@
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.empty",
-    "text": "No catalog is set up.",
+    "text": "No app catalog is set up.",
     "kind": "text"
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.emptyTitle",
-    "text": "No catalog",
+    "text": "Nothing set up",
     "kind": "title"
   },
   {
@@ -7421,7 +7421,7 @@
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.needs.connector",
-    "text": "reads through “{name}” ({tools})",
+    "text": "reads through “{name}” (functions: {functions})",
     "kind": "text"
   },
   {
@@ -7501,7 +7501,7 @@
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.origin.title",
-    "text": "Origin",
+    "text": "Taken-over app",
     "kind": "title"
   },
   {
@@ -7511,12 +7511,12 @@
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.origin.updateHint",
-    "text": "The update becomes a new state of the draft. Under “Versions” you see every change and restore your own adaptations.",
+    "text": "The upgrade becomes a new state of the draft. Under “Versions” you see every change and restore your own adaptations.",
     "kind": "text"
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.origin.updated",
-    "text": "The update is in the draft. The check ran again.",
+    "text": "The upgrade is in the draft. The check ran again.",
     "kind": "text"
   },
   {
@@ -7581,7 +7581,7 @@
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.updateAvailable",
-    "text": "Update available",
+    "text": "Upgrade available",
     "kind": "text"
   },
   {

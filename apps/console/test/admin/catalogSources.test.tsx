@@ -56,11 +56,11 @@ describe("the form of a catalog source", () => {
 describe("catalog sources", () => {
   it("lists the sources and what waits, without accessibility violations", async () => {
     const { container } = open({ "GET /api/v1/config-changes": { items: [change("c-1", "beta")], next_page_token: null } });
-    const table = await screen.findByRole("table", { name: "Catalog sources" });
+    const table = await screen.findByRole("table", { name: "App catalogs" });
     const row = await within(table).findByRole("row", { name: /acme/u });
     expect(row).toHaveTextContent("https://apps.example.com/index.json");
     expect(row).toHaveTextContent("Acme Apps");
-    expect(await screen.findByRole("table", { name: "Proposed changes to catalog sources" })).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "Proposed changes to app catalogs" })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 

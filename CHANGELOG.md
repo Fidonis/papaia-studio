@@ -32,10 +32,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   search and a filter by area. "Take over" imports the app as a new private draft of the person through the upload
   checks (ADR-0038): the bundle must match the SHA-256 its `index.json` pins and may ask for no more than its card shows.
   The origin (catalog, app, version, hash) is kept and shown on the app's overview and on the review page as
-  "unchanged" or "adapted"; a newer catalog version shows "Update available" and is applied only on request, as one
+  "unchanged" or "adapted"; a newer catalog version shows "Upgrade available" and is applied only on request, as one
   draft commit with its diff. Studio ships the catalog "Fidonis Mikro-Apps" with ten apps built from the starters
   (`templates/app-catalog`, built by `templates/scripts/app_catalog.py`, checked for staleness by the template check).
-  Administrators propose further https sources under Administration -> Catalog sources with four eyes, like clearances
+  Administrators propose further https app catalogs under Administration -> App catalogs with four eyes, like clearances
   (collection `app-catalogs`); this release lists them but does not fetch them yet. New routes `GET /app-catalog`,
   `POST /app-catalog/{catalog}/apps/{entry}:install`, `GET /apps/{id}/catalog-origin` and
   `POST /apps/{id}/catalog-origin:update`; migration 0039 (ADR-0116).

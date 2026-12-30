@@ -17,7 +17,7 @@ const PERSONAL_OR_HIGHER = new Set(["personal", "employee", "confidential", "spe
 export function needsOf(r: CatalogRequirements): Need[] {
   const needs: Need[] = [];
   for (const process of r.flow) needs.push({ key: "appCatalog.needs.flow", values: { name: process } });
-  for (const [connector, tools] of Object.entries(r.connectors)) needs.push({ key: "appCatalog.needs.connector", values: { name: connector, tools: tools.join(", ") } });
+  for (const [connector, tools] of Object.entries(r.connectors)) needs.push({ key: "appCatalog.needs.connector", values: { name: connector, functions: tools.join(", ") } });
   for (const view of r.views) needs.push({ key: "appCatalog.needs.view", values: { name: view } });
   if (r.models.length > 0) needs.push({ key: "appCatalog.needs.model" });
   if (r.personal_data || r.data_classes.some((c) => PERSONAL_OR_HIGHER.has(c))) needs.push({ key: "appCatalog.needs.personal" });

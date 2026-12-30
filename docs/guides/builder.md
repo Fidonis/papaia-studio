@@ -98,16 +98,16 @@ catalog "Fidonis Mikro-Apps": acceptance of mineral waste, delivery note with bo
 by voice, orders for drivers, help at the terminal, defect report, visitor registration, leave
 request with approval (a papaia Flow process), a key-figure dashboard and goods receipt.
 
-- Each card says who made the app, its version and what it needs in plain words: a Flow process, a
-  connector, a language model, personal data, photos or speech.
+- Each card says who made the app, its version and what it needs in plain words: a Flow process, an
+  integration, a model, personal data, photos or speech.
 - **Take over** makes the app a private draft that belongs to you and your team. Its files are
   exactly the catalog's (pinned by a checksum) and go through every check, like an upload. The page
-  shows the result; on the app's page you adapt, share and submit it as usual. An app that needs a
-  connector or a Flow process your installation lacks is still taken over; the check report names
+  shows the result; on the app's page you adapt, share and submit it as usual. An app that needs an
+  integration or a Flow process your installation lacks is still taken over; the check report names
   what is missing.
 - The app's overview and the review page show its origin: catalog, version and whether the shown
   version is unchanged or adapted.
-- When the catalog has a newer version, the card and the app's overview say **Update available**.
+- When the catalog has a newer version, the card and the app's overview say **Upgrade available**.
   Applying it is your decision: it becomes one new state of the draft, every check runs again and
   **Versions** shows the change; your own adaptations can be restored from there. Name, team and
   sharing of the app stay as they are.

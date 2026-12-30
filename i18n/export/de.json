@@ -681,12 +681,12 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.add",
-    "text": "Neue Quelle",
+    "text": "Neuer App-Katalog",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.addTitle",
-    "text": "Neue Katalogquelle",
+    "text": "Neuer App-Katalog",
     "kind": "title"
   },
   {
@@ -696,7 +696,7 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.caption",
-    "text": "Katalogquellen",
+    "text": "App-Kataloge",
     "kind": "text"
   },
   {
@@ -711,27 +711,27 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.editTitle",
-    "text": "Katalogquelle „{name}“ ändern",
+    "text": "App-Katalog „{name}“ ändern",
     "kind": "title"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.empty",
-    "text": "Personen sehen nur den Katalog, der zu Studio gehört.",
+    "text": "Personen sehen nur den App-Katalog, der zu Studio gehört.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.emptyTitle",
-    "text": "Keine weiteren Quellen",
+    "text": "Keine weiteren App-Kataloge",
     "kind": "title"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.formIntro",
-    "text": "Die Quelle wird erst nach einer Freigabe wirksam.",
+    "text": "Der App-Katalog wird erst nach einer Freigabe wirksam.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.helpBuiltin",
-    "text": "Der Katalog „Fidonis Mikro-Apps“ gehört zu Studio und ist immer da. Hier tragen Sie weitere Kataloge mit https-Adresse ein.",
+    "text": "Der Katalog „Fidonis Mikro-Apps“ gehört zu Studio und ist immer da. Hier tragen Sie weitere App-Kataloge mit https-Adresse ein.",
     "kind": "text"
   },
   {
@@ -741,12 +741,12 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.helpFourEyes",
-    "text": "Neue, geänderte und entfernte Quellen werden erst nach einer Freigabe wirksam, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
+    "text": "Neue, geänderte und entfernte App-Kataloge werden erst nach einer Freigabe wirksam, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.helpToggle",
-    "text": "Wie wirken Katalogquellen?",
+    "text": "Wie wirken App-Kataloge?",
     "kind": "text"
   },
   {
@@ -786,7 +786,7 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.pendingCaption",
-    "text": "Vorgeschlagene Änderungen an Katalogquellen",
+    "text": "Vorgeschlagene Änderungen an App-Katalogen",
     "kind": "text"
   },
   {
@@ -856,7 +856,7 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.removeTitle",
-    "text": "Katalogquelle „{name}“ entfernen?",
+    "text": "App-Katalog „{name}“ entfernen?",
     "kind": "title"
   },
   {
@@ -886,22 +886,22 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.title",
-    "text": "Katalogquellen",
+    "text": "App-Kataloge",
     "kind": "title"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.url",
-    "text": "Adresse des Katalogs",
+    "text": "Adresse",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.urlHint",
-    "text": "https-Adresse der Datei index.json, ohne Zugangsdaten.",
+    "text": "https-Adresse der Indexdatei des App-Katalogs, ohne Zugangsdaten.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.urlInvalid",
-    "text": "Bitte eine https-Adresse angeben, die auf index.json endet.",
+    "text": "Bitte die https-Adresse der Indexdatei angeben.",
     "kind": "text"
   },
   {
@@ -7386,12 +7386,12 @@
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.empty",
-    "text": "Es ist kein Katalog eingerichtet.",
+    "text": "Es ist kein App-Katalog eingerichtet.",
     "kind": "text"
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.emptyTitle",
-    "text": "Kein Katalog",
+    "text": "Nichts eingerichtet",
     "kind": "title"
   },
   {
@@ -7421,7 +7421,7 @@
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.needs.connector",
-    "text": "liest über „{name}“ ({tools})",
+    "text": "liest über „{name}“ (Funktionen: {functions})",
     "kind": "text"
   },
   {
@@ -7501,7 +7501,7 @@
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.origin.title",
-    "text": "Herkunft",
+    "text": "Übernommene App",
     "kind": "title"
   },
   {
@@ -7511,12 +7511,12 @@
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.origin.updateHint",
-    "text": "Das Update wird ein neuer Stand des Entwurfs. Unter „Versionen“ sehen Sie jede Änderung; eigene Anpassungen stellen Sie dort wieder her.",
+    "text": "Das Upgrade wird ein neuer Stand des Entwurfs. Unter „Versionen“ sehen Sie jede Änderung; eigene Anpassungen stellen Sie dort wieder her.",
     "kind": "text"
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.origin.updated",
-    "text": "Das Update ist im Entwurf. Die Prüfung lief erneut.",
+    "text": "Das Upgrade ist im Entwurf. Die Prüfung lief erneut.",
     "kind": "text"
   },
   {
@@ -7581,7 +7581,7 @@
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.updateAvailable",
-    "text": "Update verfügbar",
+    "text": "Upgrade verfügbar",
     "kind": "text"
   },
   {

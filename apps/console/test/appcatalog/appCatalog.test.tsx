@@ -54,7 +54,7 @@ function open(routes: Record<string, unknown> = {}) {
 
 describe("needs in plain words", () => {
   it("names Flow processes, personal data and models", () => {
-    const keys = needsOf({ ...NONE, flow: ["leave-request"], models: ["default"], personal_data: true } as never).map((n) => n.key);
+    const keys = needsOf({ ...NONE, flow: ["leave-request"], models: ["default"], personal_data: true }).map((n) => n.key);
     expect(keys).toEqual(["appCatalog.needs.flow", "appCatalog.needs.model", "appCatalog.needs.personal"]);
   });
 
@@ -80,7 +80,7 @@ describe("the catalog page", () => {
     expect(card).toHaveTextContent("uses the Flow process “leave-request”");
     expect(card).toHaveTextContent("personal data");
     expect(within(card).getByRole("link", { name: /Taken over as “Urlaub Team Nord”/u })).toHaveAttribute("href", "/apps/a-1");
-    expect(card).toHaveTextContent("Update available");
+    expect(card).toHaveTextContent("Upgrade available");
     expect(screen.getByText("Studio loads catalogs from other addresses in a later version.")).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
