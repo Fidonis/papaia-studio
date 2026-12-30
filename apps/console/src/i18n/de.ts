@@ -44,7 +44,7 @@ const base = {
     page: {
       title: "Diese Seite ließ sich nicht anzeigen",
       what: "Beim Anzeigen dieser Seite ist ein Fehler aufgetreten.",
-      todo: "Laden Sie die Seite neu. Hilft das nicht, gehen Sie zur Übersicht und nennen Sie Ihrer Ansprechstelle den Support-Code.",
+      todo: "Laden Sie die Seite neu. Hilft das nicht, gehen Sie zur Übersicht und nennen Sie Ihrer Ansprechstelle die Kennung.",
       reload: "Neu laden",
       overview: "Zur Übersicht",
       details: "Technische Angaben",

@@ -58,7 +58,7 @@ describe("route error page", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Diese Seite ließ sich nicht anzeigen" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Neu laden" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Zur Übersicht" })).toHaveAttribute("href", "/");
-    expect(screen.getByText(/Support-Code|Referenz/u)).toBeInTheDocument();
+    expect(container.querySelector("[data-pk-part='id']")?.textContent).toMatch(/^Kennung: /u);
     // No router default, no stack trace; the message only inside the closed disclosure.
     expect(screen.queryByText(/Unexpected Application Error/u)).toBeNull();
     expect(container.textContent).not.toMatch(/\bat \w+ \(/u);

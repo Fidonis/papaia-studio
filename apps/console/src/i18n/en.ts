@@ -40,8 +40,8 @@ const base = {
   errors: {
     page: {
       title: "This page could not be shown",
-      what: "An error occurred while showing this page.",
-      todo: "Reload the page. If that does not help, go to the overview and give your contact the support code.",
+      what: "Something went wrong while showing this page.",
+      todo: "Reload the page. If that does not help, go to the overview and give your contact the reference.",
       reload: "Reload",
       overview: "Go to the overview",
       details: "Technical details",

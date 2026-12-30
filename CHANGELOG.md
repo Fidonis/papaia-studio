@@ -93,7 +93,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The tour reaches the catalog:** the catalog page kept its pages under the same cache entry as the overview's
   catalog section and failed with "Unexpected Application Error" when the tour opened it from the overview.
 - **A page that fails shows a plain error page:** instead of the router's English page with a stack trace, the console
-  says what happened in the person's language and offers "Neu laden", "Zur Übersicht" and a support code; the
+  says what happened in the person's language and offers "Neu laden", "Zur Übersicht" and a reference; the
   technical message stays behind "Technische Angaben".
 
 ## [0.3.0] - 2026-12-29

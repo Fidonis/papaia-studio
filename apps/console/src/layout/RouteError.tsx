@@ -2,7 +2,7 @@
  * The page a route shows when rendering it fails (the router's `errorElement`,
  * SK-2). Instead of the router's default (English, with a stack trace and no
  * way back) it says in plain words what happened and offers the two ways on:
- * "Neu laden" and "Zur Übersicht". The support code lets the person's contact
+ * "Neu laden" and "Zur Übersicht". The reference lets the person's contact
  * find the matching browser log line; the error's own message stays behind a
  * disclosure, never the stack.
  */
@@ -33,12 +33,12 @@ export function RouteError(): ReactNode {
     if (!framed) document.title = `${title} – ${t("app.name")}`;
   }, [framed, title, t]);
   useEffect(() => {
-    // For the person's contact: the browser log carries the support code next to the error.
+    // For the person's contact: the browser log carries the reference next to the error.
     console.error(`[${reference}]`, error);
   }, [error, reference]);
   const summary = errorSummary(error);
   return (
-    <div className={classes.statePage} data-pk-state="error">
+    <div className={classes.statePage}>
       {framed ? null : <h1>{title}</h1>}
       <p>{t("errors.page.what")}</p>
       <p>{t("errors.page.todo")}</p>
