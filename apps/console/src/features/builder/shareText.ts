@@ -152,7 +152,7 @@ export function rightsWords(tr: Translator, operations: readonly string[], rows:
 }
 
 /** The right a change describes (`{"ops": [...], "rows": "own"}`); `undefined` when it cannot be read. */
-function grantSignature(value: string | null): { readonly ops: readonly string[]; readonly rows: string; readonly assign: boolean } | undefined {
+export function grantSignature(value: string | null): { readonly ops: readonly string[]; readonly rows: string; readonly assign: boolean } | undefined {
   try {
     const parsed: unknown = JSON.parse(value ?? "null");
     if (typeof parsed !== "object" || parsed === null) return undefined;

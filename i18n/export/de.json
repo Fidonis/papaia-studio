@@ -22560,8 +22560,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.diff.after",
+    "text": "Nachher",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.diff.before",
+    "text": "Vorher",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.diff.beforeAfter",
     "text": "(vorher: {before}, nachher: {after})",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.diff.details",
+    "text": "Einstellungen anzeigen",
     "kind": "text"
   },
   {

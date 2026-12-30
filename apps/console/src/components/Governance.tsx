@@ -18,8 +18,9 @@ import type {
   SlaState,
 } from "../api/types";
 import { asRiskTier } from "../api/types";
+import { grantSignature, rightsWords } from "../features/builder/shareText";
 import { describeScope } from "../features/runner/dataAccess";
-import { type MessageKey, type Params, useI18n } from "../i18n";
+import { type MessageKey, type Params, type Translator, useI18n } from "../i18n";
 import { Badge, type BadgeTone, EmptyState } from "./Feedback";
 import { Icon, type IconName } from "./Icon";
 import { TableWrap } from "./TableWrap";
@@ -247,9 +248,61 @@ function changeSubject(change: CapabilityChange, t: (key: MessageKey, params?: P
 }
 
 /** Before and after of a change, with reach values in words. */
-function changeValue(change: CapabilityChange, value: string | null, label: (group: string, key: string) => string): string {
+/** A value longer than this, written as JSON, is shown on demand instead of in the line. */
+const LONG_VALUE = 60;
+
+function isLongJson(value: string | null): boolean {
+  return value !== null && value.length > LONG_VALUE && (value.startsWith("{") || value.startsWith("["));
+}
+
+function changeValue(change: CapabilityChange, value: string | null, tr: Translator): string {
   if (value === null) return "–";
-  return change.kind === "visibility" && change.subject === "reach" ? label("reach", value) : value;
+  if (change.kind === "visibility" && change.subject === "reach") return tr.label("reach", value);
+  if (change.kind === "store_grant") {
+    const grant = grantSignature(value);
+    if (grant !== undefined) return rightsWords(tr, grant.ops, grant.rows, grant.assign);
+  }
+  return value;
+}
+
+function pretty(value: string | null): string {
+  if (value === null) return "–";
+  try {
+    return JSON.stringify(JSON.parse(value), null, 2);
+  } catch {
+    return value;
+  }
+}
+
+/** Before and after of one change: short values in the line, long settings on demand. */
+function ChangeValues({ change }: { readonly change: CapabilityChange }): ReactNode {
+  const tr = useI18n();
+  if (change.before === null && change.after === null) return null;
+  if (!isLongJson(change.before) && !isLongJson(change.after)) {
+    return (
+      <span className="meta">
+        {" "}
+        {tr.t("diff.beforeAfter", { before: changeValue(change, change.before, tr), after: changeValue(change, change.after, tr) })}
+      </span>
+    );
+  }
+  return (
+    <details className="change-details">
+      <summary>{tr.t("diff.details")}</summary>
+      {change.before === null ? null : (
+        <>
+          <div className="meta">{tr.t("diff.before")}</div>
+          <pre>{pretty(change.before)}</pre>
+        </>
+      )}
+      {change.after === null ? null : (
+        <>
+          <div className="meta">{tr.t("diff.after")}</div>
+          <pre>{pretty(change.after)}</pre>
+        </>
+      )}
+    </details>
+  );
 }
 
 /** One capability change in plain language, e.g. "New: reads data (tool:erp/get_order:read)". */
@@ -266,12 +319,7 @@ export function CapabilityDiffList({ changes, label: listLabel }: { readonly cha
           <span>
             <strong>{label("diff.kind", c.kind)}</strong> {changeSubject(c, t) === null ? null : <span>{changeSubject(c, t)} </span>}
             <code className={changeSubject(c, t) === null ? undefined : "meta"}>{c.subject}</code>
-            {c.before !== null || c.after !== null ? (
-              <span className="meta">
-                {" "}
-                {t("diff.beforeAfter", { before: changeValue(c, c.before, label), after: changeValue(c, c.after, label) })}
-              </span>
-            ) : null}
+            <ChangeValues change={c} />
           </span>
           <TierBadge tier={c.tier} />
         </li>

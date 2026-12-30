@@ -46,6 +46,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Review page:** the rights of a table read in words ("read, add, change, delete (all entries)") instead of JSON, and long settings such as acceptance routes or the fields of a document reading open on demand.
 - **Submitting an app** says why the audience could not be saved when the platform names a reason, for
   example a missing authorisation, instead of only asking to try again.
 - **A confirmed step whose hand-over did not start** no longer says "handed over": the message names the
