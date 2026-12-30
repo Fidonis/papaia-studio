@@ -27,6 +27,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Processes: which apps use which workflows of papaia Flow.** The section **Processes** in an app's settings and on
+  the review page lists every link of the app with Flow, derived from the release: workflows it starts (request with
+  approval, entries and confirmations handed over), lists that read the person's own runs back, tables a workflow may
+  assign entries in (`assign_entry`) and steps of Flow the app serves. Each line names the workflow of the start target
+  in force, the direction ("App starts workflow" / "Workflow uses app"), the fields that go over, the data class, as
+  whom it runs and a link to the workflow in Flow's console. The page **Processes** (`/processes`) lists the same for
+  all apps with filters by direction and workflow (administrators, reviewers and compliance readers see every app,
+  builders their own), so a change to a workflow shows what it affects. New read routes
+  `GET /api/v1/apps/{app_id}/flow-links` (optional `release_id`) and `GET /api/v1/flow-links`; `GET /gw/v1/flow/processes`
+  also names Flow's console (`console`, https only). **Request a workflow** offers the enabling request of ADR-0092 for
+  workflows that exist and a request text for the administration of Flow for those that do not. Concept page
+  [Studio and Flow](docs/guides/studio-and-flow.md) ([Deutsch](docs/guides/de/studio-und-flow.md)).
+
 - **Clearances page:** Administration -> Clearances lists up to which data class members of a group see data,
   proposes new and changed clearances and lets a second administrator approve or reject them. A clearance can now be
   removed (`DELETE /api/v1/config/clearances/{name}`); the removal waits for an approval like every power-granting

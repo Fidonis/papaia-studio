@@ -14825,6 +14825,301 @@
     "kind": "title"
   },
   {
+    "key": "features/processes/i18n:processes.app",
+    "text": "App",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.data",
+    "text": "Was übergeht",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.dataClass",
+    "text": "Datenklasse",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.direction",
+    "text": "Richtung",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.directions.app_starts",
+    "text": "App startet Ablauf",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.directions.flow_uses",
+    "text": "Ablauf nutzt App",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.entryLink",
+    "text": "Link zum Eintrag",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.intro",
+    "text": "Studio hält Seiten und Daten, papaia Flow die Abläufe. Hier steht, welche Abläufe diese App nutzt und welche Daten dabei übergehen. Die Liste folgt aus der Version der App und wird nicht von Hand gepflegt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.introReview",
+    "text": "Welche Abläufe von papaia Flow diese Version nutzt und welche Daten dabei übergehen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.assign",
+    "text": "Ablauf weist Einträge zu (assign_entry)",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.handover",
+    "text": "Einträge gehen an einen Ablauf",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.runs",
+    "text": "Liest eigene Anträge zurück",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.start",
+    "text": "Antrag mit Freigabe",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.step_handover",
+    "text": "Bestätigung geht an einen Ablauf",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.task",
+    "text": "App zeigt einen Schritt eines Ablaufs",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.manifestOnly",
+    "text": "Die Dateien dieser Version sind nicht mehr vorhanden. Welche Felder übergehen, ist deshalb unbekannt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.none",
+    "text": "Diese App nutzt keinen Ablauf von papaia Flow.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.notEnabled",
+    "text": "noch nicht freigeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.openInFlow",
+    "text": "In papaia Flow öffnen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.openInFlowLabel",
+    "text": "Ablauf {workflow} in papaia Flow öffnen (neuer Tab)",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.allDirections",
+    "text": "Alle Richtungen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.allWorkflows",
+    "text": "Alle Abläufe",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.count",
+    "text": "{count} Verknüpfungen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.empty",
+    "text": "Keine App nutzt einen Ablauf, der zur Auswahl passt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.intro",
+    "text": "Welche Apps welche Abläufe von papaia Flow nutzen, in welcher Richtung. Hilft zu sehen, was eine Änderung an einem Ablauf betrifft. Abgeleitet aus den gültigen Versionen; Läufe und Personen erscheinen hier nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.search",
+    "text": "Suchen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.searchHint",
+    "text": "App, Ziel oder Ablauf",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.title",
+    "text": "Prozesse",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.person",
+    "text": "Person, der der Eintrag zugewiesen wird",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.readsRuns",
+    "text": "zeigt den Stand",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAs",
+    "text": "Läuft als",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAsValues.assignee",
+    "text": "die Person, der der Schritt zugewiesen ist",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAsValues.person",
+    "text": "die Person, die sendet",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAsValues.run_person",
+    "text": "die Person, für die der Ablauf läuft (auslösende Person oder Eigentümer des Ablaufs)",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.setInFlow",
+    "text": "in papaia Flow festgelegt",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.table",
+    "text": "Tabelle {table}",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.title",
+    "text": "Prozesse",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.typed",
+    "text": "wird eingegeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.action",
+    "text": "Ablauf anfragen",
+    "kind": "button"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.copied",
+    "text": "Text kopiert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.copy",
+    "text": "Text kopieren",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.existing",
+    "text": "Vorhandener Ablauf",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.existingEmpty",
+    "text": "Ablauf wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.flowAbsent",
+    "text": "papaia Flow ist gerade nicht erreichbar.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.inputs",
+    "text": "Was der Ablauf bekommt",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.inputsHint",
+    "text": "Felder, zum Beispiel Kunde, Datum, Betrag",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.intro",
+    "text": "Abläufe richtet die Verwaltung von papaia Flow ein. Gibt es den Ablauf schon, fragen Sie hier die Freischaltung für Apps an; die Plattformverwaltung bekommt eine Aufgabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.library",
+    "text": "Abläufe in papaia Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.missingIntro",
+    "text": "Beschreiben Sie, was der Ablauf bekommen und zurückgeben soll. Geben Sie den Text an die Verwaltung von papaia Flow weiter.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.missingTitle",
+    "text": "Den Ablauf gibt es noch nicht",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.noneToEnable",
+    "text": "Alle Abläufe, die Sie starten dürfen, sind schon freigeschaltet oder angefragt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.note",
+    "text": "Wozu",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.outputs",
+    "text": "Was zurückkommen soll",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.outputsHint",
+    "text": "Zum Beispiel Freigabe oder Ablehnung, ein Hinweis an die Person",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.question",
+    "text": "Ihr Ablauf fehlt?",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.request",
+    "text": "Freischaltung anfragen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.requested",
+    "text": "Angefragt. Die Plattformverwaltung bekommt eine Aufgabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.title",
+    "text": "Ablauf anfragen",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.workflow",
+    "text": "Ablauf",
+    "kind": "text"
+  },
+  {
     "key": "features/runner/i18n:device.capture.cameraPreview",
     "text": "Kamera-Vorschau",
     "kind": "text"

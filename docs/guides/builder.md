@@ -218,6 +218,9 @@ the new-app page and [choose the source](#where-the-figures-come-from), or start
 
 ## Request with approval
 
+Which workflows an app uses, in which direction and with which data, shows the section **Processes** in the app's
+settings; [Studio and Flow](studio-and-flow.md) explains how the two split the work.
+
 Someone fills in a form, someone else decides, and the person who asked sees the answer. Two **building blocks**
 do that together with papaia Flow, without code:
 
@@ -235,7 +238,8 @@ How to build it:
    you. The list holds the workflows of papaia Flow that you may start.
    Its fields are taken over: text, number, date, yes/no, choice. You can change labels, the title, the text of
    the button and the confirmation. **Your workflow is not in the list?** Then it does not exist yet: the
-   administration of papaia Flow sets up new workflows, so ask your contact person for one.
+   administration of papaia Flow sets up new workflows. **Request a workflow** in the section **Processes** helps you
+   describe what it should get and give back.
 3. If the workflow is marked "not enabled yet", choose **Request enabling**. The administration gets a
    task; two administrators enable the workflow. You can go on building meanwhile, but requests can
    only be sent once it is enabled. If the administration declines, the building block shows when and why.

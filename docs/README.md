@@ -20,7 +20,7 @@ language in the reader's own language is a requirement (UX-01).
 | Administrator choosing the rule set | [governance/size-profiles.md](governance/size-profiles.md), [guides/admin.md](guides/admin.md) ([Deutsch: Plattformquellen](guides/de/verwaltung-quellen.md), [Ausgehende Ziele](guides/de/ausgehende-ziele.md)), [Sicherheitsprofil kritis](guides/de/sicherheitsprofil.md) |
 | Penetration tester | [security/pentest/README.md](security/pentest/README.md) |
 | App user | [guides/end-user.md](guides/end-user.md) ([Deutsch](guides/de/anwender.md)) |
-| Builder (no-code / low-code) | [guides/builder.md](guides/builder.md) ([Deutsch](guides/de/app-bau.md)), [guides/outbound-mail-and-workflows.md](guides/outbound-mail-and-workflows.md), [guides/data-handover.md](guides/data-handover.md) ([Deutsch](guides/de/uebergabe-aus-data.md)) |
+| Builder (no-code / low-code) | [guides/builder.md](guides/builder.md) ([Deutsch](guides/de/app-bau.md)), [guides/outbound-mail-and-workflows.md](guides/outbound-mail-and-workflows.md), [guides/studio-and-flow.md](guides/studio-and-flow.md) ([Deutsch](guides/de/studio-und-flow.md)), [guides/data-handover.md](guides/data-handover.md) ([Deutsch](guides/de/uebergabe-aus-data.md)) |
 | Developer | [guides/developer.md](guides/developer.md), [architecture/spec.md](architecture/spec.md) |
 | Reviewer | [guides/reviewer.md](guides/reviewer.md) ([Deutsch](guides/de/pruefen.md)), [governance/review-matrix.md](governance/review-matrix.md) |
 | Auditor | [governance/lifecycle.md](governance/lifecycle.md), [security/security-model.md](security/security-model.md#logging-classes) |
