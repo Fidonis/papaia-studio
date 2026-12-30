@@ -465,7 +465,7 @@ describe("simple builder start page", () => {
     expect(await screen.findByText(/A list of downtimes with a counter\./u, {}, { timeout: 5000 })).toBeInTheDocument();
     const body = present(calls.find((c) => c.method === "POST" && c.url === "/api/v1/apps")).body as { files: { path: string; content_base64: string }[] };
     const screensFile = present(body.files.find((f) => f.path === SCREENS_PATH));
-    // The amount is written as money from the start (N5); everything else is the assistant's.
+    // The amount is written as money from the start (N5); everything else is as answered.
     expect(JSON.parse(decode(screensFile.content_base64))).toEqual({ ...SCREENS, formats: { amount: { kind: "currency", unit: "EUR" } } });
   });
 });
