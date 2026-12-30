@@ -39,6 +39,16 @@ describe("platform roles", () => {
     expect([...CAPABILITIES.adminRead].sort()).toEqual(serverTuple(admin, "_READERS"));
     expect([...CAPABILITIES.simulateAccess].sort()).toEqual(serverTuple(admin, "_SIMULATORS"));
   });
+
+  it("open an app record to the platform administration and the registry readers", () => {
+    const apps = read("services/control-plane/src/papaia_studio_control_plane/api/apps.py");
+    const inventory = read("services/control-plane/src/papaia_studio_control_plane/api/inventory.py");
+    expect([...CAPABILITIES.appRecordRead].sort()).toEqual(serverTuple(apps, "_REGISTRY_READERS"));
+    expect([...CAPABILITIES.inventoryRead].sort()).toEqual(serverTuple(inventory, "_INVENTORY_READERS"));
+    // Whoever opens an app record also sees the inventory it comes from.
+    expect(CAPABILITIES.appRecordRead.every((r) => (CAPABILITIES.inventoryRead as readonly string[]).includes(r))).toBe(true);
+    expect(can([PLATFORM_ROLES.platformAdmin], "appRecordRead")).toBe(true);
+  });
 });
 
 describe("can", () => {

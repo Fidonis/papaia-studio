@@ -89,9 +89,10 @@ async def _may_read_internals(session: SessionDep, actor: ActorDep, app: App) ->
     return actor.sub in owners.values() or actor.has_role(*COMPLIANCE_READERS, Role.INVENTORY_ADMIN)
 
 
-#: Readers of the inventory (``GET /inventory``) see one app's metadata, releases and
-#: owners too, so a row of the inventory leads somewhere; never drafts or history.
-_REGISTRY_READERS = (*COMPLIANCE_READERS, Role.INVENTORY_ADMIN, Role.PLATFORM_ADMIN, Role.HELPDESK)
+#: Readers of the registry (security model, section 7) and the platform administration see
+#: one app's metadata, releases and owners, so a row of the inventory leads somewhere; never
+#: drafts or history. The helpdesk reads the inventory list only.
+_REGISTRY_READERS = (*COMPLIANCE_READERS, Role.INVENTORY_ADMIN, Role.PLATFORM_ADMIN)
 
 
 async def _readable_app(session: SessionDep, actor: ActorDep, app_id: uuid.UUID) -> App:

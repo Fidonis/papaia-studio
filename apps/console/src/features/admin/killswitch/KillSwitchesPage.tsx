@@ -138,7 +138,7 @@ function KillTargetCell({ ks }: { readonly ks: KillSwitch }): ReactNode {
   const appId = ks.target_app_id ?? null;
   return (
     <span className="stack-xs">
-      {appId !== null && can("appsReadAll") ? <Link to={`/inventory/${encodeURIComponent(appId)}`}>{text}</Link> : <span>{text}</span>}
+      {appId !== null && can("appRecordRead") ? <Link to={`/inventory/${encodeURIComponent(appId)}`}>{text}</Link> : <span>{text}</span>}
       <ShortId value={ks.target} copyLabel={t("adminArea.kill.targetId")} />
     </span>
   );
