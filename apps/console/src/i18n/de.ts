@@ -616,6 +616,9 @@ const base = {
   diff: {
     empty: "Keine Änderungen an Berechtigungen.",
     beforeAfter: "(vorher: {before}, nachher: {after})",
+    details: "Einstellungen anzeigen",
+    before: "Vorher",
+    after: "Nachher",
     op: { added: "Neu", removed: "Entfernt", changed: "Geändert" },
     kind: {
       permission: "Berechtigung",
