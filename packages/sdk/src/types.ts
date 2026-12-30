@@ -368,11 +368,42 @@ interface ExportDelivery {
   readonly attach?: boolean;
 }
 
+/** Date formats of an import file. */
+export type CsvDateFormat = "yyyy-mm-dd" | "dd.mm.yyyy" | "dd/mm/yyyy" | "mm/dd/yyyy" | "yyyymmdd";
+
+/** Encodings of an import file; `cp1252` is Windows-1252. */
+export type CsvEncoding = "utf-8" | "utf-8-sig" | "cp1252";
+
+/** How a column of an import file is written. */
+export type CsvColumnType = "text" | "number" | "date" | "datetime";
+
+/**
+ * The layout of a CSV file that another system imports (ADR-0114). Numbers and
+ * dates are written as `types` says; every text is still escaped.
+ */
+export interface CsvLayout {
+  /** Default `,`. */
+  readonly delimiter?: "," | ";" | "\t" | "|";
+  /** Default `.`. */
+  readonly decimal?: "," | ".";
+  /** Default `yyyy-mm-dd`. */
+  readonly date_format?: CsvDateFormat;
+  /** Default `utf-8-sig` (UTF-8 with a byte order mark). */
+  readonly encoding?: CsvEncoding;
+  /** Default `true`. */
+  readonly header?: boolean;
+  /** Names in the header row, one per column, in the order of `columns`. */
+  readonly headers?: readonly string[];
+  readonly types?: Readonly<Record<string, CsvColumnType>>;
+}
+
 interface ExportBase extends ExportDelivery {
   readonly format: ExportFormat;
   /** Suggested file name without directory. The gateway sanitises it. */
   readonly filename?: string;
   readonly meta?: ExportMeta;
+  /** Only with `format: "csv"`: the layout another system expects. */
+  readonly csv?: CsvLayout;
 }
 
 /** Export rows the app already holds. */
@@ -434,6 +465,8 @@ export interface ExportResult {
   readonly size: number;
   /** Only with `attach: true`: the id to pass in `MailPayload.attachments`. */
   readonly exportId?: string;
+  /** Characters the encoding of an import file cannot hold, written as `?`. */
+  readonly replaced?: number;
 }
 
 /** Result of an export created with `attach: true`. */

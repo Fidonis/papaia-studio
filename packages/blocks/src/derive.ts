@@ -146,6 +146,17 @@ export function sourcesOf(block: Block): string[] {
   }
 }
 
+/**
+ * Sources a block reads to look values up (ADR-0114): the lists behind the
+ * fields of a document block and the lookup of a table's import file. They are
+ * read like any other source, so their views and tools are derived as well.
+ */
+export function lookupSourcesOf(block: Block): string[] {
+  if (block.type === "document") return block.fields.flatMap((f) => (f.lookup === undefined ? [] : [f.lookup.source]));
+  if (block.type === "table" && block.file?.lookup !== undefined) return [block.file.lookup.source];
+  return [];
+}
+
 /** Flow targets a block names. */
 export function targetsOf(block: Block): string[] {
   switch (block.type) {
@@ -199,7 +210,7 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
   const usedSources = new Set<string>();
   const usedTables = new Set<string>();
   for (const block of blocks) {
-    for (const id of sourcesOf(block)) {
+    for (const id of [...sourcesOf(block), ...lookupSourcesOf(block)]) {
       const source = sources[id];
       if (source === undefined) continue;
       usedSources.add(id);

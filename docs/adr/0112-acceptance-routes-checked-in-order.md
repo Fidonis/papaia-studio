@@ -131,7 +131,7 @@ the author names are taken.
 - Check: `packages/blocks/test/routes.test.ts` (order, ruling out, open routes, units, bounds, no route).
 - Block: `packages/blocks/test/document.test.ts` (screen, confirmation, saving, both templates' texts, a full report
   of the template).
-- Format: `packages/core/tests/fixtures/screens/87-invalid-document-routes.json` for both validators, `types.test.ts`;
+- Format: `packages/core/tests/fixtures/screens/89-invalid-document-routes.json` for both validators, `types.test.ts`;
   review: `packages/core/tests/test_diff_covers_manifest.py`.
 - Builder: `apps/console/test/features/documentBlock.test.tsx`.
 - Limit of fields: `services/gateway/tests/test_documents.py`, `packages/sdk/test/document.test.ts`.

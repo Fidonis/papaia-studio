@@ -12320,6 +12320,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templateBooking",
+    "text": "Booking proposal as a file for the business system",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templateGo",
     "text": "Use template",
     "kind": "text"
@@ -12377,6 +12382,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templates.list",
     "text": "Keep and search stock with location and quantity.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.notes",
+    "text": "Dictate notes on site and file them to a customer and a site chosen from a list.",
     "kind": "text"
   },
   {

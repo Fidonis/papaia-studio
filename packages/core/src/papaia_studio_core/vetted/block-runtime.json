@@ -1,7 +1,7 @@
 {
   "0.3.0": {
-    "vendor/papaia-studio-blocks/blocks.js": "28b331e05223072592348ca8b495535328c4114f0891f855b037d6f6b53268d32c0ecf8db862f087f5f6c132bc125ff3",
-    "vendor/papaia-studio-sdk/client.js": "0ae52cd48f6ee0f234f9e4bd0de7d19e6100b063732776e975f3809cb81d7e7dafd29b0f22127ef3195a74e102eee769",
+    "vendor/papaia-studio-blocks/blocks.js": "dbaf01379aa5beea303233d0f09e16a1ecfed43b65e55c43f53a3e26fdf584d71eefbf583a136d44d977488615d07be1",
+    "vendor/papaia-studio-sdk/client.js": "9b641c0109e8590612183bcee8213299f474f66cf52e76d8e6c8eb30ac2f63f0a4e2a0601aa25864945e7b12358490ed",
     "vendor/papaia-studio-sdk/connection.js": "e288991dfb8c5931aa56a8c3966a24fce4789cdf6419b17df4ef6d3b2ab00d2cbb4295f40001a64235e88c237e7d21d6",
     "vendor/papaia-studio-sdk/errors.js": "472f079e56efa621656aeacaaf62949a6e9b059b1adc4c5a121960108f645f0dd1c0b43adf30ec94a56711ef78fe24af",
     "vendor/papaia-studio-sdk/index.js": "b76e09636d022c0dbd51f9255c85d185798ca2419c169dd36f2a6d3dd0849aee2524fb10253504ea79e03e4f56591ca8",

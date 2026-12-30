@@ -973,6 +973,7 @@ export function createClient(options: ClientOptions = {}): StudioClient {
                   columns: request.columns,
                   filename: request.filename,
                   meta: request.meta,
+                  csv: request.csv,
                   attach: request.attach === true ? true : undefined,
                 }),
             o,
@@ -982,7 +983,8 @@ export function createClient(options: ClientOptions = {}): StudioClient {
         if (!EXPORT_FORMATS.has(format)) {
           throw protocolError();
         }
-        const result = { filename: asString(r["filename"]), format: format as ExportFormat, size: asCount(r["size"]) };
+        const replaced = typeof r["replaced"] === "number" && r["replaced"] > 0 ? asCount(r["replaced"]) : undefined;
+        const result = { filename: asString(r["filename"]), format: format as ExportFormat, size: asCount(r["size"]), ...(replaced === undefined ? {} : { replaced }) };
         if (request.attach !== true) {
           return result;
         }

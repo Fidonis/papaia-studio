@@ -196,6 +196,7 @@ from papaia_studio_gateway.errors import (
     update_error,
 )
 from papaia_studio_gateway.exporter import (
+    CsvOptions,
     ExportMeta,
     FormField,
     FormPhoto,
@@ -576,6 +577,25 @@ _UUID = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 _UUID_RE = re.compile(_UUID)
 
 
+class _CsvLayout(_Strict):
+    """The layout of an import file for another system (ADR-0114)."""
+
+    delimiter: Literal[",", ";", "\t", "|"] = ","
+    decimal: Literal[",", "."] = "."
+    date_format: Literal["yyyy-mm-dd", "dd.mm.yyyy", "dd/mm/yyyy", "mm/dd/yyyy", "yyyymmdd"] = (
+        "yyyy-mm-dd"
+    )
+    encoding: Literal["utf-8", "utf-8-sig", "cp1252"] = "utf-8-sig"
+    header: bool = True
+    #: The names in the header row, one per column, in the order of ``columns``.
+    headers: (
+        Annotated[list[Annotated[str, Field(max_length=200)]], Field(max_length=1000)] | None
+    ) = None
+    types: Annotated[
+        dict[Identifier, Literal["text", "number", "date", "datetime"]], Field(max_length=1000)
+    ] = Field(default_factory=dict)
+
+
 class _Export(_Strict):
     # Enums arrive as JSON strings; strict mode would demand enum instances.
     format: Annotated[ExportFormat, Field(strict=False)]
@@ -592,6 +612,8 @@ class _Export(_Strict):
     columns: Annotated[list[Identifier], Field(max_length=1000)] | None = None
     filename: Annotated[str, Field(max_length=200, pattern=r"^[^/\\]*$")] | None = None
     meta: _ExportMeta | None = None
+    #: CSV only: the layout another system expects of the file (ADR-0114).
+    csv: _CsvLayout | None = None
 
 
 class _Egress(_Strict):
@@ -4321,6 +4343,7 @@ class RpcService:
             # App-supplied rows may contain anything the frame has seen.
             label = call.label
             columns = params.columns or (list(rows[0]) if rows else [])
+        csv_options = self._csv_options(params, columns)
         call.detail = True
         self._check_data_export(call, label)
         decision = await self._decide(
@@ -4359,6 +4382,7 @@ class RpcService:
             ),
             filename=filename,
             truncated=truncated,
+            csv_options=csv_options,
         )
         download_id = new_token()
         await self._downloads.put(
@@ -4383,7 +4407,30 @@ class RpcService:
             "size": len(document.content),
             "download_url": f"/gw/v1/exports/{download_id}",
             "export_id": download_id,
+            **({"replaced": document.replaced} if document.replaced else {}),
         }
+
+    @staticmethod
+    def _csv_options(params: _Export, columns: list[str]) -> CsvOptions | None:
+        """The layout of an import file; its names and types have to fit the columns."""
+        layout = params.csv
+        if layout is None:
+            return None
+        if params.format is not ExportFormat.CSV:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "csv layout needs the csv format")
+        if layout.headers is not None and len(layout.headers) != len(columns):
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "one header per column")
+        if any(name not in columns for name in layout.types):
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "type of an unknown column")
+        return CsvOptions(
+            delimiter=layout.delimiter,
+            decimal=layout.decimal,
+            date_format=layout.date_format,
+            encoding=layout.encoding,
+            header=layout.header,
+            headers=layout.headers,
+            types=layout.types,
+        )
 
     def _check_data_export(self, call: _Call, label: Label) -> None:
         """Data's export limit for an app that shows Data figures (STU-17-A5).

@@ -25,6 +25,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   qualified person decides on acceptance. Routes and their limits are edited in the simple builder. New template "Check
   acceptance of mineral waste" with made-up example limits that have to be replaced. One reading now takes up to 56
   fields instead of 40.
+- **Values matched against a list, and import files** (ADR-0114): a field of a document block can be matched against
+  the rows of a source; the person picks a suggestion, an unknown value stays visibly without a match, and the rows
+  never go to the model. A table block can write an import file for another system with its own columns, separator,
+  decimal sign, date format, encoding and header, only of entries that meet given values, with values looked up in a
+  source. New template "Voice notes"; the delivery-note template offers a booking proposal.
 - **What the company keeps, on the review page:** the summary of a review names every model of the version that
   gets what the company keeps (ADR-0102), not only the comparison of versions that switches it on.
 

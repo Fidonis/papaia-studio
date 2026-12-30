@@ -1,0 +1,235 @@
+{
+  "description": "A dictated note whose customer and site are matched against a data view and a tool, and an import file that looks the order up in a view: every source is derived.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "customers": {
+        "kind": "view",
+        "view": "erp-customers"
+      },
+      "sites": {
+        "kind": "tool",
+        "connector": "erp",
+        "tool": "list_sites",
+        "rows": "items"
+      },
+      "notes": {
+        "kind": "table",
+        "table": "notes"
+      },
+      "orders": {
+        "kind": "view",
+        "view": "erp-orders"
+      }
+    },
+    "tables": [
+      {
+        "name": "notes",
+        "class": "personal",
+        "columns": [
+          {
+            "name": "customer",
+            "type": "text"
+          },
+          {
+            "name": "customer_no",
+            "type": "text"
+          },
+          {
+            "name": "site",
+            "type": "text"
+          },
+          {
+            "name": "site_no",
+            "type": "text"
+          },
+          {
+            "name": "order_no",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "confirmed",
+            "type": "boolean"
+          },
+          {
+            "name": "text",
+            "type": "longtext",
+            "personal": true
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Notes",
+        "blocks": [
+          {
+            "id": "note",
+            "type": "document",
+            "model": "text",
+            "table": "notes",
+            "input": "text",
+            "fields": [
+              {
+                "column": "customer",
+                "lookup": {
+                  "source": "customers",
+                  "labelField": "name",
+                  "keyField": "customer_no",
+                  "keyColumn": "customer_no"
+                }
+              },
+              {
+                "column": "site",
+                "lookup": {
+                  "source": "sites",
+                  "labelField": "name",
+                  "keyField": "site_no",
+                  "keyColumn": "site_no",
+                  "within": {
+                    "field": "customer_no",
+                    "column": "customer_no"
+                  }
+                }
+              },
+              {
+                "column": "order_no"
+              },
+              {
+                "column": "amount"
+              },
+              {
+                "column": "text"
+              }
+            ]
+          },
+          {
+            "id": "list",
+            "type": "table",
+            "source": "notes",
+            "export": true,
+            "file": {
+              "label": "Import file",
+              "only": [
+                {
+                  "column": "confirmed",
+                  "value": true
+                }
+              ],
+              "columns": [
+                {
+                  "header": "Customer",
+                  "field": "customer_no"
+                },
+                {
+                  "header": "Order",
+                  "lookup": "order_id"
+                },
+                {
+                  "header": "Amount",
+                  "field": "amount"
+                },
+                {
+                  "header": "Kind",
+                  "value": "N"
+                }
+              ],
+              "encoding": "cp1252",
+              "lookup": {
+                "source": "orders",
+                "field": "order_no",
+                "column": "order_no"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "view",
+        "view": "erp-customers"
+      },
+      {
+        "kind": "view",
+        "view": "erp-orders"
+      },
+      {
+        "kind": "tool",
+        "connector": "erp",
+        "tools": [
+          "list_sites"
+        ]
+      },
+      {
+        "kind": "store",
+        "tables": [
+          "notes"
+        ]
+      },
+      {
+        "kind": "export",
+        "formats": [
+          "csv"
+        ]
+      },
+      {
+        "kind": "llm",
+        "models": [
+          "text"
+        ],
+        "with_data": true
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "notes",
+          "class": "personal",
+          "columns": [
+            {
+              "name": "customer",
+              "type": "text"
+            },
+            {
+              "name": "customer_no",
+              "type": "text"
+            },
+            {
+              "name": "site",
+              "type": "text"
+            },
+            {
+              "name": "site_no",
+              "type": "text"
+            },
+            {
+              "name": "order_no",
+              "type": "text"
+            },
+            {
+              "name": "amount",
+              "type": "decimal"
+            },
+            {
+              "name": "confirmed",
+              "type": "boolean"
+            },
+            {
+              "name": "text",
+              "type": "text",
+              "personal": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

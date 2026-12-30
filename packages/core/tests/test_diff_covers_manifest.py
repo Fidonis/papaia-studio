@@ -377,6 +377,9 @@ LOOKS = {
     *(f"{b}.title" for b in ("ChecklistBlock", "AssignmentsBlock")),
     *(f"TableBlock.{f}" for f in ("columns", "search", "pageSize")),
     "TableBlock.export",  # a permission of the manifest
+    # An import file is that export; the source it looks values up in is a view or a tool of the
+    # manifest, and its calls are among the facts of the scope (ADR-0114).
+    "TableBlock.file",
     "TableBlock.editable",  # the grants of the table decide, and only whole tables are edited
     "WorkflowBlock.label",
     "WorkflowBlock.successMessage",
