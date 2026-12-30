@@ -23,6 +23,8 @@ import { useApi, useSession } from "../../api/context";
 import { ApiError } from "../../api/http";
 import { invalidate, useRead } from "../../api/queries";
 import { type EntryKey, type ReviewDetail, ROLES, severityCounts, slaStateOf } from "../../api/types";
+
+type ReviewModel = NonNullable<ReviewDetail["diff"]["models"]>[number];
 import { Button } from "../../components/Button";
 import { DiffView, vendoredLast } from "../../components/DiffView";
 import { approverText } from "../../components/Approval";
@@ -182,6 +184,18 @@ function ReviewSummaryCard({ detail }: { readonly detail: ReviewDetail }): React
   const { review } = detail;
   const audience = riskView(detail.diff.risk).audience;
   const memory = detail.diff.company_memory_models;
+  const models = detail.diff.models ?? [];
+  const modelText = (m: ReviewModel): string => {
+    if (m.locations === undefined || m.locations.length === 0 || m.max_class == null) return t("review.modelUnknown", { alias: m.alias });
+    // The first backend serves; the others stand in, in this order.
+    const where = m.locations
+      .map((location, i) => {
+        const host = m.hosts?.[i];
+        return host === undefined ? label("llmLocation", location) : t("review.modelWhere", { location: label("llmLocation", location), host });
+      })
+      .join(" / ");
+    return t("review.modelLine", { alias: m.alias, where, class: label("dataClass", m.max_class) });
+  };
   const live = review.kind !== "pre" && review.app_slug !== null;
   return (
     <section aria-labelledby="review-summary" className="card stack-sm">
@@ -217,8 +231,22 @@ function ReviewSummaryCard({ detail }: { readonly detail: ReviewDetail }): React
           <div className="dl__row">
             <dt>{t("review.summary.reach")}</dt>
             <dd>
-              {label("reach", review.reach)}
+              {review.reach === "private" ? t("review.reachPrivate") : label("reach", review.reach)}
               {audience === undefined ? null : <span className="meta"> ({tp("review.audienceCount", audience)})</span>}
+            </dd>
+          </div>
+        )}
+        {models.length === 0 ? null : (
+          <div className="dl__row">
+            <dt>{t("review.summary.models")}</dt>
+            <dd>
+              <ul className="desk-models">
+                {models.map((m) => (
+                  <li key={m.alias}>
+                    {modelText(m)} <span className="meta">({t(m.with_data ? "review.modelWithData" : "review.modelWithoutData")})</span>
+                  </li>
+                ))}
+              </ul>
             </dd>
           </div>
         )}

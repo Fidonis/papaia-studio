@@ -303,3 +303,35 @@ describe("openRoles", () => {
     expect(myOpenRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["peer"], my_roles: ["peer"], decisions: [] } })).toEqual(["peer"]);
   });
 });
+
+describe("ReviewDetailView for the information security review (usability review)", () => {
+  const detail: ReviewDetail = {
+    ...REVIEW,
+    review: { ...REVIEW.review, reach: "private" },
+    diff: {
+      ...REVIEW.diff,
+      changes: [
+        { kind: "permission", op: "added", subject: "llm:vision", tier: "G", before: null, after: null },
+        { kind: "permission", op: "added", subject: "llm:vision:data", tier: "H", before: null, after: null },
+        { kind: "store_schema", op: "added", subject: "orders", tier: "T", before: null, after: "internal" },
+      ],
+      models: [
+        { alias: "vision", with_data: true, locations: ["local", "eu"], hosts: ["llm.internal", "llm.eu.example"], max_class: "confidential" },
+        { alias: "gone", with_data: false, locations: [], hosts: [], max_class: null },
+      ],
+    },
+  };
+
+  it("names where each model runs, once per model, with classes in words", async () => {
+    const { container } = renderWithProviders(<ReviewDetailView detail={detail} />, { routes: CODE_ROUTES });
+    expect(await screen.findByText(/vision: Local at llm\.internal \/ EU at llm\.eu\.example, at most Confidential/u)).toBeInTheDocument();
+    expect(screen.getByText("(receives company data)")).toBeInTheDocument();
+    expect(screen.getByText("gone: not in the model catalog")).toBeInTheDocument();
+    // One row for the model, the one that sends data.
+    expect(screen.queryByText("llm:vision")).toBeNull();
+    expect(screen.getByText("llm:vision:data")).toBeInTheDocument();
+    expect(screen.getByText(/after: Internal/u)).toBeInTheDocument();
+    expect(screen.getByText("Only the person who built the app")).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

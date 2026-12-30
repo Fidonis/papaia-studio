@@ -9961,6 +9961,8 @@ export interface components {
             };
             /** Findings */
             readonly findings: readonly components["schemas"]["CheckFindingOut"][];
+            /** Models */
+            readonly models?: readonly components["schemas"]["ReviewModelOut"][];
             /** Previous Release Id */
             readonly previous_release_id: string | null;
             /**
@@ -9979,6 +9981,26 @@ export interface components {
             };
             /** Tier */
             readonly tier: string;
+        };
+        /**
+         * ReviewModelOut
+         * @description A model a reviewed release uses, with where it runs (usability review).
+         *
+         *     ``locations`` and ``hosts`` follow the backends in preference order: the
+         *     first one serves, the others stand in. ``None``/empty when the alias is
+         *     not in the catalog.
+         */
+        readonly ReviewModelOut: {
+            /** Alias */
+            readonly alias: string;
+            /** Hosts */
+            readonly hosts?: readonly string[];
+            /** Locations */
+            readonly locations?: readonly ("local" | "eu" | "third_country")[];
+            /** Max Class */
+            readonly max_class?: string | null;
+            /** With Data */
+            readonly with_data: boolean;
         };
         /**
          * ReviewOut

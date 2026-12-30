@@ -271,6 +271,26 @@ async def test_data_flows_simulator_and_rbac(flow: Any) -> None:  # noqa: PLR091
             "GET", f"/api/v1/apps/{app_id}{path}", ADMIN, claims=ADMIN_CLAIMS
         )
         assert hidden.status_code == 404, (path, hidden.text)
+
+    # The review names each model once, with where it runs (usability review).
+    auditor = {"roles": ("auditor",), "person": "p-aud"}
+    reviews = await flow.api.request(
+        "GET", "/api/v1/reviews", "u-aud", claims=auditor, params={"status": "approved"}
+    )
+    review_id = reviews.json()["items"][0]["id"]
+    diff = await flow.api.request(
+        "GET", f"/api/v1/reviews/{review_id}/diff", "u-aud", claims=auditor
+    )
+    assert diff.status_code == 200, diff.text
+    assert diff.json()["models"] == [
+        {
+            "alias": "assist",
+            "with_data": True,
+            "locations": ["local"],
+            "hosts": ["llm.example.test"],
+            "max_class": "internal",
+        }
+    ]
     roles = {r["role"]: r for r in rbac.json()["roles"]}
     assert roles["platform_admin"]["holders"] >= 1
 

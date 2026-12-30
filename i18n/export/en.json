@@ -25640,6 +25640,31 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.modelLine",
+    "text": "{alias}: {where}, at most {class}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelUnknown",
+    "text": "{alias}: not in the model catalog",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelWhere",
+    "text": "{location} at {host}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelWithData",
+    "text": "receives company data",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelWithoutData",
+    "text": "without company data",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.noApprovals",
     "text": "No approvals yet.",
     "kind": "text"
@@ -25682,6 +25707,11 @@
   {
     "key": "i18n:base.review.previewPending",
     "text": "A preview is available only after approval. See the code under “Code changes”.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.reachPrivate",
+    "text": "Only the person who built the app",
     "kind": "text"
   },
   {
@@ -25757,6 +25787,11 @@
   {
     "key": "i18n:base.review.summary.data",
     "text": "Data class",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.summary.models",
+    "text": "Models",
     "kind": "text"
   },
   {

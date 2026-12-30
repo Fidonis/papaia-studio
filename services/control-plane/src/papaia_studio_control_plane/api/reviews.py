@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Query
 from sqlalchemy import select
@@ -26,12 +27,14 @@ from papaia_studio_control_plane.api.schemas_console import (
     FileDiffOut,
     ReviewCodeDiffOut,
     ReviewDiffOut,
+    ReviewModelOut,
 )
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import ActorDep, AppContext, ContextDep, SessionDep
 from papaia_studio_control_plane.errors import not_found
 from papaia_studio_control_plane.models import (
     App,
+    LlmModel,
     PrincipalRecord,
     Release,
     Review,
@@ -46,6 +49,7 @@ from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.qualifications import status_for
 from papaia_studio_core.diff import memory_models
 from papaia_studio_core.manifest import manifest_from_mapping
+from papaia_studio_core.scopes import ScopeKind, scopes_from_manifest
 from papaia_studio_core.qualification import QualificationLevel
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
@@ -276,7 +280,47 @@ async def get_diff(
         ],
         approved_scopes=[str(s) for s in release.approved_scopes],
         company_memory_models=sorted(memory_models(manifest_from_mapping(release.manifest))),
+        models=await _models(session, actor.tenant, release),
     )
+
+
+_LOCATIONS = frozenset({"local", "eu", "third_country"})
+
+
+async def _models(session: AsyncSession, tenant: str, release: Release) -> list[ReviewModelOut]:
+    """The release's models, one row per alias, with location and host of each backend.
+
+    ``llm:<alias>`` and ``llm:<alias>:data`` are one model: the row says whether
+    data goes to it. Hosts only, never addresses with paths or key references.
+    """
+    with_data: dict[str, bool] = {}
+    for scope in scopes_from_manifest(manifest_from_mapping(release.manifest)):
+        if scope.kind is ScopeKind.LLM:
+            with_data[scope.resource] = with_data.get(scope.resource, False) or scope.with_data
+    if not with_data:
+        return []
+    rows = (
+        await session.execute(
+            select(LlmModel).where(LlmModel.tenant_id == tenant, LlmModel.alias.in_(with_data))
+        )
+    ).scalars()
+    catalog = {m.alias: m for m in rows}
+    out: list[ReviewModelOut] = []
+    for alias in sorted(with_data):
+        model = catalog.get(alias)
+        backends = [b for b in (model.backends if model is not None else []) if isinstance(b, dict)]
+        locations = [str(b.get("location")) for b in backends if b.get("location") in _LOCATIONS]
+        hosts = [urlsplit(str(b.get("base_url", ""))).hostname or "" for b in backends]
+        out.append(
+            ReviewModelOut(
+                alias=alias,
+                with_data=with_data[alias],
+                locations=locations,  # type: ignore[arg-type]
+                hosts=[h for h in hosts if h],
+                max_class=None if model is None else model.max_class,
+            )
+        )
+    return out
 
 
 @router.get("/{review_id}/code-diff", response_model=ReviewCodeDiffOut)

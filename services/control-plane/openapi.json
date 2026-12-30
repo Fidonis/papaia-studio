@@ -12776,6 +12776,13 @@
             "title": "Findings",
             "type": "array"
           },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewModelOut"
+            },
+            "title": "Models",
+            "type": "array"
+          },
           "previous_release_id": {
             "anyOf": [
               {
@@ -12822,6 +12829,55 @@
           "company_memory_models"
         ],
         "title": "ReviewDiffOut",
+        "type": "object"
+      },
+      "ReviewModelOut": {
+        "description": "A model a reviewed release uses, with where it runs (usability review).\n\n``locations`` and ``hosts`` follow the backends in preference order: the\nfirst one serves, the others stand in. ``None``/empty when the alias is\nnot in the catalog.",
+        "properties": {
+          "alias": {
+            "title": "Alias",
+            "type": "string"
+          },
+          "hosts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hosts",
+            "type": "array"
+          },
+          "locations": {
+            "items": {
+              "enum": [
+                "local",
+                "eu",
+                "third_country"
+              ],
+              "type": "string"
+            },
+            "title": "Locations",
+            "type": "array"
+          },
+          "max_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Class"
+          },
+          "with_data": {
+            "title": "With Data",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "alias",
+          "with_data"
+        ],
+        "title": "ReviewModelOut",
         "type": "object"
       },
       "ReviewOut": {

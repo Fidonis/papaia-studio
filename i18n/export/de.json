@@ -25640,6 +25640,31 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.modelLine",
+    "text": "{alias}: {where}, höchstens {class}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelUnknown",
+    "text": "{alias}: nicht im Modellkatalog",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelWhere",
+    "text": "{location} bei {host}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelWithData",
+    "text": "bekommt Unternehmensdaten",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelWithoutData",
+    "text": "ohne Unternehmensdaten",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.noApprovals",
     "text": "Noch keine Freigaben.",
     "kind": "text"
@@ -25682,6 +25707,11 @@
   {
     "key": "i18n:base.review.previewPending",
     "text": "Eine Vorschau gibt es erst nach der Freigabe. Den Code sehen Sie unter „Code-Änderungen“.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.reachPrivate",
+    "text": "Nur die Person, die die App gebaut hat",
     "kind": "text"
   },
   {
@@ -25757,6 +25787,11 @@
   {
     "key": "i18n:base.review.summary.data",
     "text": "Datenklasse",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.summary.models",
+    "text": "Modelle",
     "kind": "text"
   },
   {

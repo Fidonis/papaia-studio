@@ -495,6 +495,22 @@ class ReleaseCompareOut(Output):
     files: list[FileChangeOut]
 
 
+class ReviewModelOut(Output):
+    """A model a reviewed release uses, with where it runs (usability review).
+
+    ``locations`` and ``hosts`` follow the backends in preference order: the
+    first one serves, the others stand in. ``None``/empty when the alias is
+    not in the catalog.
+    """
+
+    alias: str
+    #: The release sends data to it (``llm:<alias>:data``), not only text without data.
+    with_data: bool
+    locations: list[Literal["local", "eu", "third_country"]] = Field(default_factory=list)
+    hosts: list[str] = Field(default_factory=list)
+    max_class: str | None = None
+
+
 class ReviewDiffOut(Output):
     """What a reviewer needs to decide: typed changes and findings of the release."""
 
@@ -511,6 +527,7 @@ class ReviewDiffOut(Output):
     company_memory_models: list[str] = Field(
         description="Model aliases that get what the company keeps (ADR-0102).",
     )
+    models: list[ReviewModelOut] = Field(default_factory=list)
 
 
 class DataSheetOut(Output):
