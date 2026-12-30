@@ -728,3 +728,18 @@ async def test_a_failing_source_still_taints_the_frame(harness: Harness) -> None
     label = await harness.label()
     assert label.data_class is DataClass.PERSONAL
     assert label.readers == frozenset({frozenset({"hr"})})
+
+
+async def test_an_app_that_queues_offline_never_reads_group_restricted_data(
+    harness: Harness, mcp_fixture: McpFixture
+) -> None:
+    """Attack: read HR data, queue an entry offline, let the flush store it without readers."""
+    current = next(iter(harness.control_plane.releases.values()))
+    manifest = manifest_dict()
+    manifest["spec"]["offline"] = {"tables": ["requests"]}
+    harness.control_plane.add_release({**current, "manifest": manifest})
+    harness.gateway.state.forget_app(APP_ID)
+    await harness.login()
+    error = _error(await _list_staff(harness))
+    assert "offline_not_allowed" in [error["code"], *error["reason_codes"]], error
+    # Without offline entries the same read works: see the HR tests above.

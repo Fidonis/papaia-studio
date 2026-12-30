@@ -104,6 +104,7 @@ from papaia_studio_gateway.keys import KeyRing
 from papaia_studio_gateway.kiosk import (
     DEVICE_COOKIE,
     filter_catalog,
+    kiosk_gateway_route_allowed,
     kiosk_info,
     kiosk_route_allowed,
     parse_device_cookie,
@@ -555,7 +556,7 @@ class Gateway:
             # back to a personal sign-in silently; the login answers 503.
             raise
 
-    async def load_session(self, request: Request) -> Session | None:
+    async def load_session(self, request: Request) -> Session | None:  # noqa: PLR0911
         """Session of the request's cookie, if valid.
 
         A request the console made by itself reads it without renewing the
@@ -574,6 +575,11 @@ class Gateway:
                 # The next person at the terminal must not inherit the IdP
                 # session either (S9); best effort, the session is gone anyway.
                 await self._end_idp_session(session)
+            return None
+        if session.is_kiosk and not kiosk_gateway_route_allowed(request.url.path):
+            # Deny by default: a shared terminal reaches only the gateway routes that
+            # run the device's apps. The request is answered as one without a session.
+            self.security.emit("kiosk_route_refused", tenant=session.identity.tenant)
             return None
         refreshed = await self._refresh(session)
         if refreshed is None:

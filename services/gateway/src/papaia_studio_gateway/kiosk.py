@@ -38,6 +38,7 @@ __all__ = [
     "device_cookie_value",
     "filter_catalog",
     "kiosk_info",
+    "kiosk_gateway_route_allowed",
     "kiosk_route_allowed",
     "parse_device_cookie",
 ]
@@ -89,6 +90,24 @@ def kiosk_route_allowed(method: str, relative: str) -> bool:
     if path in _BRANDING:
         return method in {"GET", "HEAD"}
     return bool(_LAUNCH.fullmatch(path)) and method in {"GET", "HEAD"}
+
+
+#: The gateway's own routes a kiosk session reaches (below ``/gw/v1/``), deny by default:
+#: running the device's apps (calls, frames, attachments, speech, the export download),
+#: the session and sign-in, the halt question, security events and the device itself.
+#: Everything else (OAuth device approval, builder, administration, assistant drafts,
+#: hand-overs, personal tasks, Flow) is for a person's own device, never a shared terminal.
+_KIOSK_GATEWAY = re.compile(
+    r"^/gw/v1/(?:rpc|frames|session|halt|security-events|speech|attachments(?:/[^/]+)?"
+    r"|exports/[^/]+|auth/[a-z-]+|kiosk/[a-z]+|home-screen-[a-z/.{}0-9-]+)$"
+)
+
+
+def kiosk_gateway_route_allowed(path: str) -> bool:
+    """Whether a kiosk session may use ``path``; paths outside ``/gw/v1/`` have their own rule."""
+    if not path.startswith("/gw/v1/"):
+        return True
+    return bool(_KIOSK_GATEWAY.fullmatch(path))
 
 
 def filter_catalog(document: Any, allowed: frozenset[str]) -> Any:
