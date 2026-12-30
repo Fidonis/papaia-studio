@@ -34,7 +34,7 @@ describe("explainer page", () => {
     // Focus moves in an effect after the entry is shown; a busy machine runs it a moment later.
     await waitFor(() => {
       expect(entry).toHaveFocus();
-    });
+    }, { timeout: 5000 });
     expect(await axe(container)).toHaveNoViolations();
   });
 

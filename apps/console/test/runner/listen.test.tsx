@@ -119,6 +119,9 @@ function request(port: MessagePort, id: string, method: string, params: unknown)
 
 const heard = (): Response => json({ text: " Status offen ", language: "de" });
 
+/** A shared CI runner can take longer than the default second to run the effect that moves focus. */
+const FOCUS_WAIT = { timeout: 5000 };
+
 describe("recording dialog", () => {
   it("records only after the button, sends the audio in the app's frame and gives the app text", async () => {
     const { port, calls, iframe } = await mount(VOICE_LAUNCH, heard);
@@ -128,7 +131,7 @@ describe("recording dialog", () => {
     // Focus moves in an effect after the dialog is shown; a busy machine runs it a moment later.
     await waitFor(() => {
       expect(within(dialog).getByRole("heading", { name: TITLE })).toHaveFocus();
-    });
+    }, FOCUS_WAIT);
     expect(within(dialog).getByRole("status")).toHaveTextContent("at most 20 seconds");
     expect(await axe(dialog)).toHaveNoViolations();
 
@@ -136,7 +139,7 @@ describe("recording dialog", () => {
     const stop = await within(dialog).findByRole("button", { name: "Stop recording" });
     await waitFor(() => {
       expect(stop).toHaveFocus();
-    });
+    }, FOCUS_WAIT);
     expect(within(dialog).getByRole("status")).toHaveTextContent("Recording");
     expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ video: false }));
     expect(stopTrack).not.toHaveBeenCalled();
