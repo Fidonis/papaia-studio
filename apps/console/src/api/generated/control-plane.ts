@@ -584,6 +584,46 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/app-catalog": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Catalogs and their apps
+         * @description Every catalog source; a remote catalog that cannot be read is listed with its problem.
+         */
+        readonly get: operations["list_catalogs_api_v1_app_catalog_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/app-catalog/{catalog}/apps/{entry}:install": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Take an app over from a catalog as a new private draft
+         * @description The pinned bundle becomes the first commit of a private app; every check runs on it.
+         */
+        readonly post: operations["install_api_v1_app_catalog__catalog__apps__entry__install_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/approval-rules": {
         readonly parameters: {
             readonly query?: never;
@@ -794,6 +834,46 @@ export interface paths {
         readonly get: operations["get_accountable_candidates_api_v1_apps__app_id__accountable_candidates_get"];
         readonly put?: never;
         readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/catalog-origin": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Where an app taken over from a catalog came from
+         * @description Owners and reviewers; 404 for apps that did not come from a catalog.
+         */
+        readonly get: operations["catalog_origin_api_v1_apps__app_id__catalog_origin_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/catalog-origin:update": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Bring the catalog's newer version into the draft as one commit
+         * @description Owners only; the commit shows its diff and every check runs, nothing goes live.
+         */
+        readonly post: operations["apply_update_api_v1_apps__app_id__catalog_origin_update_post"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -5064,6 +5144,175 @@ export interface components {
             readonly testgroup_size: number;
             /** Tier */
             readonly tier: string | null;
+        };
+        /**
+         * AppCatalogEntryOut
+         * @description One app of a catalog.
+         */
+        readonly AppCatalogEntryOut: {
+            /** Categories */
+            readonly categories: readonly string[];
+            /** Description */
+            readonly description: string;
+            /** Icon */
+            readonly icon: string | null;
+            /** Id */
+            readonly id: string;
+            /** Name */
+            readonly name: string;
+            readonly requires: components["schemas"]["AppCatalogRequirementsOut"];
+            /** Sha256 */
+            readonly sha256: string;
+            /** Size */
+            readonly size: number;
+            /** Summary */
+            readonly summary: string;
+            /** Taken Over */
+            readonly taken_over: readonly components["schemas"]["AppCatalogTakenOverOut"][];
+            /** Vendor */
+            readonly vendor: string;
+            /** Version */
+            readonly version: string;
+        };
+        /**
+         * AppCatalogImportOut
+         * @description Result of taking an app over or of an update, with the recorded origin.
+         */
+        readonly AppCatalogImportOut: {
+            readonly app?: components["schemas"]["AppOut"] | null;
+            /** Commit Sha */
+            readonly commit_sha: string;
+            /** Draft */
+            readonly draft: string;
+            /** Entry */
+            readonly entry: string;
+            /** Files Added */
+            readonly files_added: number;
+            /** Files Removed */
+            readonly files_removed: number;
+            /** Files Replaced */
+            readonly files_replaced: number;
+            /** Fixes */
+            readonly fixes: readonly components["schemas"]["FixHintOut"][];
+            /**
+             * Import Id
+             * Format: uuid
+             */
+            readonly import_id: string;
+            /** Manifest Generated */
+            readonly manifest_generated: boolean;
+            readonly origin: components["schemas"]["AppCatalogOriginOut"];
+            readonly report: components["schemas"]["CheckReportOut"];
+        };
+        /**
+         * AppCatalogInstallIn
+         * @description The team the new app belongs to and, optionally, another name.
+         */
+        readonly AppCatalogInstallIn: {
+            /** Name */
+            readonly name?: string | null;
+            /** Team */
+            readonly team: string;
+        };
+        /**
+         * AppCatalogListOut
+         * @description Every catalog source with its apps.
+         */
+        readonly AppCatalogListOut: {
+            /** Catalogs */
+            readonly catalogs: readonly components["schemas"]["AppCatalogOut"][];
+        };
+        /**
+         * AppCatalogOriginOut
+         * @description Where an app came from; ``modified`` refers to the asked commit (default: the draft).
+         */
+        readonly AppCatalogOriginOut: {
+            /** Base Commit */
+            readonly base_commit: string;
+            /** Bundle Sha256 */
+            readonly bundle_sha256: string;
+            /** Catalog Id */
+            readonly catalog_id: string;
+            /** Catalog Name */
+            readonly catalog_name: string;
+            /** Entry Id */
+            readonly entry_id: string;
+            /** Latest Version */
+            readonly latest_version: string | null;
+            /** Modified */
+            readonly modified: boolean;
+            /** Update Available */
+            readonly update_available: boolean;
+            /** Version */
+            readonly version: string;
+        };
+        /**
+         * AppCatalogOut
+         * @description One catalog source; ``available`` is false when its index cannot be read.
+         */
+        readonly AppCatalogOut: {
+            /** Apps */
+            readonly apps: readonly components["schemas"]["AppCatalogEntryOut"][];
+            /** Available */
+            readonly available: boolean;
+            /** Id */
+            readonly id: string | null;
+            /** Key */
+            readonly key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "builtin" | "remote";
+            /** Name */
+            readonly name: string;
+            /** Problem */
+            readonly problem: string | null;
+            /** Publisher */
+            readonly publisher: string | null;
+        };
+        /**
+         * AppCatalogRequirementsOut
+         * @description What an app needs from the platform (derived from its manifest).
+         */
+        readonly AppCatalogRequirementsOut: {
+            /** Connectors */
+            readonly connectors: {
+                readonly [key: string]: readonly string[];
+            };
+            /** Data Classes */
+            readonly data_classes: readonly string[];
+            /** Egress */
+            readonly egress: readonly string[];
+            /** Exports */
+            readonly exports: readonly string[];
+            /** Flow */
+            readonly flow: readonly string[];
+            /** Media */
+            readonly media: readonly string[];
+            /** Models */
+            readonly models: readonly string[];
+            /** Personal Data */
+            readonly personal_data: boolean;
+            /** Views */
+            readonly views: readonly string[];
+        };
+        /**
+         * AppCatalogTakenOverOut
+         * @description An app of the caller taken over from this entry.
+         */
+        readonly AppCatalogTakenOverOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** App Name */
+            readonly app_name: string;
+            /** Update Available */
+            readonly update_available: boolean;
+            /** Version */
+            readonly version: string;
         };
         /**
          * AppCreate
@@ -13207,6 +13456,62 @@ export interface operations {
             };
         };
     };
+    readonly list_catalogs_api_v1_app_catalog_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppCatalogListOut"];
+                };
+            };
+        };
+    };
+    readonly install_api_v1_app_catalog__catalog__apps__entry__install_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly catalog: string;
+                readonly entry: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AppCatalogInstallIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppCatalogImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     readonly read_rules_api_v1_approval_rules_get: {
         readonly parameters: {
             readonly query?: never;
@@ -13568,6 +13873,70 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["DeputyCandidatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly catalog_origin_api_v1_apps__app_id__catalog_origin_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly commit?: string | null;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppCatalogOriginOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly apply_update_api_v1_apps__app_id__catalog_origin_update_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppCatalogImportOut"];
                 };
             };
             /** @description Validation Error */
@@ -15571,7 +15940,7 @@ export interface operations {
                 /** @description Only changes waiting for a decision */
                 readonly pending?: boolean;
                 /** @description Only changes of this collection */
-                readonly collection?: ("connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings" | "approval-rules") | null;
+                readonly collection?: ("connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings" | "approval-rules" | "app-catalogs") | null;
                 /** @description Maximum number of items */
                 readonly limit?: number;
                 /** @description Opaque token from a previous page */
@@ -15680,7 +16049,7 @@ export interface operations {
             readonly query?: never;
             readonly header?: never;
             readonly path: {
-                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings" | "approval-rules";
+                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings" | "approval-rules" | "app-catalogs";
             };
             readonly cookie?: never;
         };
@@ -15713,7 +16082,7 @@ export interface operations {
             };
             readonly header?: never;
             readonly path: {
-                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings" | "approval-rules";
+                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings" | "approval-rules" | "app-catalogs";
                 readonly name: string;
             };
             readonly cookie?: never;
@@ -15758,7 +16127,7 @@ export interface operations {
             readonly query?: never;
             readonly header?: never;
             readonly path: {
-                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings" | "approval-rules";
+                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings" | "approval-rules" | "app-catalogs";
                 readonly name: string;
             };
             readonly cookie?: never;

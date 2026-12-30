@@ -64,6 +64,8 @@ export const NAVIGATION: readonly NavSection[] = [
     items: [
       // One way in for everyone; drafts are a filter of "My apps", code and the command line live under "For developers".
       { id: "builder", to: "/build/new", label: "simple.build.title", icon: "hammer", roles: [], minLevel: 1, keywords: ["newApp.title", "catalog.buildNew"] },
+      // Ready-made apps taken over as a private draft (ADR-0116).
+      { id: "app-catalog", to: "/build/catalog", label: "appCatalog.title", icon: "package", roles: [], minLevel: 1 },
       { id: "developers", to: "/build/developers", label: "gallery.title", icon: "square-terminal", roles: [], minLevel: 1, keywords: ["device.title", "gallery.cliTitle"] },
     ],
   },
@@ -110,6 +112,7 @@ export const NAVIGATION: readonly NavSection[] = [
       { id: "data-flows", to: "/admin/data-paths", label: "adminArea.flows.title", icon: "route", roles: CAP.adminRead },
       { id: "approvals", to: "/admin/approvals", label: "adminArea.approvalRules.title", icon: "clipboard-check", roles: CAP.policiesRead },
       { id: "policies", to: "/admin/policies", label: "adminArea.policies.title", icon: "scale", roles: CAP.policiesRead },
+      { id: "catalog-sources", to: "/admin/catalog-sources", label: "adminArea.catalogSources.title", icon: "package", roles: CAP.platformWrite },
       { id: "clearances", to: "/admin/clearances", label: "adminArea.clearances.title", icon: "shield", roles: CAP.platformWrite },
       { id: "kill-switches", to: "/admin/emergency-stop", label: "adminArea.kill.title", icon: "power", roles: CAP.killRead },
       { id: "kiosk-devices", to: "/admin/kiosk-devices", label: "adminArea.kiosk.title", icon: "monitor", roles: CAP.platformWrite },

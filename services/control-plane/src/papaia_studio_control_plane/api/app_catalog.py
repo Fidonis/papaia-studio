@@ -28,7 +28,7 @@ CatalogKey = Annotated[str, Path(pattern=r"^[a-z0-9][a-z0-9._-]{0,127}$")]
 EntryId = Annotated[str, Path(pattern=r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")]
 
 
-class RequirementsOut(Output):
+class AppCatalogRequirementsOut(Output):
     """What an app needs from the platform (derived from its manifest)."""
 
     connectors: dict[str, list[str]]
@@ -42,7 +42,7 @@ class RequirementsOut(Output):
     exports: list[str]
 
 
-class TakenOverOut(Output):
+class AppCatalogTakenOverOut(Output):
     """An app of the caller taken over from this entry."""
 
     app_id: uuid.UUID
@@ -51,7 +51,7 @@ class TakenOverOut(Output):
     update_available: bool
 
 
-class CatalogAppOut(Output):
+class AppCatalogEntryOut(Output):
     """One app of a catalog."""
 
     id: str
@@ -64,11 +64,11 @@ class CatalogAppOut(Output):
     icon: str | None
     sha256: str
     size: int
-    requires: RequirementsOut
-    taken_over: list[TakenOverOut]
+    requires: AppCatalogRequirementsOut
+    taken_over: list[AppCatalogTakenOverOut]
 
 
-class CatalogOut(Output):
+class AppCatalogOut(Output):
     """One catalog source; ``available`` is false when its index cannot be read."""
 
     key: str
@@ -78,23 +78,23 @@ class CatalogOut(Output):
     publisher: str | None
     available: bool
     problem: str | None
-    apps: list[CatalogAppOut]
+    apps: list[AppCatalogEntryOut]
 
 
-class CatalogListOut(Output):
+class AppCatalogListOut(Output):
     """Every catalog source with its apps."""
 
-    catalogs: list[CatalogOut]
+    catalogs: list[AppCatalogOut]
 
 
-class InstallIn(Input):
+class AppCatalogInstallIn(Input):
     """The team the new app belongs to and, optionally, another name."""
 
     team: Annotated[str, Field(min_length=1, max_length=120)]
     name: Annotated[str, Field(min_length=3, max_length=120)] | None = None
 
 
-class CatalogOriginOut(Output):
+class AppCatalogOriginOut(Output):
     """Where an app came from; ``modified`` refers to the asked commit (default: the draft)."""
 
     catalog_id: str
@@ -108,15 +108,15 @@ class CatalogOriginOut(Output):
     update_available: bool
 
 
-class CatalogImportOut(ImportResultOut):
+class AppCatalogImportOut(ImportResultOut):
     """Result of taking an app over or of an update, with the recorded origin."""
 
-    origin: CatalogOriginOut
+    origin: AppCatalogOriginOut
 
 
-def _requirements(entry: AppEntry) -> RequirementsOut:
+def _requirements(entry: AppEntry) -> AppCatalogRequirementsOut:
     r = entry.requires
-    return RequirementsOut(
+    return AppCatalogRequirementsOut(
         connectors={k: list(v) for k, v in r.connectors.items()},
         views=list(r.views),
         flow=list(r.flow),
@@ -136,13 +136,13 @@ def _newer(entry: AppEntry, version: str) -> bool:
         return False
 
 
-@router.get("", response_model=CatalogListOut, summary="Catalogs and their apps")
-async def list_catalogs(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> CatalogListOut:
+@router.get("", response_model=AppCatalogListOut, summary="Catalogs and their apps")
+async def list_catalogs(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> AppCatalogListOut:
     """Every catalog source; a remote catalog that cannot be read is listed with its problem."""
     listing = await service.list_catalogs(ctx, session, actor)
-    return CatalogListOut(
+    return AppCatalogListOut(
         catalogs=[
-            CatalogOut(
+            AppCatalogOut(
                 key=c.key,
                 kind=c.kind,
                 id=c.id,
@@ -151,7 +151,7 @@ async def list_catalogs(ctx: ContextDep, session: SessionDep, actor: ActorDep) -
                 available=c.available,
                 problem=c.problem,
                 apps=[
-                    CatalogAppOut(
+                    AppCatalogEntryOut(
                         id=e.id,
                         name=e.name,
                         summary=e.summary,
@@ -164,7 +164,7 @@ async def list_catalogs(ctx: ContextDep, session: SessionDep, actor: ActorDep) -
                         size=e.size,
                         requires=_requirements(e),
                         taken_over=[
-                            TakenOverOut(
+                            AppCatalogTakenOverOut(
                                 app_id=t.app_id,
                                 app_name=t.app_name,
                                 version=t.version,
@@ -181,8 +181,8 @@ async def list_catalogs(ctx: ContextDep, session: SessionDep, actor: ActorDep) -
     )
 
 
-def _origin_out(row: AppCatalogOrigin, *, latest: str | None = None) -> CatalogOriginOut:
-    return CatalogOriginOut(
+def _origin_out(row: AppCatalogOrigin, *, latest: str | None = None) -> AppCatalogOriginOut:
+    return AppCatalogOriginOut(
         catalog_id=row.catalog_id,
         catalog_name=row.catalog_name,
         entry_id=row.entry_id,
@@ -197,18 +197,18 @@ def _origin_out(row: AppCatalogOrigin, *, latest: str | None = None) -> CatalogO
 
 @router.post(
     "/{catalog}/apps/{entry}:install",
-    response_model=CatalogImportOut,
+    response_model=AppCatalogImportOut,
     status_code=status.HTTP_201_CREATED,
     summary="Take an app over from a catalog as a new private draft",
 )
 async def install(  # noqa: PLR0913 - path and body
     catalog: CatalogKey,
     entry: EntryId,
-    body: InstallIn,
+    body: AppCatalogInstallIn,
     ctx: ContextDep,
     session: SessionDep,
     actor: ActorDep,
-) -> CatalogImportOut:
+) -> AppCatalogImportOut:
     """The pinned bundle becomes the first commit of a private app; every check runs on it."""
     outcome, origin = await service.install(
         ctx,
@@ -220,12 +220,12 @@ async def install(  # noqa: PLR0913 - path and body
         name=None if body.name is None else body.name.strip(),
     )
     base = _out(outcome, with_app=True, draft="main")
-    return CatalogImportOut(**base.model_dump(), origin=_origin_out(origin))
+    return AppCatalogImportOut(**base.model_dump(), origin=_origin_out(origin))
 
 
 @app_router.get(
     "/{app_id}/catalog-origin",
-    response_model=CatalogOriginOut,
+    response_model=AppCatalogOriginOut,
     summary="Where an app taken over from a catalog came from",
 )
 async def catalog_origin(
@@ -234,10 +234,10 @@ async def catalog_origin(
     session: SessionDep,
     actor: ActorDep,
     commit: Annotated[str | None, Query(pattern=r"^[0-9a-f]{40,64}$")] = None,
-) -> CatalogOriginOut:
+) -> AppCatalogOriginOut:
     """Owners and reviewers; 404 for apps that did not come from a catalog."""
     origin = await service.origin_of(ctx, session, actor, app_id, commit)
-    return CatalogOriginOut(
+    return AppCatalogOriginOut(
         catalog_id=origin.catalog_id,
         catalog_name=origin.catalog_name,
         entry_id=origin.entry_id,
@@ -252,14 +252,14 @@ async def catalog_origin(
 
 @app_router.post(
     "/{app_id}/catalog-origin:update",
-    response_model=CatalogImportOut,
+    response_model=AppCatalogImportOut,
     status_code=status.HTTP_201_CREATED,
     summary="Bring the catalog's newer version into the draft as one commit",
 )
 async def apply_update(
     app_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
-) -> CatalogImportOut:
+) -> AppCatalogImportOut:
     """Owners only; the commit shows its diff and every check runs, nothing goes live."""
     outcome, origin = await service.apply_update(ctx, session, actor, app_id)
     base = _out(outcome, with_app=False, draft="main")
-    return CatalogImportOut(**base.model_dump(), origin=_origin_out(origin))
+    return AppCatalogImportOut(**base.model_dump(), origin=_origin_out(origin))
