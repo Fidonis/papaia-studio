@@ -54,7 +54,7 @@ import { ChangesPanel, ChecksPanel } from "./ChecksPanel";
 import { changesGrants, type GrantFacts, initialRights, needsPersonalConsent, ownTables, type OwnTable, type RightsChoice, rightsOf, setTableRights, sharedWith } from "./manifest/shareRights";
 import { type Reach, readGroups, readMetadata, setMetadata, setReach } from "./manifestEdit";
 import { ShareRights, type TableQuestion } from "./ShareRights";
-import { type PlainLabels, plainChanges, problemsOf, type Refusal, refusalOf, STORE_UNREACHABLE, teamName } from "./shareText";
+import { type PlainLabels, plainChanges, problemsOf, type Refusal, refusalOf, saveRefusalOf, STORE_UNREACHABLE, teamName } from "./shareText";
 
 export interface PublishDialogProps {
   readonly open: boolean;
@@ -315,7 +315,8 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   const [reach, setReachChoice] = useState<Reach>(initialReach);
   const [savedReach, setSavedReach] = useState<Reach>(initialReach);
   const [audienceBusy, setAudienceBusy] = useState(false);
-  const [audienceError, setAudienceError] = useState(false);
+  /** Why the audience was not saved: the platform's refusal in plain words, or the general sentence. */
+  const [audienceError, setAudienceError] = useState<string | undefined>();
   // Answers per reach and table: another audience is another question.
   const [rights, setRights] = useState<Readonly<Record<string, RightsChoice>>>({});
   const [consents, setConsents] = useState<Readonly<Record<string, boolean>>>({});
@@ -380,7 +381,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
       return;
     }
     setAudienceBusy(true);
-    setAudienceError(false);
+    setAudienceError(undefined);
     try {
       const head = await writeManifest(t("share.audience.history", { audience: tr.label("reach", reach) }), (text) => {
         const team = readMetadata(text, "team");
@@ -389,14 +390,15 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
         return setTableRights(reached, Object.fromEntries(questions.map((q) => [q.table.name, q.choice])), people);
       });
       if (head === undefined) {
-        setAudienceError(true);
+        setAudienceError(t("share.audience.error"));
         return;
       }
       setCommit(head);
       setSavedReach(reach);
       next();
-    } catch {
-      setAudienceError(true);
+    } catch (error) {
+      // A refused save names its reason (for example a kind of data that needs a permission), as the editor does.
+      setAudienceError(saveRefusalOf(tr, error)?.text ?? t("share.audience.error"));
     } finally {
       setAudienceBusy(false);
     }
@@ -480,9 +482,9 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
             }}
           />
           {reach !== "private" && writeManifest !== undefined && texts === undefined ? <p className="meta">{t("share.rights.unreadable")}</p> : null}
-          {audienceError ? (
+          {audienceError !== undefined ? (
             <Alert tone="danger" live="assertive">
-              <p>{t("share.audience.error")}</p>
+              <p>{audienceError}</p>
             </Alert>
           ) : null}
         </section>

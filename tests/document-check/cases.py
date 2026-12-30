@@ -185,19 +185,27 @@ _CLEAN: dict[str, tuple[float, str]] = {
     "conductivity": (310, "310"),
 }
 _OWN = _acceptance(
-    "PB-2001", "MP 2, Aushub Halle 3", "Boden mit Bauschuttanteil",
+    "PB-2001",
+    "MP 2, Aushub Halle 3",
+    "Boden mit Bauschuttanteil",
     {**_CLEAN, "lead": (450, "450"), "zinc": (260, "260")},
 )
 _OTHER = _acceptance(
-    "PB-2002", "MP 5, Rückbau Lager", "Bauschutt",
+    "PB-2002",
+    "MP 5, Rückbau Lager",
+    "Bauschutt",
     {**_CLEAN, "lead": (1800, "1.800"), "pah": (20, "20"), "hydrocarbons": (900, "900")},
 )
 _NONE = _acceptance(
-    "PB-2003", "MP 7, Tankstelle alt", "Boden, ölig",
+    "PB-2003",
+    "MP 7, Tankstelle alt",
+    "Boden, ölig",
     {**_CLEAN, "lead": (4200, "4.200"), "pah": (180, "180"), "hydrocarbons": (12000, "12.000")},
 )
 _MISSING = _acceptance(
-    "PB-2004", "MP 1, Parkplatz", "Boden",
+    "PB-2004",
+    "MP 1, Parkplatz",
+    "Boden",
     {k: v for k, v in _CLEAN.items() if k != "mercury"},
 )
 

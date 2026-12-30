@@ -60,7 +60,8 @@ ANSWERS: list[tuple[tuple[str, ...], str, list[str]]] = [
     (
         ("gefahrgut", "un nummer", "dangerous"),
         "Gefahrgut nehmen nur Personen mit Gefahrgutschulung an. "
-        "Prüfen Sie Lieferschein und Kennzeichnung und stellen Sie die Ware in den Gefahrgutbereich B.",
+        "Prüfen Sie Lieferschein und Kennzeichnung und stellen Sie die Ware "
+        "in den Gefahrgutbereich B.",
         ["Wareneingang: Gefahrgut annehmen"],
     ),
     (
@@ -134,7 +135,9 @@ async def _accepted(token: str) -> bool:
 
 
 def _error(request_id: Any, code: int, message: str) -> Response:
-    return JSONResponse({"jsonrpc": "2.0", "id": request_id, "error": {"code": code, "message": message}})
+    return JSONResponse(
+        {"jsonrpc": "2.0", "id": request_id, "error": {"code": code, "message": message}}
+    )
 
 
 async def mcp(request: Request) -> Response:

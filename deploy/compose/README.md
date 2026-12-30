@@ -177,7 +177,7 @@ make suite-demo-down                  # stop it (add `-v` by hand to drop the vo
 | `wiki-stub` ([suite-double/wiki.py](suite-double/wiki.py)) | Connector `wiki`, tool `answer_question` (class `internal`): made-up answers with pages for questions about weighing, doors and gates, dangerous goods and deliveries; an empty answer otherwise |
 
 The seed ([tests/e2e/suite/demo.seed.ts](../../tests/e2e/suite/demo.seed.ts)) pins the wiki's tool,
-enables the workflows `driver-orders`, `driver-order-done`, `delivery-note` and `suite-order` for the
+enables the workflows `driver-orders`, `driver-order-done` and `delivery-note` for the
 group `purchasing`, and publishes `suite-approval`. Choose `vision-stub` as the model of a template.
 
 | Template | Try it with |

@@ -200,7 +200,11 @@ APPROVALS = {
     "suite-driver-order": "customer",
     "suite-delivery-note": "note_no",
     # The first field of an example's start form names the entry.
-    **{w["workflow"]: next(iter(w["input_schema"]["properties"])) for w in WORKFLOWS.values() if "_step" in w},
+    **{
+        w["workflow"]: next(iter(w["input_schema"]["properties"]))
+        for w in WORKFLOWS.values()
+        if "_step" in w
+    },
 }
 #: Titles of the tasks in "My tasks", by workflow; an example takes the title of its step.
 TASK_TITLES = {
@@ -235,6 +239,7 @@ def _run_notes(run: dict[str, Any]) -> dict[str, str]:
             word, yes, no = choice.groups()
             notes[name] = (yes if run["decision"] == word else no)[:1000]
     return notes
+
 
 _keys: dict[str, Any] = {}
 _fetched = 0.0

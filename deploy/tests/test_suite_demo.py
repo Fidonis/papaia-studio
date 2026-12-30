@@ -21,6 +21,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from deploy_helpers import ADDON_DIR, COMPOSE_DIR, iter_services, load_yaml
+from papaia_kit.catalog import parse_services
 from starlette.testclient import TestClient
 
 DEMO = COMPOSE_DIR / "docker-compose.suite-demo.yml"
@@ -115,9 +116,7 @@ def test_the_wiki_is_reached_from_the_gateway_only() -> None:
     assert connector["audience"] == _services(DEMO)["wiki-stub"]["environment"]["WIKI_AUDIENCE"]
 
 
-def test_the_pairing_runs_once_before_the_gateway_and_reaches_only_the_identity_provider() -> (
-    None
-):
+def test_the_pairing_runs_once_before_the_gateway_and_reaches_only_the_identity_provider() -> None:
     suite = _services(SUITE)
     pairing = suite["suite-pairing"]
     assert pairing["restart"] == "no"
@@ -130,16 +129,24 @@ def test_the_pairing_runs_once_before_the_gateway_and_reaches_only_the_identity_
 def test_one_catalog_seed_holds_the_aliases_of_both_overlays() -> None:
     demo = _services(DEMO)
     for name in ("control-plane", "migrate"):
-        assert demo[name]["volumes"] == ["./suite-double/catalog:/etc/papaia-studio/catalog-seed:ro"]
+        assert demo[name]["volumes"] == [
+            "./suite-double/catalog:/etc/papaia-studio/catalog-seed:ro"
+        ]
     speech = load_yaml(CATALOG / "llm-models" / "speech-test.yaml")
-    assert speech["alias"] == _services(SPEECH)["gateway"]["environment"]["PAPAIA_STUDIO_SPEECH_MODEL"]
+    assert (
+        speech["alias"] == _services(SPEECH)["gateway"]["environment"]["PAPAIA_STUDIO_SPEECH_MODEL"]
+    )
     vision = load_yaml(CATALOG / "llm-models" / "vision-stub.yaml")
     [backend] = vision["backends"]
     # A dictated note is personal data: the model takes it, as in the platform catalog.
     assert (backend["images"], backend["max_class"]) == (True, "personal")
     platform = json.loads((DOUBLE / "platform" / "services.json").read_text("utf-8"))
-    [model] = [m for m in platform["models"] if m["alias"] == vision["alias"]]
-    assert model["max_class"] == "personal"
+    parse_services((DOUBLE / "platform" / "services.json").read_bytes())  # the kit's schema
+    routes = {m["alias"]: m["max_class"] for m in platform["models"]}
+    # The platform catalog bounds each backend by the route it calls (ADR-0085).
+    [speech_backend] = speech["backends"]
+    assert routes[backend["model"]] == "personal"
+    assert routes[speech_backend["model"]] == "personal"
     for document in (speech, vision):
         assert all(b["location"] == "local" for b in document["backends"])
 
@@ -147,9 +154,9 @@ def test_one_catalog_seed_holds_the_aliases_of_both_overlays() -> None:
 def test_the_speech_stand_in_reads_the_dictations_the_model_stand_in_knows() -> None:
     speech = _services(DEMO)["speech-stub"]
     assert speech["environment"]["SPEECH_STUB_TEXTS_FILE"] == "/texts/dictations.json"
-    assert "../../tests/document-check/dictations.json:/texts/dictations.json:ro" in speech[
-        "volumes"
-    ]
+    assert (
+        "../../tests/document-check/dictations.json:/texts/dictations.json:ro" in speech["volumes"]
+    )
 
 
 def test_the_speech_stand_in_takes_the_texts_in_turn(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -209,7 +216,7 @@ def test_the_wiki_lists_the_tool_the_seed_pins(wiki: tuple[ModuleType, TestClien
     seed = (COMPOSE_DIR.parent.parent / "tests" / "e2e" / "suite" / "demo.seed.ts").read_text(
         "utf-8"
     )
-    assert "suite-double\", \"wiki-tools.json\"" in seed
+    assert 'suite-double", "wiki-tools.json"' in seed
 
 
 class _FakeKeycloak:
@@ -221,7 +228,7 @@ class _FakeKeycloak:
         self.optional: set[tuple[str, str]] = set()
         self.created = 0
 
-    def handle(self, request: httpx.Request) -> httpx.Response:
+    def handle(self, request: httpx.Request) -> httpx.Response:  # noqa: PLR0911 - one per route
         path, method = request.url.path, request.method
         if path.endswith("/protocol/openid-connect/token"):
             return httpx.Response(200, json={"access_token": "t"})

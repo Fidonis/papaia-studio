@@ -12,7 +12,8 @@
     "name": "Beispiel GmbH"
   },
   "models": [
-    { "alias": "vision-stub", "features": ["chat", "json_schema"], "context": 8192, "max_class": "personal" }
+    { "alias": "vision-stub", "features": ["chat", "json_schema"], "context": 8192, "max_class": "personal" },
+    { "alias": "speech-stub", "features": [], "context": 1024, "max_class": "personal" }
   ],
   "services": [
     {

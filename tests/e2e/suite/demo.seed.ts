@@ -20,7 +20,7 @@ import { Api, putCatalog, REPO_ROOT, requireStack, signIn, USERS } from "../full
 import { enableWorkflow, stepApp } from "./suite.ts";
 
 /** The targets of the templates "Driver orders" and "Check a delivery note" (docs/guides/examples). */
-const WORKFLOWS = ["driver-orders", "driver-order-done", "delivery-note", "suite-order"];
+const WORKFLOWS = ["driver-orders", "driver-order-done", "delivery-note"];
 
 interface WireTool {
   readonly name: string;

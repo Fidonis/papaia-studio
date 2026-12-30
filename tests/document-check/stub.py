@@ -131,7 +131,9 @@ class Stub:
         return self._completion(request, content, len(images))
 
     @staticmethod
-    def _completion(request: dict[str, Any], content: dict[str, Any], images: int) -> dict[str, Any]:
+    def _completion(
+        request: dict[str, Any], content: dict[str, Any], images: int
+    ) -> dict[str, Any]:
         return {
             "object": "chat.completion",
             "model": request["model"],

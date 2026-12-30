@@ -179,7 +179,9 @@ def test_an_order_is_decided_once_and_never_by_the_one_who_sent_it(client: TestC
 
 def test_the_targets_of_the_app_templates_are_the_guide_s_examples(client: TestClient) -> None:
     path = "/api/v1/workflows?startable=true&channel=studio"
-    listed = {w["workflow"]: w for w in client.get(path, headers=_person("p-1")).json()["workflows"]}
+    listed = {
+        w["workflow"]: w for w in client.get(path, headers=_person("p-1")).json()["workflows"]
+    }
     assert {"driver-orders", "driver-order-done", "delivery-note"} <= set(listed)
     done = listed["driver-order-done"]
     # Only what the relay lists, the start form of the example.
