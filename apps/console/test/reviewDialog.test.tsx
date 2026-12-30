@@ -94,6 +94,14 @@ describe("ReviewDecisionDialog", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("asks for the reason in the words of its own introduction (N4)", async () => {
+    renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="approve" onClose={() => undefined} />);
+    const dialog = await screen.findByRole("dialog", { name: "Approve Purchase requests" });
+    expect(within(dialog).getByText(/purpose, data access and code changes are appropriate\./u)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Why are purpose, data access and code changes appropriate\?/u)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/display appropriate/u)).toBeNull();
+  });
+
   it("says that an approved version waits for the app's owners when another one runs by now", async () => {
     renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="approve" onClose={() => undefined} />, {
       routes: { "POST /api/v1/reviews/rv-1:approve": { id: "rv-1", waits_for_owner: true } },
@@ -233,6 +241,49 @@ describe("ReviewDetailView", () => {
     expect(screen.getByText(/Supervisor or champion: approved by Rolf Second/u)).toBeInTheDocument();
     // informational findings are folded away, warnings stay visible
     expect(screen.getByText("Show 1 note")).toBeInTheDocument();
+  });
+
+  it("says where an approved version stands instead of promising a preview (N4)", async () => {
+    const approved = { ...REVIEW, review: { ...REVIEW.review, status: "approved" as const, waits_for_owner: true } };
+    const { unmount } = renderWithProviders(<ReviewDetailView detail={approved} />, { routes: CODE_ROUTES });
+    let card = await screen.findByRole("region", { name: "What this is about" });
+    expect(within(card).getByText("This version is approved. It runs once the app's owners switch it on.")).toBeInTheDocument();
+    expect(within(card).queryByText(/preview is available only after approval/u)).toBeNull();
+    unmount();
+    renderWithProviders(<ReviewDetailView detail={{ ...approved, review: { ...approved.review, waits_for_owner: false } }} />, { routes: CODE_ROUTES });
+    card = await screen.findByRole("region", { name: "What this is about" });
+    expect(within(card).getByText(/This version is approved and running\./u)).toBeInTheDocument();
+  });
+
+  it("shows the author's declarations that data is not personal on the data sheet (N1)", async () => {
+    const sheet = {
+      ...REVIEW,
+      diff: {
+        ...REVIEW.diff,
+        data_sheet: {
+          retention_days: 30,
+          tables: [
+            {
+              name: "visits",
+              data_class: "internal" as const,
+              columns: 2,
+              personal_columns: [],
+              not_personal: [
+                { column: null, reason: "Only rooms and floors" },
+                { column: "name", reason: "Name of the meeting room" },
+              ],
+              grants: [],
+            },
+          ],
+        },
+      },
+    };
+    const { container } = renderWithProviders(<ReviewDetailView detail={sheet} />, { routes: CODE_ROUTES });
+    const card = await screen.findByRole("region", { name: "Data sheet" });
+    expect(within(card).getByText("Declared not personal, with reason")).toBeInTheDocument();
+    expect(within(card).getByText("Whole table: Only rooms and floors")).toBeInTheDocument();
+    expect(within(card).getByText("Column “name”: Name of the meeting room")).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("links the live app for a post-release review and offers no request for changes there", async () => {

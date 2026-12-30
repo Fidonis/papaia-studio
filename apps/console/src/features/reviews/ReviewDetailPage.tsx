@@ -335,9 +335,12 @@ function ReviewSummaryCard({ detail }: { readonly detail: ReviewDetail }): React
             {t("review.preview")}
           </Link>
         </p>
-      ) : (
+      ) : review.status === "approved" ? (
+        // After the decision there is nothing to preview any more: say where the version stands (N4).
+        <p className="meta">{t(review.waits_for_owner ? "review.previewApprovedWaits" : "review.previewApproved")}</p>
+      ) : review.status === "open" ? (
         <p className="meta">{t("review.previewPending")}</p>
-      )}
+      ) : null}
     </section>
   );
 }
