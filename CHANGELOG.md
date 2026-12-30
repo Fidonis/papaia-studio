@@ -120,6 +120,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   named after its section and moves to the retention field instead of opening the manifest file.
 - **Own drafts are found:** the catalog, the search and the overview list the person's drafts that have no live
   version yet, marked with their state, as the catalog's introduction promises.
+- **A common app name no longer stops a new app:** when the short address is taken by an app of somebody else in
+  the organisation, the new app gets the name with a short random suffix instead of the message "Diese Kurzadresse
+  ist bereits vergeben".
 
 ## [0.3.0] - 2026-12-29
 

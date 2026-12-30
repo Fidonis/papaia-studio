@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Draft } from "../../src/api/types";
 import { adaptManifest, BlockTemplateIncompleteError, blockAppFiles, REQUIRED_TEMPLATE_FILES, templateFiles } from "../../src/features/builder/simple/bundle";
 import { CANVAS_HEADING_OFFSET, placeholderModules } from "../../src/features/builder/simple/Canvas";
-import { chooseStarter, fieldsFrom, nameFrom, uniqueSlug } from "../../src/features/builder/simple/infer";
+import { chooseStarter, fieldsFrom, nameFrom, randomSlug, uniqueSlug } from "../../src/features/builder/simple/infer";
 import { defaultTeam } from "../../src/features/builder/simple/create";
 import { derivedSpec, syncManifest } from "../../src/features/builder/simple/manifestSync";
 import { addBlock, addColumn, ensureToolSource, fromRuntime, moveBlock, newColumn, type Screens, SCREENS_PATH, serialiseScreens } from "../../src/features/builder/simple/model";
@@ -197,6 +197,29 @@ describe("simple builder start page", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Create app" }));
     expect(await screen.findByText("Please describe in a few words what the app should do.")).toBeInTheDocument();
     expect(calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
+  it("never fails on a slug that another person's app holds; it adds a short random suffix (GF-6)", async () => {
+    const created: Draft = { ...BLOCK_DRAFT, app_id: "app-9", id: "d-9", app_name: "My checklist", app_slug: "my-checklist-x" };
+    let tries = 0;
+    const { calls } = renderApp("/build/new", {
+      routes: {
+        "GET /api/v1/apps": page([APP]),
+        "GET /api/v1/builder/manifest-options": OPTIONS,
+        "GET /api/v1/me": ME,
+        "POST /api/v1/apps": () => {
+          tries += 1;
+          return tries <= 3 ? json({ detail: { code: "slug_taken" } }, 409) : json({ ...APP, id: "app-9", name: "My checklist", slug: "my-checklist-x", state: "draft" }, 201);
+        },
+        ...workspaceRoutes(created),
+      },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: /^Checklist/u }));
+    expect(await screen.findByText(/Your app starts as a Checklist/u, {}, { timeout: 5000 })).toBeInTheDocument();
+    const slugs = calls.filter((c) => c.method === "POST" && c.url === "/api/v1/apps").map((c) => (c.body as { slug: string }).slug);
+    expect(slugs).toHaveLength(4);
+    expect(slugs[0]).toBe("my-checklist");
+    for (const slug of slugs.slice(1)) expect(slug).toMatch(/^my-checklist-[a-z2-9]{5}$/u);
   });
 
   it("creates a private block app from a starter card and opens it in the simple workspace", async () => {
@@ -965,6 +988,10 @@ describe("simple builder helpers", () => {
     expect(personal("Gerätename, Dateiname, Firmenname, Anzahl Besucher, Raum, Uhrzeit, Kostenstelle")).toEqual([]);
     expect(fieldsFrom("Genehmigt von")[0]?.type).toBe("text");
     expect(uniqueSlug("Purchase requests", ["purchase-requests", "purchase-requests-2"])).toBe("purchase-requests-3");
+    expect(randomSlug("Mein Dashboard", () => 0)).toBe("mein-dashboard-aaaaa");
+    expect(randomSlug("x".repeat(60)).length).toBeLessThanOrEqual(40);
+    // "ist" in a sentence is not an actual figure (CT-1).
+    expect(types("Was ist passiert, Plan Kosten, Ist-Wert")).toEqual(["text", "decimal", "decimal"]);
   });
 
   it("derives permissions and store from the screens and keeps the rest of the manifest", () => {

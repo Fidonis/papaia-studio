@@ -140,7 +140,9 @@ const TYPE_WORDS: readonly (readonly [ColumnType, RegExp])[] = [
   ["photo", /(foto|bild|photo|picture|image)/iu],
   ["longtext", /(notiz|bemerkung|beschreibung|kommentar|hinweis|note|remark|description|comment)/iu],
   // Planned and actual figures of controlling (CT-1).
-  ["decimal", whole("plan|ist|soll|budget|ergebnis|umsatz|marge|wert|forecast|actual|target|result|margin|value")],
+  // "Plan", "Ist" and "Soll" are also ordinary words ("Was ist passiert"): only a label of two words at most.
+  ["decimal", /^\s*(?:\p{L}+[\s/-]+(?:plan|ist|soll)|(?:plan|ist|soll)(?:[\s/-]+\p{L}+)?)\s*$/iu],
+  ["decimal", whole("budget|ergebnis|umsatz|marge|wert|forecast|actual|target|result|margin|value")],
 ];
 
 /** Words that say a field holds data about a person (SK-4); the table then counts as personal. */
@@ -177,6 +179,15 @@ export function fieldsFrom(text: string): NeutralField[] {
 }
 
 /** `slugFrom(name)`, made unique against `taken` with `-2`, `-3`, ... */
+/**
+ * A slug nobody in the tenant is likely to hold: the name and a short random
+ * suffix. Used once a slug turned out taken by an app the person cannot see.
+ */
+export function randomSlug(name: string, random: () => number = Math.random): string {
+  const suffix = `-${Array.from({ length: 5 }, () => "abcdefghijkmnpqrstuvwxyz23456789"[Math.floor(random() * 32)]).join("")}`;
+  return `${slugFrom(name).slice(0, 40 - suffix.length).replace(/-+$/u, "")}${suffix}`;
+}
+
 export function uniqueSlug(name: string, taken: Iterable<string>): string {
   const used = new Set(taken);
   const base = slugFrom(name);
