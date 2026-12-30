@@ -50,6 +50,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Clearance levels** name a known data class: the configuration API refuses one with a class nobody knows.
 - **A terminal shows no console frame:** a kiosk session gets its start page and its apps without the sidebar; every
   other console page leads to the start page, so the catalog no longer reports that its filters could not be loaded.
 - **Help at the terminal at a terminal:** `app.info` says whether the session may see assigned entries
