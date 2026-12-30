@@ -116,6 +116,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   account id, and hands the app over to a colleague chosen by name from the own team (ADR-0060, amended:
   `GET /apps/{id}/accountable-candidates`, `PUT /apps/{id}/accountable`, names in `GET /apps/{id}/owners`). The account
   id field stays behind "Mit Kennung übergeben".
+- **Hints about a missing retention or purpose lead to the field:** in the settings the hint "Aufbewahrung fehlt" is
+  named after its section and moves to the retention field instead of opening the manifest file.
 
 ## [0.3.0] - 2026-12-29
 

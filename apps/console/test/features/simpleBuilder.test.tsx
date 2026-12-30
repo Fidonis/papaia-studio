@@ -535,6 +535,22 @@ describe("simple workspace", () => {
     expect(within(panel).getByText(/Only you open the app/u)).toBeInTheDocument();
   });
 
+  it("leads the missing-retention hint to the retention field, not into the code view (SK-8)", async () => {
+    const routes = workspaceRoutes();
+    routes["GET /api/v1/apps/app-1/drafts/d-1/publish-preview"] = {
+      ...PREVIEW,
+      check_report: { blocked: true, counts: { info: 0, warn: 0, block: 1 }, findings: [{ severity: "block", code: "manifest.retention_missing", file: "papaia-studio.yaml", line: null, message_key: "check.manifest.retention_missing", detail: null }] },
+    };
+    renderApp("/build/app-1", { routes });
+    await screen.findByRole("list", { name: "Building blocks on “Overview”" });
+    await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    const hint = await screen.findByRole("button", { name: "Retention" });
+    await userEvent.click(hint);
+    expect(document.activeElement).toBe(document.querySelector("[data-manifest-path='metadata.retention_days'] input"));
+    expect(document.activeElement).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Simple mode" })).toBeNull();
+  });
+
   it("keeps the code workspace reachable with ?mode=code", async () => {
     renderApp("/build/app-1?mode=code", { routes: workspaceRoutes() });
     expect(await screen.findByRole("button", { name: "Simple mode" })).toBeInTheDocument();
