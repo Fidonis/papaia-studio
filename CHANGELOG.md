@@ -14,7 +14,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   class it counts with. Removing the mark, or lowering a table from "personal" or above, asks for a short reason first.
   The reason goes into the manifest as `not_personal` on the column or table, onto the review's data sheet and into the
   `release.requested` trail event, so reviewers and data owners see it also for private apps without a review. A column
-  that names people and is neither marked nor declared keeps the app from being submitted. The class itself is never
+  that names people and is neither marked nor declared keeps the app from being submitted; it offers the declaration
+  directly, also where the mark is locked. The class itself is never
   lowered automatically (ADR-0061, amendment 2026-12-30).
 - **A copy of refused work is reviewed before use:** a copy of an app whose latest decision was a rejection goes live
   only after a review, also under "live first", until a version of the copy is approved. A copy of a version that met
@@ -78,7 +79,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   introduction does. The audit log's detail lists the items of a list (such as the declarations above) line by line.
 - **Field types and money:** "Anzahl Tage" becomes a whole number and "Auftragseingang" an amount; amount columns of a
   new app start with the currency format (EUR unless the name names another currency), so amounts show € and two
-  decimals.
+  decimals. This format is set when the app is created, not only offered.
 - **Small texts:** the question about entries without a match in an import file asks in the conditional ("würden …
   leer bleiben"), and a similar app whose description only repeats its name is listed once.
 - **The table download opens right in a spreadsheet:** "Download as CSV" writes the column labels, the names for

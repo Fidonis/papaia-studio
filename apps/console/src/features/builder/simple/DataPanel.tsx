@@ -99,7 +99,8 @@ function PersonalFlag({ label, checked, declared, classAfter, onMark, onDeclare 
   const locked = personalLocked(level, options !== undefined, reach) && !checked;
   const required = `Q${String(PERSONAL_DATA_LEVEL)}`;
   // A proposal to raise the class: an unmarked column that names people and has no declaration (SK-4).
-  const suggest = !checked && !locked && declared === undefined && fieldOf(label).personal === true;
+  const detected = !checked && declared === undefined && fieldOf(label).personal === true;
+  const suggest = detected && !locked;
   return (
     <div className="simple-personal">
       <Checkbox
@@ -123,11 +124,19 @@ function PersonalFlag({ label, checked, declared, classAfter, onMark, onDeclare 
         }}
       />
       {!checked && declared !== undefined ? <p className="meta simple-personal__note">{t("simple.data.notPersonal.declared", { reason: declared })}</p> : null}
-      {suggest ? (
+      {/* An undecided column keeps the app from being submitted: mark it, or say why it is not personal (also where the mark is locked). */}
+      {detected ? (
         <p className="meta simple-personal__note">
-          {t("simple.data.personalSuggest")}{" "}
-          <Button variant="link" size="sm" onClick={onMark}>
-            {t("simple.data.personalSuggestAction")}
+          {suggest ? (
+            <>
+              {t("simple.data.personalSuggest")}{" "}
+              <Button variant="link" size="sm" onClick={onMark}>
+                {t("simple.data.personalSuggestAction")}
+              </Button>{" "}
+            </>
+          ) : null}
+          <Button variant="link" size="sm" onClick={() => { setAsking(true); }}>
+            {t("simple.data.notPersonal.declareAction")}
           </Button>
         </p>
       ) : null}

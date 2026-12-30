@@ -9345,6 +9345,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.declareAction",
+    "text": "Not personal? Give a reason",
+    "kind": "button"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.data.notPersonal.declared",
     "text": "Declared not personal: “{reason}”",
     "kind": "text"

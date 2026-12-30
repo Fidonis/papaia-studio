@@ -683,6 +683,7 @@ export const simpleDe = {
       confirm: "Begründet entfernen",
       confirmTable: "Begründet einstufen",
       declared: "Als nicht personenbezogen begründet: „{reason}“",
+      declareAction: "Keine Personendaten? Begründen",
       undeclared: "Die Spalte „{column}“ klingt nach Angaben zu Personen. Markieren Sie sie als personenbezogen oder begründen Sie, warum nicht.",
     },
     removeColumn: "Spalte „{column}“ entfernen",

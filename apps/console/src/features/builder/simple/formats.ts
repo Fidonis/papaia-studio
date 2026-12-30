@@ -2,7 +2,8 @@
  * How the numbers of a field are written (`formats` in `app.screens.json`,
  * ADR-0097, ADR-0098): what can be set, an example, and a proposal from the type
  * and the name of a field. A proposal is only ever offered; the author takes
- * it over with a click.
+ * it over with a click. One exception: amount columns of the app's own tables
+ * start with the currency format when an app is created ({@link withMoneyFormats}).
  */
 import type { FieldFormat, FieldFormatKind, FieldsOf, KnownField, Screens } from "./model";
 import { compact, isNumberType, setFormat, sourceFields, sources, tables } from "./model";

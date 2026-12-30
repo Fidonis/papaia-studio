@@ -9345,6 +9345,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.data.notPersonal.declareAction",
+    "text": "Keine Personendaten? Begründen",
+    "kind": "button"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.data.notPersonal.declared",
     "text": "Als nicht personenbezogen begründet: „{reason}“",
     "kind": "text"

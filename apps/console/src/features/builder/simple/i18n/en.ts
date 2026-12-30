@@ -686,6 +686,7 @@ export const simpleEn: Widen<typeof simpleDe> = {
       confirm: "Remove with reason",
       confirmTable: "Classify with reason",
       declared: "Declared not personal: “{reason}”",
+      declareAction: "Not personal? Give a reason",
       undeclared: "The column “{column}” sounds like data about people. Mark it as personal or say why it is not.",
     },
     removeColumn: "Remove column “{column}”",

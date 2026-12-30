@@ -1097,6 +1097,30 @@ describe("refused saves and personal data (B1)", () => {
     const bar = await screen.findByRole("region", { name: "Status, undo and submit" });
     expect(await within(bar).findByText(/The column “Name Besucher” sounds like data about people\./u)).toBeInTheDocument();
     expect(within(bar).getByRole("button", { name: "Submit the app" })).toBeDisabled();
+    // The way out without the mark: a declaration with a reason.
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
+    await userEvent.click(screen.getByRole("button", { name: "Not personal? Give a reason" }));
+    const dialog = await screen.findByRole("dialog", { name: "“Name Besucher” is not personal data?" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /Reason/u }), "Only the name of the meeting room");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove with reason" }));
+    expect(await screen.findByText("Declared not personal: “Only the name of the meeting room”")).toBeInTheDocument();
+    expect(within(bar).queryByText(/sounds like data about people/u)).toBeNull();
+  });
+
+  it("lets an author below the level declare a column that names people in a shared app, where the mark is locked (N1)", async () => {
+    const shared = MANIFEST.replace("reach: private", "reach: team\n    groups: [purchasing]");
+    const screens: Screens = { ...SCREENS, tables: [{ ...present(SCREENS.tables?.[0]), columns: [{ name: "visitor", label: "Name Besucher", type: "text" }, { name: "amount", label: "Amount", type: "decimal" }] }] };
+    const routes = workspaceRoutes(BLOCK_DRAFT, screens);
+    routes["GET /api/v1/apps/app-1/drafts/d-1/files"] = (req: Recorded) => {
+      const path = new URL(req.url, "http://x").searchParams.get("path");
+      return json({ path, content: path === SCREENS_PATH ? serialiseScreens(screens) : shared, head_commit_id: "c2" });
+    };
+    const { container } = renderApp("/build/app-1", { routes });
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
+    expect((await screen.findAllByRole("checkbox", { name: "Personal data" }))[0]).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Mark as personal" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Not personal? Give a reason" })).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("does not offer the mark in a shared app below the level, but still allows removing it", async () => {
