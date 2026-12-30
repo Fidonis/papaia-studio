@@ -3776,7 +3776,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.readOnly",
-    "text": "Sie sehen die Abschaltungen, können aber keine auslösen. Auslösen dürfen nur Personen mit der Rolle „Not-Aus“ (killswitch). Sie wird beim Identitätsanbieter oder im Manager vergeben; wer sie hat, zeigt die Rollen-Zuordnung.",
+    "text": "Sie sehen die Abschaltungen, können aber keine auslösen. Auslösen dürfen nur Personen mit der Rolle „Not-Aus“ (Wert im Anspruch: {claim}). Sie wird beim Identitätsanbieter oder im Manager vergeben; wer sie hat, zeigt die Rollen-Zuordnung.",
     "kind": "text"
   },
   {

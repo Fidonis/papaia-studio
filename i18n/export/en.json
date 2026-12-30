@@ -3776,7 +3776,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.readOnly",
-    "text": "You can see the emergency stops but cannot trigger one. Only people with the role “Emergency stop” (killswitch) can. It is assigned at the identity provider or in the manager; the role mapping shows who holds it.",
+    "text": "You can see the emergency stops but cannot trigger one. Only people with the role “Emergency stop” (value in the claim: {claim}) can. It is assigned at the identity provider or in the manager; the role mapping shows who holds it.",
     "kind": "text"
   },
   {

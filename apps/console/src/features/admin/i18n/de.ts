@@ -661,7 +661,7 @@ export const adminAreaDe = {
     liftedOn: "Aufgehoben am {date}",
     showLifted: "Auch aufgehobene anzeigen",
     noneTitle: "Keine Abschaltungen",
-    readOnly: "Sie sehen die Abschaltungen, können aber keine auslösen. Auslösen dürfen nur Personen mit der Rolle „Not-Aus“ (killswitch). Sie wird beim Identitätsanbieter oder im Manager vergeben; wer sie hat, zeigt die Rollen-Zuordnung.",
+    readOnly: "Sie sehen die Abschaltungen, können aber keine auslösen. Auslösen dürfen nur Personen mit der Rolle „Not-Aus“ (Wert im Anspruch: {claim}). Sie wird beim Identitätsanbieter oder im Manager vergeben; wer sie hat, zeigt die Rollen-Zuordnung.",
     propagationHeader: "Wirksamkeit",
     propagationAuto: "Wirkt innerhalb von 2 Sekunden",
     checkPropagation: "Prüfen",
