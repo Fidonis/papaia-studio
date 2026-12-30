@@ -188,7 +188,7 @@ export function KioskHomePage(): ReactNode {
 }
 
 function KioskHome(): ReactNode {
-  const { t } = useI18n();
+  const { t, tp } = useI18n();
   const api = useApi();
   const session = useSession();
   const kiosk = useKiosk();
@@ -212,7 +212,7 @@ function KioskHome(): ReactNode {
       {apps.isError ? <ErrorState error={apps.error} onRetry={() => void apps.refetch()} /> : null}
       {apps.isSuccess ? (
         apps.items.length === 0 ? (
-          <EmptyState>{t("kiosk.noApps")}</EmptyState>
+          <EmptyState>{(kiosk?.assigned_apps ?? 0) > 0 ? tp("kiosk.noAppsForYou", kiosk?.assigned_apps ?? 0) : t("kiosk.noApps")}</EmptyState>
         ) : (
           <>
             <ul className="kiosk__tiles">

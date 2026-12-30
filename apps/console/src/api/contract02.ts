@@ -350,6 +350,8 @@ export interface KioskSessionInfo {
   readonly device_name: string;
   readonly idle_seconds: number;
   readonly max_session_minutes: number;
+  /** Apps the device is limited to; 0: no limit, the person's own apps. */
+  readonly assigned_apps?: number;
 }
 
 // --- S10: My data (contract §5 S10) ---------------------------------------------------
@@ -604,7 +606,8 @@ export function kioskOf(session: unknown): KioskSessionInfo | null {
   const idle = field(raw, "idle_seconds");
   const max = field(raw, "max_session_minutes");
   if (typeof name !== "string" || typeof idle !== "number" || typeof max !== "number") return null;
-  return { device_name: name, idle_seconds: idle, max_session_minutes: max };
+  const assigned = field(raw, "assigned_apps");
+  return { device_name: name, idle_seconds: idle, max_session_minutes: max, assigned_apps: typeof assigned === "number" ? assigned : 0 };
 }
 
 /** `DataSheetOut.platform_identity_sources` (S5, ADR-0048): sources read with platform rights. */

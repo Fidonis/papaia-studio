@@ -1267,6 +1267,9 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
                         "device_name": session.kiosk.device_name,
                         "idle_seconds": session.kiosk.idle_seconds,
                         "max_session_minutes": session.kiosk.max_session_minutes,
+                        # How many apps the device is limited to (0: none, every
+                        # app of the person), so an empty start page can say why.
+                        "assigned_apps": len(session.kiosk.allowed_app_ids),
                     }
                 ),
             },
