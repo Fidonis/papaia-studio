@@ -8,7 +8,7 @@ describe("the direction of a key figure", () => {
     for (const name of ["Kosten", "material_kosten", "Materialkosten", "Reiseaufwand", "Ausgaben 2026", "cost", "travel_expenses", "Total spend"]) {
       expect(namesCosts(name), name).toBe(true);
     }
-    for (const name of ["Kostenstelle", "kostenart", "Umsatz", "costumer_no", "Ergebnis", undefined, ""]) {
+    for (const name of ["Kostenstelle", "kostenart", "cost_center", "Cost type", "Kosten-Art", "Umsatz", "costumer_no", "Ergebnis", undefined, ""]) {
       expect(namesCosts(name), String(name)).toBe(false);
     }
   });

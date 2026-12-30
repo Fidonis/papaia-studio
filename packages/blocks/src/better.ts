@@ -14,14 +14,17 @@ const COST_ENDINGS = ["kosten", "aufwand", "aufwände", "aufwendungen", "ausgabe
 /** English words that name costs; whole words only. */
 const COST_WORDS = new Set(["cost", "costs", "expense", "expenses", "expenditure", "expenditures", "spend", "spending"]);
 
-/** Whether a field name or label names costs or expenses; "Kostenstelle" and "Kostenart" do not. */
+/** Words after a cost word that make it a key, not an amount: "cost_center", "Kosten-Art". */
+const KEY_WORDS = new Set(["center", "centre", "type", "unit", "code", "id", "no", "nr", "number", "category", "account", "stelle", "art", "nummer", "kategorie", "konto"]);
+
+const isCost = (word: string): boolean => COST_WORDS.has(word) || COST_ENDINGS.some((ending) => word.endsWith(ending));
+
+/** Whether a field name or label names costs or expenses; "Kostenstelle", "Kostenart" and "cost_center" do not. */
 export function namesCosts(...names: readonly (string | undefined)[]): boolean {
-  return names.some((name) =>
-    (name ?? "")
-      .toLocaleLowerCase("de")
-      .split(/[^\p{L}]+/u)
-      .some((word) => word !== "" && (COST_WORDS.has(word) || COST_ENDINGS.some((ending) => word.endsWith(ending)))),
-  );
+  return names.some((name) => {
+    const words = (name ?? "").toLocaleLowerCase("de").split(/[^\p{L}]+/u).filter((word) => word !== "");
+    return words.some((word, i) => isCost(word) && !KEY_WORDS.has(words[i + 1] ?? ""));
+  });
 }
 
 /** The direction a key figure is judged by: its own, else neutral for costs and up for the rest. */
