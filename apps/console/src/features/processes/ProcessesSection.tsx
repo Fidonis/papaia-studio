@@ -38,7 +38,7 @@ export function WorkflowCell({ link, console }: { readonly link: FlowLink; reado
       {href === null ? (
         <code>{name}</code>
       ) : (
-        <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t("processes.openInFlowLabel", { workflow: name })}>
+        <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t("processes.openInFlowLabel", { name })}>
           <code>{name}</code>
         </a>
       )}

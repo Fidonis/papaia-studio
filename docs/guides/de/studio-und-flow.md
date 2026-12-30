@@ -29,8 +29,8 @@ die Aufzeichnungen des anderen.
   scheitert und wer es noch einmal versucht ([ADR-0104](../../adr/0104-entries-handed-over-to-a-process.md)).
 - **Fotos bleiben in Studio.** Flow bekommt die Adresse des Eintrags (`/a/<app>/<seite>/<eintrag>`), die kein Recht
   trägt. Wer sie öffnet, meldet sich an und sieht, was die Rechte der App erlauben.
-- **Der Weg zurück, als die Person des Laufs.** Ein Ablauf weist einen Eintrag über die Operation `assign_entry` des
-  Katalogeintrags `studio.api` zu. Studio nimmt nur das getauschte Token eines Laufs (`azp` `flow-engine`) und prüft
+- **Der Weg zurück, als die Person des Laufs.** Ein Ablauf weist einen Eintrag über die Operation `assign_entry` der
+  Anbindung `studio.api` zu. Studio nimmt nur das getauschte Token eines Laufs (`azp` `flow-engine`) und prüft
   dieselben Rechte, Zeilenumfänge und Klassenregeln wie in der Konsole. Flow ruft sie als REST mit dem Token der Person,
   der Datenklasse des Laufs und einem Schlüssel je Schritt auf (Flow ADR 0227); `entryLink(link)` zerlegt die Adresse.
 - **Schritte in Apps.** Ein Schritt in Flow nennt eine App in `app_ref`; die App zeigt den Schritt und sendet die
@@ -56,7 +56,7 @@ flowchart LR
 
 ## Die Verknüpfungen in beide Richtungen
 
-**In Studio.** Der Abschnitt **Prozesse** in den Einstellungen einer App und auf der Prüfseite zeigt jede Verknüpfung
+**In Studio.** Der Abschnitt **Abläufe** in den Einstellungen einer App und auf der Prüfseite zeigt jede Verknüpfung
 der App mit Flow. Er folgt aus der Version und wird nie von Hand gepflegt:
 
 | Art | Richtung | Läuft als |
@@ -72,7 +72,7 @@ Jede Zeile nennt den Ablauf des gültigen Startziels, die Felder, die übergehen
 bekommt, oder was die Person eingibt), die Datenklasse und einen Link in die Konsole von Flow
 (`<flow>/workflows/<name>/versions`). Bei „Ablauf nutzt App“ legt Flow den Ablauf fest; Studio kennt ihn nicht.
 
-Die Seite **Prozesse** (`/processes`) zeigt dasselbe für alle Apps: Verwaltung, Prüfende und Compliance sehen alle,
+Die Seite **Abläufe** (`/processes`) zeigt dasselbe für alle Apps: Verwaltung, Prüfende und Compliance sehen alle,
 App-Bauende ihre eigenen. Mit den Filtern nach Richtung und Ablauf sieht man, was eine Änderung an einem Ablauf betrifft.
 Läufe und Personen stehen dort nie: nur die Person liest ihre eigenen Läufe (ADR-0092).
 

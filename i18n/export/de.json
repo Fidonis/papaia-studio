@@ -14871,7 +14871,7 @@
   },
   {
     "key": "features/processes/i18n:processes.kinds.assign",
-    "text": "Ablauf weist Einträge zu (assign_entry)",
+    "text": "Ablauf weist Einträge zu",
     "kind": "text"
   },
   {
@@ -14921,7 +14921,7 @@
   },
   {
     "key": "features/processes/i18n:processes.openInFlowLabel",
-    "text": "Ablauf {workflow} in papaia Flow öffnen (neuer Tab)",
+    "text": "Ablauf {name} in papaia Flow öffnen (neuer Tab)",
     "kind": "text"
   },
   {
@@ -14961,7 +14961,7 @@
   },
   {
     "key": "features/processes/i18n:processes.overview.title",
-    "text": "Prozesse",
+    "text": "Abläufe",
     "kind": "title"
   },
   {
@@ -15006,7 +15006,7 @@
   },
   {
     "key": "features/processes/i18n:processes.title",
-    "text": "Prozesse",
+    "text": "Abläufe",
     "kind": "title"
   },
   {

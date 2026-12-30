@@ -1,6 +1,6 @@
 /** English texts of the links between apps and papaia Flow (`processes.*`). */
 export const processesEn = {
-  title: "Processes",
+  title: "Workflows",
   intro: "Studio keeps pages and data, papaia Flow the workflows. This lists which workflows this app uses and which data goes over. The list follows from the app's version and is not kept by hand.",
   introReview: "Which workflows of papaia Flow this version uses and which data goes over.",
   none: "This app uses no workflow of papaia Flow.",
@@ -20,7 +20,7 @@ export const processesEn = {
     handover: "Entries go on to a workflow",
     step_handover: "Confirmation goes on to a workflow",
     runs: "Reads own requests back",
-    assign: "Workflow assigns entries (assign_entry)",
+    assign: "Workflow assigns entries",
     task: "App shows a step of a workflow",
   },
   runsAsValues: {
@@ -35,10 +35,10 @@ export const processesEn = {
   entryLink: "link to the entry",
   person: "person the entry is assigned to",
   openInFlow: "Open in papaia Flow",
-  openInFlowLabel: "Open workflow {workflow} in papaia Flow (new tab)",
+  openInFlowLabel: "Open workflow {name} in papaia Flow (new tab)",
   table: "Table {table}",
   overview: {
-    title: "Processes",
+    title: "Workflows",
     intro: "Which apps use which workflows of papaia Flow, in which direction. Shows what a change to a workflow affects. Derived from the versions in force; runs and people do not appear here.",
     search: "Search",
     searchHint: "App, target or workflow",

@@ -14871,7 +14871,7 @@
   },
   {
     "key": "features/processes/i18n:processes.kinds.assign",
-    "text": "Workflow assigns entries (assign_entry)",
+    "text": "Workflow assigns entries",
     "kind": "text"
   },
   {
@@ -14921,7 +14921,7 @@
   },
   {
     "key": "features/processes/i18n:processes.openInFlowLabel",
-    "text": "Open workflow {workflow} in papaia Flow (new tab)",
+    "text": "Open workflow {name} in papaia Flow (new tab)",
     "kind": "text"
   },
   {
@@ -14961,7 +14961,7 @@
   },
   {
     "key": "features/processes/i18n:processes.overview.title",
-    "text": "Processes",
+    "text": "Workflows",
     "kind": "title"
   },
   {
@@ -15006,7 +15006,7 @@
   },
   {
     "key": "features/processes/i18n:processes.title",
-    "text": "Processes",
+    "text": "Workflows",
     "kind": "title"
   },
   {

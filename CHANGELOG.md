@@ -27,12 +27,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- **Processes: which apps use which workflows of papaia Flow.** The section **Processes** in an app's settings and on
+- **Workflows: which apps use which workflows of papaia Flow.** The section **Workflows** in an app's settings and on
   the review page lists every link of the app with Flow, derived from the release: workflows it starts (request with
   approval, entries and confirmations handed over), lists that read the person's own runs back, tables a workflow may
   assign entries in (`assign_entry`) and steps of Flow the app serves. Each line names the workflow of the start target
   in force, the direction ("App starts workflow" / "Workflow uses app"), the fields that go over, the data class, as
-  whom it runs and a link to the workflow in Flow's console. The page **Processes** (`/processes`) lists the same for
+  whom it runs and a link to the workflow in Flow's console. The page **Workflows** (`/processes`) lists the same for
   all apps with filters by direction and workflow (administrators, reviewers and compliance readers see every app,
   builders their own), so a change to a workflow shows what it affects. New read routes
   `GET /api/v1/apps/{app_id}/flow-links` (optional `release_id`) and `GET /api/v1/flow-links`; `GET /gw/v1/flow/processes`

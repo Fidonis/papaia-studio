@@ -1,6 +1,6 @@
 /** German texts of the links between apps and papaia Flow (`processes.*`). */
 export const processesDe = {
-  title: "Prozesse",
+  title: "Abläufe",
   intro: "Studio hält Seiten und Daten, papaia Flow die Abläufe. Hier steht, welche Abläufe diese App nutzt und welche Daten dabei übergehen. Die Liste folgt aus der Version der App und wird nicht von Hand gepflegt.",
   introReview: "Welche Abläufe von papaia Flow diese Version nutzt und welche Daten dabei übergehen.",
   none: "Diese App nutzt keinen Ablauf von papaia Flow.",
@@ -20,7 +20,7 @@ export const processesDe = {
     handover: "Einträge gehen an einen Ablauf",
     step_handover: "Bestätigung geht an einen Ablauf",
     runs: "Liest eigene Anträge zurück",
-    assign: "Ablauf weist Einträge zu (assign_entry)",
+    assign: "Ablauf weist Einträge zu",
     task: "App zeigt einen Schritt eines Ablaufs",
   },
   runsAsValues: {
@@ -35,10 +35,10 @@ export const processesDe = {
   entryLink: "Link zum Eintrag",
   person: "Person, der der Eintrag zugewiesen wird",
   openInFlow: "In papaia Flow öffnen",
-  openInFlowLabel: "Ablauf {workflow} in papaia Flow öffnen (neuer Tab)",
+  openInFlowLabel: "Ablauf {name} in papaia Flow öffnen (neuer Tab)",
   table: "Tabelle {table}",
   overview: {
-    title: "Prozesse",
+    title: "Abläufe",
     intro: "Welche Apps welche Abläufe von papaia Flow nutzen, in welcher Richtung. Hilft zu sehen, was eine Änderung an einem Ablauf betrifft. Abgeleitet aus den gültigen Versionen; Läufe und Personen erscheinen hier nicht.",
     search: "Suchen",
     searchHint: "App, Ziel oder Ablauf",
