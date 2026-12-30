@@ -315,6 +315,8 @@ describe("the template help at the terminal (ADR-0115)", () => {
       { kind: "tool", connector: "wiki", tools: ["answer_question"] },
       { kind: "store", tables: ["questions"] },
     ]);
+    // A terminal that only adds questions sees the question box alone.
+    expect(screens.screens.map((s) => s.onlyFor)).toEqual([undefined, { table: "questions", right: "read" }, { table: "questions", right: "assign" }]);
     // Nothing goes to a process: a shared terminal cannot reach Flow (S9).
     expect(JSON.stringify(screens)).not.toContain("process");
     handle = renderApp(root, screens, { client: sampleClient(screens, { locale }), locale });

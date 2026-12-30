@@ -103,7 +103,9 @@ somebody on their own device, who writes the answer into the wiki. For a termina
 - the integration function the app asks (by default `wiki/answer_question`) must be released for the
   app, and the questions table must have at least the class of that integration.
 
-Nothing of this goes to a process of papaia Flow: terminals cannot reach Flow.
+Nothing of this goes to a process of papaia Flow: terminals cannot reach Flow. At a terminal the app
+shows only the question box; "Questions for me" and "Assign questions" are for personal devices.
+Nobody is told about a new question yet: whoever assigns looks into "Assign questions".
 
 ## Limits
 

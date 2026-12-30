@@ -199,3 +199,27 @@ async def test_at_a_terminal_a_group_grant_lets_people_leave_a_question() -> Non
         assert refused["ok"] is False
         assert "kiosk_not_allowed" in str(refused["error"]), (method, refused)
     await h.client.aclose()
+
+
+async def test_a_terminal_is_not_told_it_may_assign() -> None:
+    """``app.info`` leaves out ``assign`` at a terminal, where every assignment is refused, so
+    that an app does not offer a screen of no use there (ADR-0115)."""
+    manifest = grants_manifest(
+        [
+            {"who": {"kind": "owner"}, "read": True, "insert": True, "assign": True},
+            {"who": {"kind": "group", "id": "werk", "label": "Werk"}, "read": True, "assign": True},
+        ]
+    )
+    manifest["spec"]["store"]["tables"][0]["assignment"] = {"confirm": ["due"]}
+    cp = FakeControlPlane()
+    cp.add_release(release_doc(manifest=manifest))
+    h = build_harness(cp)
+    await h.gateway.state.poll_once()
+    session = await h.login(default_identity(sub="u-ben", groups=frozenset({"werk"})))
+    seen = (await h.rpc("app.info", {})).json()["result"]["tables"]["requests"]
+    assert seen == ["read", "assign"]
+    device = KioskInfo("6f1c2b9e-1111-4c4c-8888-0123456789ab", "T", 60, 30, False, frozenset())
+    await h.sessions.create(dataclasses.replace(session, kind="kiosk", kiosk=device))
+    seen = (await h.rpc("app.info", {})).json()["result"]["tables"]["requests"]
+    assert seen == ["read"]
+    await h.client.aclose()

@@ -281,7 +281,7 @@ export class Ask extends Component<{ readonly block: AskBlock; readonly env: Env
                       <ul class="pb-citations">${sources.map((s) => html`<li>${s}</li>`)}</ul>`}
               </div>
               ${this.passOffer(true)}`;
-    else if (this.state.passing === "done") result = html`<p class="pb-status pb-status-success">${env.t("ask.passed_on")}</p>`;
+    else if (this.state.passing === "done") result = html`<p class="pb-status pb-status-success" role="status" aria-live="polite">${env.t("ask.passed_on")}</p>`;
     return html`<section class="pb-card pb-ask" aria-labelledby=${this.ids.title}>
       <${env.heading(1)} class="pb-card-title" id=${this.ids.title}>${block.label ?? env.t("ask.title")}<//>
       <form class="pb-ask-form" onSubmit=${this.submit}>

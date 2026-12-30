@@ -5483,6 +5483,9 @@ class RpcService:
         }
         allowed = table_access(table, **person)
         rights = [operation.value for operation in TableOperation if operation in allowed]
+        # A shared terminal never assigns (S9): an app does not offer what is refused there.
+        if call.session.is_kiosk:
+            return rights
         return [*rights, "assign"] if may_assign(table, **person) else rights
 
 

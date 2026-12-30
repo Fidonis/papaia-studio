@@ -1213,6 +1213,8 @@ function help(x: (key: string) => string, title: string, knowledge: { readonly c
       {
         id: "mine",
         title: x("help.mine"),
+        // Those who answer read the questions; a terminal that only adds them does not see this screen.
+        onlyFor: { table: "questions", right: "read" },
         blocks: [
           { id: "mine-intro", type: "text", text: x("help.mine_intro") },
           { id: "my-questions", type: "assignments", table: "questions", view: "mine", title: x("help.mine"), labelColumn: "question" },

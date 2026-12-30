@@ -64,8 +64,8 @@ built from the app it already shows, without `crossorigin`. The authenticated ro
 for clients that use it.
 
 Why no signature: the answer is a pure function of the address, so it tells a reader nothing the reader
-did not write. A browser applies a manifest only when one of our pages links it, and our pages link only
-the values of a published version; a made-up address with a foreign start address is ignored by the
+did not write. A browser applies a manifest only when a page of papaia Studio links it, and those pages
+link only the values of a published version; a made-up address with a foreign start address is ignored by the
 browser, because start address and scope must be on the origin of the manifest.
 
 **Help: option (b).** The question box (`ask`) gets an optional `unanswered: {table, column}`: an app
@@ -79,7 +79,9 @@ The template "Hilfe am Terminal" / "Help at the terminal" asks a wiki function (
 `wiki/answer_question`, the author picks another one) and keeps what it cannot answer in a table
 `questions` with an assignment step "Answer is in the wiki". People who may assign hand a question to
 somebody on their own device; that person sees it under "Questions for me" and in "My tasks", writes the
-answer into the wiki and confirms it. Nothing goes to a process.
+answer into the wiki and confirms it. Nothing goes to a process. "Questions for me" is shown only to
+those who may read the questions, and `app.info` no longer reports `assign` in a kiosk session, where
+every assignment is refused, so a terminal shows only the question box.
 
 Not chosen: a chat over what the company keeps needs a model permission without egress (ADR-0102) and a
 free text interface that block apps do not have; the question box over a connector function already
@@ -96,6 +98,9 @@ brings sources and the rights of the person asking. A process of Flow is closed 
   questions table needs a grant for a group with `insert`. The template guide says so.
 - Bad: the class of the questions table must be at least that of the connector it asks, because a
   question can repeat what the answer said. The template uses `internal`.
+- Bad: nobody is told about a new question. It waits in "Assign questions" until somebody who may
+  assign opens it; a notice to the responsible people, or a hand-over to a process from a personal
+  device, is left for later.
 - Neutral: whoever writes an address by hand gets back what they wrote, as a manifest. Nothing else.
 
 ### Confirmation
@@ -103,7 +108,7 @@ brings sources and the rights of the person asking. A process of Flow is closed 
 - Gateway: `test_home_screen.py` (the manifest is its address written out; every broken rule is `404`;
   values given twice are `404`), `test_console_frame.py` (a kiosk session may record in the shell, a
   signed-out terminal may not), `test_store_grants.py` (at a terminal a group grant admits the insert,
-  assignments stay closed).
+  assignments stay closed, and `app.info` does not offer `assign`).
 - Console: `listen.test.tsx` ("at a shared terminal": speaking keeps the session, a switch drops the
   recording, a late text never reaches the app), `release02User.test.tsx` (the event comes before the
   sign-out), `homeScreen.test.tsx`.

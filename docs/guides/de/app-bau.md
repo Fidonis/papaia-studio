@@ -299,7 +299,9 @@ wird gespeichert. Die Vorlage sammelt sie in „Weitergegebene Fragen“; wer zu
 jemanden, der sie unter „Fragen an mich“ und in „Meine Aufgaben“ sieht, die Antwort ins Wiki schreibt
 und das bestätigt. Die Funktion der Anbindung wählen Sie in der Quelle des Fragefelds. An einem
 gemeinsamen Terminal braucht eine **Gruppe** das Recht, Fragen hinzuzufügen; eine Freigabe für alle,
-mit denen die App geteilt ist, zählt dort nicht. Nichts davon geht an einen Prozess von papaia Flow.
+mit denen die App geteilt ist, zählt dort nicht. Dort zeigt die App nur das Fragefeld; „Fragen an mich“
+und „Fragen zuweisen“ sind für eigene Geräte. Über eine neue Frage wird noch niemand benachrichtigt: Wer
+zuweist, schaut in „Fragen zuweisen“. Nichts davon geht an einen Prozess von papaia Flow.
 
 ## Dokumente auslesen und auf Gefahrgut prüfen
 
