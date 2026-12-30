@@ -179,7 +179,47 @@ if (outcome.status !== "started") await studio.flow.submit("orders", ids[0], pro
 ```
 
 The manifest declares `{kind: egress, channel: flow, targets: [leave-request]}`. The app learns the state and
-the word of the decision, never who decided or a comment.
+the word of the decision, never who decided or a comment. When the workflow declares `notes` (Flow ADR 0187),
+the person who started the run also reads them: `run.notes` is plain text by name, at most ten of at most
+1000 characters, and they raise the frame to the class of the start target ([ADR-0113](../adr/0113-dispatching-orders-with-flow.md)).
+
+### Workflows: confirmations of assigned entries
+
+A step of an assigned entry can go on to a process when the person it is assigned to confirms it
+([ADR-0113](../adr/0113-dispatching-orders-with-flow.md)). The manifest declares it next to `confirm`:
+
+```yaml
+assignment:
+  confirm: [accepted_at, done_at, proof]
+  handover:
+    - step: done_at
+      target: driver-order-done
+      fields: {customer: customer, due_on: due, done_at: done_at}
+      link: {field: order_link, screen: orders}
+```
+
+Each confirmation starts the workflow once, as the confirming person, with the same guarantees as a new entry:
+a key derived from the row and the confirmation, the state in the row, a lost answer repeated within 23 hours.
+A confirmation Flow did not get stays open; the list of the person shows "Hand over" until it went on
+(`studio.flow.submitStep(table, id, step)` in code). Somebody else filling the column starts nothing. The
+example [flow-driver-order-done.yaml](examples/flow-driver-order-done.yaml) fits the starter "orders".
+
+### Workflows: a run assigns an entry
+
+A step of a run that acts as a person can give an entry to somebody, or take it back, through the operation
+`assign_entry` that Studio declares in `studio.api`:
+
+```text
+POST /api/v1/apps/{app}/tables/{table}/entries/{entry}/assignment
+{"person": "<subject of the person, or null>", "data_class": "<class of the run>"}
+```
+
+Only the person's exchanged token of the run is taken (`azp` `flow-engine`, groups in the token, no
+service account). Studio decides as in the console: the person needs the grant `assign` of the table, the
+person given the entry must be able to do the work, the rule against writing down holds, the trail records
+it and the entry appears in the driver's tasks. A repeat changes nothing. The operator confirms the pairing
+`flow-engine` → `papaia-studio` with the effect `w`. Which part Flow still needs before a workflow can call it
+is listed in ADR-0113.
 
 ## Errors an app may see
 

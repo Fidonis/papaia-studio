@@ -21,6 +21,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **What the company keeps, on the review page:** the summary of a review names every model of the version that
   gets what the company keeps (ADR-0102), not only the comparison of versions that switches it on.
+- **Dispatching orders with papaia Flow (ADR-0113):**
+  - A confirmation step of an assigned entry can go on to a process (`assignment.handover`): once per
+    confirmation, as the confirming person, never lost, with its state in the row. The starter "orders" hands
+    "done" over to `driver-order-done`.
+  - A step of a workflow run can assign an entry or take it back as its person (`assign_entry` of
+    `studio.api`), with every check of the console. Flow calls it once it runs REST operations of the catalog.
+  - The person who started a run reads its notes under the state, in apps and in "My requests".
 
 ## [0.3.0] - 2026-12-29
 
