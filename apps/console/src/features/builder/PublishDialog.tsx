@@ -33,12 +33,12 @@
  * server decides between review and auto-promotion (spec §6.3) and enforces
  * qualification, separation of duties and the check result again.
  */
-import { type SubmitEvent, type ReactNode, useState } from "react";
+import { type SubmitEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { useApi } from "../../api/context";
 import { useRead, useWrite } from "../../api/queries";
 import { publishOutcomeOf, type PublishPreview, type PublishRequestResult } from "../../api/types";
-import { ApprovalSentence } from "../../components/Approval";
+import { ApprovalSentence, approvalSentence } from "../../components/Approval";
 import { Button, LinkButton } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Alert, ErrorState, errorMessage, LoadingBlock } from "../../components/Feedback";
@@ -152,7 +152,7 @@ const SIMPLE_STEPS = ["audience", ...STEPS] as const;
 type StepId = (typeof SIMPLE_STEPS)[number];
 
 /** "Who should use the app?": one card per audience with its consequence. */
-function AudienceStep({ value, onChange, level, team, listDecides }: { readonly listDecides: boolean; readonly value: Reach; readonly onChange: (reach: Reach) => void; readonly level: number | undefined; readonly team: string }): ReactNode {
+function AudienceStep({ value, onChange, level, team, listDecides, privateReview }: { readonly listDecides: boolean; readonly value: Reach; readonly onChange: (reach: Reach) => void; readonly level: number | undefined; readonly team: string; readonly privateReview: string }): ReactNode {
   const { t } = useI18n();
   return (
     <fieldset className="share-audience">
@@ -186,6 +186,7 @@ function AudienceStep({ value, onChange, level, team, listDecides }: { readonly 
               <span id={`${id}-title`} className="share-audience__title">{t(`share.audience.${reach}.title`, { team })}</span>
               <span id={`${id}-text`} className="share-audience__text">
                 {t(`share.audience.${reach}.text`)}
+                {reach === "private" ? ` ${privateReview}` : ""}
                 {locked ? ` ${t("share.audience.needsLevel", { level: `Q${String(needed)}` })}` : ""}
               </span>
             </label>
@@ -360,6 +361,29 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   const blocked = preview.check_report.blocked || preview.forbidden_purpose || preview.outcome === "blocked" || !preview.authorization.allowed;
   const refusal = refusalOf(tr, preview);
   const index = steps.indexOf(step);
+  // "Nur ich" says what the platform will really ask for (CT-7): the preview
+  // answers for the audience saved in the draft, so only then is it known.
+  const privateReview =
+    savedReach !== "private"
+      ? t("share.audience.privateUnknown")
+      : !preview.review_required
+        ? t("share.audience.privateNoReview")
+        : preview.approval == null
+          ? t("share.audience.privateReview")
+          : approvalSentence(tr, preview.approval);
+  // A refusal for lack of qualification is said on the first step, not only on the last (SK-3).
+  const earlyRefusal = refusal?.action === "qualification" ? refusal : undefined;
+  // After "Weiter" and "Zurück" the keyboard and screen readers start at the new step's heading (CT-18).
+  const stepRoot = useRef<HTMLDivElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    const heading = stepRoot.current?.querySelector<HTMLElement>("section h3, section legend, form h3");
+    if (heading === null || heading === undefined) return;
+    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+    heading.focus();
+  }, [step]);
 
   const next = (): void => {
     const following = steps[index + 1];
@@ -445,7 +469,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   };
 
   return (
-    <div className="stack">
+    <div className="stack" ref={stepRoot}>
       <Stepper
         label={t("submit.progress")}
         steps={steps.map((id) => ({ id, label: t(`submit.steps.${id}`) }))}
@@ -464,7 +488,9 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
             level={level}
             team={teamLabel}
             listDecides={listDecides}
+            privateReview={privateReview}
           />
+          {earlyRefusal === undefined ? null : <RefusalNote refusal={earlyRefusal} appId={appId} onOpenSettings={onOpenSettings} />}
           <ShareRights
             questions={questions}
             labels={labels}
@@ -493,6 +519,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
       {step === "checks" ? (
         <section aria-labelledby="publish-checks" className="stack-sm">
           <h3 id="publish-checks">{t("publish.checks")}</h3>
+          {simple || earlyRefusal === undefined ? null : <RefusalNote refusal={earlyRefusal} appId={appId} onOpenSettings={onOpenSettings} />}
           <Prechecks preview={preview} />
           {simple ? (
             <>

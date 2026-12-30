@@ -328,6 +328,40 @@ describe("PublishDialog", () => {
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
   });
 
+  it("tells on the first step whether only-me still needs an approval (CT-7)", async () => {
+    const OPTIONS = { author: { level: "Q3", state: "valid", attribute_names: [] }, teams: [], views: [], connectors: [], llm_models: [], export_formats: [], egress_targets: [] };
+    const privatePreview: PublishPreview = { ...PREVIEW, data_sheet: { ...PREVIEW.data_sheet, reach: "private" } };
+    const shown = open(privatePreview, { "GET /api/v1/builder/manifest-options": OPTIONS }, { simple: true, reach: "private", writeManifest: vi.fn(), teamLabel: "Purchasing" });
+    const group = await screen.findByRole("group", { name: "Who should use the app?" });
+    const only = within(group).getByRole("radio", { name: "Only me" });
+    expect(only).toHaveAccessibleDescription(/^Nobody else sees the app\. .*5 working days/u);
+    expect(only).not.toHaveAccessibleDescription(/No review needed/u);
+    shown.unmount();
+
+    open({ ...privatePreview, review_required: false, approval: null, outcome: "auto_promote" }, { "GET /api/v1/builder/manifest-options": OPTIONS }, { simple: true, reach: "private", writeManifest: vi.fn(), teamLabel: "Purchasing" });
+    const again = await screen.findByRole("group", { name: "Who should use the app?" });
+    expect(within(again).getByRole("radio", { name: "Only me" })).toHaveAccessibleDescription("Nobody else sees the app. No review needed.");
+  });
+
+  it("says on the first step that the qualification is missing (SK-3)", async () => {
+    const OPTIONS = { author: { level: "Q2", state: "valid", attribute_names: [] }, teams: [], views: [], connectors: [], llm_models: [], export_formats: [], egress_targets: [] };
+    const refused: PublishPreview = { ...PREVIEW, authorization: { allowed: false, reason_code: "qualification_required", message_key: "policy.qualification_required", required_level: "Q3" } };
+    const { container } = open(refused, { "GET /api/v1/builder/manifest-options": OPTIONS }, { simple: true, reach: "private", writeManifest: vi.fn(), teamLabel: "Purchasing" });
+    await screen.findByRole("group", { name: "Who should use the app?" });
+    expect(await screen.findByText(/Q3/u, { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /qualification/iu })).toHaveAttribute("href", "/qualification");
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("moves focus to the new step's heading after Next and Back (CT-18)", async () => {
+    open();
+    await screen.findByText("Green – no blockers or warnings");
+    await next();
+    expect(await screen.findByRole("heading", { name: "What changes in the permissions" })).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("heading", { name: "Automatic checks" })).toHaveFocus();
+  });
+
   it("says why the audience could not be saved when the platform names a reason", async () => {
     const OPTIONS = { author: { level: "Q3", state: "valid", attribute_names: [] }, teams: [], views: [], connectors: [], llm_models: [], export_formats: [], egress_targets: [] };
     const refused = new ApiError(403, { status: 403, code: "attribute_required", message_key: "policy.attribute_required" });

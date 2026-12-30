@@ -19,6 +19,8 @@ export const NEUTRAL_KINDS: readonly NeutralKind[] = ["dashboard", "form", "chec
 export interface NeutralField {
   readonly label: string;
   readonly type?: ColumnType;
+  /** The field holds data about a person; the table's class then rises to at least `personal`. */
+  readonly personal?: boolean;
 }
 
 export interface NeutralOptions {
@@ -129,13 +131,30 @@ function columnName(label: string, taken: Set<string>): string {
   return name;
 }
 
+/**
+ * Whether a number column names something instead of measuring it: a cost
+ * centre, a postcode, a customer number, a year. Adding such numbers up gives
+ * nonsense ("Summe: Kostenstelle", CT-2). German compounds carry the meaning at
+ * their end.
+ */
+export function namesSomething(column: Pick<Column, "name" | "label">): boolean {
+  const code = /(?:nummer|nr|konto|plz|postleitzahl|kennung|kennzeichen|stelle|kostenart|art|jahr|monat|woche|telefon|code|_id|^id)$|(?:^|[\s_])(?:id|no|number|zip|postcode|account|year|month|week|code|cent(?:er|re))$/iu;
+  return [column.label ?? "", column.name].some((text) => code.test(text.trim().replace(/[.\s]+$/u, "")));
+}
+
 function columnsOf(fields: readonly NeutralField[]): Column[] {
   const taken = new Set<string>();
   return fields.slice(0, 30).map((field, index) => {
     const label = field.label.trim().slice(0, 120);
     // Choices need options nobody named yet: they start as text.
     const type: ColumnType = field.type === undefined || field.type === "choice" ? "text" : field.type;
-    return { name: columnName(label, taken), label, type, ...(index === 0 && type !== "boolean" && type !== "photo" ? { required: true } : {}) };
+    return {
+      name: columnName(label, taken),
+      label,
+      type,
+      ...(index === 0 && type !== "boolean" && type !== "photo" ? { required: true } : {}),
+      ...(field.personal === true ? { personal: true } : {}),
+    };
   });
 }
 
@@ -260,7 +279,8 @@ export function neutralScreens(kind: NeutralKind, opts: NeutralOptions = {}): Sc
     };
   }
   if (kind === "form") {
-    return { ...base, screens: [{ id: "main", title, blocks: [introBlock, { ...form, width: "half" }, { ...list, width: "half" }] }] };
+    // Entries can be corrected and removed; who may do it follows the table's rights (SK-5).
+    return { ...base, screens: [{ id: "main", title, blocks: [introBlock, { ...form, width: "half" }, { ...list, width: "half", editable: true }] }] };
   }
   if (kind === "list") {
     return {
@@ -284,7 +304,9 @@ export function neutralScreens(kind: NeutralKind, opts: NeutralOptions = {}): Sc
       voice,
     };
   }
-  const numeric = withChoices.find((c) => c.type === "decimal" || c.type === "integer");
+  // The sum figure adds up an amount or a quantity, never a number that names something (CT-2).
+  const summable = withChoices.filter((c) => !namesSomething(c));
+  const numeric = summable.find((c) => c.type === "decimal") ?? summable.find((c) => c.type === "integer");
   const date = withChoices.find((c) => c.type === "date" || c.type === "datetime");
   const group = withChoices.find((c) => c.type === "choice") ?? date ?? withChoices[0];
   // With a date in the entries the figures can say how this month compares.

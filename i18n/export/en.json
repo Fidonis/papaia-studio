@@ -9071,7 +9071,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.data.personalPrivate",
-    "text": "As long as only you use the app, you can add personal columns. To share it you then need level {level}.",
+    "text": "You can add personal columns to the draft. To use the app, even only for yourself, you need level {level}.",
     "kind": "text"
   },
   {
@@ -9083,6 +9083,16 @@
     "key": "features/builder/simple/i18n:simple.data.personalShared",
     "text": "This app is shared with others. Only authors with level {level} can add personal columns here.",
     "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.personalSuggest",
+    "text": "This sounds like data about people.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.personalSuggestAction",
+    "text": "Mark as personal",
+    "kind": "button"
   },
   {
     "key": "features/builder/simple/i18n:simple.data.removeColumn",
@@ -12292,6 +12302,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.fieldsLabel",
     "text": "What is recorded?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.fieldsPersonal",
+    "text": "Personal: {fields}. That is fine in the draft; to use the app, even only for yourself, you need level {level}.",
     "kind": "text"
   },
   {
@@ -19216,13 +19231,28 @@
   },
   {
     "key": "i18n/user:user.share.audience.private.text",
-    "text": "Nobody else sees the app. No review needed.",
+    "text": "Nobody else sees the app.",
     "kind": "text"
   },
   {
     "key": "i18n/user:user.share.audience.private.title",
     "text": "Only me",
     "kind": "title"
+  },
+  {
+    "key": "i18n/user:user.share.audience.privateNoReview",
+    "text": "No review needed.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.audience.privateReview",
+    "text": "Someone still has to approve it before you use the app; who, is shown in the last step.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.audience.privateUnknown",
+    "text": "Whether someone still has to approve it is shown in the last step.",
+    "kind": "text"
   },
   {
     "key": "i18n/user:user.share.audience.question",

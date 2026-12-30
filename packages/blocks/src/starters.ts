@@ -813,6 +813,8 @@ function form(x: (key: string) => string, title: string): ScreensV1 {
             title: x("form.list"),
             columns: [{ field: "subject" }, { field: "area" }, { field: "priority" }, { field: "noticed_on" }],
             search: true,
+            // A typo can be corrected and a wrong entry removed; who may do it follows the table's rights (SK-5).
+            editable: true,
             pageSize: 10,
           },
         ],

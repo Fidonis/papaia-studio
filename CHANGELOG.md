@@ -95,6 +95,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A page that fails shows a plain error page:** instead of the router's English page with a stack trace, the console
   says what happened in the person's language and offers "Neu laden", "Zur Übersicht" and a reference; the
   technical message stays behind "Technische Angaben".
+- **Personal data said early and as the platform applies it:** the simple builder no longer promises that personal
+  columns are fine "as long as only you use the app". A marked column now says that the draft may hold it, but using
+  the app, even only for yourself, needs level Q3; the start page says so as soon as the named fields include people,
+  and the submit dialog shows a missing qualification on its first step. Field names such as Name, Vorname, Besucher,
+  Mitarbeiter, Telefon, E-Mail, Geburtsdatum or Adresse, and "… von" after a participle ("Genehmigt von"), mark the
+  field as personal; an unmarked column that names people offers "Als personenbezogen markieren". A class is only
+  ever raised, never lowered.
+- **Form apps can be corrected:** the table of the start point "Form / capture" and of the form template allows editing
+  and deleting entries; who may do it follows the table's rights.
+- **Field types from whole words:** "Kostenstelle", "Kostenart", postcodes and other numbers that name something
+  become text instead of amounts; "Plan", "Ist", "Soll", "Budget" and "Ergebnis" become numbers; "Monat",
+  "Stichtag", "Urlaub von" and "gültig ab" become dates; "Uhrzeit", "Ankunft" and "Abfahrt" date and time; "Genehmigt",
+  "abgegeben" and "vorhanden" yes/no.
+- **The first figure of a new dashboard adds up an amount or a quantity**, never a cost centre or another number that
+  names something; without one it shows the count only.
+- **"Nur ich" in the submit dialog tells the truth:** the first step says whether an approval is still needed, and by
+  whom, instead of always "Keine Prüfung nötig". After "Weiter" and "Zurück" focus moves to the new step's heading.
 
 ## [0.3.0] - 2026-12-29
 

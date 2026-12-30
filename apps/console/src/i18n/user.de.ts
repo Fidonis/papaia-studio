@@ -804,7 +804,10 @@ export const userDe = {
     audience: {
       question: "Wer soll die App nutzen?",
       intro: "Sie können das später jederzeit ändern. Jede Erweiterung wird erneut geprüft.",
-      private: { title: "Nur ich", text: "Niemand sonst sieht die App. Keine Prüfung nötig." },
+      private: { title: "Nur ich", text: "Niemand sonst sieht die App." },
+      privateNoReview: "Keine Prüfung nötig.",
+      privateReview: "Trotzdem muss jemand zustimmen, bevor Sie die App nutzen; wer, steht im letzten Schritt.",
+      privateUnknown: "Ob trotzdem jemand zustimmen muss, steht im letzten Schritt.",
       team: { title: "Mein Team ({team})", text: "Alle in Ihrem Team. Ob vorher jemand zustimmen muss und wer, steht im letzten Schritt." },
       department: { title: "Meine Abteilung", text: "Alle in Ihrer Abteilung. Ob vorher jemand zustimmen muss und wer, steht im letzten Schritt." },
       org: { title: "Alle im Unternehmen", text: "Alle Beschäftigten. Wer zustimmen muss, steht im letzten Schritt." },

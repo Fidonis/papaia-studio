@@ -357,6 +357,29 @@ describe("simple builder start page", () => {
     expect(JSON.stringify(screens)).not.toMatch(/defect|Hall 2|machine/iu);
   });
 
+  it("says right away which named fields are personal and what using the app then needs (SK-3, SK-4)", async () => {
+    const created: Draft = { ...BLOCK_DRAFT, app_id: "app-9", id: "d-9" };
+    const { calls } = renderApp("/build/new", {
+      routes: {
+        "GET /api/v1/builder/manifest-options": OPTIONS,
+        "GET /api/v1/me": ME,
+        "GET /gw/v1/builder/status": { available: false },
+        "POST /api/v1/apps": json({ ...APP, id: "app-9", state: "draft" }, 201),
+        ...workspaceRoutes(created),
+      },
+    });
+    await userEvent.type(await screen.findByRole("textbox", { name: /What is recorded/u }), "Name, Phone, Room, Arrival");
+    expect(await screen.findByText(/^Personal: Name and Phone\. .*you need level Q3\./u)).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox", { name: /Describe your app/u }), "Visitor list");
+    await userEvent.click(screen.getByRole("button", { name: "Create app" }));
+    await waitFor(() => {
+      expect(calls.some((c) => c.method === "POST" && c.url === "/api/v1/apps")).toBe(true);
+    });
+    const body = present(calls.find((c) => c.method === "POST" && c.url === "/api/v1/apps")).body as { files: { path: string; content_base64: string }[] };
+    const screens = JSON.parse(decode(present(body.files.find((f) => f.path === SCREENS_PATH)).content_base64)) as Screens;
+    expect(screens.tables?.[0]?.columns.map((c) => [c.label, c.type, c.personal === true])).toEqual([["Name", "text", true], ["Phone", "text", true], ["Room", "text", false], ["Arrival", "datetime", false]]);
+  });
+
   it("lets the person edit the inferred name and shows apps with a similar purpose (M9)", async () => {
     const created: Draft = { ...BLOCK_DRAFT, app_id: "app-9", id: "d-9" };
     const { calls } = renderApp("/build/new", {
@@ -843,8 +866,24 @@ describe("refused saves and personal data (B1)", () => {
     await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
     const boxes = await screen.findAllByRole("checkbox", { name: "Personal data" });
     expect(boxes[0]).toBeEnabled();
-    expect(screen.getAllByText(/As long as only you use the app, you can add personal columns\. To share it you then need level Q3\./u).length).toBeGreaterThan(0);
+    // The consequence is said once a column is marked, and it matches the server's rule (SK-3).
+    expect(screen.queryByText(/To use the app, even only for yourself/u)).toBeNull();
+    await userEvent.click(present(boxes[0]));
+    expect((await screen.findAllByText(/You can add personal columns to the draft\. To use the app, even only for yourself, you need level Q3\./u)).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: "View qualification" })[0]).toHaveAttribute("href", "/qualification");
+  });
+
+  it("suggests marking a column that names people, and never marks or unmarks by itself (SK-4)", async () => {
+    const screens: Screens = { ...SCREENS, tables: [{ ...present(SCREENS.tables?.[0]), columns: [{ name: "visitor", label: "Name Besucher", type: "text" }, { name: "amount", label: "Amount", type: "decimal" }] }] };
+    const { container } = renderApp("/build/app-1", { routes: workspaceRoutes(BLOCK_DRAFT, screens) });
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
+    const boxes = await screen.findAllByRole("checkbox", { name: "Personal data" });
+    expect(boxes[0]).not.toBeChecked();
+    expect(screen.getAllByText("This sounds like data about people.")).toHaveLength(1);
+    expect(await axe(container)).toHaveNoViolations();
+    await userEvent.click(screen.getByRole("button", { name: "Mark as personal" }));
+    expect((await screen.findAllByRole("checkbox", { name: "Personal data" }))[0]).toBeChecked();
+    expect(screen.queryByText("This sounds like data about people.")).toBeNull();
   });
 
   it("does not offer the mark in a shared app below the level, but still allows removing it", async () => {
@@ -883,7 +922,7 @@ describe("simple builder helpers", () => {
     expect(nameFrom("  ")).toBe("");
     expect(fieldsFrom("Gerät, Ausgeliehen von; Rückgabe am\nMenge, Notiz, Foto, Preis, gerät")).toEqual([
       { label: "Gerät", type: "text" },
-      { label: "Ausgeliehen von", type: "text" },
+      { label: "Ausgeliehen von", type: "text", personal: true },
       { label: "Rückgabe am", type: "date" },
       { label: "Menge", type: "integer" },
       { label: "Notiz", type: "longtext" },
@@ -892,8 +931,23 @@ describe("simple builder helpers", () => {
     ]);
     // The words of the number formats count here as well.
     expect(fieldsFrom("Umsatz, Stunden, Krankheitstage, Gewicht (kg), Saldo, Anteil, Kundennummer, Kunde, Monat, Wochentage, Mitarbeiter").map((f) => f.type)).toEqual([
-      "decimal", "decimal", "decimal", "decimal", "decimal", "decimal", "text", "text", "text", "text", "text",
+      "decimal", "decimal", "decimal", "decimal", "decimal", "decimal", "text", "text", "date", "text", "text",
     ]);
+    // Whole words and compound endings, not any part of a word (SK-10, CT-1).
+    const types = (text: string): (string | undefined)[] => fieldsFrom(text).map((f) => f.type);
+    expect(types("Urlaub von, Urlaub bis, Gültig ab, Uhrzeit Ankunft, Abfahrt, Genehmigt, Genehmigt am, Ausweis abgegeben?, Vorhanden")).toEqual([
+      "date", "date", "date", "datetime", "datetime", "boolean", "date", "boolean", "boolean",
+    ]);
+    expect(types("Kostenstelle, Kostenart, Kosten, Plan, Ist, Soll, Budget, Ergebnis, Prüfergebnis, Monat, Stichtag, Postleitzahl, Kundennummer")).toEqual([
+      "text", "text", "decimal", "decimal", "decimal", "decimal", "decimal", "decimal", "text", "date", "date", "text", "text",
+    ]);
+    // People are personal data; things with a name are not (SK-4).
+    const personal = (text: string): string[] => fieldsFrom(text).filter((f) => f.personal === true).map((f) => f.label);
+    expect(personal("Name, Vorname, Nachname, Name Besucher, Mitarbeiter, Telefon, E-Mail, Geburtsdatum, Adresse, Genehmigt von, Vertretung")).toEqual([
+      "Name", "Vorname", "Nachname", "Name Besucher", "Mitarbeiter", "Telefon", "E-Mail", "Geburtsdatum", "Adresse", "Genehmigt von", "Vertretung",
+    ]);
+    expect(personal("Gerätename, Dateiname, Firmenname, Anzahl Besucher, Raum, Uhrzeit, Kostenstelle")).toEqual([]);
+    expect(fieldsFrom("Genehmigt von")[0]?.type).toBe("text");
     expect(uniqueSlug("Purchase requests", ["purchase-requests", "purchase-requests-2"])).toBe("purchase-requests-3");
   });
 

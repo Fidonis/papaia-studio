@@ -804,7 +804,10 @@ export const userEn: Shape<typeof userDe> = {
     audience: {
       question: "Who should use the app?",
       intro: "You can change this at any time. Every widening is checked again.",
-      private: { title: "Only me", text: "Nobody else sees the app. No review needed." },
+      private: { title: "Only me", text: "Nobody else sees the app." },
+      privateNoReview: "No review needed.",
+      privateReview: "Someone still has to approve it before you use the app; who, is shown in the last step.",
+      privateUnknown: "Whether someone still has to approve it is shown in the last step.",
       team: { title: "My team ({team})", text: "Everyone in your team. The last step says whether somebody has to agree first, and who." },
       department: { title: "My department", text: "Everyone in your department. The last step says whether somebody has to agree first, and who." },
       org: { title: "Everyone in the company", text: "All employees. The last step says who has to agree." },

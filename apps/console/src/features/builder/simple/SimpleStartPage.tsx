@@ -31,6 +31,7 @@ import { DRAFTS_PATH } from "../../myapps/MyAppsPage";
 import { RecentApps } from "../BuilderHomePage";
 import { TemplateManifestError } from "../templates";
 import { isUsable, startOf, useProcesses } from "../processes/api";
+import { levelNumber, PERSONAL_DATA_LEVEL } from "./context";
 import { templateName, useCreateBlockApp } from "./create";
 import { fieldsFrom, nameFrom, STARTER_KINDS, type StarterKind, TEMPLATE_KINDS, type TemplateKind } from "./infer";
 import { StartSource } from "./StartSource";
@@ -77,7 +78,7 @@ function SimilarApps({ purpose }: { readonly purpose: string }): ReactNode {
 }
 
 export function SimpleStartPage(): ReactNode {
-  const { t, locale } = useI18n();
+  const { t, locale, list } = useI18n();
   const [search] = useSearchParams();
   // From the catalog: the search words as a first description.
   const [description, setDescription] = useState(() => (search.get("describe") ?? "").slice(0, 1000));
@@ -102,6 +103,8 @@ export function SimpleStartPage(): ReactNode {
   const status = useRead("builderStatus", []);
   const guided = status.data?.available === false;
   const create = useCreateBlockApp(options.data, me.data?.groups);
+  // Said as soon as the fields are named, not at the end of the share dialog (SK-3).
+  const personalFields = guided && options.data !== undefined && levelNumber(options.data.author.level) < PERSONAL_DATA_LEVEL ? fieldsFrom(fieldsText).filter((f) => f.personal === true).map((f) => f.label) : [];
   const described = description.trim().length >= 3;
   const name = ownName ?? nameFrom(description);
 
@@ -209,6 +212,12 @@ export function SimpleStartPage(): ReactNode {
               error={error}
             />
             {guided ? <TextField label={t("simple.start.fieldsLabel")} hint={t("simple.start.fieldsHint")} value={fieldsText} onChange={setFieldsText} maxLength={1000} /> : null}
+            {personalFields.length > 0 ? (
+              <p className="meta" role="status">
+                {t("simple.start.fieldsPersonal", { fields: list(personalFields), level: `Q${String(PERSONAL_DATA_LEVEL)}` })}{" "}
+                <Link to="/qualification">{t("simple.data.personalQualification")}</Link>
+              </p>
+            ) : null}
             {described ? (
               <TextField
                 label={t("simple.start.nameLabel")}

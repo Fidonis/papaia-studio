@@ -9071,7 +9071,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.data.personalPrivate",
-    "text": "Solange nur Sie die App nutzen, können Sie personenbezogene Spalten anlegen. Zum Teilen brauchen Sie dann Stufe {level}.",
+    "text": "Im Entwurf können Sie personenbezogene Spalten anlegen. Um die App zu nutzen, auch nur für sich selbst, brauchen Sie Stufe {level}.",
     "kind": "text"
   },
   {
@@ -9083,6 +9083,16 @@
     "key": "features/builder/simple/i18n:simple.data.personalShared",
     "text": "Diese App ist mit anderen geteilt. Personenbezogene Spalten kann hier nur anlegen, wer Stufe {level} hat.",
     "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.personalSuggest",
+    "text": "Das klingt nach Angaben zu Personen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.personalSuggestAction",
+    "text": "Als personenbezogen markieren",
+    "kind": "button"
   },
   {
     "key": "features/builder/simple/i18n:simple.data.removeColumn",
@@ -12292,6 +12302,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.fieldsLabel",
     "text": "Was wird erfasst?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.fieldsPersonal",
+    "text": "Personenbezogen: {fields}. Im Entwurf geht das; um die App zu nutzen, auch nur für sich selbst, brauchen Sie Stufe {level}.",
     "kind": "text"
   },
   {
@@ -19216,13 +19231,28 @@
   },
   {
     "key": "i18n/user:user.share.audience.private.text",
-    "text": "Niemand sonst sieht die App. Keine Prüfung nötig.",
+    "text": "Niemand sonst sieht die App.",
     "kind": "text"
   },
   {
     "key": "i18n/user:user.share.audience.private.title",
     "text": "Nur ich",
     "kind": "title"
+  },
+  {
+    "key": "i18n/user:user.share.audience.privateNoReview",
+    "text": "Keine Prüfung nötig.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.audience.privateReview",
+    "text": "Trotzdem muss jemand zustimmen, bevor Sie die App nutzen; wer, steht im letzten Schritt.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.audience.privateUnknown",
+    "text": "Ob trotzdem jemand zustimmen muss, steht im letzten Schritt.",
+    "kind": "text"
   },
   {
     "key": "i18n/user:user.share.audience.question",
