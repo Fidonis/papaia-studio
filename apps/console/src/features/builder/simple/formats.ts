@@ -5,7 +5,7 @@
  * it over with a click.
  */
 import type { FieldFormat, FieldFormatKind, FieldsOf, KnownField, Screens } from "./model";
-import { compact, isNumberType, sourceFields, sources, tables } from "./model";
+import { compact, isNumberType, setFormat, sourceFields, sources, tables } from "./model";
 
 /** Currencies the builder offers; any other one can be written in the code view. */
 export const CURRENCIES = ["EUR", "CHF", "USD", "GBP", "PLN", "CZK", "HUF", "DKK", "SEK", "NOK", "JPY"] as const;
@@ -63,7 +63,7 @@ const MEANINGS: readonly (readonly [Meaning, RegExp])[] = [
   ["percent", /^(?:percent|percentage|pct|ratio|share)$|(?:prozent|prozentsatz|anteil|quote)$/u],
   // Does not add up; whether 19 or 0.19 is stored nobody knows, and an hourly rate is a price.
   ["rate", /^(?:rates?|satz)$|(?:steuer|mwst|zins|rabatt|stunden|tages|hebe|beitrags)satz$|(?:ausfall|fehler|erfolgs|ausschuss|wachstums|abbruch|reklamations|zins)rate$/u],
-  ["amount", /^(?:amount|price|costs?|revenue|turnover|balance|eur|euros?|usd|chf|gbp)$|(?:betrag|preis|kosten|umsatz|saldo|gebuehr)$/u],
+  ["amount", /^(?:amount|price|costs?|revenue|turnover|balance|eur|euros?|usd|chf|gbp)$|(?:betrag|preis|kosten|umsatz|saldo|gebuehr|auftragseingang|auftragsbestand|erloes|erloese|einnahmen|ausgaben)$/u],
   ["measure", /^(?:hours|hrs|minutes|days|weeks|months|weight|length|width|height|distance|volume|kg|grams?|tons?|tonnes?|km|miles|lit(?:er|re)s?|kwh|std|hoehe|volumen|entfernung)$|(?:stunden|minuten|(?<!wochen)tage|wochen|monate|gewicht|kilogramm|tonnen|kilometer|laenge|breite|flaeche)$|(?:stunden|minuten|tage|gewichts?|kilometer)summe$/u],
   // Says how something was added up, not what: an amount only where no measure stands beside it.
   ["qualifier", /^(?:total|sum|net|gross)$|(?:summe|netto|brutto)$/u],
@@ -72,7 +72,8 @@ const MEANINGS: readonly (readonly [Meaning, RegExp])[] = [
 /** The last word with a meaning decides: "share price" is a price, "total count" a number of things, "net weight" a weight. */
 function meaningOf(text: string): Exclude<Meaning, "qualifier"> | undefined {
   const all = words(text);
-  if (all[0] === "number" && all[1] === "of") return "count";
+  // "Anzahl Tage", "number of days": what is counted does not make it a measure (N5).
+  if ((all[0] === "number" && all[1] === "of") || all[0] === "anzahl") return "count";
   const found = [...all].reverse().flatMap((word) => MEANINGS.find(([, pattern]) => pattern.test(word))?.[0] ?? []);
   const [last] = found;
   if (last !== "qualifier" && last !== "measure") return last;
@@ -130,6 +131,24 @@ export function proposeFormat(field: KnownField & { readonly own?: boolean }): F
   const all = new Set([...words(field.name), ...words(field.label)]);
   const currency = (["CHF", "USD", "GBP"] as const).find((c) => all.has(c.toLowerCase())) ?? DEFAULT_CURRENCY;
   return { kind: "currency", unit: currency };
+}
+
+/**
+ * Money columns of the app's own tables written as money from the start: a
+ * number column whose name says it is an amount gets the currency format (EUR
+ * unless the name names another), so amounts carry € and two decimals (N5).
+ * A format already set stays as it is.
+ */
+export function withMoneyFormats(screens: Screens): Screens {
+  let next = screens;
+  for (const table of tables(screens)) {
+    for (const c of table.columns) {
+      if (!isNumberType(c.type) || next.formats?.[c.name] !== undefined) continue;
+      const format = proposeFormat({ name: c.name, label: c.label ?? c.name, type: c.type, own: true });
+      if (format?.kind === "currency") next = setFormat(next, c.name, format);
+    }
+  }
+  return next;
 }
 
 /** A field of the app that a format can be set for. */

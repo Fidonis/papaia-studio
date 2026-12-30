@@ -403,6 +403,26 @@ describe("simple builder start page", () => {
     expect(screens.tables?.[0]?.columns.map((c) => [c.label, c.type, c.personal === true])).toEqual([["Name", "text", true], ["Phone", "text", true], ["Room", "text", false], ["Arrival", "datetime", false]]);
   });
 
+  it("names a similar app once when its description only repeats its name (N7)", async () => {
+    renderApp("/build/new", {
+      routes: {
+        "GET /api/v1/builder/manifest-options": OPTIONS,
+        "GET /api/v1/me": ME,
+        "GET /api/v1/apps/similar": {
+          items: [
+            { id: "a-8", slug: "besucher", name: "Besucher anmelden am empfang", description: "besucher anmelden am empfang", purpose: null, team: "office", tier: "G", score: 0.9, matched_terms: ["besucher"] },
+            { id: "a-9", slug: "gaeste", name: "Gäste", description: "Wer heute kommt", purpose: null, team: "office", tier: "G", score: 0.5, matched_terms: ["besucher"] },
+          ],
+          legacy_tools: 0,
+        },
+      },
+    });
+    await userEvent.type(await screen.findByRole("textbox", { name: /Describe your app/u }), "Besucher am Empfang anmelden");
+    const alert = present((await screen.findByText("Similar apps already exist", {}, { timeout: 3000 })).closest<HTMLElement>(".alert"));
+    const items = within(alert).getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toEqual(["Besucher anmelden am empfang", "Gäste – Wer heute kommt"]);
+  });
+
   it("lets the person edit the inferred name and shows apps with a similar purpose (M9)", async () => {
     const created: Draft = { ...BLOCK_DRAFT, app_id: "app-9", id: "d-9" };
     const { calls } = renderApp("/build/new", {
@@ -445,7 +465,8 @@ describe("simple builder start page", () => {
     expect(await screen.findByText(/A list of downtimes with a counter\./u, {}, { timeout: 5000 })).toBeInTheDocument();
     const body = present(calls.find((c) => c.method === "POST" && c.url === "/api/v1/apps")).body as { files: { path: string; content_base64: string }[] };
     const screensFile = present(body.files.find((f) => f.path === SCREENS_PATH));
-    expect(JSON.parse(decode(screensFile.content_base64))).toEqual(SCREENS);
+    // The amount is written as money from the start (N5); everything else is the assistant's.
+    expect(JSON.parse(decode(screensFile.content_base64))).toEqual({ ...SCREENS, formats: { amount: { kind: "currency", unit: "EUR" } } });
   });
 });
 
@@ -1133,6 +1154,8 @@ describe("simple builder helpers", () => {
     expect(types("Kostenstelle, Kostenart, Kosten, Plan, Ist, Soll, Budget, Ergebnis, Prüfergebnis, Monat, Stichtag, Postleitzahl, Kundennummer")).toEqual([
       "text", "text", "decimal", "decimal", "decimal", "decimal", "decimal", "decimal", "text", "date", "date", "text", "text",
     ]);
+    // Counted days are whole numbers; order intake is an amount (N5).
+    expect(types("Anzahl Tage, Auftragseingang, Personalkosten, Umsatz")).toEqual(["integer", "decimal", "decimal", "decimal"]);
     // People are personal data; things with a name are not (SK-4).
     const personal = (text: string): string[] => fieldsFrom(text).filter((f) => f.personal === true).map((f) => f.label);
     expect(personal("Name, Vorname, Nachname, Name Besucher, Mitarbeiter, Telefon, E-Mail, Geburtsdatum, Adresse, Genehmigt von, Vertretung")).toEqual([

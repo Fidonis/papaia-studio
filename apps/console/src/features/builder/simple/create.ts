@@ -29,6 +29,7 @@ import { useI18n } from "../../../i18n";
 import { builderPath } from "../../myapps/MyAppsPage";
 import { blockAppFiles, loadBlockTemplate } from "./bundle";
 import { chooseStarter, fieldsFrom, nameFrom, type StarterKind, type TemplateKind, randomSlug, uniqueSlug } from "./infer";
+import { withMoneyFormats } from "./formats";
 import type { ProcessStart } from "../processes/api";
 import { fillable, fromRuntime, imageModel, type Screens } from "./model";
 import { screensFromSource, type StartData } from "./startFromSource";
@@ -202,7 +203,10 @@ export function useCreateBlockApp(options: ManifestOptions | undefined, groups: 
   };
 
   const screensFor = async (input: CreateInput, name: string): Promise<{ screens: Screens; notice: StartNotice }> => {
-    const { screens, notice } = await startScreens(input, name);
+    const started = await startScreens(input, name);
+    const { notice } = started;
+    // Amounts are written as money from the start (N5); ready-made examples keep their own formats.
+    const screens = input.template === undefined ? withMoneyFormats(started.screens) : started.screens;
     const filled = fillable(screens, { page: t("simple.defaults.form"), form: t("simple.defaults.form") });
     return filled.changed ? { screens: filled.screens, notice: { ...notice, entryPage: true } } : { screens, notice };
   };
