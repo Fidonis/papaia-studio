@@ -19,6 +19,41 @@ export function useDisplayDocument(active: boolean): void {
  */
 export function usePhoneDocument(active: boolean): void {
   useViewDocument("phone", active);
+  useViewportFit(active);
+}
+
+/**
+ * The page reaches under notch and home indicator only with `viewport-fit=cover`;
+ * without it every `env(safe-area-inset-*)` is zero and `runner.css` keeps
+ * nothing clear. The documents of the kit frame do not ask for it, and the
+ * frame's header has no insets of its own, so it is asked for only while the
+ * phone view hides that header (ADR-0105). WebKit reads a changed viewport.
+ */
+export function useViewportFit(active: boolean): void {
+  useEffect(() => {
+    if (!active) return undefined;
+    const existing = document.head.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    const meta = existing ?? document.createElement("meta");
+    const before = existing?.getAttribute("content") ?? null;
+    if (existing === null) {
+      meta.setAttribute("name", "viewport");
+      document.head.append(meta);
+    }
+    meta.setAttribute("content", withViewportFit(before ?? "width=device-width, initial-scale=1"));
+    return () => {
+      if (before === null) meta.remove();
+      else meta.setAttribute("content", before);
+    };
+  }, [active]);
+}
+
+/** `content` of a viewport meta with `viewport-fit=cover`, every other value kept. */
+export function withViewportFit(content: string): string {
+  const parts = content
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part !== "" && !/^viewport-fit\s*=/iu.test(part));
+  return [...parts, "viewport-fit=cover"].join(", ");
 }
 
 function useViewDocument(view: "display" | "phone", active: boolean): void {

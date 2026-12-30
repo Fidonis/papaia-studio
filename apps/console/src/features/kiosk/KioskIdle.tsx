@@ -10,6 +10,7 @@ import { kioskOf } from "../../api/contract02";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { useI18n } from "../../i18n";
+import { clearDeviceData } from "../../lib/deviceData";
 import { type ActivitySignal, keepAliveInterval, SESSION_ENDING, throttled, useIdleCountdown } from "./idle";
 
 /** Start page of a kiosk device. */
@@ -21,7 +22,7 @@ export function useSwitchPerson(): () => void {
   return useCallback(() => {
     // First the shell lets go of what it holds for the person (recording, speech).
     window.dispatchEvent(new Event(SESSION_ENDING));
-    void api.logout().catch(() => undefined).finally(() => {
+    void Promise.all([api.logout().catch(() => undefined), clearDeviceData()]).finally(() => {
       window.location.assign(KIOSK_HOME);
     });
   }, [api]);

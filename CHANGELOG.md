@@ -24,6 +24,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with. After a change of the key nobody can approve its versions (`history_incomplete`); rejecting stays possible.
 - **Erasing the names of approvers locks the apps first**, like every decision about versions, so that the two cannot wait
   for each other.
+- **Signing out empties the phone:** besides the offline queue, signing out (the frame's menu or "Switch person" at a
+  terminal) now empties the Cache Storage of the console origin and forgets the builder's place in the submit dialog;
+  the service worker keeps its offline page again right after. Both sign-out routes answer with
+  `Clear-Site-Data: "cache"`. The offline guide lists everything papaia Studio leaves on a device (ADR-0105, amendment
+  2026-12-30).
 
 ### Added
 
@@ -206,6 +211,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Review page on a phone:** the decision comes right after the summary and the code changes stay closed until
   opened; the claim button reads "Claim review"; the approval asks to confirm the presentation only when the version
   runs and can be opened; the risk heading speaks of the tier like its badge.
+- **Apps on the phone's start screen:** an open app on a phone now asks for `viewport-fit=cover`, so the shell's
+  safe-area insets keep it clear of notch and home indicator; the documents of the frame did not ask for it, and every
+  inset was zero. The document also names the app as installable for Chromium (`mobile-web-app-capable`), sets the
+  status bar style and colours the bar in the colour of the app's symbol (`theme-color`). "Try again" on the offline
+  page opens the same address instead of the catalog, so an installed app stays in its own window. The entry in the
+  app's bar is now called "Als App auf dem Handy speichern" / "Save as an app on the phone" on every width (ADR-0105,
+  amendment 2026-12-30).
 
 ## [0.3.0] - 2026-12-29
 

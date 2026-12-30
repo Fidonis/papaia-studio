@@ -211,7 +211,7 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
         }}
       >
         <Icon name="smartphone" />
-        <span>{t(compact ? "device.homeScreen.add" : "device.homeScreen.action")}</span>
+        <span>{t("device.homeScreen.action")}</span>
       </button>
     );
   const switchPerson =

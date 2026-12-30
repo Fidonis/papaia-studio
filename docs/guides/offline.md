@@ -78,6 +78,29 @@ cannot tell and queues the row; because the queued entry carries the id of the f
 replay is recognised and the row is stored only once. The app sees `queued: true` in that case
 even though the row already exists; the ids of the replay's answer are those of the stored row.
 
+## What is stored on the phone
+
+This is everything papaia Studio leaves in the browser of a device, also when an app was added to the
+start screen. The app's own frame has no storage at all (sandbox, ADR-0003); nothing below comes from it.
+
+| Where | What | Data of apps? | When it goes |
+|---|---|---|---|
+| IndexedDB of the console origin, `offline-queue` | New entries of tables an app declares for offline use, at most class `internal`, encrypted (see above) | Yes, only these entries | When sent, after 72 hours, when another person signs in, when signing out |
+| IndexedDB, `offline-keys` | The device key of the queue; a script cannot export it | No | Stays; without entries it opens nothing |
+| Cache Storage of the console origin | The service worker's static files: the console's script and style files, the kit stylesheet, symbols, `config.json` (addresses of the platform, no person) and the offline page | No: documents, answers of the platform and app bundles are never put into it | Signing out empties it; the offline page is kept again right after |
+| HTTP cache of the browser | Files the browser keeps on its own; answers with data are `no-store` | No | Signing out asks the browser to drop it (`Clear-Site-Data: "cache"`) |
+| `localStorage` (`papaia-studio.*`) | Conveniences: hidden columns of a table, whether the tour was seen (with the identifier of the sign-in, no name) | No | Stays; the browser's settings remove it |
+| `localStorage`, `submit.resume` | Builder only: the step of the submit dialog during a fresh sign-in, at most 15 minutes | No | When signing out |
+| Cookies | The session (`HttpOnly`) and its CSRF token; appearance and side bar of the frame (`pk_ui`, `pk_sidebar`) | No; the session cookie is only a reference | Session and token when signing out or when the session ends; the others stay |
+
+The offline cache therefore follows the data classes by holding no data: what an app shows is read
+from the platform each time and is gone when the page is closed. Only the queue holds entries, and only
+up to the preset's `offline_max_class`.
+
+Signing out happens in the frame's menu, or with "Switch person" at a shared terminal. Both empty the
+queue and the Cache Storage before the session ends. An app on the start screen starts at its own
+address again and asks for the sign-in there.
+
 ## For app authors
 
 In the builder: the switch **Record without a connection too** in the settings of a form. In the

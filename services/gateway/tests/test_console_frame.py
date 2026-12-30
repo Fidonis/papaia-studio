@@ -452,6 +452,23 @@ async def test_signed_out_document_goes_through_sign_in_and_back(
     assert document.status_code == 200 and 'id="pk-main"' in document.text
 
 
+@respx.mock(assert_all_called=False)
+async def test_an_app_from_the_home_screen_comes_back_into_its_scope_after_sign_in(
+    console: Harness, respx_mock: respx.MockRouter
+) -> None:
+    """ADR-0105: the scope of an installed app is ``/a/<slug>/``; the way back keeps the slash.
+
+    An expired session on a page of the app goes through sign-in and ends on the
+    same address, inside the scope, so the phone shows it in the app's own window.
+    """
+    response = await console.client.get("/a/orders/?screen=new", headers=HTML)
+    assert response.status_code == 303
+    (back,) = parse_qs(urlsplit(response.headers["location"]).query)["return_to"]
+    assert back == "/a/orders/?screen=new"
+    callback = await _login(console, FakeIdp(respx_mock), return_to=back)
+    assert callback.headers["location"] == "/a/orders/?screen=new"
+
+
 @pytest.mark.parametrize("path", ["/kiosk", "/kiosk/", "/kiosk/enrol"])
 async def test_a_terminal_starts_without_a_session(console: Harness, path: str) -> None:
     """S9: nobody is signed in on a shared terminal; enrolling it takes a code, no person."""

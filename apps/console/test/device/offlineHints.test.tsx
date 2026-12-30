@@ -72,6 +72,17 @@ describe("service worker and app icons", () => {
     expect(read("../../index.html")).toContain('rel="apple-touch-icon" href="/apple-touch-icon.png"');
   });
 
+  it("tries the same address again, so an app from the home screen stays in its own scope", () => {
+    const page = read("../../public/offline.html");
+    const links = [...page.matchAll(/<a [^>]*href="([^"]*)"/gu)].map((match) => match[1]);
+    expect(links).toEqual(["", ""]);
+  });
+
+  it("keeps its offline page when signing out empties the caches", () => {
+    const sw = read("../../public/sw.js");
+    expect(sw).toMatch(/addEventListener\("message"[\s\S]*"papaia-studio:precache"[\s\S]*precache\(\)/u);
+  });
+
   it("keeps the offline page free of scripts and readable in both languages", () => {
     const page = read("../../public/offline.html");
     expect(page).not.toMatch(/<script/u);

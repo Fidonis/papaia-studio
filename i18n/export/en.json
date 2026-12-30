@@ -15061,13 +15061,8 @@
   },
   {
     "key": "features/runner/i18n:device.homeScreen.action",
-    "text": "On the phone",
+    "text": "Save as an app on the phone",
     "kind": "button"
-  },
-  {
-    "key": "features/runner/i18n:device.homeScreen.add",
-    "text": "Add to start screen",
-    "kind": "text"
   },
   {
     "key": "features/runner/i18n:device.homeScreen.android.note",

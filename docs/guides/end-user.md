@@ -191,16 +191,21 @@ are told.
 
 Apps themselves cannot be opened or reloaded without a connection. The catalog cards then say
 **Needs a connection**, and the header says **No connection**. Opening papaia Studio without a
-connection shows a short explanation with a "try again" link instead of the browser's error page.
+connection shows a short explanation with a "try again" link instead of the browser's error page. The
+link tries the same address again, so an app on the start screen stays in its own window.
 
 ## An app on your phone's start screen
 
 You can put an app on the start screen of your phone. It gets its own name and symbol and opens directly.
 
-1. Open the app in the browser of the phone. On a computer, **On the phone** in the bar above the app
-   shows a QR code for this.
-2. Tap the information symbol in the bar, then **Add to start screen**.
-3. Follow the steps there. Some browsers offer **Install** at once, others need their own menu.
+1. Open the app in the browser of the phone. On a computer, **Save as an app on the phone** in the bar
+   above the app shows a QR code: scan it with the camera of the phone.
+2. On the phone, tap the information symbol in the bar, then **Save as an app on the phone**.
+3. Follow the steps there:
+   - **iPhone and iPad (Safari):** tap the share symbol (the square with the arrow), choose the entry
+     with the plus sign in the square, and tap **Add**.
+   - **Android (Chrome, Edge):** tap **Install**. If the browser does not offer it, its menu (the three
+     dots) has an entry to add the page or install the app.
 
 - The app always needs a connection; it does not open offline.
 - On an iPhone you sign in once more when you open it from the start screen for the first time. The
@@ -208,6 +213,11 @@ You can put an app on the start screen of your phone. It gets its own name and s
 - If the page is open inside another app, for example a chat, open it in Safari or Chrome first.
 - If papaia Studio itself is already installed on the device, the browser may offer nothing for a single
   app. Use the menu of the browser, or remove papaia Studio from the start screen first.
+- When your session has ended, the app asks you to sign in and then shows the same page again, in its
+  own window.
+- Signing out removes what papaia Studio kept on the phone: entries not yet sent, and the stored files of
+  the console. What stays on a phone at any time is listed in
+  [What is stored on the phone](offline.md#what-is-stored-on-the-phone).
 
 ## Building your own app
 

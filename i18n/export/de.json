@@ -15061,13 +15061,8 @@
   },
   {
     "key": "features/runner/i18n:device.homeScreen.action",
-    "text": "Auf dem Handy",
+    "text": "Als App auf dem Handy speichern",
     "kind": "button"
-  },
-  {
-    "key": "features/runner/i18n:device.homeScreen.add",
-    "text": "Zum Startbildschirm hinzufügen",
-    "kind": "text"
   },
   {
     "key": "features/runner/i18n:device.homeScreen.android.note",

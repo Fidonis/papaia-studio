@@ -32,14 +32,24 @@ const STATIC = new Set([
 ]);
 const MAX_ASSETS = 300;
 
+function precache() {
+  return caches
+    .open(CACHE)
+    .then((cache) => cache.addAll([OFFLINE, "/offline.css", KIT_CSS, "/favicon.svg"]))
+    .catch(() => undefined);
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll([OFFLINE, "/offline.css", KIT_CSS, "/favicon.svg"]))
-      .catch(() => undefined)
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(precache().then(() => self.skipWaiting()));
+});
+
+// Signing out empties every cache of the origin (src/lib/deviceData.ts); the
+// page then asks to keep the offline page again. Only pages of this origin
+// can post here, and the message carries nothing but its type.
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (data === null || typeof data !== "object" || data.type !== "papaia-studio:precache") return;
+  event.waitUntil(precache());
 });
 
 self.addEventListener("activate", (event) => {

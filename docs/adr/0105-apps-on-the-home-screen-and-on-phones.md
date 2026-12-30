@@ -11,6 +11,10 @@ informed: console, blocks, gateway and control-plane maintainers, operators thro
 > Amended by [ADR-0115](0115-voice-and-help-at-a-shared-terminal-and-a-manifest-by-address.md): the
 > console links a manifest read from its address, without a session, because WebKit reads manifests
 > without cookies. The route described below stays.
+>
+> Amended on 2026-12-30 ([amendment](#amendment-2026-12-30-the-phone-itself)): the phone view asks for
+> `viewport-fit=cover`, the document names the app for Chromium and colours the status bar, and signing
+> out empties the caches of the console origin.
 
 ## Context and problem statement
 
@@ -160,3 +164,48 @@ An app gets this with its next version, because the block runtime is part of the
 - [Web app manifests and credentials](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest)
 - [Android architecture of Chromium's web apps](https://chromium.googlesource.com/chromium/src/+/main/components/webapps/docs/android_architecture.md) (server that builds the package)
 - WebKit: [manifest icons and `apple-touch-icon`](https://webkit.org/blog/12445/new-webkit-features-in-safari-15-4/), [`id`](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/), [every site as a web app since iOS 26](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/)
+
+## Amendment 2026-12-30: the phone itself
+
+A review of what an iPhone and an Android phone read showed four gaps between this record and a device:
+
+1. **Insets were zero.** The documents of the kit frame carry `width=device-width, initial-scale=1`
+   without `viewport-fit=cover`; only the development page had it. Without it a browser reports every
+   `env(safe-area-inset-*)` as zero, so the padding of the phone view did nothing. The shell now adds
+   `viewport-fit=cover` to the viewport while the phone view is shown, and puts the value back
+   afterwards. It is not set on other pages: the kit's header has no insets of its own, and without the
+   value the browser keeps those pages clear of the notch itself. WebKit applies a changed viewport.
+2. **Head of the document.** Next to `apple-mobile-web-app-capable` and the title, the console now sets
+   `mobile-web-app-capable` (the name Chromium reads), `apple-mobile-web-app-status-bar-style` `default`
+   (an opaque bar: the page begins below it, so no top inset is needed) and `theme-color` in the ground
+   colour of the app's symbol, the same value as `theme_color` of the manifest. The console keeps its own
+   copy of the eight colours; `test_home_screen.py` keeps it equal to the core's list. All of it is taken
+   back when the app is left, like the manifest link.
+3. **Leaving the scope offline.** "Try again" on the offline page went to `/catalog`, outside the scope
+   `/a/<slug>/`, so an installed app showed the browser's bar. The link is now empty: the browser loads the
+   address the worker answered for. The page stays without script.
+4. **Signing out.** Only the offline queue was emptied. The frame's sign-out and "Switch person" now also
+   empty the Cache Storage of the console origin and the builder's place in the submit dialog
+   (`submit.resume`), then ask the service worker to keep its offline page again. Both sign-out routes
+   answer with `Clear-Site-Data: "cache"`. `"storage"` is not used: it would remove the conveniences of
+   the browser and the queue's key in the middle of the console's own clean-up. The offline guide lists
+   everything that stays on a device.
+
+The way back after an ended session was already right: a document of `/a/<slug>/` without a session goes
+through sign-in with `return_to` of the same address, slash included, and the console's sign-in screen
+uses the same address and the same window. No link of the sign-in opens a new window.
+
+The menu entry is now "Als App auf dem Handy speichern" / "Save as an app on the phone" on every width.
+The steps still describe the symbol of the iPhone's entry rather than quoting its name, because the
+glossary keeps "Home" out of the texts.
+
+Still open, only a real device can show it: that WebKit applies the changed viewport inside an app opened
+from the home screen, the sign-in at the identity provider inside that window (WebKit shows other origins
+there with a small bar and returns to the app at `return_to`), the colour of the status bar, and the
+install prompt of Chrome on an Android phone.
+
+Confirmation: `homeScreen.test.tsx` (head and viewport), `runnerDevice.test.tsx` (sign-out empties the
+caches), `offlineHints.test.tsx` (the retry link, the worker's precache message),
+`test_console_frame.py` (the way back into the scope), `test_auth.py` and `test_console_forms.py`
+(`Clear-Site-Data`), `test_home_screen.py` (colours), and `tests/e2e/phone/phone.spec.ts` in Chromium and
+WebKit (the open app asks for the whole screen and names itself).

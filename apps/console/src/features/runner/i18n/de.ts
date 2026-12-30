@@ -78,8 +78,7 @@ export const deviceDe = {
     mayTurnOff: "Der Bildschirm kann sich abschalten.",
   },
   homeScreen: {
-    action: "Auf dem Handy",
-    add: "Zum Startbildschirm hinzufügen",
+    action: "Als App auf dem Handy speichern",
     title: "App auf dem Handy",
     scan: "Scannen Sie den Code mit der Kamera Ihres Handys, oder öffnen Sie dort diese Adresse. Danach können Sie die App zum Startbildschirm hinzufügen.",
     qrLabel: "QR-Code mit der Adresse {address}",

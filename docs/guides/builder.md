@@ -395,6 +395,11 @@ it the app still works: it says that speech recognition is not set up, and peopl
 - **Name, symbol and colour** for the start screen are under **Settings**, **On the phone**. They apply from
   the next published version. Without a choice the app has its own name and a plain symbol.
 - **Open on the phone** above the preview shows a QR code once the app has a published version.
+- People find **Save as an app on the phone** in the bar above the app. While the app is open, the status
+  bar of the phone takes the colour of the app's symbol. The shell keeps the app clear of the notch and
+  of the line at the lower edge of the screen; your app needs no insets of its own.
+- Nothing of an app is kept on the phone except entries of tables you declare for offline use
+  ([offline.md](offline.md#what-is-stored-on-the-phone)).
 - Apps published before 0.3.0 get the new navigation and tables with their next version.
 
 These are web apps: people add them from the browser, not from an app store.

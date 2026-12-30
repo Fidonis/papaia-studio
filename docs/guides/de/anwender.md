@@ -202,18 +202,24 @@ Hinweis.
 Apps selbst lassen sich ohne Verbindung nicht öffnen oder neu laden. Im Katalog tragen die Karten
 dann den Hinweis **Braucht Verbindung**, oben steht **Keine Verbindung**. Öffnen Sie papaia Studio
 ohne Verbindung, erscheint statt der Fehlerseite des Browsers eine kurze Erklärung mit einem Link
-zum erneuten Versuch.
+zum erneuten Versuch. Der Link versucht dieselbe Adresse noch einmal; eine App auf dem Startbildschirm
+bleibt so in ihrem eigenen Fenster.
 
 ## Eine App auf dem Startbildschirm
 
 Sie können eine App auf den Startbildschirm Ihres Handys legen. Sie bekommt ihren eigenen Namen und ihr
 eigenes Symbol und öffnet sich direkt.
 
-1. Öffnen Sie die App im Browser des Handys. Am Computer zeigt **Auf dem Handy** in der Leiste über der
-   App dafür einen QR-Code.
-2. Tippen Sie in der Leiste auf das Info-Symbol und dann auf **Zum Startbildschirm hinzufügen**.
-3. Folgen Sie den Schritten. Manche Browser bieten sofort **Installieren** an, bei anderen geht es über
-   deren Menü.
+1. Öffnen Sie die App im Browser des Handys. Am Computer zeigt **Als App auf dem Handy speichern** in der
+   Leiste über der App einen QR-Code: Scannen Sie ihn mit der Kamera des Handys.
+2. Tippen Sie auf dem Handy in der Leiste auf das Info-Symbol und dann auf **Als App auf dem Handy
+   speichern**.
+3. Folgen Sie den Schritten dort:
+   - **iPhone und iPad (Safari):** Tippen Sie auf das Teilen-Symbol (das Quadrat mit dem Pfeil), wählen
+     Sie den Eintrag mit dem Pluszeichen im Quadrat und tippen Sie auf **Hinzufügen**.
+   - **Android (Chrome, Edge):** Tippen Sie auf **Installieren**. Bietet der Browser das nicht an, finden
+     Sie im Menü des Browsers (die drei Punkte) einen Eintrag, der die Seite hinzufügt oder die App
+     installiert.
 
 - Die App braucht immer eine Verbindung und öffnet sich nicht offline.
 - Auf dem iPhone melden Sie sich beim ersten Öffnen vom Startbildschirm noch einmal an. Name, Symbol
@@ -223,6 +229,11 @@ eigenes Symbol und öffnet sich direkt.
 - Ist papaia Studio selbst schon auf dem Gerät installiert, bietet der Browser für eine einzelne App
   möglicherweise nichts an. Nutzen Sie dann das Menü des Browsers, oder entfernen Sie papaia Studio
   zuerst vom Startbildschirm.
+- Ist Ihre Sitzung abgelaufen, bittet die App Sie um die Anmeldung und zeigt danach wieder dieselbe
+  Seite, in ihrem eigenen Fenster.
+- Beim Abmelden entfernt papaia Studio, was es auf dem Handy abgelegt hat: noch nicht gesendete Einträge
+  und die gespeicherten Dateien der Oberfläche. Was jederzeit auf einem Handy liegt, steht im Abschnitt
+  „What is stored on the phone“ von [offline.md](../offline.md#what-is-stored-on-the-phone) (Englisch).
 
 ## Selbst eine App bauen
 

@@ -16,8 +16,8 @@ import { open, signIn } from "./helpers.ts";
 test.use({ locale: "de-DE" });
 
 const TEXT = {
-  de: { title: "Aufträge für Fahrer", nav: "Seiten", orders: "Aufträge", create: "Neuer Auftrag", more: "Mehr", help: "Hilfe", add: "Zum Startbildschirm hinzufügen", dialog: "App auf dem Handy", customer: "Kunde", edit: "Bearbeiten", sort: "Sortieren nach", refresh: "Aktualisieren", automatic: "Automatisch aktualisieren", off: "aus" },
-  en: { title: "Aufträge für Fahrer", nav: "Screens", orders: "Orders", create: "New order", more: "More", help: "Help", add: "Add to start screen", dialog: "App on the phone", customer: "Customer", edit: "Edit", sort: "Sort by", refresh: "Refresh", automatic: "Refresh automatically", off: "off" },
+  de: { title: "Aufträge für Fahrer", nav: "Seiten", orders: "Aufträge", create: "Neuer Auftrag", more: "Mehr", help: "Hilfe", add: "Als App auf dem Handy speichern", dialog: "App auf dem Handy", customer: "Kunde", edit: "Bearbeiten", sort: "Sortieren nach", refresh: "Aktualisieren", automatic: "Automatisch aktualisieren", off: "aus" },
+  en: { title: "Aufträge für Fahrer", nav: "Screens", orders: "Orders", create: "New order", more: "More", help: "Help", add: "Save as an app on the phone", dialog: "App on the phone", customer: "Customer", edit: "Edit", sort: "Sort by", refresh: "Refresh", automatic: "Refresh automatically", off: "off" },
 } as const;
 
 /** Screenshots for people, only when asked for: PAPAIA_STUDIO_E2E_PHONE_SHOTS=<folder>. */
@@ -248,12 +248,27 @@ test("the linked manifest is read without the session, as WebKit reads it", asyn
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Aufträge");
 });
 
+test("an open app asks for the whole screen and names itself for the home screen", async ({ page }) => {
+  await open(page, "de");
+  // The kit's document does not ask for it; without it every safe-area inset is zero.
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/u);
+  await expect(page.locator('meta[name="viewport"]')).toHaveCount(1);
+  await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
+  await expect(page.locator('meta[name="mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
+  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute("content", "default");
+  // The colour of the symbol, as in the manifest.
+  const manifest = await (await page.request.get(await page.locator('link[rel="manifest"]').evaluate((node) => (node as HTMLLinkElement).href))).json() as { readonly theme_color: string };
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", manifest.theme_color);
+  // The page itself still fits: insets of zero change nothing in an emulator.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+});
+
 test.describe("on a computer", () => {
   test.use({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36", viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
 
   test("a QR code leads to the phone", async ({ page }) => {
     await open(page, "de");
-    await page.getByRole("button", { name: "Auf dem Handy" }).click();
+    await page.getByRole("button", { name: "Als App auf dem Handy speichern" }).click();
     const dialog = page.getByRole("dialog", { name: TEXT.de.dialog });
     await expect(dialog.getByRole("img", { name: `QR-Code mit der Adresse ${PHONE_ORIGIN}/a/${ORDERS.slug}/` })).toBeVisible();
     await dialog.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)));

@@ -372,6 +372,47 @@ describe("offline replay rules", () => {
     expect(submit).toHaveBeenCalledTimes(1);
   });
 
+  it("empties the caches of the origin and keeps no personal place before the sign-out form is sent", async () => {
+    const deleted: string[] = [];
+    vi.stubGlobal("caches", {
+      keys: () => Promise.resolve(["papaia-studio-shell-v4", "other"]),
+      delete: (key: string) => (deleted.push(key), Promise.resolve(true)),
+    });
+    const posted: unknown[] = [];
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { controller: { postMessage: (message: unknown) => posted.push(message) } } });
+    window.localStorage.setItem("papaia-studio.submit.resume", '{"draftId":"d1","step":"review"}');
+    window.localStorage.setItem("papaia-studio.theme", "dark");
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, "serviceWorker");
+      window.localStorage.clear();
+    });
+    renderProbe(vi.fn<OfflineSender>());
+    const form = document.createElement("form");
+    form.method = "post";
+    form.setAttribute("action", "/auth/logout");
+    form.innerHTML = '<button type="submit">Sign out</button>';
+    document.body.append(form);
+    onTestFinished(() => {
+      form.remove();
+    });
+    let cleared: string[] | undefined;
+    const submit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(() => {
+      cleared = [...deleted];
+    });
+    await screen.findByRole("button", { name: "queue" });
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => {
+      expect(submit).toHaveBeenCalledTimes(1);
+    });
+    expect(cleared).toEqual(["papaia-studio-shell-v4", "other"]);
+    expect(window.localStorage.getItem("papaia-studio.submit.resume")).toBeNull();
+    // A convenience without data stays.
+    expect(window.localStorage.getItem("papaia-studio.theme")).toBe("dark");
+    // The worker keeps its offline page again.
+    expect(posted).toEqual([{ type: "papaia-studio:precache" }]);
+  });
+
   it("never sends another person's entries and discards everything on sign-out", async () => {
     const store = new MemoryQueueStore();
     const sender = vi.fn<OfflineSender>(() => Promise.resolve({ ok: true, result: { ids: ["x"] } }));

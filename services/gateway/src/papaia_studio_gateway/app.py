@@ -160,6 +160,7 @@ from papaia_studio_gateway.web import (
     BodyTooLargeError,
     StrictJsonError,
     clear_cookie,
+    forget_on_device,
     is_cross_site,
     parse_strict_json,
     read_body,
@@ -1185,6 +1186,7 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             response = JSONResponse({"logout_url": url}, headers=_NO_STORE)
         clear_cookie(response, SESSION_COOKIE)
         clear_cookie(response, CSRF_COOKIE, http_only=False)
+        forget_on_device(response)
         return response
 
     @app.get("/gw/v1/halt")

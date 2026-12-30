@@ -1,12 +1,13 @@
 /** One app on the home screen (ADR-0105): links of the document, the browser's offer, the guides and the QR code. */
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { AppLaunch } from "../../src/api/types";
 import { qrPath } from "../../src/components/QrCode";
 import { COMPACT_QUERY } from "../../src/features/runner/FrameBar";
-import { homeScreenWay } from "../../src/features/runner/homeScreen";
+import { withViewportFit } from "../../src/features/runner/displayView";
+import { HOME_SCREEN_GROUNDS, homeScreenWay } from "../../src/features/runner/homeScreen";
 import { RunnerView } from "../../src/features/runner/RunnerPage";
 import { axe, FakeWindow, inKitFrame, LAUNCH, renderWithProviders } from "../utils";
 
@@ -52,7 +53,14 @@ describe("links of the document", () => {
     expect(link?.hasAttribute("crossorigin")).toBe(false);
     expect(document.head.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href")).toBe("/gw/v1/home-screen-icons/inbox-teal-180.png");
     expect(document.head.querySelector('meta[name="apple-mobile-web-app-title"]')?.getAttribute("content")).toBe("Purchases");
+    expect(document.head.querySelector('meta[name="apple-mobile-web-app-capable"]')?.getAttribute("content")).toBe("yes");
+    expect(document.head.querySelector('meta[name="mobile-web-app-capable"]')?.getAttribute("content")).toBe("yes");
+    expect(document.head.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.getAttribute("content")).toBe("default");
+    // The bar above the app has the colour of its symbol, as the manifest's theme colour.
+    expect([...document.head.querySelectorAll('meta[name="theme-color"]')].map((meta) => meta.getAttribute("content"))).toEqual([HOME_SCREEN_GROUNDS["teal"]]);
     unmount();
+    expect(document.head.querySelector('meta[name="mobile-web-app-capable"]')).toBeNull();
+    expect(document.head.querySelector('meta[name="theme-color"]')).toBeNull();
     expect(manifestLinks()).toEqual([page]);
     expect(document.head.querySelector('meta[name="apple-mobile-web-app-title"]')).toBeNull();
     page.remove();
@@ -62,7 +70,33 @@ describe("links of the document", () => {
     open({ ...LAUNCH, killed: { level: "app", support_code: "KS-1", since: "2026-12-01T00:00:00Z" } });
     await screen.findByText(/KS-1/u);
     expect(manifestLinks()).toEqual([]);
-    expect(screen.queryByRole("button", { name: "On the phone" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save as an app on the phone" })).toBeNull();
+  });
+});
+
+describe("the screen of a phone", () => {
+  it("is used up to its edges only while the phone view hides the frame's header", async () => {
+    const viewport = document.createElement("meta");
+    viewport.name = "viewport";
+    viewport.content = "width=device-width, initial-scale=1";
+    document.head.append(viewport);
+    onTestFinished(() => {
+      viewport.remove();
+    });
+    phone();
+    const { unmount } = open();
+    await screen.findByTitle("App: Purchase requests");
+    await waitFor(() => {
+      expect(viewport.content).toBe("width=device-width, initial-scale=1, viewport-fit=cover");
+    });
+    expect(document.head.querySelectorAll('meta[name="viewport"]')).toHaveLength(1);
+    unmount();
+    expect(viewport.content).toBe("width=device-width, initial-scale=1");
+  });
+
+  it("keeps every other value of the viewport", () => {
+    expect(withViewportFit("width=device-width,initial-scale=1,viewport-fit=contain")).toBe("width=device-width, initial-scale=1, viewport-fit=cover");
+    expect(withViewportFit("")).toBe("viewport-fit=cover");
   });
 });
 
@@ -80,7 +114,7 @@ describe("the way to the home screen", () => {
 
   it("shows a QR code and the address on a computer", async () => {
     open();
-    await userEvent.click(await screen.findByRole("button", { name: "On the phone" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save as an app on the phone" }));
     const dialog = await screen.findByRole("dialog", { name: "App on the phone" });
     const address = `${window.location.origin}/a/purchase-requests/`;
     expect(within(dialog).getByRole("img", { name: `QR code with the address ${address}` })).toBeInTheDocument();
@@ -94,7 +128,7 @@ describe("the way to the home screen", () => {
     browser(IPHONE);
     open();
     await userEvent.click(await screen.findByRole("button", { name: /^Details/u }));
-    await userEvent.click(await screen.findByRole("button", { name: "Add to start screen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save as an app on the phone" }));
     const dialog = await screen.findByRole("dialog", { name: "App on the phone" });
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);
     expect(within(dialog).getByText(/you sign in once more/u)).toBeInTheDocument();
@@ -106,7 +140,7 @@ describe("the way to the home screen", () => {
     browser(IPHONE_CHAT);
     open();
     await userEvent.click(await screen.findByRole("button", { name: /^Details/u }));
-    await userEvent.click(await screen.findByRole("button", { name: "Add to start screen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save as an app on the phone" }));
     expect(await screen.findByText(/It does not work from here/u)).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "" })).toBeNull();
   });
@@ -122,7 +156,7 @@ describe("the way to the home screen", () => {
       window.dispatchEvent(event);
     });
     expect(event.defaultPrevented).toBe(true);
-    await userEvent.click(await screen.findByRole("button", { name: "Add to start screen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save as an app on the phone" }));
     await userEvent.click(await screen.findByRole("button", { name: "Install" }));
     expect(prompt).toHaveBeenCalledOnce();
     expect(await screen.findByText(/The app was not added/u)).toBeInTheDocument();
@@ -137,7 +171,7 @@ describe("the way to the home screen", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(display-mode: standalone)", media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
     open();
     await screen.findByTitle("App: Purchase requests");
-    expect(screen.queryByRole("button", { name: "On the phone" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save as an app on the phone" })).toBeNull();
   });
 });
 

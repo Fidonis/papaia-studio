@@ -299,6 +299,11 @@ in der Vorschau eintippen; sie arbeitet mit Beispieldaten und nimmt nie auf.
   schlichtes Symbol.
 - **Auf dem Handy öffnen** über der Vorschau zeigt einen QR-Code, sobald die App eine veröffentlichte
   Version hat.
+- Benutzer finden **Als App auf dem Handy speichern** in der Leiste über der App. Solange die App offen
+  ist, nimmt die Statusleiste des Handys die Farbe ihres Symbols an. Die Oberfläche hält die App von der
+  Kerbe oben und der Linie am unteren Rand frei; Ihre App braucht dafür nichts Eigenes.
+- Von einer App bleibt auf dem Handy nichts außer Einträgen in Tabellen, die Sie für die Erfassung ohne
+  Verbindung freigeben ([offline.md](../offline.md#what-is-stored-on-the-phone), Englisch).
 - Apps aus der Zeit vor 0.3.0 bekommen Leiste und Karten mit ihrer nächsten Version.
 
 Es sind Web-Apps: Man fügt sie im Browser hinzu, nicht über einen App-Store.
