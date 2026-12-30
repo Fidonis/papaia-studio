@@ -139,7 +139,9 @@ def _typed_fields(block: Mapping[str, Any]) -> tuple[FlowLinkField, ...]:
     )
 
 
-def flow_links(manifest: Manifest, screens: bytes | None, *, serves_steps: bool = False) -> list[FlowLink]:
+def flow_links(  # noqa: PLR0912 - one branch per kind of link
+    manifest: Manifest, screens: bytes | None, *, serves_steps: bool = False
+) -> list[FlowLink]:
     """Every link of a release, in a stable order.
 
     ``screens`` is the release's ``app.screens.json`` (``None`` for a
@@ -195,8 +197,8 @@ def flow_links(manifest: Manifest, screens: bytes | None, *, serves_steps: bool 
                     fields=_process_fields(process),
                 )
             )
-    for table in manifest.spec.store.tables:
-        assignment = table.assignment
+    for store_table in manifest.spec.store.tables:
+        assignment = store_table.assignment
         if assignment is None:
             continue
         for handover in assignment.handover:
@@ -213,9 +215,9 @@ def flow_links(manifest: Manifest, screens: bytes | None, *, serves_steps: bool 
                     "app_starts",
                     handover.target,
                     "person",
-                    table=table.name,
+                    table=store_table.name,
                     step=handover.step,
-                    table_class=table.class_.value,
+                    table_class=store_table.class_.value,
                     fields=tuple(fields),
                     reads_runs=True,
                 )
@@ -226,8 +228,8 @@ def flow_links(manifest: Manifest, screens: bytes | None, *, serves_steps: bool 
                 "flow_uses",
                 None,
                 "run_person",
-                table=table.name,
-                table_class=table.class_.value,
+                table=store_table.name,
+                table_class=store_table.class_.value,
                 fields=(FlowLinkField(name="person", source="person"),),
             )
         )

@@ -278,7 +278,10 @@ async def test_a_failing_flow_is_unavailable_with_an_empty_list(
     with respx.mock() as router:
         _flow(router, answer)
         response = await console.client.get(PROCESSES)
-    assert (response.status_code, response.json()) == (200, {"state": "unavailable", "items": [], "console": None})
+    assert (response.status_code, response.json()) == (
+        200,
+        {"state": "unavailable", "items": [], "console": None},
+    )
 
 
 async def test_the_list_works_without_the_requests(

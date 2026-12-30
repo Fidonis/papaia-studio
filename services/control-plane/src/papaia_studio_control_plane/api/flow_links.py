@@ -11,7 +11,7 @@ force; nothing is kept and no run or person appears.
 from __future__ import annotations
 
 import uuid
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
@@ -114,7 +114,9 @@ async def app_flow_links(
     ctx: ContextDep,
     session: SessionDep,
     actor: ActorDep,
-    release_id: uuid.UUID | None = Query(None, description="A release of this app; default: in force"),
+    release_id: Annotated[
+        uuid.UUID | None, Query(description="A release of this app; default: in force")
+    ] = None,
 ) -> AppFlowLinksOut:
     """Owners, administrators, reviewers and compliance readers."""
     item = await flow_links.app_links(ctx, session, actor, app_id, release_id)

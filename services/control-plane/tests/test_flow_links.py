@@ -24,6 +24,7 @@ def manifest_yaml(slug: str, *, permissions: list[dict[str, Any]]) -> str:
     }
     return yaml.safe_dump(manifest, sort_keys=False)
 
+
 PADMIN = {"roles": ("platform_admin",), "person": "p-admin"}
 PADMIN2 = {"roles": ("platform_admin",), "person": "p-admin2"}
 STRANGER = {"groups": ("elsewhere",), "person": "p-zoe"}
