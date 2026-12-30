@@ -123,8 +123,9 @@ describe("overview", () => {
     done.unmount();
     window.localStorage.clear();
 
-    const kiosk = renderApp("/", { routes: HOME_ROUTES, session: { ...SESSION, kiosk: { device_name: "Hall 3", idle_seconds: 300, max_session_minutes: 60 } } });
-    await screen.findByRole("heading", { level: 1, name: "Overview" });
+    const kiosk = renderApp("/", { routes: { ...HOME_ROUTES, "GET /api/v1/apps/catalog": { items: [], next_page_token: null } }, session: { ...SESSION, kiosk: { device_name: "Hall 3", idle_seconds: 300, max_session_minutes: 60 } } });
+    // A terminal has no overview: it starts on its own page (S9).
+    await screen.findByRole("heading", { level: 1, name: "Hall 3" });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(welcome()).toBeNull();
     kiosk.unmount();
