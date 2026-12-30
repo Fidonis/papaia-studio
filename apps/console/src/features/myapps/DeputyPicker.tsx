@@ -19,6 +19,7 @@ import { ConfirmDialog } from "../../components/Dialog";
 import { Alert, ErrorState, LoadingBlock } from "../../components/Feedback";
 import { RadioGroup, TextField } from "../../components/Form";
 import { useI18n } from "../../i18n";
+import { asksForSignIn } from "../builder/submitResume";
 
 const MIN_QUERY = 2;
 const DEBOUNCE_MS = 300;
@@ -31,6 +32,12 @@ export interface DeputyPickerProps {
   readonly mode?: "deputy" | "accountable";
   /** For the handover: the app's name and slug, which the confirmation asks for. */
   readonly app?: { readonly name: string; readonly slug: string };
+  /**
+   * Called once the platform asks for a fresh sign-in before the choice is saved
+   * (an owner change needs one): the share dialog keeps its place for the way
+   * back (GF-9).
+   */
+  readonly onSignInNeeded?: () => void;
 }
 
 /** The server's refusal of the lookup itself, in plain language (no picker then). */
@@ -43,7 +50,7 @@ function lookupRefusal(error: unknown): "notOwner" | "notNeeded" | "notMember" |
   return undefined;
 }
 
-export function DeputyPicker({ appId, onChosen, mode = "deputy", app }: DeputyPickerProps): ReactNode {
+export function DeputyPicker({ appId, onChosen, mode = "deputy", app, onSignInNeeded }: DeputyPickerProps): ReactNode {
   const { t } = useI18n();
   const handover = mode === "accountable";
   const [confirming, setConfirming] = useState(false);
@@ -76,6 +83,10 @@ export function DeputyPicker({ appId, onChosen, mode = "deputy", app }: DeputyPi
   const saveDeputy = useWrite("setAppDeputy", { onSuccess: (result) => { done(result.deputy); } });
   const saveAccountable = useWrite("setAppAccountable", { onSuccess: (result) => { done(result.accountable); } });
   const save = handover ? saveAccountable : saveDeputy;
+  const signIn = asksForSignIn(save.error);
+  useEffect(() => {
+    if (signIn) onSignInNeeded?.();
+  }, [signIn, onSignInNeeded]);
 
   if (candidates.isPending) return <LoadingBlock lines={2} label={t("share.deputy.loading")} />;
   if (candidates.isError) {

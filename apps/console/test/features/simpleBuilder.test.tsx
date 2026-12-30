@@ -614,8 +614,8 @@ describe("simple workspace", () => {
     });
   });
 
-  it("opens the submit dialog again after the fresh sign-in it asked for", async () => {
-    window.localStorage.setItem("papaia-studio.submit.resume", JSON.stringify({ draftId: "d-1", step: "checks", promote: true, at: Date.now() }));
+  it("opens the submit dialog again after the fresh sign-in it asked for, at the step it left (GF-9)", async () => {
+    window.localStorage.setItem("papaia-studio.submit.resume", JSON.stringify({ draftId: "d-1", step: "send", promote: true, at: Date.now() }));
     const routes = workspaceRoutes();
     routes["GET /api/v1/apps/app-1/drafts/d-1/publish-preview"] = {
       ...PREVIEW,
@@ -625,8 +625,16 @@ describe("simple workspace", () => {
       data_sheet: { purpose: "Machine stops", retention_days: 30, data_classes: ["internal"], personal_data: false, reach: "private", audience_size: 1, llm_with_data: false, export_formats: [], egress_targets: [], sources: [] },
     };
     renderApp("/build/app-1", { routes });
-    expect(await screen.findByRole("dialog", { name: "Submit the app" }, { timeout: 5000 })).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog", { name: "Submit the app" }, { timeout: 5000 });
+    expect(await within(dialog).findByRole("button", { name: "Submit" })).toBeInTheDocument();
     expect(window.localStorage.getItem("papaia-studio.submit.resume")).toBeNull();
+  });
+
+  it("starts the submit dialog afresh when the kept place is for another draft or too old (GF-9)", async () => {
+    window.localStorage.setItem("papaia-studio.submit.resume", JSON.stringify({ draftId: "d-1", step: "send", promote: true, at: Date.now() - 16 * 60 * 1000 }));
+    renderApp("/build/app-1", { routes: workspaceRoutes() });
+    await screen.findByRole("list", { name: "Building blocks on “Overview”" });
+    expect(screen.queryByRole("dialog", { name: "Submit the app" })).toBeNull();
   });
 
   it("keeps the code workspace reachable with ?mode=code", async () => {

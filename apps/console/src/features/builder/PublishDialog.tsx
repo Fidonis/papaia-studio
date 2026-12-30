@@ -33,7 +33,7 @@
  * server decides between review and auto-promotion (spec §6.3) and enforces
  * qualification, separation of duties and the check result again.
  */
-import { type SubmitEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type SubmitEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { useApi } from "../../api/context";
@@ -376,8 +376,13 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   useEffect(() => {
     if (resume !== undefined) forgetSubmit();
   }, [resume]);
+  // Choosing the deputy is an owner change and can ask for a fresh sign-in of its own (GF-9).
+  const [deputySignIn, setDeputySignIn] = useState(false);
+  const deputyAsksForSignIn = useCallback(() => {
+    setDeputySignIn(true);
+  }, []);
   // The step-up link leaves the page: keep the place, so the way back opens the dialog there again.
-  const signInNeeded = [request.error, saveFile.error, audienceError?.cause].some(asksForSignIn);
+  const signInNeeded = deputySignIn || [request.error, saveFile.error, audienceError?.cause].some(asksForSignIn);
   useEffect(() => {
     if (signInNeeded) rememberSubmit({ draftId, step, promote });
   }, [signInNeeded, draftId, step, promote]);
@@ -689,6 +694,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
               <h4 id="publish-deputy">{t("share.deputy.title")}</h4>
               <DeputyPicker
                 appId={appId}
+                onSignInNeeded={deputyAsksForSignIn}
                 onChosen={() => {
                   setChangingDeputy(false);
                 }}
