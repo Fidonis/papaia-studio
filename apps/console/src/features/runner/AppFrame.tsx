@@ -76,7 +76,9 @@ export function AppFrame({ title, src, appContext, transport, host, className, o
     // Attach first so that `contentWindow` exists, then create the bridge, then load.
     parent.append(iframe);
 
-    const stableHost: BridgeHost = {
+    // Required: a host method the bridge learns later must be forwarded here
+    // too, or the app gets `unsupported` although the shell implements it.
+    const stableHost: Required<BridgeHost> = {
       copy: (text) => hostRef.current.copy?.(text),
       notify: (n) => hostRef.current.notify?.(n),
       setTitle: (t) => hostRef.current.setTitle?.(t),
@@ -90,6 +92,8 @@ export function AppFrame({ title, src, appContext, transport, host, className, o
         hostRef.current.capturePhoto?.(request, signal) ?? Promise.resolve({ status: "refused", code: "unsupported" }),
       captureDocument: (request, signal) =>
         hostRef.current.captureDocument?.(request, signal) ?? Promise.resolve({ status: "refused", code: "unsupported" }),
+      pickFile: (request, signal) =>
+        hostRef.current.pickFile?.(request, signal) ?? Promise.resolve({ status: "refused", code: "unsupported" }),
       listen: (request, signal) =>
         hostRef.current.listen?.(request, signal) ?? Promise.resolve({ status: "refused", code: "unsupported" }),
       speak: (request, signal) => hostRef.current.speak?.(request, signal) ?? false,
@@ -119,7 +123,7 @@ export function AppFrame({ title, src, appContext, transport, host, className, o
     // shell's own CSP violation is the signal then. The runner frames one app.
     const onViolation = (event: SecurityPolicyViolationEvent): void => {
       if (event.effectiveDirective === "frame-src" || event.effectiveDirective === "child-src") {
-        stableHost.onSecurityEvent?.({ kind: "frame_navigation" });
+        stableHost.onSecurityEvent({ kind: "frame_navigation" });
       }
     };
     const ownerDocument = iframe.ownerDocument;
