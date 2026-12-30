@@ -12,6 +12,7 @@ Routes (all under the shell's own origin, spec section 3):
 ``GET  /gw/v1/exports/{id}``             one-time, session-bound export download
 ``*    /api/v1/{path}``                  control-plane API with principal assertion
 ``GET  /api/v1/me/tasks[/summary]``      the same, also for other modules (channel ``tasks``)
+``POST /api/v1/apps/.../assignment``     a papaia Flow run assigns an entry (ADR-0113)
 ``POST /gw/v1/frames``                   start a frame (one mounted app iframe, ADR-0020)
 ``*    /gw/v1/oauth/...``                 device sign-in for CLI and builder (ADR-0021)
 ``*    /gw/v1/admin/...``                 decision log, simulator, freezes (ADR-0020)
@@ -132,6 +133,7 @@ from papaia_studio_gateway.routes_handover import DataHandover, register_handove
 from papaia_studio_gateway.routes_me import MeSurface, register_me_routes
 from papaia_studio_gateway.routes_models import register_model_routes
 from papaia_studio_gateway.routes_oauth import register_oauth_routes
+from papaia_studio_gateway.routes_runs import register_run_routes
 from papaia_studio_gateway.routes_scim import register_scim_routes
 from papaia_studio_gateway.rpc import RpcEnvelope, RpcService, browser_language
 from papaia_studio_gateway.sessions import Session, SessionStore, seal_tokens
@@ -1409,6 +1411,8 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
     # otherwise take ``/api/v1/me/section`` as a console request.
     register_me_routes(app, gateway)
     register_flow_routes(app, gateway)
+    # A workflow run's own route; the proxy would take it as a console request.
+    register_run_routes(app, gateway)
 
     # ---------------------------------------------------------------- proxy
     @app.api_route(

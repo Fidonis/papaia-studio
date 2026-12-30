@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 import respx
+from assistant_keys import AssistKeys
 from gateway_testkit import APP_ID, Harness, build_harness, default_identity
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
@@ -27,8 +28,11 @@ from test_flow_submissions import (
     network,  # noqa: F401 - shared fixture
 )
 from test_postgres import database, pool  # noqa: F401 - shared fixtures
+from test_task_source import _auth
 
+from papaia_studio_core.channels import RUN_CALLER
 from papaia_studio_gateway.store import AppStore, schema_name
+from papaia_studio_gateway.task_source import TaskSourceSurface
 
 pytestmark = pytest.mark.postgres
 
@@ -256,3 +260,99 @@ async def test_in_an_app_with_a_model_the_driver_sees_what_goes_on(rig: Rig) -> 
     assert rig.flow.runs == {}
     asked = await rig.again(row)
     assert asked["ok"] is False and asked["error"]["code"] == "confirmation_required"
+
+
+# ------------------------------------------------- a workflow assigns an entry
+
+
+def _runs(rig: Rig, idp: Any) -> str:
+    """Turn on the route for runs; the fake control plane also answers ``current``."""
+    rig.h.gateway.task_source = TaskSourceSurface(
+        _auth(idp), rate_per_minute=30, runs=_auth(idp, callers=frozenset({RUN_CALLER}))
+    )
+    cp = rig.h.control_plane
+    (release,) = cp.releases.values()
+    cp.releases[(release["tenant"], release["slug"], "current")] = release
+    return RUN_CALLER
+
+
+@pytest.fixture(scope="module")
+def idp() -> AssistKeys:
+    return AssistKeys()
+
+
+async def _run_assign(
+    rig: Rig, idp: Any, row: str, person: str | None, *, sub: str = "u-dora", **claims: Any
+) -> Any:
+    values: dict[str, Any] = {"aud": "papaia-studio", "azp": "flow-engine", "groups": ["dispatch"]}
+    values.update(claims)
+    bearer = idp.token(sub, **values)
+    return await rig.h.client.post(
+        f"/api/v1/apps/purchase-requests/tables/orders/entries/{row}/assignment",
+        headers={"Authorization": f"Bearer {bearer}", "Idempotency-Key": "7:assign:0"},
+        json={"person": person, "data_class": "internal"},
+    )
+
+
+async def test_a_workflow_run_gives_an_entry_to_a_driver_as_the_dispatcher(
+    rig: Rig, idp: Any
+) -> None:
+    _runs(rig, idp)
+    row = await rig.order()
+    answer = await _run_assign(rig, idp, row, "u-ben")
+    assert answer.status_code == 200, answer.text
+    assert answer.json() == {"count": 1}
+    assert answer.headers["cache-control"] == "no-store"
+    # The same again changes nothing.
+    assert (await _run_assign(rig, idp, row, "u-ben")).json() == {"count": 1}
+    # The driver finds it in their list, with the trail of the dispatcher.
+    await rig.h.login(DRIVER_B)
+    mine = await rig.ok("store.query", {"table": "orders", "where": {"_assigned": "me"}})
+    assert [r["id"] for r in mine["rows"]] == [row]
+    (item,) = (await rig.ok("store.assignments", {"table": "orders", "ids": [row]}))["items"]
+    assert item["assignee"] == {"me": True}
+    decisions = [d for d in rig.h.decisions() if d.method == "store.assign"]
+    assert decisions[-1].channel == "flow"
+    assert decisions[-1].decision == "allow"
+    # Taken back by the run.
+    released = await _run_assign(rig, idp, row, None)
+    assert released.status_code == 200, released.text
+    mine = await rig.ok("store.query", {"table": "orders", "where": {"_assigned": "me"}})
+    assert mine["rows"] == []
+
+
+async def test_a_run_has_no_more_rights_than_its_person(rig: Rig, idp: Any) -> None:
+    _runs(rig, idp)
+    row = await rig.order()
+    # A driver's run may not assign: no grant ``assign``.
+    driver = await _run_assign(rig, idp, row, "u-anna", sub="u-ben", groups=["drivers"])
+    assert driver.status_code == 403, driver.text
+    # Nobody who could not do the work.
+    stranger = await _run_assign(rig, idp, row, "u-nobody")
+    assert stranger.status_code == 400, stranger.text
+    assert stranger.json()["error"]["reason_codes"] == ["assignee_unknown"]
+
+
+@pytest.mark.parametrize(
+    ("claims", "status", "code"),
+    [
+        ({"azp": "papaia-me"}, 403, "caller"),  # a task source is no run
+        ({"client_id": "svc-flow-orders"}, 403, "service_token"),  # a service account
+        ({"groups": None}, 403, "groups_missing"),  # never the groups of an old sign-in
+        ({"aud": "flow"}, 401, "audience"),
+    ],
+)
+async def test_only_the_person_token_of_a_run_is_taken(
+    rig: Rig, idp: Any, claims: dict[str, Any], status: int, code: str
+) -> None:
+    _runs(rig, idp)
+    row = await rig.order()
+    answer = await _run_assign(rig, idp, row, "u-ben", **claims)
+    assert (answer.status_code, answer.json().get("code")) == (status, code)
+    assert [d for d in rig.h.decisions() if d.method == "store.assign"] == []
+
+
+async def test_the_route_is_off_without_the_channel(rig: Rig, idp: Any) -> None:
+    row = await rig.order()
+    answer = await _run_assign(rig, idp, row, "u-ben")
+    assert answer.status_code == 404

@@ -1308,7 +1308,12 @@ class ControlPlaneClient:
         except ValueError as exc:
             raise ControlPlaneError("control plane sent invalid JSON for resolve") from exc
         release = _validate(ReleaseDocument, data, "release")
-        if release.tenant != tenant or release.slug != slug or release.release_id != release_id:
+        # ``current`` asks for the release in force (a call of a workflow run, ADR-0113).
+        if (
+            release.tenant != tenant
+            or release.slug != slug
+            or release_id not in {release.release_id, "current"}
+        ):
             raise ControlPlaneError("control plane resolved a different release")
         try:
             release.parsed_manifest()

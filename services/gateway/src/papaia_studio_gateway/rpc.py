@@ -688,6 +688,10 @@ TASK_DATA_CLASS = DataClass.PERSONAL
 _MAX_TASK_FIELDS = 64 * 1024
 #: What the shell's dialog calls the module a process runs in.
 FLOW_NAME: Final = "papaia Flow"
+#: Channel of a call a papaia Flow run makes as a person (ADR-0113), for the decision log.
+RUN_CHANNEL: Final = "flow"
+#: Release id the control plane answers with the release in force (ADR-0113).
+CURRENT_RELEASE: Final = "current"
 #: ``flow.runs``: runs answered at most, states read from Flow at the same time
 #: and seconds for all of them; what is missing then has the status ``unknown``.
 _MAX_RUNS: Final = 20
@@ -1445,7 +1449,7 @@ class RpcService:
             await self._check_volume(call)
             call.frame = (
                 self._call_frame(call)
-                if call.channel == "assistant"
+                if call.channel in {"assistant", RUN_CHANNEL}
                 else await self._resolve_frame(call, frame_token)
             )
             call.label = call.frame.label
@@ -3709,6 +3713,58 @@ class RpcService:
     async def _store_assign(self, call: _Call, raw: dict[str, Any]) -> Any:
         """Give an entry to a person, or take it back (ADR-0104)."""
         params: _StoreAssign = self._parse(_StoreAssign, raw)
+        return await self._assign(call, params, raw)
+
+    async def run_assign(  # noqa: PLR0913 - the parts of one call of a workflow run
+        self,
+        session: Session,
+        *,
+        slug: str,
+        table: str,
+        entry: str,
+        person: str | None,
+        data_class: DataClass,
+    ) -> dict[str, Any]:
+        """``store.assign`` for a step of a papaia Flow run acting as a person (ADR-0113).
+
+        ``session`` is a transient session of the verified run token (never
+        stored). The release is the one in force for that person; the call takes
+        the decision, the grant ``assign``, the row scope, the rule against
+        writing down, the trail and the task of the driver exactly as the
+        console does. ``person`` is the subject Flow names people by, never a
+        reference of the app; ``data_class`` is the class of the run, which the
+        frame of the call starts from.
+        """
+        started = time.monotonic()
+        call = await self._new_call(
+            session, slug=slug, version=CURRENT_RELEASE, app_id=None, method="store.assign"
+        )
+        call.channel = RUN_CHANNEL
+        raw: dict[str, Any] = {"table": table, "id": entry, "assignee": None}
+        call.audit = self._audit_target(call, "store.assign", raw)
+
+        async def body(call: _Call) -> dict[str, Any]:
+            await self._raise(call, Label(data_class))
+            params: _StoreAssign = self._parse(_StoreAssign, raw)
+            result: dict[str, Any] = await self._assign(call, params, raw, subject=person)
+            return result
+
+        answer: dict[str, Any] = await self._run(call, None, body, started)
+        return answer
+
+    async def _assign(
+        self,
+        call: _Call,
+        params: _StoreAssign,
+        raw: dict[str, Any],
+        *,
+        subject: str | None = None,
+    ) -> dict[str, Any]:
+        """The one way an entry is given to a person or taken back, from every channel.
+
+        ``subject`` names the person by their subject instead of ``params.assignee``
+        (a workflow run, which knows no references of the app).
+        """
         scope, table = self._store_table(call, params.table)
         call.detail = True
         await self._decide(call, scope)
@@ -3716,11 +3772,12 @@ class RpcService:
         if table is None:  # pragma: no cover - refused above
             raise error_for_reason(ReasonCode.UNDECLARED)
         person: AppPerson | None = None
-        if params.assignee is not None:
+        wanted = params.assignee if subject is None else _person_ref(call, subject)
+        if wanted is not None:
             # The reference names nobody by itself: the person must be in the
             # directory now and still be able to do the work.
-            for candidate in (await self._people(call, ref=params.assignee)).people:
-                if _person_ref(call, candidate.sub) == params.assignee:
+            for candidate in (await self._people(call, ref=wanted)).people:
+                if _person_ref(call, candidate.sub) == wanted:
                     person = candidate
             if person is None or not _may_take(table, call.release, person):
                 raise reason_error("assignee_unknown", ErrorCode.INVALID_PARAMS)

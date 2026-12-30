@@ -116,6 +116,7 @@ Flow has to be 0.3 or later. Flow 0.1 answers other modules over TLS while the c
 | `papaia-me` | `papaia-studio` | read | Studio's tasks in the personal area |
 | `flow-console` | `papaia-studio` | read | Studio's tasks in Flow, and the choice of an app for an approval step |
 | `papaia-work` | `papaia-studio` | read | Nothing yet: for a later release of the workplace that reads task lists; leave it open until then |
+| `flow-engine` | `papaia-studio` | write | A step of a workflow run that assigns an entry of an app or takes it back, as the person the run belongs to (ADR-0113); confirm it once Flow calls REST operations of the catalog |
 | `papaia-me` | `papaia-studio-me` | read, write, delete | Studio's settings and data in the personal area |
 | `papaia-work` | `papaia-studio-builder-mcp` | read and write | Studio's tools in the workplace, creating and changing drafts included, once an administrator approves the server "Studio-Builder" there; later the widgets "Meine Apps", "Zuletzt genutzte Apps" and "Offene Aufgaben in Studio" |
 | `papaia-studio-gateway` | `flow` | read and write | Flow's tasks in Studio; apps start workflows and serve steps |
@@ -126,6 +127,7 @@ Confirm each one, then let the realm sync assign them:
 ```bash
 papaia-ctl pairing approve --client=papaia-me --audience=papaia-studio --effects=r
 papaia-ctl pairing approve --client=flow-console --audience=papaia-studio --effects=r
+papaia-ctl pairing approve --client=flow-engine --audience=papaia-studio --effects=w
 papaia-ctl pairing approve --client=papaia-me --audience=papaia-studio-me --effects=rwd
 papaia-ctl pairing approve --client=papaia-work --audience=papaia-studio-builder-mcp --effects=rw
 papaia-ctl pairing approve --client=papaia-studio-gateway --audience=flow --effects=rw
@@ -138,7 +140,8 @@ installed; `doctor` names it. The other direction is the neighbour's: until its 
 tells people with a Studio role that Studio is not reachable.
 
 Each caller reaches the routes it needs and nothing else: the task routes, and for `flow-console` the
-list of the person's apps with id, name and description. Everything else answers 403 and is recorded.
+list of the person's apps with id, name and description; `flow-engine` reaches only the assignment of
+an entry, with groups in its token. Everything else answers 403 and is recorded.
 Flow reaches Studio from release 0.3.0 on, which joins `…-papaia-studio-modules`. An older Flow says
 that Studio's apps cannot be fetched, and its task list says to everyone that Studio is not reachable,
 with or without the pairing. Nothing in Studio can switch that line off.
