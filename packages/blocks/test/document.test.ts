@@ -213,6 +213,18 @@ describe("document block", () => {
     expect(input("Number").value).toBe("4711");
   });
 
+  it("says plainly that nothing was saved when the entry would be above the person's clearance", async () => {
+    open(fakeClient({ insert: failure("data_class", "gateway.ifc_store_above_clearance") }), {}, "de");
+    await click("Dokument auslesen");
+    await submit();
+    const alert = root.querySelector(".pb-document [role=alert]")?.textContent ?? "";
+    expect(alert).toContain("Ihre Freigabe reicht für diese Daten nicht.");
+    expect(alert).toContain("nicht gespeichert");
+    // No "saved" anywhere: the success line stays empty and the values stay for another try.
+    expect(root.querySelector(".pb-document .pb-status")?.textContent).toBe("");
+    expect(input("Number").value).toBe("4711");
+  });
+
   it("asks for a required field before it saves", async () => {
     const fakes = fakeClient();
     open(fakes);

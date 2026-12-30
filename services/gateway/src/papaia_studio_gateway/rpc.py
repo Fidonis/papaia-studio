@@ -2771,6 +2771,19 @@ class RpcService:
         if reason is not None:
             raise ifc_error(reason.value, ErrorCode.USER_FORBIDDEN)
 
+    @staticmethod
+    def _require_readable_write(call: _Call, label: Label) -> None:
+        """Refuse a write whose row its own writer could not read back (ADR-0104).
+
+        A row takes the label of the writing frame. A frame can rise above the
+        person's clearance (a model or a voice route, a photo), and such a row
+        would be saved and then withheld from the very person who just saw
+        "saved". Nothing is stored and the label is neither leaked nor lowered:
+        the refusal names no class, only that the person's clearance is too low.
+        """
+        if label.check_reader(call.clearance, call.principal.groups) is not None:
+            raise ifc_error(IfcReason.STORE_ABOVE_CLEARANCE.value)
+
     # ------------------------------------------------------------ data.call
     def _check_platform_connection(self, call: _Call, connector: Any) -> None:
         """A connection from the platform catalog reads only with the exchanged token (STU-02).
@@ -4139,6 +4152,8 @@ class RpcService:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "a process takes one row")
         await self._decide(call, scope, offline=entry is not None)
         call.table_access(table, TableOperation.INSERT)
+        # Before anybody is asked: what the frame holds already decides.
+        self._require_readable_write(call, call.label)
         if process is not None:
             # Asked before anything is stored: whoever declines has neither an
             # entry nor a start. The dialog shows what the process will get, by
@@ -4164,6 +4179,7 @@ class RpcService:
             label = label.join(Label(table.effective_class))
         if entry is not None and params.offline is not None and params.offline.label is not None:
             label = label.join(Label(self._offline_label(call, params.offline.label)))
+        self._require_readable_write(call, label)
         key = self._insert_key(params, entry)
         try:
             if key is None:
@@ -4362,6 +4378,7 @@ class RpcService:
         await self._decide(call, scope)
         access = call.table_access(table, TableOperation.UPDATE, params.set)
         reached, title = await self._entries(call, table, params.where)
+        self._require_readable_write(call, call.label)
         await self._require_person_after_model(
             call,
             "write",
@@ -4375,6 +4392,8 @@ class RpcService:
         )
         store, table = await self._store_ready(call, table)
         label = await self._attachment_label(call, table, [params.set])
+        # An update joins this label into the rows it changes.
+        self._require_readable_write(call, label)
         step = self._update_step(call, table, params.set)
         written = await self._store_write(
             call,

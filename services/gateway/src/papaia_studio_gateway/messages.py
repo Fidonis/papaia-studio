@@ -154,6 +154,12 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "Diese Einträge sehen auch Personen, die Daten aus dieser App nicht sehen dürfen. Die "
         "App darf sie deshalb nicht ändern oder löschen.",
     ),
+    "ifc_store_above_clearance": (
+        "Your clearance is not enough for this data, so the entry was not saved: you could not "
+        "see it afterwards. The administrators can give you a higher clearance.",
+        "Ihre Freigabe reicht für diese Daten nicht. Der Eintrag wurde nicht gespeichert, weil "
+        "Sie ihn danach selbst nicht sehen dürften. Die Verwaltung kann Ihre Freigabe erhöhen.",
+    ),
     "ifc_frame_required": (
         "This app must be opened from the platform. Please reload the app.",
         "Diese App muss über die Plattform geöffnet werden. Bitte laden Sie die App neu.",

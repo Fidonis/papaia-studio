@@ -457,6 +457,7 @@ _SINK_OF_REASON = {
     "ifc_reader_groups_missing": "read",
     "ifc_tool_argument_label": "read",
     "ifc_store_write_down": "store",
+    "ifc_store_above_clearance": "store",
 }
 _PSEUDONYM = re.compile(r"^[0-9a-f]{64}$")
 _UUID = re.compile(r"^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$", re.I)

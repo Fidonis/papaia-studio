@@ -429,3 +429,20 @@ async def test_without_flow_the_state_of_the_run_is_unknown_and_the_list_stays(
     (state,) = await rig.handovers(row)
     assert (state["status"], state["mine"], state["run_id"]) == ("unknown", True, "1")
     assert "decision" in state and state["decision"] is None
+
+
+async def test_after_reading_the_notes_the_driver_still_confirms_the_next_order(rig: Rig) -> None:
+    first = await rig.order("Muster GmbH")
+    second = await rig.order("Beispiel AG")
+    await rig.give(first, "u-ben")
+    await rig.give(second, "u-ben")
+    await rig.h.login(DRIVER_B)
+    await rig.confirm(first)
+    rig.flow.view = APPROVED
+    (state,) = await rig.handovers(first)
+    assert state["notes"]
+    # The notes raised the frame to the target's ceiling, which the driver may read:
+    # the next confirmation is no row above their clearance.
+    done = await rig.confirm(second)
+    assert done["count"] == 1
+    assert done["handovers"][0]["status"] == "started"
