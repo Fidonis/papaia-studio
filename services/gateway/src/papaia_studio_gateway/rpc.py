@@ -5758,6 +5758,9 @@ class RpcService:
                 for alias in p.models
                 if self._reads_images(call, alias)
             ),
+            # A shared terminal neither assigns nor lists assigned entries (S9):
+            # an app leaves out the screens built on them.
+            "assignments": not call.session.is_kiosk,
             # What the person may do in each table, so that an app can leave out
             # a screen that is of no use to them. Every call is decided anew.
             "tables": {

@@ -216,10 +216,14 @@ async def test_a_terminal_is_not_told_it_may_assign() -> None:
     h = build_harness(cp)
     await h.gateway.state.poll_once()
     session = await h.login(default_identity(sub="u-ben", groups=frozenset({"werk"})))
-    seen = (await h.rpc("app.info", {})).json()["result"]["tables"]["requests"]
-    assert seen == ["read", "assign"]
+    info = (await h.rpc("app.info", {})).json()["result"]
+    assert info["tables"]["requests"] == ["read", "assign"]
+    assert info["assignments"] is True
     device = KioskInfo("6f1c2b9e-1111-4c4c-8888-0123456789ab", "T", 60, 30, False, frozenset())
     await h.sessions.create(dataclasses.replace(session, kind="kiosk", kiosk=device))
-    seen = (await h.rpc("app.info", {})).json()["result"]["tables"]["requests"]
-    assert seen == ["read"]
+    info = (await h.rpc("app.info", {})).json()["result"]
+    # Reading stays a right of the group; the screens of assigned entries are left out by
+    # ``assignments`` instead, which a terminal refuses whatever the grants say.
+    assert info["tables"]["requests"] == ["read"]
+    assert info["assignments"] is False
     await h.client.aclose()

@@ -104,7 +104,11 @@ somebody on their own device, who writes the answer into the wiki. For a termina
   app, and the questions table must have at least the class of that integration.
 
 Nothing of this goes to a process of papaia Flow: terminals cannot reach Flow. At a terminal the app
-shows only the question box; "Questions for me" and "Assign questions" are for personal devices.
+shows only the question box; "Questions for me" and "Assign questions" are for personal devices. A
+terminal refuses every assignment, so the platform tells the app (`assignments: false` in
+`app.info`) and the app leaves out every screen with assigned entries, whatever the terminal's group
+may read in the table. An app built from the template before release 0.4 carries the older block
+runtime: publish it again to get this behaviour.
 Nobody is told about a new question yet: whoever assigns looks into "Assign questions".
 
 ## Limits
