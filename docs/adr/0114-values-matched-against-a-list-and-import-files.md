@@ -131,3 +131,22 @@ Guides: [documents.md](../guides/documents.md#values-matched-against-a-list),
 [datev-csv-pattern.md](../guides/datev-csv-pattern.md#the-other-way-an-import-file). Not covered: a lookup
 on fields of the form block, and setting up lookups and import files in the simple builder (they are
 written in `app.screens.json`).
+
+## Amendment 2026-12-30: the table download as shown, names for values, entries without a match
+
+A usability review found the plain CSV of the table block unusable in a German spreadsheet (comma, technical column
+names, ISO dates, decimal point, codes) while the import file of the same app was right.
+
+- The layout takes `labels`, the text a person reads instead of a stored value, by column. A label is escaped like
+  every text.
+- The table block writes its "Download as CSV" with this layout: column labels as headers, the names for values of
+  `app.screens.json` and yes/no for booleans, separator, decimal sign and date format of the person's language, UTF-8
+  with a byte order mark. `export.create` without a layout stays the machine-readable variant.
+- A number is no text in any export: a JSON number, or a value of a column the table declares as `integer` or
+  `decimal`, is written as plain digits, also when the store hands it over as text. Every text keeps the formula
+  guard, also one that looks like a number.
+- While a search or filter hides entries the person chooses whether the download and the import file hold only the
+  shown entries (by their ids, at most 1,000) or all.
+- An import file with entries that have no match in the list to look up is not written silently: the block names
+  them and the person leaves them out or makes no file. Marking entries as exported needs a column of the table and
+  is left to a later change.

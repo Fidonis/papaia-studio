@@ -147,9 +147,12 @@ when "booking proposal" is chosen; there every saved note was compared by a pers
 
 - `only` takes the entries whose columns hold these values, for example those a person released. Without it the
   file holds every entry of the table.
-- `lookup` finds one row of a source per entry, for example the order with the number of the delivery note. An
-  entry without a match keeps empty columns, and the app says how many. A list that cannot be read in full gives no
-  file.
+- `lookup` finds one row of a source per entry, for example the order with the number of the delivery note. When
+  entries have no match, the app names them (by the first column of the table) and asks before it makes the file:
+  leave these entries out, or create no file. It never writes rows with empty looked-up columns silently. A list
+  that cannot be read in full gives no file.
+- While a search or filter of the table hides entries, the person chooses whether the file holds only the shown
+  entries or all that meet `only`.
 - Numbers get the decimal sign, dates the date format; a negative amount stays a number. Every text is protected
   against formulas as in every export.
 - With `cp1252` a character Windows-1252 cannot hold becomes `?`, and the app says how many. Choose `utf-8` when the
