@@ -4861,7 +4861,7 @@ class RpcService:
             # Runs of other people are not readable from an app (STU-20-A5),
             # whatever Flow would show the person elsewhere.
             raise reason_error("flow_run_not_found", ErrorCode.NOT_FOUND)
-        await self._raise(call, _run_label(target))
+        await self._raise(call, _run_label(target, noted=bool(run.notes)))
         return run.to_dict()
 
     async def _start_target(self, call: _Call, name: str) -> EgressTargetConfig:
@@ -4904,16 +4904,18 @@ class RpcService:
         items: list[dict[str, Any]] = []
         for record in records:
             run = states.get(record.run_id)
-            items.append(
-                {
-                    "run_id": record.run_id,
-                    "started_at": record.started_at.astimezone(UTC).isoformat(),
-                    "status": "unknown" if run is None else run.status,
-                    "decision": None if run is None else run.decision,
-                }
-            )
+            item: dict[str, Any] = {
+                "run_id": record.run_id,
+                "started_at": record.started_at.astimezone(UTC).isoformat(),
+                "status": "unknown" if run is None else run.status,
+                "decision": None if run is None else run.decision,
+            }
+            if run is not None and run.notes:
+                item["notes"] = dict(run.notes)
+            items.append(item)
         if items:
-            await self._raise(call, _run_label(target))
+            noted = any(run.notes for run in states.values())
+            await self._raise(call, _run_label(target, noted=noted))
         call.rows = call.result_size = len(items)
         return {"items": items}
 
@@ -5375,7 +5377,8 @@ class RpcService:
             try:
                 target = await self._start_target(call, params.target)
                 states = await self._run_states(call, target, own)
-                await self._raise(call, _run_label(target))
+                noted = any(run.notes for run in states.values())
+                await self._raise(call, _run_label(target, noted=noted))
             except RpcError as exc:
                 if exc.code is ErrorCode.SESSION_EXPIRED:
                     raise
@@ -5887,10 +5890,13 @@ def _entry_item(
     if not mine:
         return item | {"status": "submitted"}
     run = states.get(mark.run_id or "")
-    return item | {
+    item |= {
         "status": "unknown" if run is None else run.status,
         "decision": None if run is None else run.decision,
     }
+    if run is not None and run.notes:
+        item["notes"] = dict(run.notes)
+    return item
 
 
 def _step_state(column: str, mark: FlowMark, me: str, now: datetime) -> dict[str, Any]:
@@ -5943,15 +5949,21 @@ def _own_run(run: FlowRun, principal: Principal, target: EgressTargetConfig) -> 
     )
 
 
-def _run_label(target: EgressTargetConfig) -> Label:
+def _run_label(target: EgressTargetConfig, *, noted: bool = False) -> Label:
     """Label of what the person's runs of a start target say: state, time and decision.
 
     The target's own ceiling is the class administrators approved for what
     goes into the workflow, and so for what became of it: the frame may still
     send the next request to this target, but no longer to a lower one. At
     least ``internal``, because it is about a person, and at most the class of a
-    Flow step, because no content comes back.
+    Flow step, because no content comes back. ``noted``: the answer carries the
+    run's notes (ADR-0113), which are content of the run; then the target's
+    ceiling holds without the cap, and without a ceiling the highest class.
     """
+    if noted:
+        top = DataClass.ordered()[-1]
+        ceiling = parse_data_class(target.max_class) if target.max_class else top
+        return Label.of_source(max(DataClass.INTERNAL, ceiling))
     ceiling = parse_data_class(target.max_class) if target.max_class else TASK_DATA_CLASS
     return Label.of_source(max(DataClass.INTERNAL, min(ceiling, TASK_DATA_CLASS)))
 

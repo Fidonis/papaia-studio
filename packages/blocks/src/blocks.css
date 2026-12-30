@@ -654,6 +654,18 @@
   margin: 0.25rem 0 0;
 }
 
+/* What a run says to the person who started it (ADR-0113): plain text, line by line. */
+.pb-run-notes {
+  display: block;
+  flex-basis: 100%;
+}
+
+.pb-run-note {
+  display: block;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* Entries handed over to a process (ADR-0104): one card each, readable on a phone. */
 .pb-entries {
   display: grid;

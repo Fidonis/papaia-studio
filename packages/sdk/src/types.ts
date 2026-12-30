@@ -255,6 +255,8 @@ export interface EntryState {
   readonly repeatable?: boolean;
   readonly runId?: string;
   readonly decision?: string;
+  /** Notes of the person's own run, as in {@link FlowRunState}. */
+  readonly notes?: Readonly<Record<string, string>>;
   /** Time of the last attempt (RFC 3339). */
   readonly at?: string;
 }
@@ -514,6 +516,11 @@ export interface FlowRunState {
   readonly status: "running" | "waiting" | "approved" | "rejected" | "completed" | "ended";
   /** The word of the last decision (an outcome the workflow names), once it is made. */
   readonly decision?: string;
+  /**
+   * The run's notes by name, as Flow returns them to the person who started it:
+   * plain text, at most ten of at most 1000 characters (ADR-0113). Never markup.
+   */
+  readonly notes?: Readonly<Record<string, string>>;
 }
 
 /** One of the person's own runs of a start target (`studio.flow.runs`). */
@@ -524,6 +531,8 @@ export interface FlowRunItem {
   /** As in {@link FlowRunState}; `unknown` when Flow gives no answer for this run. */
   readonly status: FlowRunState["status"] | "unknown";
   readonly decision?: string;
+  /** As in {@link FlowRunState}. */
+  readonly notes?: Readonly<Record<string, string>>;
 }
 
 /**

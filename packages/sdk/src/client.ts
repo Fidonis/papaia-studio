@@ -463,6 +463,24 @@ function decisionOf(value: unknown): { readonly decision?: string } {
   return typeof value === "string" && DECISION.test(value) ? { decision: value } : {};
 }
 
+const NOTE_NAME = /^[a-z][a-z0-9_-]{0,62}$/u;
+const NOTES_MAX = 10;
+const NOTE_MAX = 1000;
+
+/** The notes of a run (ADR-0113): plain text by name, bounded; anything else is left out. */
+function notesOf(value: unknown): { readonly notes?: Readonly<Record<string, string>> } {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+  const notes: Record<string, string> = {};
+  for (const [name, text] of Object.entries(value as Record<string, unknown>).slice(0, NOTES_MAX)) {
+    if (NOTE_NAME.test(name) && typeof text === "string" && text.length > 0) {
+      notes[name] = text.slice(0, NOTE_MAX);
+    }
+  }
+  return Object.keys(notes).length > 0 ? { notes } : {};
+}
+
 function toFlowRunItems(value: unknown): FlowRunItem[] {
   const items = asRecord(value)["items"];
   if (!Array.isArray(items)) {
@@ -477,7 +495,7 @@ function toFlowRunItems(value: unknown): FlowRunItem[] {
     }
     // A status this version does not know is as good as none.
     const status = typeof r["status"] === "string" && RUN_STATUS.has(r["status"]) ? (r["status"] as FlowRunState["status"]) : "unknown";
-    return { runId, startedAt, status, ...decisionOf(r["decision"]) };
+    return { runId, startedAt, status, ...decisionOf(r["decision"]), ...notesOf(r["notes"]) };
   });
 }
 
@@ -515,6 +533,7 @@ function toEntryStates(value: unknown): EntryState[] {
       ...(typeof runId === "string" && FLOW_ID.test(runId) ? { runId } : {}),
       ...(typeof at === "string" && !Number.isNaN(Date.parse(at)) ? { at } : {}),
       ...decisionOf(r["decision"]),
+      ...notesOf(r["notes"]),
     };
   });
 }
@@ -608,7 +627,7 @@ function toFlowRunState(value: unknown): FlowRunState {
   if (!RUN_STATUS.has(status) || !FLOW_ID.test(runId) || !FLOW_ID.test(state)) {
     throw protocolError();
   }
-  return { runId, state, status: status as FlowRunState["status"], ...decisionOf(r["decision"]) };
+  return { runId, state, status: status as FlowRunState["status"], ...decisionOf(r["decision"]), ...notesOf(r["notes"]) };
 }
 
 function deepFreeze<T>(value: T): T {

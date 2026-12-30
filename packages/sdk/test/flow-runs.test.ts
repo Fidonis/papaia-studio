@@ -74,6 +74,15 @@ describe("studio.flow.run", () => {
     h = harness({ transport: answering({ ok: true, result: { run_id: "1", state: "succeeded", status: "completed", decision: "deferred" } }) });
     await expect(h.client.flow.run("a", "1")).resolves.toEqual({ runId: "1", state: "succeeded", status: "completed", decision: "deferred" });
   });
+
+  it("reads the notes of the run as plain text by name, bounded (ADR-0113)", async () => {
+    const notes = { result: "Abgeschlossen.", Bad: "no", empty: "", count: 3, long: "x".repeat(1200) };
+    h = harness({ transport: answering({ ok: true, result: { run_id: "1", state: "succeeded", status: "completed", notes } }) });
+    await expect(h.client.flow.run("a", "1")).resolves.toEqual({ runId: "1", state: "succeeded", status: "completed", notes: { result: "Abgeschlossen.", long: "x".repeat(1000) } });
+    h.close();
+    h = harness({ transport: answering({ ok: true, result: { run_id: "1", state: "succeeded", status: "completed", notes: ["a"] } }) });
+    expect(await h.client.flow.run("a", "1")).not.toHaveProperty("notes");
+  });
 });
 
 describe("field errors", () => {

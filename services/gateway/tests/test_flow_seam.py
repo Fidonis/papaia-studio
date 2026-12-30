@@ -377,6 +377,68 @@ def test_the_state_of_a_run_follows_the_last_decision(
     assert "Ben" not in shown and FLOW_TEXT not in shown and "P-ben" not in shown
 
 
+@pytest.mark.parametrize(
+    ("changes", "notes"),
+    [
+        # Only a payload Flow showed in full gives the notes (ADR-0113).
+        (
+            {"payload_view": "full", "notes": {"result": "Abgeschlossen."}},
+            {"result": "Abgeschlossen."},
+        ),
+        ({"payload_view": "redacted", "notes": {"result": "sha256:0"}}, None),
+        ({"payload_view": "withheld", "notes": None}, None),
+        ({"notes": {"result": "Abgeschlossen."}}, None),  # an older Flow says nothing
+        # Plain text, bounded, names as Flow allows them.
+        (
+            {
+                "payload_view": "full",
+                "notes": {"a": "x" * 1200, "B": "no", "c": 3, "d": "\u202ehi\x00\n", "e": " "},
+            },
+            {"a": "x" * 1000, "d": "hi"},
+        ),
+        (
+            {"payload_view": "full", "notes": {f"n{i}": "t" for i in range(12)}},
+            {f"n{i}": "t" for i in range(10)},
+        ),
+    ],
+)
+def test_the_notes_of_a_run_come_only_in_full(
+    changes: dict[str, Any], notes: dict[str, str] | None
+) -> None:
+    run = parse_run(run_answer(**changes))
+    assert run is not None
+    assert run.to_dict().get("notes") == notes
+
+
+def test_notes_carry_the_class_of_the_target() -> None:
+    from papaia_studio_core.classes import DataClass  # noqa: PLC0415
+    from papaia_studio_gateway.controlplane import EgressTargetConfig  # noqa: PLC0415
+    from papaia_studio_gateway.rpc import _run_label  # noqa: PLC0415
+
+    def target(max_class: str | None) -> EgressTargetConfig:
+        return EgressTargetConfig(
+            channel="flow", target="leave", workflow="purchase", mode="start", max_class=max_class
+        )
+
+    # State and decision stay at the class of a Flow step; notes are content.
+    assert _run_label(target("confidential")).data_class is DataClass.PERSONAL
+    assert _run_label(target("confidential"), noted=True).data_class is DataClass.CONFIDENTIAL
+    top = DataClass.ordered()[-1]
+    assert _run_label(target(None), noted=True).data_class is top
+
+
+async def test_the_starter_reads_the_notes_of_their_run(flow: Harness) -> None:
+    with respx.mock(assert_all_called=False) as router:
+        router.post(TOKEN_ENDPOINT).mock(side_effect=IssuerDouble())
+        router.get(f"{FLOW}/api/v1/runs/42").mock(
+            return_value=httpx.Response(
+                200, json=run_answer(payload_view="full", notes={"result": "Abgeschlossen."})
+            )
+        )
+        answer = await _call(flow, "flow.run", {"target": "leave", "run_id": "42"})
+    assert answer["result"]["notes"] == {"result": "Abgeschlossen."}
+
+
 async def test_a_run_is_compared_by_person_id_and_by_subject(flow: Harness) -> None:
     async def read(started_by: str) -> dict[str, Any]:
         # The exchanged token of this session is reused by the second read.

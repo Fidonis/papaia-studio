@@ -49,8 +49,9 @@ spec:
       escalation:
         - {after: 1bd, remind: assignees}
   # What the driver reads in Studio under the run of this confirmation.
+  # Each note is a name and a text of up to 1000 characters (ADR 0187 of Flow).
   notes:
-    - >-
+    result: >-
       ${steps.close.output.decision == 'approved'
       ? 'Abgeschlossen von der Disposition.'
       : 'Die Disposition meldet sich bei Ihnen.'}
