@@ -54,6 +54,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   provider. Changes stay at the identity provider or in the manager.
 - **Models on the review page:** the review names each model of the version once, with location and host of each
   backend and the highest data class (`ReviewDiffOut.models`).
+- **Data sheet on the review page:** each table of the version with its data class, personal columns, who may do what
+  and how long entries are kept (`ReviewDiffOut.data_sheet`).
 - **Search names closed pages on demand:** matching pages the person's roles do not open are listed behind a
   disclosure, with the roles that open them.
 
@@ -118,6 +120,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Review page in words:** data classes in changes read in words, a model shows as one row, and a private app says it
   is used only by the person who built it.
 - **Emergency stop names the role** that may trigger it and links the role mapping.
+- **Review page on a phone:** the decision comes right after the summary and the code changes stay closed until
+  opened; the claim button reads "Claim review"; the approval asks to confirm the presentation only when the version
+  runs and can be opened; the risk heading speaks of the tier like its badge.
 
 ## [0.3.0] - 2026-12-29
 
