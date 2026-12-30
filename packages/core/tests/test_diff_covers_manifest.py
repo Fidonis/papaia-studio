@@ -53,6 +53,8 @@ NOT_COMPARED = {
     "spec.permissions<EgressPermission>.kind": "names the permission",
     "spec.permissions<MediaPermission>.kind": "names the permission",
     "spec.store.tables.columns.max_bytes": "size of an entry, bounded by the platform",
+    "spec.store.tables.columns.not_personal": "the author's reason; the mark and class it explains are compared",
+    "spec.store.tables.not_personal": "the author's reason; the class it explains is compared",
     "spec.store.tables.grants.who.label": "display name of the group",
     "spec.store.tables.assignment.screen": "which page a task opens",
     "spec.tests.expectations": "test data",
