@@ -72,12 +72,14 @@ number or date cannot be a formula); every text is escaped as before. The words 
 sources of the DATEV pattern (`delimiter`, `decimal`, `encoding` with `cp1252` for Windows-1252), so an
 import file and a file view describe a file the same way. A character that Windows-1252 cannot hold is
 written as `?`; the answer counts them and the block says how many. A file that would miss entries
-(more than 10,000) or rows of the list to look up (a list longer than was read, or none) is not made.
+(more than 2,000, so that the rows fit into one request to the gateway) or rows of the list to look up (a list longer than was read, or none) is not made.
 An entry whose order is not found keeps empty columns, and the block says how many.
 
 What "confirmed" means is the app's: in the delivery-note template every saved note was compared and
 saved by a person, so the booking proposal takes all of them; an app with a separate approval column
-names it in `only`.
+names it in `only`. When the template also hands notes over to a process for approval, the decision of the
+process is not a column of the table; the booking proposal then still holds every saved note, approved
+or not. A column for the decision is a follow-up.
 
 ### Consequences
 

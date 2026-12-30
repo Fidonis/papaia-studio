@@ -10,8 +10,11 @@ import type { CsvColumnType, CsvLayout, Where } from "@papaia-studio/sdk";
 
 import type { DataScalar, ExportFile, Table } from "../types.js";
 
-/** Most entries in one file; the platform's exporter takes more, a person checks fewer. */
-export const MOST_ENTRIES = 10_000;
+/**
+ * Most entries in one file. The rows travel in one request to the gateway, whose
+ * body limit is about 1 MB: 2,000 entries of ten short columns fit with room.
+ */
+export const MOST_ENTRIES = 2_000;
 
 type Cell = string | number | boolean | null;
 

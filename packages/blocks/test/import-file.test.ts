@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deriveManifestSpec } from "../src/derive.js";
 import { renderApp, type AppHandle } from "../src/render/app.js";
-import { importRows, whereOf } from "../src/render/import-file.js";
+import { importRows, MOST_ENTRIES, whereOf } from "../src/render/import-file.js";
 import { sampleClient } from "../src/sample.js";
 import type { ExportFile, ScreensV1, Table, TableBlock } from "../src/types.js";
 import { validateScreens } from "../src/validate.js";
@@ -166,6 +166,14 @@ describe("the import file of a table block", () => {
     await press(fakes);
     expect(fakes.create).not.toHaveBeenCalled();
     expect(status()).toContain("No entry meets the conditions");
+  });
+
+  it("makes no file with more entries than fit into one request", async () => {
+    const entries = Array.from({ length: MOST_ENTRIES + 1 }, (_, i) => ({ ...ENTRIES[0], id: String(i) }));
+    const fakes = fakeClient({ entries });
+    await press(fakes);
+    expect(fakes.create).not.toHaveBeenCalled();
+    expect(alert()).toContain("more entries than fit into one file");
   });
 
   it("derives the view it looks up in and the export", () => {
