@@ -311,6 +311,7 @@ from papaia_studio_gateway.store import (
     RowClaim,
     StoreBusyError,
     StoreConflictError,
+    StoreFullError,
     StoreLimitError,
     StoreParamError,
     StoreWriteDownError,
@@ -4360,7 +4361,7 @@ class RpcService:
             data_class=call.label.data_class,
         )
 
-    async def _store_insert(self, call: _Call, raw: dict[str, Any]) -> Any:
+    async def _store_insert(self, call: _Call, raw: dict[str, Any]) -> Any:  # noqa: PLR0912
         params: _StoreInsert = self._parse(_StoreInsert, raw)
         scope, table = self._store_table(call, params.table)
         call.detail = True
@@ -4375,11 +4376,10 @@ class RpcService:
         # Before anybody is asked: what the frame holds already decides.
         self._require_readable_write(call, call.label)
         key = self._insert_key(params, entry)
-        if key is None:
-            # Before anybody confirms anything: no entry above the app's budget
-            # (ADR-0118). A keyed insert is checked once it is known to be new,
-            # so that a resend still gets the first attempt's ids.
-            await self._admit_rows(call, len(params.rows))
+        # Before anybody confirms anything: no entry above the app's storage
+        # budget (ADR-0118). A keyed insert over the budget may still be the
+        # resend of a stored entry: it gets that entry's ids, nothing new.
+        full = await self._rows_over_budget(call, len(params.rows), keyed=key is not None)
         if process is not None:
             # Asked before anything is stored: whoever declines has neither an
             # entry nor a start. The dialog shows what the process will get, by
@@ -4431,7 +4431,7 @@ class RpcService:
                     owner_sub=call.principal.sub,
                     key=key,
                     now=call.now,
-                    admit=lambda: self._admit_rows(call, len(params.rows)),
+                    only_existing=full is not None,
                 )
                 if duplicate:
                     call.notes.append("insert_duplicate")
@@ -4444,6 +4444,9 @@ class RpcService:
                     return answer
         except StoreParamError as exc:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
+        except StoreFullError as exc:
+            refusal = full or reason_error("storage_quota_exceeded", ErrorCode.QUOTA_EXCEEDED)
+            raise refusal from exc
         await self._observe_write(call, store, table)
         self._storage.wrote(call.principal.tenant, call.release.app_id, rows=len(ids))
         await self._mark_attached(call, table, params.rows)
@@ -4757,6 +4760,16 @@ class RpcService:
         await self._storage.admit_rows(
             call.principal.tenant, call.release.app_id, call.bundle.budgets, added
         )
+
+    async def _rows_over_budget(self, call: _Call, added: int, *, keyed: bool) -> RpcError | None:
+        """The refusal a keyed insert gets unless it is a resend; others raise it at once."""
+        try:
+            await self._admit_rows(call, added)
+        except RpcError as exc:
+            if not keyed:
+                raise
+            return exc
+        return None
 
     async def _drop_files(self, call: _Call, ids: Sequence[str]) -> None:
         """Delete the files deleted entries held, unless another entry holds them (ADR-0117).

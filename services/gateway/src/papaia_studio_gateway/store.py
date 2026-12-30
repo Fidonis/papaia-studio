@@ -98,7 +98,7 @@ import re
 import time
 import uuid
 import zoneinfo
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Final, Literal
@@ -124,6 +124,7 @@ __all__ = [
     "RowClaim",
     "StoreBusyError",
     "StoreConflictError",
+    "StoreFullError",
     "StoreLimitError",
     "StoreParamError",
     "StoreWriteDownError",
@@ -185,6 +186,10 @@ class StoreBusyError(RuntimeError):
 
 class StoreLimitError(RuntimeError):
     """The row was assigned as often as a row can be (:data:`MAX_ASSIGNMENT_STEPS`)."""
+
+
+class StoreFullError(RuntimeError):
+    """New rows of an app whose storage budget is full (ADR-0118)."""
 
 
 class StoreWriteDownError(RuntimeError):
@@ -1831,7 +1836,7 @@ class AppStore:
         owner_sub: str,
         key: uuid.UUID,
         now: dt.datetime,
-        admit: Callable[[], Awaitable[None]] | None = None,
+        only_existing: bool = False,
     ) -> tuple[list[str], bool]:
         """Insert at most once per ``(tenant, app, person, key)``; ``(ids, duplicate)``.
 
@@ -1843,8 +1848,9 @@ class AppStore:
         and then answers with the first request's ids instead of inserting.
         A key reused for different rows is refused (``StoreParamError``). The
         key counts for one person: whoever learns it finds nobody else's entry.
-        ``admit`` runs once the rows are known to be new (storage budget,
-        ADR-0118); raising there stores nothing and leaves no receipt.
+        With ``only_existing`` (the app's storage budget is full, ADR-0118) a
+        resend still gets its ids, and new rows raise :class:`StoreFullError`
+        without leaving a receipt.
         """
         prepared = [_row_values(table, row) for row in rows]
         digest = _rows_digest(table.name, rows)
@@ -1882,8 +1888,9 @@ class AppStore:
                 if stored_digest is not None and bytes(stored_digest) != digest:
                     raise StoreParamError("idempotency key reused for different rows")
                 return [str(i) for i in (stored_ids or [])], True
-            if admit is not None:
-                await admit()
+            if only_existing:
+                # Rolls the claim back with the transaction: no receipt, no rows.
+                raise StoreFullError("the app's storage budget is full")
             ids = await self._insert_rows(
                 conn,
                 tenant=tenant,
