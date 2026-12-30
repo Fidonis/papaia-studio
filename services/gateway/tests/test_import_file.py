@@ -5,10 +5,12 @@ from __future__ import annotations
 import csv
 import io
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 import pytest
 from gateway_testkit import Harness
+from openpyxl import load_workbook
 
 from papaia_studio_gateway.exporter import CsvOptions, ExportMeta, render
 
@@ -111,9 +113,72 @@ def test_csv_options_belong_to_csv() -> None:
         render("xlsx", columns=[], rows=[], meta=META, filename="f", csv_options=CsvOptions())
 
 
-def test_a_plain_csv_export_is_unchanged() -> None:
-    document = render("csv", columns=["n"], rows=[{"n": -1}], meta=META, filename="f.csv")
-    assert _read(document.content, "utf-8-sig", ",") == [["n"], ["'-1"]]
+def test_a_plain_csv_export_writes_numbers_plain_and_escapes_texts() -> None:
+    document = render(
+        "csv",
+        columns=["n", "d", "s", "t", "u"],
+        rows=[
+            {"n": -1, "d": Decimal("-12345.60"), "s": "-12345.6", "t": "=1+1", "u": "@x"},
+            {"n": 2.5, "d": "-7", "s": "+49 851", "t": "-", "u": None},
+        ],
+        meta=META,
+        filename="f.csv",
+        types={"d": "number"},
+    )
+    assert _read(document.content, "utf-8-sig", ",") == [
+        ["n", "d", "s", "t", "u"],
+        # JSON numbers and values of a number column are numbers ...
+        ["-1", "-12345.60", "'-12345.6", "'=1+1", "'@x"],
+        # ... a text column keeps the guard, however its value looks.
+        ["2.5", "-7", "'+49 851", "'-", ""],
+    ]
+
+
+def test_xlsx_and_pdf_write_typed_numbers_as_numbers() -> None:
+    xlsx = render(
+        "xlsx",
+        columns=["d", "s"],
+        rows=[{"d": "-12.5", "s": "-12.5"}],
+        meta=META,
+        filename="f.xlsx",
+        types={"d": "number"},
+    )
+    sheet = load_workbook(io.BytesIO(xlsx.content))["Data"]
+    assert sheet["A2"].value == Decimal("-12.5") or sheet["A2"].value == -12.5
+    assert sheet["B2"].value == "'-12.5"
+    pdf = render(
+        "pdf", columns=["d"], rows=[{"d": "-1"}], meta=META, filename="f.pdf", types={"d": "number"}
+    )
+    assert pdf.content.startswith(b"%PDF")
+
+
+def test_labels_stand_for_stored_values() -> None:
+    options = CsvOptions(
+        delimiter=";",
+        labels={"state": {"unreadable": "nicht lesbar", "true": "ja"}, "ok": {"true": "ja"}},
+    )
+    document = render(
+        "csv",
+        columns=["state", "ok"],
+        rows=[{"state": "unreadable", "ok": True}, {"state": "other", "ok": False}],
+        meta=META,
+        filename="f.csv",
+        csv_options=options,
+    )
+    assert _read(document.content, "utf-8-sig", ";") == [
+        ["state", "ok"],
+        ["nicht lesbar", "ja"],
+        ["other", "false"],
+    ]
+    escaped = render(
+        "csv",
+        columns=["state"],
+        rows=[{"state": "x"}],
+        meta=META,
+        filename="f.csv",
+        csv_options=CsvOptions(labels={"state": {"x": "=evil()"}}),
+    )
+    assert _read(escaped.content, "utf-8-sig", ",") == [["state"], ["'=evil()"]]
 
 
 LAYOUT = {
@@ -163,6 +228,7 @@ async def test_the_gateway_writes_the_import_file(harness: Harness) -> None:
         {"format": "csv", "rows": [{"no": "x"}], "csv": {"delimiter": "x"}},
         {"format": "csv", "rows": [{"no": "x"}], "csv": {"encoding": "latin-1"}},
         {"format": "csv", "rows": [{"no": "x"}], "csv": {"date_format": "%Y"}},
+        {"format": "csv", "rows": [{"no": "x"}], "csv": {"labels": {"other": {"a": "b"}}}},
     ],
 )
 async def test_a_layout_that_does_not_fit_is_refused(

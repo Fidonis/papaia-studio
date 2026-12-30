@@ -596,6 +596,20 @@ class _CsvLayout(_Strict):
     types: Annotated[
         dict[Identifier, Literal["text", "number", "date", "datetime"]], Field(max_length=1000)
     ] = Field(default_factory=dict)
+    #: What a person reads instead of a stored value, by column (``{"state": {"ok": "Fine"}}``).
+    labels: Annotated[
+        dict[
+            Identifier,
+            Annotated[
+                dict[
+                    Annotated[str, Field(max_length=200)],
+                    Annotated[str, Field(max_length=200)],
+                ],
+                Field(max_length=500),
+            ],
+        ],
+        Field(max_length=1000),
+    ] = Field(default_factory=dict)
 
 
 class _Export(_Strict):
@@ -4548,6 +4562,7 @@ class RpcService:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "exactly one of rows or table")
         export_scope = Scope.export(params.format)
         truncated = False
+        declared: dict[str, str] = {}
         if params.table is not None:
             store_scope, table = self._store_table(call, params.table)
             await self._decide(call, store_scope, consume_rate=False)
@@ -4560,6 +4575,12 @@ class RpcService:
             columns = params.columns or [c.name for c in table.columns]
             if any(c not in {col.name for col in table.columns} for c in columns):
                 raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "unknown export column")
+            # The store hands decimals over as text; the file writes them as numbers.
+            declared = {
+                c.name: "number"
+                for c in table.columns
+                if c.type in {ColumnType.INTEGER, ColumnType.DECIMAL}
+            }
             try:
                 selected = await store.select_all(
                     tenant=call.principal.tenant,
@@ -4588,6 +4609,10 @@ class RpcService:
             label = call.label
             columns = params.columns or (list(rows[0]) if rows else [])
         csv_options = self._csv_options(params, columns)
+        if csv_options is not None and declared:
+            # A number column of the table stays a number, also when the layout leaves it out.
+            known = {c: kind for c, kind in declared.items() if c in columns}
+            csv_options = replace(csv_options, types={**known, **csv_options.types})
         call.detail = True
         self._check_data_export(call, label)
         decision = await self._decide(
@@ -4627,6 +4652,7 @@ class RpcService:
             filename=filename,
             truncated=truncated,
             csv_options=csv_options,
+            types=declared,
         )
         download_id = new_token()
         await self._downloads.put(
@@ -4666,6 +4692,8 @@ class RpcService:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "one header per column")
         if any(name not in columns for name in layout.types):
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "type of an unknown column")
+        if any(name not in columns for name in layout.labels):
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "labels of an unknown column")
         return CsvOptions(
             delimiter=layout.delimiter,
             decimal=layout.decimal,
@@ -4674,6 +4702,7 @@ class RpcService:
             header=layout.header,
             headers=layout.headers,
             types=layout.types,
+            labels=layout.labels,
         )
 
     def _check_data_export(self, call: _Call, label: Label) -> None:

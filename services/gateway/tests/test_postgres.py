@@ -447,6 +447,45 @@ async def test_export_from_table(store_harness: Harness) -> None:
     assert body.content.startswith(b"%PDF")
 
 
+async def test_export_writes_negative_numbers_as_numbers(store_harness: Harness) -> None:
+    h = store_harness
+    await h.login()
+    rows = [
+        {"title": "-5", "amount": -12345.6, "count": -3, "due": "2026-12-15", "urgent": True},
+        {"title": "+1", "amount": 1234567.89, "count": 4, "due": None, "urgent": False},
+    ]
+    await _ok(h, "store.insert", {"table": "requests", "rows": rows})
+    columns = ["title", "amount", "count", "due", "urgent"]
+    plain = await _ok(h, "export.create", {"format": "csv", "table": "requests", "columns": columns})
+    text = (await h.client.get(plain["download_url"])).content.decode("utf-8-sig")
+    lines = sorted(text.splitlines()[1:])
+    # A typed number is written plain; a text that looks like one stays escaped.
+    assert lines == ["'+1,1234567.89,4,,false", "'-5,-12345.6,-3,2026-12-15,true"]
+    shown = await _ok(
+        h,
+        "export.create",
+        {
+            "format": "csv",
+            "table": "requests",
+            "columns": columns,
+            "csv": {
+                "delimiter": ";",
+                "decimal": ",",
+                "date_format": "dd.mm.yyyy",
+                "headers": ["Titel", "Betrag", "Anzahl", "Fällig", "Dringend"],
+                "types": {"due": "date"},
+                "labels": {"urgent": {"true": "ja", "false": "nein"}},
+            },
+        },
+    )
+    content = (await h.client.get(shown["download_url"])).content
+    assert content.startswith(b"\xef\xbb\xbf")
+    lines = content.decode("utf-8-sig").splitlines()
+    assert lines[0] == "Titel;Betrag;Anzahl;Fällig;Dringend"
+    # The table declares amount and count as numbers, also when the layout leaves them out.
+    assert sorted(lines[1:]) == ["'+1;1234567,89;4;;nein", "'-5;-12345,6;-3;15.12.2026;ja"]
+
+
 async def test_retention_deletes_old_rows(
     store_harness: Harness, pool: AsyncConnectionPool[Any]
 ) -> None:
