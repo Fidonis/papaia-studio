@@ -61,6 +61,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The table download opens right in a spreadsheet:** "Download as CSV" writes the column labels, the names for
+  values instead of codes, and numbers and dates in the notation of the language (in German with semicolon, decimal
+  comma and `dd.mm.yyyy`), in UTF-8 with a byte order mark. It uses the layout of import files (ADR-0114), which now
+  takes `labels` for stored values; `export.create` without a layout stays the machine-readable variant.
+- **Negative numbers stay numbers in exports:** a JSON number or a value of a number column is no longer prefixed
+  with the formula guard's apostrophe in CSV, XLSX and PDF, also when the store hands it over as text. Every text
+  keeps the guard.
+- **Search and filter decide what a file holds:** while they hide entries, the table asks next to its buttons whether
+  the download and the import file hold only the shown entries (the default) or all of them.
+- **Import files name entries without a match:** instead of writing rows with empty looked-up columns, the table names
+  the entries and asks whether to leave them out or to create no file.
+- **Key figures judge costs no longer as "higher is better":** "Better is" offers "no rating" besides a higher and a
+  lower value. Until a choice is made, a figure whose field or label names costs or expenses says only "higher" or
+  "lower", on screen and for screen readers, and its target only the gap.
 - **Clearance levels** name a known data class: the configuration API refuses one with a class nobody knows.
 - **A terminal shows no console frame:** a kiosk session gets its start page and its apps without the sidebar; every
   other console page leads to the start page, so the catalog no longer reports that its filters could not be loaded.

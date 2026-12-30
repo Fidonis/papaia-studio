@@ -10720,6 +10720,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.betterOptions.neutral",
+    "text": "keine Wertung, nur höher oder niedriger",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.betterOptions.up",
     "text": "ein höherer Wert",
     "kind": "text"

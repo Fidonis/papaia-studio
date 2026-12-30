@@ -3,6 +3,7 @@ import type { ComponentChild } from "preact";
 
 import type { StoreAggregateQuery } from "@papaia-studio/sdk";
 
+import { betterOf, type Better } from "../better.js";
 import type { FieldFormat, HeadingBlock, KpiAggregate, KpiBlock, KpiCompare, KpiSpark, Period, Table, TextBlock } from "../types.js";
 import { combine, combiningFor, measureColumn, type Combining, type Figure } from "./combine.js";
 import { figureFormat, html, tableOfSource, uid, type Env, type FilterValues } from "./env.js";
@@ -314,8 +315,8 @@ export class Kpi extends SourceBlock<KpiBlock> {
   }
 
   /** The change in words, and the two values behind it. */
-  private change(compare: KpiCompare): { direction: "up" | "down" | "same" | undefined; good: boolean; text: string; detail: string | undefined; note: string | undefined } {
-    const { block, env } = this.props;
+  private change(compare: KpiCompare): { direction: "up" | "down" | "same" | undefined; good: boolean | undefined; text: string; detail: string | undefined; note: string | undefined } {
+    const { env } = this.props;
     const { t } = env;
     const result = this.comparison(compare);
     if (result.kind !== "values") {
@@ -345,16 +346,31 @@ export class Kpi extends SourceBlock<KpiBlock> {
           : formatPercentChange(difference / Math.abs(previous), env.locale);
     if (change === undefined) return { direction: "same", good: false, text: about(this.isShare() ? t("kpi.almost") : `${t("kpi.almost")} (${signed})`), detail, note };
     const up = difference > 0;
-    const good = up === ((block.better ?? "up") === "up");
+    const better = this.better();
+    // Neutral: higher or lower, without calling it better or worse (costs, for example).
+    if (better === "neutral") return { direction: up ? "up" : "down", good: undefined, text: about(t(`kpi.${up ? "up" : "down"}_neutral`, { change })), detail, note };
+    const good = up === (better === "up");
     return { direction: up ? "up" : "down", good, text: about(t(`kpi.${up ? "up" : "down"}_${good ? "good" : "bad"}`, { change })), detail, note };
   }
 
-  private target(value: number | undefined, target: number): { met: boolean | undefined; text: string; share: number | undefined } {
+  /** The direction this figure is judged by; the label of its column counts like its name. */
+  private better(): Better {
     const { block, env } = this.props;
+    const column = block.field === undefined ? undefined : tableOfSource(env.screens, block.source)?.columns.find((c) => c.name === block.field);
+    return betterOf(block, column?.label);
+  }
+
+  private target(value: number | undefined, target: number): { met: boolean | undefined; text: string; share: number | undefined } {
+    const { env } = this.props;
     const shown = this.text(target);
     if (value === undefined) return { met: undefined, text: env.t("kpi.target_none", { target: shown }), share: undefined };
     const gap = this.text(Math.abs(tidy(target - value)));
-    if ((block.better ?? "up") === "down") {
+    const better = this.better();
+    if (better === "neutral") {
+      const side = tidy(value - target);
+      return { met: undefined, text: env.t(side === 0 ? "kpi.target_equal" : side > 0 ? "kpi.target_above" : "kpi.target_below", { target: shown, gap }), share: undefined };
+    }
+    if (better === "down") {
       const met = value <= target;
       return { met, text: env.t(met ? "kpi.target_kept" : "kpi.target_over", { target: shown, gap }), share: undefined };
     }
@@ -423,7 +439,7 @@ export class Kpi extends SourceBlock<KpiBlock> {
       ${change === undefined
         ? null
         : html`<div class="pb-kpi-compare">
-            <p class=${`pb-kpi-line${change.direction === "up" || change.direction === "down" ? (change.good ? " pb-kpi-good" : " pb-kpi-bad") : ""}`}>
+            <p class=${`pb-kpi-line${(change.direction === "up" || change.direction === "down") && change.good !== undefined ? (change.good ? " pb-kpi-good" : " pb-kpi-bad") : ""}`}>
               ${change.direction === undefined ? null : html`<${ArrowMark} direction=${change.direction} />`}<span>${change.text}</span>
             </p>
             ${change.detail === undefined ? null : html`<p class="pb-kpi-detail">${change.detail}</p>`}

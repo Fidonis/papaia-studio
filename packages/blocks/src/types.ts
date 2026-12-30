@@ -158,8 +158,12 @@ export interface KpiBlock {
   format?: KpiFormat;
   unit?: string;
   target?: number;
-  /** Direction that counts as an improvement; default `up`. */
-  better?: "up" | "down";
+  /**
+   * Direction that counts as an improvement. `neutral` says only "higher" or
+   * "lower". Left out: `neutral` when the field or label names costs or
+   * expenses, else `up`.
+   */
+  better?: "up" | "down" | "neutral";
   compare?: KpiCompare;
   spark?: KpiSpark;
 }

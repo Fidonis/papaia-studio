@@ -739,10 +739,10 @@
         "better": {
           "enum": [
             "up",
-            "down"
+            "down",
+            "neutral"
           ],
-          "default": "up",
-          "description": "Direction that counts as an improvement."
+          "description": "Direction that counts as an improvement; neutral says only higher or lower. Left out: neutral when the field or label names costs or expenses, else up."
         },
         "compare": {
           "type": "object",

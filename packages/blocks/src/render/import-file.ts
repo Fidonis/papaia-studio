@@ -25,6 +25,16 @@ export interface ImportRows {
   readonly layout: CsvLayout;
   /** Entries for which the list to look up holds no row. */
   readonly unmatched: number;
+  /** The entries without a match, in the order of `rows`; their looked-up columns would stay empty. */
+  readonly missing: readonly Readonly<Record<string, unknown>>[];
+  /** Positions in `rows` of the entries without a match. */
+  readonly missingAt: readonly number[];
+}
+
+/** The file without the entries that have no match in the list to look up. */
+export function withoutMissing(made: ImportRows): ImportRows {
+  const gone = new Set(made.missingAt);
+  return { ...made, rows: made.rows.filter((_, i) => !gone.has(i)), unmatched: 0, missing: [], missingAt: [] };
 }
 
 /** The file's conditions as a filter of the store. */
@@ -65,13 +75,17 @@ export function importRows(file: ExportFile, table: Table, entries: readonly Rea
       if (key !== undefined && !found.has(key)) found.set(key, row);
     }
   }
-  let unmatched = 0;
+  const missing: Readonly<Record<string, unknown>>[] = [];
+  const missingAt: number[] = [];
   const rows = entries
     .filter((entry) => meets(entry, file.only))
-    .map((entry) => {
+    .map((entry, index) => {
       const key = file.lookup === undefined ? undefined : keyOf(entry[file.lookup.column]);
       const looked = key === undefined ? undefined : found.get(key);
-      if (file.lookup !== undefined && looked === undefined) unmatched += 1;
+      if (file.lookup !== undefined && looked === undefined) {
+        missing.push(entry);
+        missingAt.push(index);
+      }
       return Object.fromEntries(
         file.columns.map((column, i): [string, Cell] => {
           const raw: unknown = column.value ?? (column.field !== undefined ? entry[column.field] : column.lookup !== undefined ? looked?.[column.lookup] : undefined);
@@ -92,7 +106,9 @@ export function importRows(file: ExportFile, table: Table, entries: readonly Rea
   return {
     columns,
     rows,
-    unmatched,
+    unmatched: missing.length,
+    missing,
+    missingAt,
     layout: {
       delimiter: file.delimiter ?? ";",
       decimal: file.decimal ?? ",",
