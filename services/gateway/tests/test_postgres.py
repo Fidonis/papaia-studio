@@ -485,6 +485,17 @@ async def test_export_writes_negative_numbers_as_numbers(store_harness: Harness)
     # The table declares amount and count as numbers, also when the layout leaves them out.
     assert sorted(lines[1:]) == ["'+1;1234567,89;4;;nein", "'-5;-12345,6;-3;15.12.2026;ja"]
 
+    # Only the entries a table shows: by their ids.
+    stored = await _ok(h, "store.query", {"table": "requests", "where": {"count": 4}})
+    ids = [row["id"] for row in stored["rows"]]
+    one = await _ok(
+        h,
+        "export.create",
+        {"format": "csv", "table": "requests", "columns": ["title"], "where": {"id": {"in": ids}}},
+    )
+    text = (await h.client.get(one["download_url"])).content.decode("utf-8-sig")
+    assert text.splitlines() == ["title", "'+1"]
+
 
 async def test_retention_deletes_old_rows(
     store_harness: Harness, pool: AsyncConnectionPool[Any]

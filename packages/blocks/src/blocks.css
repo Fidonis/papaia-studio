@@ -778,6 +778,46 @@
   font-weight: 600;
 }
 
+/* What a download holds, chosen next to its button while a search or filter hides entries. */
+.pb-export-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pb-export-scope legend {
+  margin-bottom: 0.25rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pb-export-scope .pb-help {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.pb-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--pb-radius);
+  background: var(--pb-surface);
+}
+
+.pb-confirm .pb-confirm-text {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .pb-table-wrap {
   overflow-x: auto;
   /* A shadow at an edge says that the table goes on there: the covers move with the content, the shadows stay. */

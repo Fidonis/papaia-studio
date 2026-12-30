@@ -1,10 +1,11 @@
 /** Import files for another system from the entries of an app table (ADR-0114). */
 import type { ExportRequest, Row, StudioClient } from "@papaia-studio/sdk";
+import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deriveManifestSpec } from "../src/derive.js";
 import { renderApp, type AppHandle } from "../src/render/app.js";
-import { importRows, MOST_ENTRIES, whereOf } from "../src/render/import-file.js";
+import { importRows, MOST_ENTRIES, whereOf, withoutMissing } from "../src/render/import-file.js";
 import { sampleClient } from "../src/sample.js";
 import type { ExportFile, ScreensV1, Table, TableBlock } from "../src/types.js";
 import { validateScreens } from "../src/validate.js";
@@ -59,6 +60,9 @@ describe("the rows of an import file", () => {
       { c1: "LS-2", c2: "2026-12-04", c3: 5, c4: "", c5: null, c6: null, c7: "WE" },
     ]);
     expect(made.unmatched).toBe(1);
+    expect(made.missing.map((entry) => entry["note_no"])).toEqual(["LS-2"]);
+    expect(made.missingAt).toEqual([1]);
+    expect(withoutMissing(made).rows.map((row) => row["c1"])).toEqual(["LS-1"]);
     expect(made.layout).toEqual({
       delimiter: ";",
       decimal: ",",
@@ -100,7 +104,9 @@ function fakeClient(options: { orders?: Row[] | Error; cut?: boolean; replaced?:
     Promise.resolve({ filename: "booking-abc.csv", format: "csv", size: 10, ...(options.replaced === undefined ? {} : { replaced: options.replaced }) }),
   );
   const query = vi.fn((_table: string, opts?: { where?: Record<string, unknown> }) => {
-    const rows = (options.entries ?? ENTRIES).filter((row) => Object.entries(opts?.where ?? {}).every(([k, v]) => row[k] === v));
+    const meets = (value: unknown, condition: unknown): boolean =>
+      typeof condition === "object" && condition !== null && "in" in condition ? (condition.in as unknown[]).includes(value) : value === condition;
+    const rows = (options.entries ?? ENTRIES).filter((row) => Object.entries(opts?.where ?? {}).every(([k, v]) => meets(row[k], v)));
     return Promise.resolve({ rows, nextPageToken: null });
   });
   const view = vi.fn(() => {
@@ -135,19 +141,87 @@ async function press(fakes: ReturnType<typeof fakeClient>, screens: ScreensV1 = 
 }
 
 const status = (): string => root.querySelector(".pb-status")?.textContent ?? "";
+const pressed = async (text: string): Promise<void> => {
+  const found = [...root.querySelectorAll("button")].find((b) => b.textContent.trim() === text);
+  if (found === undefined) throw new Error(`no button ${text} in ${root.textContent}`);
+  found.click();
+  await flush(10);
+};
+async function violations(): Promise<string[]> {
+  const result = await axe.run(root, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } });
+  return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" ")}`);
+}
 const alert = (): string => root.querySelector(".pb-state-error")?.textContent ?? "";
 
 describe("the import file of a table block", () => {
   it("hands the rows and the layout to the platform's exporter", async () => {
-    const fakes = fakeClient({ replaced: 2 });
+    const fakes = fakeClient({ replaced: 2, orders: [...ORDERS, { order_no: "B-999", order_id: 4500099, supplier_no: "007002" }] });
     await press(fakes);
     expect(fakes.query).toHaveBeenCalledWith("delivery_notes", expect.objectContaining({ where: { confirmed: true } }));
     const request = fakes.create.mock.calls[0]?.[0];
     expect(request).toMatchObject({ format: "csv", filename: "booking", columns: ["c1", "c2", "c3", "c4", "c5", "c6", "c7"], csv: { delimiter: ";", encoding: "cp1252" } });
     expect(request && "rows" in request ? request.rows : []).toHaveLength(2);
     expect(status()).toContain("Export booking-abc.csv created.");
-    expect(status()).toContain("One entry has no match in the list to look up");
     expect(status()).toContain("2 characters cannot be written in this encoding");
+  });
+
+  it("names the entries without a match and asks before it makes a file", async () => {
+    const fakes = fakeClient();
+    await press(fakes);
+    expect(fakes.create).not.toHaveBeenCalled();
+    const question = root.querySelector(".pb-confirm");
+    expect(question?.getAttribute("role")).toBe("group");
+    expect(question?.textContent).toContain("The entry “LS-2” has no match in the list to look up. Its columns would stay empty in the file.");
+    expect(document.activeElement?.textContent?.trim()).toBe("Create without these entries");
+    expect(await violations()).toEqual([]);
+    await pressed("Create without these entries");
+    const request = fakes.create.mock.calls[0]?.[0];
+    expect(request && "rows" in request ? request.rows.map((row) => row["c1"]) : []).toEqual(["LS-1"]);
+    expect(root.querySelector(".pb-confirm")).toBeNull();
+    expect(status()).toContain("Export booking-abc.csv created.");
+    expect(status()).toContain("The entry “LS-2” without a match was left out.");
+  });
+
+  it("makes no file when the person says so, and none of entries that all lack a match", async () => {
+    const fakes = fakeClient();
+    await press(fakes);
+    await pressed("Create no file");
+    expect(fakes.create).not.toHaveBeenCalled();
+    expect(status()).toBe("No file was created.");
+    handle?.destroy();
+    const none = fakeClient({ orders: [] });
+    await press(none);
+    expect(root.querySelector(".pb-confirm")?.textContent).toContain("“LS-1”, “LS-2”");
+    await pressed("Create without these entries");
+    expect(none.create).not.toHaveBeenCalled();
+    expect(status()).toContain("No entry has a match in the list to look up");
+  });
+
+  it("writes only the shown entries while the search hides some, when the person keeps that choice", async () => {
+    const fakes = fakeClient({ orders: [...ORDERS, { order_no: "B-999", order_id: 4500099, supplier_no: "007002" }] });
+    expect(validateScreens(app())).toMatchObject({ ok: true });
+    handle = renderApp(root, app(), { client: fakes.client, locale: "en" });
+    await flush(10);
+    expect(root.querySelector(".pb-export-scope")).toBeNull();
+    const search = root.querySelector<HTMLInputElement>('input[type="search"]');
+    if (search === null) throw new Error("no search");
+    search.value = "LS-2";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush(10);
+    const choice = root.querySelector(".pb-export-scope");
+    expect(choice?.querySelector("legend")?.textContent).toBe("Which entries go into the file?");
+    expect(choice?.textContent).toContain("Only the one shown entry");
+    expect(choice?.textContent).toContain("All entries, also those the search or filter hides");
+    expect(await violations()).toEqual([]);
+    await pressed("Booking proposal");
+    expect(fakes.query).toHaveBeenLastCalledWith("delivery_notes", expect.objectContaining({ where: { confirmed: true, id: { in: ["2"] } } }));
+    const request = fakes.create.mock.calls[0]?.[0];
+    expect(request && "rows" in request ? request.rows.map((row) => row["c1"]) : []).toEqual(["LS-2"]);
+    root.querySelector<HTMLInputElement>('.pb-export-scope input[value="all"]')?.click();
+    await flush(10);
+    await pressed("Booking proposal");
+    const all = fakes.create.mock.calls[1]?.[0];
+    expect(all && "rows" in all ? all.rows.map((row) => row["c1"]) : []).toEqual(["LS-1", "LS-2"]);
   });
 
   it("makes no file when the list to look up is incomplete or cannot be read", async () => {

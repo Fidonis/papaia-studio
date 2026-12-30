@@ -19,8 +19,9 @@ import { measureColumn } from "./combine.js";
 import { cellText, fieldFormat, html, tableOfSource, uid } from "./env.js";
 import { compareValues, errorKey, formatNumber, isKilled, isNumeric, type DataRow } from "./format.js";
 import type { MessageKey } from "./i18n.js";
-import { importRows, MOST_ENTRIES, whereOf } from "./import-file.js";
+import { importRows, MOST_ENTRIES, whereOf, withoutMissing, type ImportRows } from "./import-file.js";
 import { columnInput, draftsOf, rowFromDrafts, type Draft } from "./inputs.js";
+import { MOST_SHOWN, shownLayout } from "./shown-file.js";
 import { Empty, Loading, SourceBlock, type SourceState } from "./source-block.js";
 import { question, type Choice, type Questions } from "./whole.js";
 
@@ -39,7 +40,14 @@ interface TableState {
   readonly busy: boolean;
   readonly message: string;
   readonly failure: MessageKey | undefined;
+  /** What a download holds while a search or filter hides entries: the shown ones or all. */
+  readonly scope: "shown" | "all";
+  /** An import file waits for the person: some entries have no match in the list to look up. */
+  readonly asking: { readonly made: ImportRows; readonly names: string; readonly filename: string } | undefined;
 }
+
+/** Which entries a download holds: all of them, or the shown ones (`rows`, `where` of an app table). */
+type Scope = { readonly all: true } | { readonly all: false; readonly rows: readonly DataRow[]; readonly where: { readonly id: { readonly in: readonly string[] } } | undefined };
 
 /** Arguments of a row action from the row's fields and fixed values; `undefined` when a field is missing. */
 export function actionArgs(action: TableAction, row: DataRow): Record<string, string | number | boolean> | undefined {
@@ -74,8 +82,10 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     busy: false,
     message: "",
     failure: undefined,
+    scope: "shown",
+    asking: undefined,
   };
-  private readonly ids = { title: uid("table"), sort: uid("sort"), search: uid("search"), part: uid("search-part"), status: uid("status") };
+  private readonly ids = { title: uid("table"), sort: uid("sort"), search: uid("search"), part: uid("search-part"), status: uid("status"), scope: uid("scope"), ask: uid("ask") };
 
   protected override questions(_table: AppTable, choice: Choice): Questions {
     return { total: question(choice.where, undefined) };
@@ -237,7 +247,25 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     }
   }
 
-  private async exportCsv(columns: readonly ShownColumn[], rows: readonly DataRow[]): Promise<void> {
+  /**
+   * What a download holds. While a search or filter hides entries the person
+   * chooses; the shown entries of an app table travel as their ids, at most
+   * `MOST_SHOWN` of them.
+   */
+  private scopeOf(shown: readonly DataRow[], narrowed: boolean): Scope {
+    if (!narrowed || this.state.scope === "all") return { all: true };
+    if (tableOfSource(this.props.env.screens, this.props.block.source) === undefined) return { all: false, rows: shown, where: undefined };
+    const ids = this.shownIds(shown);
+    return ids === undefined ? { all: true } : { all: false, rows: shown, where: { id: { in: ids } } };
+  }
+
+  /** The ids of the shown entries of an app table; `undefined` when there are too many or one has none. */
+  private shownIds(shown: readonly DataRow[]): string[] | undefined {
+    const ids = shown.map(rowId).filter((id): id is string => id !== undefined);
+    return ids.length === shown.length && ids.length <= MOST_SHOWN ? ids : undefined;
+  }
+
+  private async exportCsv(columns: readonly ShownColumn[], scope: Scope): Promise<void> {
     const { env, block } = this.props;
     if (this.state.meta?.exportAllowed === false) {
       // Data's export limit; the gateway refuses the same file (STU-17-A5).
@@ -245,17 +273,22 @@ export class Table extends SourceBlock<TableBlock, TableState> {
       return;
     }
     const table = tableOfSource(env.screens, block.source);
-    const fields = columns.filter((c) => c.column?.type !== "photo").map((c) => c.field);
+    const kept = columns.filter((c) => c.column?.type !== "photo");
+    const fields = kept.map((c) => c.field);
+    // Labels, choices, numbers and dates as the table shows them, in the notation of the language.
+    const csv = shownLayout(env, kept);
     const filename = `${block.id}.csv`;
+    const rows = scope.all ? this.state.rows : scope.rows;
     this.setState({ busy: true, failure: undefined });
     try {
       const result =
         table !== undefined
-          ? await env.hub.client.export.create({ format: "csv", table: table.name, columns: fields, filename })
+          ? await env.hub.client.export.create({ format: "csv", table: table.name, columns: fields, filename, csv, ...(scope.all || scope.where === undefined ? {} : { where: scope.where }) })
           : await env.hub.client.export.create({
               format: "csv",
               columns: fields,
               filename,
+              csv,
               rows: rows.map((row) => Object.fromEntries(fields.map((f) => [f, (row[f] ?? null) as string | number | boolean | null]))),
             });
       this.setState({ busy: false, message: env.t("table.exported", { filename: result.filename }) });
@@ -269,7 +302,7 @@ export class Table extends SourceBlock<TableBlock, TableState> {
    * conditions, looked up where it says so, in the layout of that system. A file
    * that would miss entries or rows of the list to look up is not made.
    */
-  private async exportFile(file: ExportFile): Promise<void> {
+  private async exportFile(file: ExportFile, scope: Scope, name: ShownColumn | undefined): Promise<void> {
     const { env, block } = this.props;
     if (this.state.meta?.exportAllowed === false) {
       this.setState({ failure: "error.data_export", message: "" });
@@ -277,15 +310,19 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     }
     const table = tableOfSource(env.screens, block.source);
     if (table === undefined) return;
-    this.setState({ busy: true, failure: undefined, message: "" });
+    this.setState({ busy: true, failure: undefined, message: "", asking: undefined });
     try {
-      const entries: Record<string, unknown>[] = [];
+      const read: Record<string, unknown>[] = [];
       let pageToken: string | null = null;
+      const where = scope.all || scope.where === undefined ? whereOf(file) : { ...whereOf(file), ...scope.where };
       do {
-        const page: StoreQueryResult = await env.hub.client.store.query(table.name, { where: whereOf(file), limit: 1000, ...(pageToken === null ? {} : { pageToken }) });
-        entries.push(...page.rows);
+        const page: StoreQueryResult = await env.hub.client.store.query(table.name, { where, limit: 1000, ...(pageToken === null ? {} : { pageToken }) });
+        read.push(...page.rows);
         pageToken = page.nextPageToken;
-      } while (pageToken !== null && entries.length <= MOST_ENTRIES);
+      } while (pageToken !== null && read.length <= MOST_ENTRIES);
+      // Only the shown entries, also when the store ignores a condition.
+      const shown = scope.all ? undefined : new Set(scope.rows.map(rowId));
+      const entries = shown === undefined ? read : read.filter((entry) => shown.has(rowId(entry as DataRow)));
       if (entries.length > MOST_ENTRIES) {
         this.setState({ busy: false, failure: "file.too_many" });
         return;
@@ -307,16 +344,94 @@ export class Table extends SourceBlock<TableBlock, TableState> {
         this.setState({ busy: false, message: env.t("file.none") });
         return;
       }
-      const result = await env.hub.client.export.create({ format: "csv", rows: made.rows, columns: made.columns, filename: file.filename ?? block.id, csv: made.layout });
-      const notes = [
-        env.t("table.exported", { filename: result.filename }),
-        ...(made.unmatched > 0 ? [made.unmatched === 1 ? env.t("file.unmatched_one") : env.t("file.unmatched", { count: made.unmatched })] : []),
-        ...(result.replaced !== undefined && result.replaced > 0 ? [env.t("file.replaced", { count: result.replaced })] : []),
-      ];
-      this.setState({ busy: false, message: notes.join(" ") });
+      const filename = file.filename ?? block.id;
+      if (made.unmatched > 0) {
+        // Rows with empty columns are not written silently: the person decides, knowing which entries.
+        const names = this.entryNames(made.missing, name);
+        this.setState({ busy: false, asking: { made, names, filename } }, () => {
+          document.getElementById(this.ids.ask)?.querySelector<HTMLButtonElement>("button")?.focus();
+        });
+        return;
+      }
+      await this.writeFile(made, filename, []);
     } catch (error) {
       this.fail(error, "error.generic");
     }
+  }
+
+  /** The entries named by the first column of the table, at most five of them. */
+  private entryNames(entries: readonly Readonly<Record<string, unknown>>[], name: ShownColumn | undefined): string {
+    const { env } = this.props;
+    const names = entries.map((entry, i) => (name === undefined ? "" : this.text(entry as DataRow, name)) || String(i + 1));
+    const quoted = names.slice(0, 5).map((n) => (env.locale === "de" ? `„${n}“` : `“${n}”`));
+    return names.length > 5 ? env.t("file.more_names", { names: quoted.join(", "), count: names.length - 5 }) : quoted.join(", ");
+  }
+
+  /** The person chose: leave the entries without a match out, or make no file. */
+  private async answer(skip: boolean): Promise<void> {
+    const { env } = this.props;
+    const asking = this.state.asking;
+    if (asking === undefined) return;
+    if (!skip) {
+      this.setState({ asking: undefined, message: env.t("file.cancelled") });
+      return;
+    }
+    const made = withoutMissing(asking.made);
+    const left = asking.made.unmatched === 1 ? env.t("file.skipped_one", { names: asking.names }) : env.t("file.skipped", { count: asking.made.unmatched, names: asking.names });
+    if (made.rows.length === 0) {
+      this.setState({ asking: undefined, message: env.t("file.none_matched", { names: asking.names }) });
+      return;
+    }
+    this.setState({ busy: true, asking: undefined, failure: undefined, message: "" });
+    try {
+      await this.writeFile(made, asking.filename, [left]);
+    } catch (error) {
+      this.fail(error, "error.generic");
+    }
+  }
+
+  private async writeFile(made: ImportRows, filename: string, more: readonly string[]): Promise<void> {
+    const { env } = this.props;
+    const result = await env.hub.client.export.create({ format: "csv", rows: made.rows, columns: made.columns, filename, csv: made.layout });
+    const notes = [
+      env.t("table.exported", { filename: result.filename }),
+      ...more,
+      ...(result.replaced !== undefined && result.replaced > 0 ? [env.t("file.replaced", { count: result.replaced })] : []),
+    ];
+    this.setState({ busy: false, message: notes.join(" ") });
+  }
+
+  /** What the download holds, said and chosen next to its button. */
+  private scopeChoice(shown: number, shownPossible: boolean): ComponentChild {
+    const { env } = this.props;
+    const scope = shownPossible ? this.state.scope : "all";
+    const name = `${this.ids.scope}-choice`;
+    const option = (value: "shown" | "all", text: string, disabled: boolean): ComponentChild => html`<label class="pb-choice">
+      <input type="radio" name=${name} value=${value} checked=${scope === value} disabled=${disabled || this.state.busy} onChange=${() => {
+        this.setState({ scope: value });
+      }} />
+      <span>${text}</span>
+    </label>`;
+    const count = shown > 999 ? formatNumber(shown, env.locale) : shown;
+    return html`<fieldset class="pb-export-scope" id=${this.ids.scope}>
+      <legend>${env.t("table.export_scope")}</legend>
+      ${option("shown", shown === 1 ? env.t("table.export_shown_one") : env.t("table.export_shown", { count }), !shownPossible)}
+      ${option("all", env.t("table.export_all"), false)}
+      ${shownPossible ? null : html`<p class="pb-help">${env.t("table.export_shown_too_many", { most: formatNumber(MOST_SHOWN, env.locale) })}</p>`}
+    </fieldset>`;
+  }
+
+  /** The question before an import file with entries that have no match. */
+  private asking(): ComponentChild {
+    const { env } = this.props;
+    const asking = this.state.asking;
+    if (asking === undefined) return null;
+    const text = asking.made.unmatched === 1 ? env.t("file.unmatched_ask_one", { names: asking.names }) : env.t("file.unmatched_ask", { count: asking.made.unmatched, names: asking.names });
+    return html`<div class="pb-confirm" role="group" id=${this.ids.ask} aria-labelledby=${`${this.ids.ask}-text`}>
+      <p class="pb-confirm-text" id=${`${this.ids.ask}-text`}>${text}</p>
+      <button type="button" class="pb-button pb-button-primary" onClick=${() => void this.answer(true)}>${env.t("file.skip_unmatched")}</button>
+      <button type="button" class="pb-button" onClick=${() => void this.answer(false)}>${env.t("file.make_none")}</button>
+    </div>`;
   }
 
   private headerCell(c: ShownColumn): ComponentChild {
@@ -444,8 +559,11 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     const shown = rows.slice(page * pageSize, (page + 1) * pageSize);
     const searching = this.state.query.trim() !== "";
 
-    // The platform writes the file of an app table itself, with every row of the table.
-    const exportsAll = block.export === true && tableOfSource(env.screens, block.source) !== undefined && (filtered.length < this.state.rows.length || Object.keys(this.whole()?.where ?? {}).length > 0);
+    // A search or filter hides entries: the person chooses what the file holds, before the download.
+    const appTable = tableOfSource(env.screens, block.source) !== undefined;
+    const narrowed = block.export === true && this.state.status === "ready" && (searching || filtered.length < this.state.rows.length || (appTable && (Object.keys(this.whole()?.where ?? {}).length > 0 || this.incomplete())));
+    const shownPossible = !appTable || this.shownIds(rows) !== undefined;
+    const scope = this.scopeOf(rows, narrowed);
     const total = this.total(filtered.length);
     const number = (n: number): string | number => (n > 999 ? formatNumber(n, env.locale) : n);
     const searchable = block.search ?? true;
@@ -503,20 +621,22 @@ export class Table extends SourceBlock<TableBlock, TableState> {
                   ${total === undefined ? null : html`<span class="pb-help" id=${this.ids.part}>${env.t("table.search_part", { count: number(filtered.length) })}</span>`}
                 </div>`
               : null}
+            ${narrowed ? this.scopeChoice(rows.length, shownPossible) : null}
             ${block.export === true
-              ? html`<button type="button" class="pb-button" disabled=${this.state.busy || this.state.status !== "ready"} onClick=${() => void this.exportCsv(columns, rows)}>${env.t("table.export")}</button>`
+              ? html`<button type="button" class="pb-button" aria-describedby=${narrowed ? this.ids.scope : undefined} disabled=${this.state.busy || this.state.status !== "ready" || (!scope.all && rows.length === 0)} onClick=${() => void this.exportCsv(columns, scope)}>${env.t("table.export")}</button>`
               : null}
             ${block.export === true && block.file !== undefined
-              ? html`<button type="button" class="pb-button" disabled=${this.state.busy || this.state.status !== "ready" || env.isKilled} onClick=${() => {
-                  if (block.file !== undefined) void this.exportFile(block.file);
+              ? html`<button type="button" class="pb-button" aria-describedby=${narrowed ? this.ids.scope : undefined} disabled=${this.state.busy || this.state.status !== "ready" || env.isKilled || this.state.asking !== undefined || (!scope.all && rows.length === 0)} onClick=${() => {
+                  if (block.file !== undefined) void this.exportFile(block.file, scope, columns[0]);
                 }}>${block.file.label}</button>`
               : null}
           </div>`
         : null}
+      ${this.asking()}
       ${body}
       <p class="pb-status" id=${this.ids.status} role="status" aria-live="polite">${this.state.message}</p>
       ${this.state.failure === undefined ? null : html`<p class="pb-state pb-state-error" role="alert">${env.t(this.state.failure)}</p>`}
-      ${this.notes(ignored, exportsAll ? [env.t("note.export_all")] : [])}
+      ${this.notes(ignored)}
       ${this.dataFacts()}
     </section>`;
   }
