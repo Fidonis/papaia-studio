@@ -586,6 +586,21 @@ describe("simple workspace", () => {
     });
   });
 
+  it("opens the submit dialog again after the fresh sign-in it asked for", async () => {
+    window.localStorage.setItem("papaia-studio.submit.resume", JSON.stringify({ draftId: "d-1", step: "checks", promote: true, at: Date.now() }));
+    const routes = workspaceRoutes();
+    routes["GET /api/v1/apps/app-1/drafts/d-1/publish-preview"] = {
+      ...PREVIEW,
+      check_report: { blocked: false, counts: { info: 0, warn: 0, block: 0 }, findings: [] },
+      purpose_required: false,
+      retention_required: false,
+      data_sheet: { purpose: "Machine stops", retention_days: 30, data_classes: ["internal"], personal_data: false, reach: "private", audience_size: 1, llm_with_data: false, export_formats: [], egress_targets: [], sources: [] },
+    };
+    renderApp("/build/app-1", { routes });
+    expect(await screen.findByRole("dialog", { name: "Submit the app" }, { timeout: 5000 })).toBeInTheDocument();
+    expect(window.localStorage.getItem("papaia-studio.submit.resume")).toBeNull();
+  });
+
   it("keeps the code workspace reachable with ?mode=code", async () => {
     renderApp("/build/app-1?mode=code", { routes: workspaceRoutes() });
     expect(await screen.findByRole("button", { name: "Simple mode" })).toBeInTheDocument();

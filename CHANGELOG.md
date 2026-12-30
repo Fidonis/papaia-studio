@@ -134,9 +134,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A fresh sign-in no longer ends the submit dialog:** when the platform asks to sign in again before submitting,
   the builder opens the dialog again at the step it left once the sign-in is done (kept for 15 minutes in this
   browser).
-- **No workflow is picked for the author:** with more than one workflow to choose from, "Ablauf starten" asks which
-  one before it is added, and "An einen Ablauf übergeben" starts with an empty choice. Both say plainly that a
-  missing workflow does not exist yet and that the administration of papaia Flow sets up new ones.
+- **No workflow is picked for the author:** "Ablauf starten" asks which workflow before it is added, also when only
+  one is offered, and "An einen Ablauf übergeben" starts with an empty choice. Both say plainly that a
+  missing workflow does not exist yet and that the administration of papaia Flow sets up new ones; the block's
+  settings say so too.
 
 ## [0.3.0] - 2026-12-29
 

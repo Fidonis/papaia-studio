@@ -133,6 +133,7 @@ describe("a workflow without code", () => {
     await userEvent.click(within(ask).getByRole("button", { name: "Add building block" }));
     const settings = await screen.findByRole("group", { name: "Settings of Start workflow: Request leave" });
     expect(within(settings).getByRole("combobox", { name: "Workflow" })).toHaveDisplayValue("Request leave");
+    expect(within(settings).getByText(/Your workflow is not in the list\?/u)).toBeInTheDocument();
     expect(within(settings).getByText("Choice, required")).toBeInTheDocument();
     const days = within(settings).getByRole("textbox", { name: "Label of “days”" });
     await userEvent.clear(days);
@@ -170,6 +171,8 @@ describe("a workflow without code", () => {
     const entry = await palette("Start workflow");
     await waitFor(() => { expect(entry).not.toHaveAttribute("aria-disabled"); });
     await userEvent.click(entry);
+    // Even the only workflow is not taken for the author: it may be the wrong one.
+    await chooseWorkflow("Expenses (not enabled yet)");
     expect(await screen.findByText(/Apps may not start this workflow yet/u)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Request enabling" }));
     expect(await screen.findByText("Enabling requested. The administration decides on it.")).toBeInTheDocument();
@@ -186,6 +189,7 @@ describe("a workflow without code", () => {
       const entry = await palette("Start workflow");
       await waitFor(() => { expect(entry).not.toHaveAttribute("aria-disabled"); });
       await userEvent.click(entry);
+      await chooseWorkflow("Expenses (not enabled yet)");
     };
     await add();
     expect(await screen.findByText(/^The administration declined your request on .*2026\. Reason: Use the leave app\.$/u)).toBeInTheDocument();
@@ -297,6 +301,13 @@ const formOf = (screens: Screens): FormBlock => {
   if (form?.type !== "form") throw new Error("no form");
   return form;
 };
+
+/** Answers the question which workflow a new "Start workflow" block starts (SK-7). */
+async function chooseWorkflow(title: string): Promise<void> {
+  const ask = await screen.findByRole("dialog", { name: "Which workflow should the building block start?" });
+  await userEvent.selectOptions(within(ask).getByRole("combobox", { name: "Workflow" }), title);
+  await userEvent.click(within(ask).getByRole("button", { name: "Add building block" }));
+}
 
 describe("entries handed over to a workflow (ADR-0104)", () => {
   it("maps columns by name and type, keeps the author's choice and finds the field for the link", () => {

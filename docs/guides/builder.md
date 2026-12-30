@@ -219,8 +219,8 @@ How to build it:
 
 1. Choose the start point **Request with approval**, or add **Start workflow** in any app and then
    **My requests**.
-2. Choose the **workflow**. With more than one workflow to choose from, the builder asks which one before it adds
-   the building block; nothing is picked for you. The list holds the workflows of papaia Flow that you may start.
+2. Choose the **workflow**. The builder asks which one before it adds the building block; nothing is picked for
+   you. The list holds the workflows of papaia Flow that you may start.
    Its fields are taken over: text, number, date, yes/no, choice. You can change labels, the title, the text of
    the button and the confirmation. **Your workflow is not in the list?** Then it does not exist yet: the
    administration of papaia Flow sets up new workflows, so ask your contact person for one.

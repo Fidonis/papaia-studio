@@ -1,8 +1,8 @@
 /**
- * "Start workflow" names its workflow before it is added (SK-7): with more than
- * one workflow to choose from, nothing is picked for the author. A short
- * dialog asks which one, and says what to do when the right one is missing.
- * With a single workflow the block takes it, as before.
+ * "Start workflow" names its workflow before it is added (SK-7): nothing is
+ * picked for the author, not even the only one offered, which may well be
+ * the wrong one. A short dialog asks which one, and says what to do when the
+ * right one is missing.
  */
 import { type ReactNode, useState } from "react";
 
@@ -30,7 +30,7 @@ export function useWorkflowChoice(): WorkflowChoice {
     setChosen("");
   };
   const ask = (go: (start: ProcessStart) => void): boolean => {
-    if (processes.state !== "ready" || offered.length < 2) return false;
+    if (processes.state !== "ready" || offered.length === 0) return false;
     setChosen("");
     setPending({ go });
     return true;
