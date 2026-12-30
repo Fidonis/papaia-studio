@@ -3422,7 +3422,7 @@ export interface paths {
         };
         /**
          * List Quotas
-         * @description LLM token budgets and their use this month (administrators and compliance readers).
+         * @description LLM token budgets this month and storage budgets with what each app keeps.
          */
         readonly get: operations["list_quotas_api_v1_quotas_get"];
         readonly put?: never;
@@ -3443,7 +3443,10 @@ export interface paths {
         readonly get?: never;
         /**
          * Put Quota
-         * @description Set a budget (``null`` removes it); ids ``default_app``, ``app:<id>``, ``team:<name>``.
+         * @description Set a budget (``null`` removes it).
+         *
+         *     Ids ``default_app``, ``app:<id>``, ``team:<name>`` (LLM tokens) and
+         *     ``store_rows:default_app``, ``store_rows:app:<id>``, ``file_bytes:…`` (ADR-0118).
          */
         readonly put: operations["put_quota_api_v1_quotas__quota_id__put"];
         readonly post?: never;
@@ -4910,6 +4913,26 @@ export interface paths {
          * @description Store events; anomalies of severity high/critical trigger the tenant's response.
          */
         readonly post: operations["report_security_events_internal_v1_tenants__tenant__security_events_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/tenants/{tenant}/storage-usage": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Report Storage Usage
+         * @description Keep the latest numbers per app; apps of other tenants are ignored.
+         */
+        readonly put: operations["report_storage_usage_internal_v1_tenants__tenant__storage_usage_put"];
+        readonly post?: never;
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -10018,9 +10041,11 @@ export interface components {
         };
         /**
          * QuotaOut
-         * @description An LLM token budget and its use in the current period.
+         * @description A budget and its use: LLM tokens per month, or what an app keeps (ADR-0118).
          */
         readonly QuotaOut: {
+            /** Effective Limit */
+            readonly effective_limit?: number | null;
             /**
              * Enforced By
              * @constant
@@ -10030,16 +10055,16 @@ export interface components {
             readonly id: string;
             /**
              * Kind
-             * @constant
+             * @enum {string}
              */
-            readonly kind: "llm_tokens";
+            readonly kind: "llm_tokens" | "store_rows" | "file_bytes";
             /** Limit */
             readonly limit: number | null;
             /**
              * Period
-             * @constant
+             * @enum {string}
              */
-            readonly period: "month";
+            readonly period: "month" | "total";
             /**
              * Scope
              * @enum {string}
@@ -11394,6 +11419,26 @@ export interface components {
             readonly sink: string;
             /** Target */
             readonly target: string;
+        };
+        /**
+         * StorageUseIn
+         * @description What one app keeps now; unknown fields of a newer gateway are ignored.
+         */
+        readonly StorageUseIn: {
+            /** App Id */
+            readonly app_id: string;
+            /** File Bytes */
+            readonly file_bytes: number;
+            /** Store Rows */
+            readonly store_rows: number;
+        };
+        /**
+         * StorageUseReport
+         * @description Absolute numbers per app, as the gateway counted them.
+         */
+        readonly StorageUseReport: {
+            /** Apps */
+            readonly apps: readonly components["schemas"]["StorageUseIn"][];
         };
         /**
          * StudioNoticeOut
@@ -20834,6 +20879,43 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["AcceptedOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly report_storage_usage_internal_v1_tenants__tenant__storage_usage_put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["StorageUseReport"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly [key: string]: number;
+                    };
                 };
             };
             /** @description Validation Error */

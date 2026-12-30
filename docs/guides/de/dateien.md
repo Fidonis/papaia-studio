@@ -56,6 +56,12 @@ Antwortet der Scanner nicht, nimmt die Plattform keine Dateien an, bis er wieder
 Sicherheitsprofil `kritis` nimmt sie Dateien nur mit Scanner an. Das Sicherheitsblatt der App sagt, ob
 ein Scanner eingerichtet ist.
 
+## Speicherplatz
+
+Fotos und Dateien zählen zum Speicherplatz der App (1 GB je App, sofern die Verwaltung nichts anderes
+festlegt, [ADR-0118](../../adr/0118-storage-budgets-per-app.md), Englisch). Eine volle App lehnt neue
+Dateien mit `quota_exceeded` (`storage_quota_exceeded`) ab; der Dialog sagt es und bleibt offen.
+
 ## Rechte, Aufbewahrung und Löschen
 
 Eine Datei gehört zum Eintrag, der sie hält: Wer den Eintrag lesen darf, darf die Datei lesen, mit der

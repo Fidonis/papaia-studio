@@ -22970,6 +22970,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.fromDefault",
+    "text": "Standard",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.intro",
     "text": "Kontingente je App und Team",
     "kind": "text"
@@ -22990,13 +22995,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.kinds.file_bytes",
+    "text": "Fotos und Dateien",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.kinds.llm_tokens",
     "text": "Modellnutzung (Textmenge)",
     "kind": "text"
   },
   {
     "key": "i18n:base.admin.quotas.kinds.store_rows",
-    "text": "Gespeicherte Zeilen",
+    "text": "Gespeicherte Einträge",
     "kind": "text"
   },
   {
@@ -23010,6 +23020,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.limitForMegabytes",
+    "text": "Grenze für {target} in MB",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.megabytes",
+    "text": "{size} MB",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.periods.day",
     "text": "pro Tag",
     "kind": "text"
@@ -23020,8 +23040,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.periods.total",
+    "text": "insgesamt je App",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.scopes.app",
     "text": "App",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.scopes.default_app",
+    "text": "Jede App (Standard)",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.scopes.default_team",
+    "text": "Jedes Team (Standard)",
     "kind": "text"
   },
   {

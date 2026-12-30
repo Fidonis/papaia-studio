@@ -1201,6 +1201,20 @@ class ConfigChange(Base):
     created_at: Mapped[datetime] = _created()
 
 
+class AppStorageUsage(Base):
+    """What an app keeps, as the gateway last reported it (ADR-0118)."""
+
+    __tablename__ = "app_storage_usage"
+
+    app_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("apps.id", ondelete="CASCADE"), primary_key=True
+    )
+    tenant_id: Mapped[str] = _tenant()
+    store_rows: Mapped[int] = mapped_column(BigInteger)
+    file_bytes: Mapped[int] = mapped_column(BigInteger)
+    reported_at: Mapped[datetime]
+
+
 class FileSafetyReport(Base):
     """How the gateway handles picked files, as it last reported (ADR-0117)."""
 

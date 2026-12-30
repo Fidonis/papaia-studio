@@ -317,6 +317,13 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "Der Virenscanner ist gerade nicht erreichbar, deshalb wurde die Datei nicht "
         "gespeichert. Bitte versuchen Sie es später noch einmal.",
     ),
+    "storage_quota_exceeded": (
+        "This app has reached the storage its administrators allow. Nothing was saved; ask "
+        "the person responsible for the app to delete old entries or to have the limit raised.",
+        "Diese App hat den Speicherplatz erreicht, den die Verwaltung erlaubt. Es wurde nichts "
+        "gespeichert; bitten Sie die verantwortliche Person der App, alte Einträge zu löschen "
+        "oder die Grenze erhöhen zu lassen.",
+    ),
     "file_not_ready": (
         "The file has not been checked yet. Please try again in a moment.",
         "Die Datei ist noch nicht geprüft. Bitte versuchen Sie es gleich noch einmal.",

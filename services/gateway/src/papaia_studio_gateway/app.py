@@ -698,6 +698,34 @@ class Gateway:
             "scanner_required": files.require_scanner,
         }
 
+    async def storage_usage(self, tenant: str) -> list[dict[str, Any]]:
+        """Rows and attachment bytes per app of ``tenant`` (ADR-0118)."""
+        rows = {} if self.store is None else await self.store.row_usage(tenant)
+        attachments = self.rpc.attachments
+        files = {} if attachments is None else await attachments.usage_by_app(tenant)
+        found = []
+        for app_id in sorted(set(rows) | set(files)):
+            found.append(
+                {
+                    "app_id": app_id,
+                    "store_rows": rows.get(app_id, 0),
+                    "file_bytes": files.get(app_id, 0),
+                }
+            )
+        return found
+
+    async def report_storage_usage(self) -> None:
+        """Tell the control plane what each app keeps, for the quotas page."""
+        for tenant in self.state.tenants():
+            apps = await self.storage_usage(tenant)
+            if not apps:
+                continue
+            try:
+                await self.control_plane.report_storage_usage(tenant, apps)
+            except ControlPlaneError:
+                _LOG.warning("storage usage report failed")
+                return
+
     async def report_file_safety(self) -> None:
         """Tell the control plane, for every tenant this gateway serves."""
         report = self.file_safety()
@@ -760,6 +788,7 @@ class Gateway:
                 async def report_usage() -> None:
                     await usage.report(self.control_plane)
                     await self.report_file_safety()
+                    await self.report_storage_usage()
 
                 jobs.append((self.config.usage_report_interval, report_usage, "usage-report"))
             if self.store is not None:

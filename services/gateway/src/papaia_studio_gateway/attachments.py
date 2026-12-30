@@ -206,6 +206,10 @@ class AttachmentStore(Protocol):
         """Bytes of the app's attachments."""
         ...
 
+    async def usage_by_app(self, tenant: str) -> dict[str, int]:
+        """Bytes of attachments per app of ``tenant``."""
+        ...
+
 
 class MemoryAttachmentStore:
     """Process-local store for tests and development."""
@@ -289,6 +293,14 @@ class MemoryAttachmentStore:
         return sum(
             r.size_bytes for r in self.rows.values() if r.tenant == tenant and r.app_id == app_id
         )
+
+    async def usage_by_app(self, tenant: str) -> dict[str, int]:
+        """Bytes of attachments per app of ``tenant`` (storage report, ADR-0118)."""
+        found: dict[str, int] = {}
+        for r in self.rows.values():
+            if r.tenant == tenant:
+                found[r.app_id] = found.get(r.app_id, 0) + r.size_bytes
+        return found
 
 
 def _expired(row: AttachmentRecord, now: datetime) -> bool:
@@ -460,6 +472,17 @@ class PostgresAttachmentStore:
                 (tenant, app_id, kind, ids),
             )
             return int(result.rowcount)
+
+    async def usage_by_app(self, tenant: str) -> dict[str, int]:
+        """Bytes of attachments per app of ``tenant`` (storage report, ADR-0118)."""
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                "SELECT app_id, SUM(size_bytes) FROM gateway.app_attachments "
+                "WHERE tenant_id = %s GROUP BY app_id",
+                (tenant,),
+            )
+            rows = await result.fetchall()
+        return {str(r[0]): int(r[1]) for r in rows}
 
     async def usage(self, tenant: str, app_id: str) -> int:
         """Bytes of the app's attachments."""

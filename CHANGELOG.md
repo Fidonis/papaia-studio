@@ -9,6 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **Every app has a storage budget (ADR-0118):** stored entries and bytes of photos and files per app, 1,000,000 entries
+  and 1 GiB by default, set per app or as a new default on the quotas page (`store_rows:…`, `file_bytes:…` on
+  `PUT /api/v1/quotas/{id}`). The gateway refuses inserts and uploads above the limit with `quota_exceeded`
+  (`storage_quota_exceeded`) before anything is confirmed or stored; a resend of a stored entry still gets its ids, and
+  the shell keeps a refused offline entry queued. Use is counted in the database and reported to the control plane
+  (`PUT /internal/v1/tenants/{tenant}/storage-usage`); the quotas page shows it with the limit that applies.
 - **Files people pick are checked by content before they are stored (ADR-0117):** PDFs with scripts, launch actions,
   embedded files or encryption, Office documents with macros, ActiveX, OLE objects, remote templates or DDE, archive
   bombs and odd entry names, SVG, HTML and other markup are refused; pictures are saved again without metadata. Files

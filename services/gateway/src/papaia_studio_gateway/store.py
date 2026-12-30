@@ -98,7 +98,7 @@ import re
 import time
 import uuid
 import zoneinfo
-from collections.abc import AsyncIterator, Callable, Iterable, Mapping, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Final, Literal
@@ -1831,6 +1831,7 @@ class AppStore:
         owner_sub: str,
         key: uuid.UUID,
         now: dt.datetime,
+        admit: Callable[[], Awaitable[None]] | None = None,
     ) -> tuple[list[str], bool]:
         """Insert at most once per ``(tenant, app, person, key)``; ``(ids, duplicate)``.
 
@@ -1842,6 +1843,8 @@ class AppStore:
         and then answers with the first request's ids instead of inserting.
         A key reused for different rows is refused (``StoreParamError``). The
         key counts for one person: whoever learns it finds nobody else's entry.
+        ``admit`` runs once the rows are known to be new (storage budget,
+        ADR-0118); raising there stores nothing and leaves no receipt.
         """
         prepared = [_row_values(table, row) for row in rows]
         digest = _rows_digest(table.name, rows)
@@ -1879,6 +1882,8 @@ class AppStore:
                 if stored_digest is not None and bytes(stored_digest) != digest:
                     raise StoreParamError("idempotency key reused for different rows")
                 return [str(i) for i in (stored_ids or [])], True
+            if admit is not None:
+                await admit()
             ids = await self._insert_rows(
                 conn,
                 tenant=tenant,
@@ -2422,6 +2427,37 @@ class AppStore:
                 )
                 found.update(str(r[0]) for r in await result.fetchall())
         return found
+
+    async def row_count(self, tenant: str, app_id: str) -> int:
+        """Rows the app keeps for ``tenant`` in all its tables (storage budget, ADR-0118)."""
+        return (await self._row_counts(tenant, schema_name(app_id))).get(app_id, 0)
+
+    async def row_usage(self, tenant: str) -> dict[str, int]:
+        """Rows per app of ``tenant`` (storage report, ADR-0118)."""
+        return await self._row_counts(tenant, None)
+
+    async def _row_counts(self, tenant: str, schema: str | None) -> dict[str, int]:
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                "SELECT schema_name, table_name FROM gateway.app_tables "
+                "WHERE tenant_id = %s AND (%s::text IS NULL OR schema_name = %s)",
+                (tenant, schema, schema),
+            )
+            tables = await result.fetchall()
+        counts: dict[str, int] = {}
+        for schema_, table in tables:
+            # ``app_<id with - as _>``: ids never contain ``_`` (schema_name()).
+            app_id = str(schema_).removeprefix("app_").replace("_", "-")
+            statement = sql.SQL("SELECT count(*) FROM {} WHERE _tenant = %s").format(
+                sql.Identifier(schema_, table)
+            )
+            async with self._pool.connection() as conn:
+                try:
+                    found = await (await conn.execute(statement, (tenant,))).fetchone()
+                except pg_errors.UndefinedTable:
+                    continue
+            counts[app_id] = counts.get(app_id, 0) + (int(found[0]) if found else 0)
+        return counts
 
     async def enforce_retention(self) -> int:
         """Delete rows older than their app's retention period; returns rows deleted."""

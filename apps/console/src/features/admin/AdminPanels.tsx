@@ -388,11 +388,21 @@ export function PolicyPanel(): ReactNode {
   );
 }
 
+const MEGABYTE = 1024 * 1024;
+
+/** File budgets are entered and shown in megabytes, everything else as counted. */
+function quotaUnit(quota: Quota): number {
+  return quota.kind === "file_bytes" ? MEGABYTE : 1;
+}
+
 function QuotaRow({ quota }: { readonly quota: Quota }): ReactNode {
   const { t, number, label } = useI18n();
   const api = useApi();
   const client = useQueryClient();
-  const [limit, setLimit] = useState(quota.limit === null ? "" : String(quota.limit));
+  const unit = quotaUnit(quota);
+  const shown = (value: number): string =>
+    unit === 1 ? number(value) : t("admin.quotas.megabytes", { size: number(Math.round((value / unit) * 10) / 10) });
+  const [limit, setLimit] = useState(quota.limit === null ? "" : String(quota.limit / unit));
   const [error, setError] = useState<string | undefined>();
   const save = useMutation({
     mutationFn: (value: number | null) => api.updateQuota(quota.id, value),
@@ -400,7 +410,9 @@ function QuotaRow({ quota }: { readonly quota: Quota }): ReactNode {
       await client.invalidateQueries({ queryKey: ["quotas"] });
     },
   });
-  const percent = quota.limit === null ? 0 : quota.limit === 0 ? 100 : Math.min(100, Math.round((quota.used / quota.limit) * 100));
+  // Storage budgets always have a limit: the app's own or the default.
+  const applies = quota.limit ?? quota.effective_limit ?? null;
+  const percent = applies === null ? 0 : applies === 0 ? 100 : Math.min(100, Math.round((quota.used / applies) * 100));
   return (
     <tr>
       <th scope="row">
@@ -408,30 +420,38 @@ function QuotaRow({ quota }: { readonly quota: Quota }): ReactNode {
       </th>
       <td>{label("admin.quotas.kinds", quota.kind)}</td>
       <td>
-        {quota.limit === null
-          ? `${number(quota.used)} / ${t("qualification.unlimited")}`
-          : t("admin.quotas.usage", { used: number(quota.used), limit: number(quota.limit), percent })}
-        <div className="meta">{label("admin.quotas.periods", quota.period)}</div>
+        {applies === null
+          ? `${shown(quota.used)} / ${t("qualification.unlimited")}`
+          : t("admin.quotas.usage", { used: shown(quota.used), limit: shown(applies), percent })}
+        <div className="meta">
+          {label("admin.quotas.periods", quota.period)}
+          {quota.limit === null && quota.effective_limit != null ? ` · ${t("admin.quotas.fromDefault")}` : ""}
+        </div>
       </td>
       <td>
         <form
           className="btn-row"
           onSubmit={(e) => {
             e.preventDefault();
-            // An empty field means "no limit" (the server stores null).
+            // An empty field means "no limit of its own" (the server stores null):
+            // no LLM budget, or the default for storage budgets.
             const value = limit.trim() === "" ? null : Number(limit);
             if (value !== null && (!Number.isInteger(value) || value < 0)) {
               setError(t("admin.quotas.invalid"));
               return;
             }
             setError(undefined);
-            save.mutate(value);
+            save.mutate(value === null ? null : value * unit);
           }}
         >
           <TextField
             type="number"
             min={0}
-            label={t("admin.quotas.limitFor", { target: quota.target })}
+            label={
+              unit === 1
+                ? t("admin.quotas.limitFor", { target: quota.target })
+                : t("admin.quotas.limitForMegabytes", { target: quota.target })
+            }
             value={limit}
             onChange={setLimit}
             error={error}

@@ -498,13 +498,34 @@ class LlmModelConfig(_Model):
     state: EntryState = "active"
 
 
+#: Platform defaults of the storage budgets per app (ADR-0118), as in the control plane.
+DEFAULT_APP_STORE_ROWS = 1_000_000
+DEFAULT_APP_FILE_BYTES = 1 << 30
+
+
 class Budgets(_Model):
-    """LLM token budgets per calendar month; ``None`` means unlimited."""
+    """LLM token budgets per calendar month (``None``: unlimited) and storage budgets.
+
+    Storage budgets (ADR-0118) bound what one app keeps. The control plane names
+    them only where they differ from the platform default.
+    """
 
     app_monthly_tokens: Annotated[int, Field(ge=0)] | None = None
     team_monthly_tokens: Annotated[int, Field(ge=0)] | None = None
     apps: dict[str, Annotated[int, Field(ge=0)]] = Field(default_factory=dict)
     teams: dict[str, Annotated[int, Field(ge=0)]] = Field(default_factory=dict)
+    app_store_rows: Annotated[int, Field(ge=0)] = DEFAULT_APP_STORE_ROWS
+    app_file_bytes: Annotated[int, Field(ge=0)] = DEFAULT_APP_FILE_BYTES
+    store_rows: dict[str, Annotated[int, Field(ge=0)]] = Field(default_factory=dict)
+    file_bytes: dict[str, Annotated[int, Field(ge=0)]] = Field(default_factory=dict)
+
+    def store_rows_limit(self, app_id: str) -> int:
+        """Rows one app may keep (its own limit or the default)."""
+        return self.store_rows.get(app_id, self.app_store_rows)
+
+    def file_bytes_limit(self, app_id: str) -> int:
+        """Bytes of photos and files one app may keep (its own limit or the default)."""
+        return self.file_bytes.get(app_id, self.app_file_bytes)
 
     def app_limit(self, app_id: str) -> int | None:
         """Budget of one app (override or default)."""
@@ -1368,6 +1389,24 @@ class ControlPlaneClient:
             raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
         if response.status_code != 200:  # noqa: PLR2004
             raise ControlPlaneError(f"control plane answered {response.status_code} for usage")
+
+    async def report_storage_usage(self, tenant: str, apps: Sequence[Mapping[str, Any]]) -> None:
+        """What each app keeps (``PUT /internal/v1/tenants/{t}/storage-usage``, ADR-0118).
+
+        An older control plane without the route answers 404; no error here.
+        """
+        try:
+            response = await self._http.put(
+                f"/internal/v1/tenants/{quote(tenant, safe='')}/storage-usage",
+                json={"apps": [dict(a) for a in apps]},
+                headers=self._request_headers(),
+            )
+        except httpx.HTTPError as exc:
+            raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
+        if response.status_code not in {200, 404}:
+            raise ControlPlaneError(
+                f"control plane answered {response.status_code} for storage usage"
+            )
 
     async def report_file_safety(self, tenant: str, report: Mapping[str, Any]) -> None:
         """How picked files are handled (``PUT /internal/v1/tenants/{t}/file-safety``, ADR-0117).

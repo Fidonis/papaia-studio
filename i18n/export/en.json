@@ -22970,6 +22970,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.fromDefault",
+    "text": "Default",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.intro",
     "text": "Quotas per app and team",
     "kind": "text"
@@ -22990,13 +22995,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.kinds.file_bytes",
+    "text": "Photos and files",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.kinds.llm_tokens",
     "text": "Language model use (amount of text)",
     "kind": "text"
   },
   {
     "key": "i18n:base.admin.quotas.kinds.store_rows",
-    "text": "Stored rows",
+    "text": "Stored entries",
     "kind": "text"
   },
   {
@@ -23010,6 +23020,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.limitForMegabytes",
+    "text": "Limit for {target} in MB",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.megabytes",
+    "text": "{size} MB",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.periods.day",
     "text": "per day",
     "kind": "text"
@@ -23020,8 +23040,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.periods.total",
+    "text": "in total per app",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.scopes.app",
     "text": "App",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.scopes.default_app",
+    "text": "Every app (default)",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.scopes.default_team",
+    "text": "Every team (default)",
     "kind": "text"
   },
   {

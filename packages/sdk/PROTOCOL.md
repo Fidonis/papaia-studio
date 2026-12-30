@@ -559,7 +559,7 @@ value or a text of Flow. The SDK exposes them as `PapaiaStudioError.fields` and 
 | `constraint` | gateway | `ScopeMissingError` | arguments violate a manifest constraint |
 | `forbidden_or_not_found` | gateway | `ScopeMissingError` | no grant of the app table allows this operation to the user (`store.*`, table export); the answer does not say whether the right or the rows are missing. The envelope may carry `module_code` (`STUDIO-STORE-001`) |
 | `rate_limited` | gateway, bridge | `RateLimitedError` | too many requests; honour `retry_after` |
-| `quota_exceeded` | gateway | `QuotaError` | budget exhausted (for example LLM tokens) |
+| `quota_exceeded` | gateway | `QuotaError` | budget exhausted (LLM tokens; `gateway.storage_quota_exceeded`: the app's storage budget for entries or photos and files, ADR-0118) |
 | `invalid_params` | gateway, bridge | `ValidationError` | malformed parameters |
 | `schema_drift` | gateway | `PapaiaStudioError` | connector tool schema changed since pinning |
 | `not_found` | gateway | `PapaiaStudioError` | resource does not exist or is not visible |

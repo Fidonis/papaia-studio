@@ -737,15 +737,18 @@ class KillImpactOut(Output):
 
 
 class QuotaOut(Output):
-    """An LLM token budget and its use in the current period."""
+    """A budget and its use: LLM tokens per month, or what an app keeps (ADR-0118)."""
 
     id: str
     scope: Literal["app", "team", "default_app", "default_team"]
     target: str
-    kind: Literal["llm_tokens"]
+    kind: Literal["llm_tokens", "store_rows", "file_bytes"]
+    #: The limit set here; ``None``: none of its own (the default applies, or none).
     limit: int | None
+    #: The limit that applies, also when it comes from the default.
+    effective_limit: int | None = None
     used: int
-    period: Literal["month"]
+    period: Literal["month", "total"]
     enforced_by: Literal["gateway"]
 
 

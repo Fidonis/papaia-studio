@@ -55,6 +55,12 @@ with a finding is refused and not stored, and the administrators see a security 
 scanner does not answer, uploads stop until it does. With the security profile `kritis`, files are
 only taken with a scanner. The app's security sheet says whether a scanner is set up.
 
+## Storage budget
+
+Photos and files count against the app's storage budget (1 GB per app unless the administrators set
+another, [ADR-0118](../adr/0118-storage-budgets-per-app.md)). A full app refuses new files with
+`quota_exceeded` (`storage_quota_exceeded`); the dialog says so and stays open.
+
 ## Rights, retention and deletion
 
 A file belongs to the entry that holds it: whoever may read the entry may read the file, at the

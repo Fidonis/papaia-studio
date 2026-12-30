@@ -343,6 +343,7 @@ class FakeControlPlane:
     seen_paths: list[str] = field(default_factory=list)
     usage_reports: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     file_safety_reports: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    storage_reports: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     resolve_assertions: list[str] = field(default_factory=list)
     fail: bool = False
     version_calls: int = 0
@@ -402,6 +403,9 @@ class FakeControlPlane:
             return httpx.Response(503)
         path = request.url.path
         self.seen_paths.append(path)
+        if path.startswith("/internal/v1/tenants/") and path.endswith("/storage-usage"):
+            self.storage_reports.append((path.split("/")[4], json.loads(request.content)))
+            return httpx.Response(200, json={"accepted": 1})
         if path.startswith("/internal/v1/tenants/") and path.endswith("/file-safety"):
             self.file_safety_reports.append((path.split("/")[4], json.loads(request.content)))
             return httpx.Response(204)

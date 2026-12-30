@@ -54,6 +54,7 @@ from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import (
     App,
     AppOwner,
+    AppStorageUsage,
     AppUsageDaily,
     Connector,
     ConnectorTool,
@@ -998,6 +999,53 @@ async def report_usage(
                     app.last_used_at = used
                     app.inactivity_reminders = 0
                     app.inactivity_reminded_at = None
+        accepted += 1
+    return {"accepted": accepted}
+
+
+# -- storage use (ADR-0118) -------------------------------------------------------------------
+
+
+class StorageUseIn(BaseModel):
+    """What one app keeps now; unknown fields of a newer gateway are ignored."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    #: The control plane's app id; anything else is skipped, not refused.
+    app_id: str = Field(max_length=64)
+    store_rows: int = Field(ge=0, le=1 << 62)
+    file_bytes: int = Field(ge=0, le=1 << 62)
+
+
+class StorageUseReport(BaseModel):
+    """Absolute numbers per app, as the gateway counted them."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    apps: list[StorageUseIn] = Field(max_length=10_000)
+
+
+@router.put("/tenants/{tenant}/storage-usage")
+async def report_storage_usage(
+    tenant: TenantPath, body: StorageUseReport, ctx: ContextDep, session: SessionDep
+) -> dict[str, int]:
+    """Keep the latest numbers per app; apps of other tenants are ignored."""
+    known = set((await session.execute(select(App.id).where(App.tenant_id == tenant))).scalars())
+    accepted = 0
+    now = ctx.clock()
+    for use in body.apps:
+        try:
+            app_id = uuid.UUID(use.app_id)
+        except ValueError:
+            continue
+        if app_id not in known:
+            continue
+        values = {"store_rows": use.store_rows, "file_bytes": use.file_bytes, "reported_at": now}
+        await session.execute(
+            insert(AppStorageUsage)
+            .values(tenant_id=tenant, app_id=app_id, **values)
+            .on_conflict_do_update(index_elements=["app_id"], set_=values)
+        )
         accepted += 1
     return {"accepted": accepted}
 

@@ -66,17 +66,18 @@ def _quota_out(view: quotas.QuotaView) -> QuotaOut:
         id=view.id,
         scope=view.scope,  # type: ignore[arg-type]
         target=view.target,
-        kind="llm_tokens",
+        kind=view.kind,  # type: ignore[arg-type]
         limit=view.limit,
+        effective_limit=view.effective,
         used=view.used,
-        period="month",
+        period=view.period,  # type: ignore[arg-type]
         enforced_by="gateway",
     )
 
 
 @router.get("/quotas", response_model=list[QuotaOut], tags=["quotas"])
 async def list_quotas(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> list[QuotaOut]:
-    """LLM token budgets and their use this month (administrators and compliance readers)."""
+    """LLM token budgets this month and storage budgets with what each app keeps."""
     actor.require_role(Role.PLATFORM_ADMIN, Role.INVENTORY_ADMIN, *COMPLIANCE_READERS)
     return [_quota_out(v) for v in await quotas.list_quotas(session, actor.tenant, ctx.clock())]
 
@@ -85,7 +86,11 @@ async def list_quotas(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> 
 async def put_quota(
     quota_id: str, body: QuotaIn, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> QuotaOut:
-    """Set a budget (``null`` removes it); ids ``default_app``, ``app:<id>``, ``team:<name>``."""
+    """Set a budget (``null`` removes it).
+
+    Ids ``default_app``, ``app:<id>``, ``team:<name>`` (LLM tokens) and
+    ``store_rows:default_app``, ``store_rows:app:<id>``, ``file_bytes:…`` (ADR-0118).
+    """
     return _quota_out(await quotas.set_quota(ctx, session, actor, quota_id, body.limit))
 
 

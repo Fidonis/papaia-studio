@@ -297,6 +297,7 @@ from papaia_studio_gateway.speech import (
 )
 from papaia_studio_gateway.sql import UserContext
 from papaia_studio_gateway.state import PolicyState
+from papaia_studio_gateway.storage_budget import StorageMeter
 from papaia_studio_gateway.store import (
     ASSIGNED,
     MAX_FIGURE_QUERIES,
@@ -1198,6 +1199,7 @@ class RpcService:
         self._token_endpoints = token_endpoints
         self._outbound = outbound if outbound is not None else OutboundHostPolicy()
         self._attachments = attachments
+        self._storage = StorageMeter(rows=self._row_count, file_bytes=self._file_bytes)
         self._offline = offline if offline is not None else MemoryOfflineReceipts()
         self._mailer = mailer
         self._egress_counters = (
@@ -1864,6 +1866,24 @@ class RpcService:
         found: AttachmentRecord = await self._run(call, frame, body, time.monotonic())
         return found
 
+    async def _row_count(self, tenant: str, app_id: str) -> int | None:
+        return None if self._store is None else await self._store.row_count(tenant, app_id)
+
+    async def _file_bytes(self, tenant: str, app_id: str) -> int | None:
+        if self._attachments is None:
+            return None
+        return await self._attachments.usage(tenant, app_id)
+
+    @property
+    def storage(self) -> StorageMeter:
+        """Storage budgets per app (ADR-0118)."""
+        return self._storage
+
+    async def _admit_bytes(self, call: _Call, size: int) -> None:
+        await self._storage.admit_bytes(
+            call.principal.tenant, call.release.app_id, call.bundle.budgets, size
+        )
+
     async def _store_attachment(self, call: _Call, data: bytes) -> AttachmentRecord:
         if self._attachments is None:
             raise RpcError.gateway(ErrorCode.METHOD_NOT_ALLOWED, "attachments not configured")
@@ -1876,6 +1896,7 @@ class RpcService:
             raise reason_error("attachment_invalid", ErrorCode.INVALID_PARAMS, str(exc)) from exc
         # Attachments follow the app's retention (metadata.retention_days),
         # like the store rows that reference them.
+        await self._admit_bytes(call, len(clean))
         retention = call.manifest.metadata.retention_days
         expires = call.now + timedelta(days=retention) if retention is not None else None
         record = AttachmentRecord(
@@ -1896,6 +1917,7 @@ class RpcService:
             expires_at=expires,
         )
         await self._attachments.put(record)
+        self._storage.wrote(record.tenant, record.app_id, file_bytes=record.size_bytes)
         call.result_size = len(clean)
         return record
 
@@ -1959,6 +1981,7 @@ class RpcService:
                 else ErrorCode.INVALID_PARAMS
             )
             raise reason_error(exc.reason, code, exc.detail) from exc
+        await self._admit_bytes(call, len(checked.data))
         retention = call.manifest.metadata.retention_days
         expires = call.now + timedelta(days=retention) if retention is not None else None
         tenant, app_id = call.principal.tenant, call.release.app_id
@@ -2005,6 +2028,7 @@ class RpcService:
                 raise reason_error("file_infected", ErrorCode.INVALID_PARAMS)
             await self._attachments.mark_clean(tenant, record.id, self._scanner.name)
             record = replace(record, status="clean", scanned_by=self._scanner.name)
+        self._storage.wrote(tenant, app_id, file_bytes=record.size_bytes)
         call.result_size = record.size_bytes
         return record
 
@@ -4350,6 +4374,12 @@ class RpcService:
         call.table_access(table, TableOperation.INSERT)
         # Before anybody is asked: what the frame holds already decides.
         self._require_readable_write(call, call.label)
+        key = self._insert_key(params, entry)
+        if key is None:
+            # Before anybody confirms anything: no entry above the app's budget
+            # (ADR-0118). A keyed insert is checked once it is known to be new,
+            # so that a resend still gets the first attempt's ids.
+            await self._admit_rows(call, len(params.rows))
         if process is not None:
             # Asked before anything is stored: whoever declines has neither an
             # entry nor a start. The dialog shows what the process will get, by
@@ -4376,7 +4406,6 @@ class RpcService:
         if entry is not None and params.offline is not None and params.offline.label is not None:
             label = label.join(Label(self._offline_label(call, params.offline.label)))
         self._require_readable_write(call, label)
-        key = self._insert_key(params, entry)
         try:
             if key is None:
                 ids = await store.insert(
@@ -4402,6 +4431,7 @@ class RpcService:
                     owner_sub=call.principal.sub,
                     key=key,
                     now=call.now,
+                    admit=lambda: self._admit_rows(call, len(params.rows)),
                 )
                 if duplicate:
                     call.notes.append("insert_duplicate")
@@ -4415,6 +4445,7 @@ class RpcService:
         except StoreParamError as exc:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
         await self._observe_write(call, store, table)
+        self._storage.wrote(call.principal.tenant, call.release.app_id, rows=len(ids))
         await self._mark_attached(call, table, params.rows)
         call.result_size = len(ids)
         if process is None:
@@ -4719,7 +4750,13 @@ class RpcService:
         )
         call.result_size = written.count
         await self._drop_files(call, written.attachments)
+        self._storage.forget(call.principal.tenant, call.release.app_id)
         return {"count": written.count}
+
+    async def _admit_rows(self, call: _Call, added: int) -> None:
+        await self._storage.admit_rows(
+            call.principal.tenant, call.release.app_id, call.bundle.budgets, added
+        )
 
     async def _drop_files(self, call: _Call, ids: Sequence[str]) -> None:
         """Delete the files deleted entries held, unless another entry holds them (ADR-0117).
