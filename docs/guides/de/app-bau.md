@@ -290,6 +290,17 @@ in der Vorschau eintippen; sie arbeitet mit Beispieldaten und nimmt nie auf.
 
 Es sind Web-Apps: Man fügt sie im Browser hinzu, nicht über einen App-Store.
 
+## Hilfe am Terminal oder auf dem Handy
+
+Die Vorlage **Hilfe am Terminal** fragt eine Funktion der Wiki-Anbindung und zeigt die Antwort mit
+ihren Quellen. Im Fragefeld können Sie eine Tabelle und eine Textspalte für Fragen angeben, auf die es
+**keine Antwort** gab: Dann gibt die Person die Frage mit einer Schaltfläche weiter, und nur die Frage
+wird gespeichert. Die Vorlage sammelt sie in „Weitergegebene Fragen“; wer zuweisen darf, gibt jede an
+jemanden, der sie unter „Fragen an mich“ und in „Meine Aufgaben“ sieht, die Antwort ins Wiki schreibt
+und das bestätigt. Die Funktion der Anbindung wählen Sie in der Quelle des Fragefelds. An einem
+gemeinsamen Terminal braucht eine **Gruppe** das Recht, Fragen hinzuzufügen; eine Freigabe für alle,
+mit denen die App geteilt ist, zählt dort nicht. Nichts davon geht an einen Prozess von papaia Flow.
+
 ## Dokumente auslesen und auf Gefahrgut prüfen
 
 Mit dem Baustein **Dokument auslesen** fotografiert man ein Papier oder wählt ein PDF. Ein Modell schreibt

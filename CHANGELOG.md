@@ -19,8 +19,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Help at the terminal:** a question box can keep a question nobody could answer in an app table,
+  on the person's press and without the answer; the new template "Hilfe am Terminal" / "Help at the
+  terminal" asks the wiki and has such questions assigned to somebody who writes the answer down
+  (ADR-0115).
 - **What the company keeps, on the review page:** the summary of a review names every model of the version that
   gets what the company keeps (ADR-0102), not only the comparison of versions that switches it on.
+
+### Fixed
+
+- **Speaking at a shared terminal:** a recording counts as activity, so nobody is signed out while
+  speaking, and "Switch person" drops a recording, its recognition and anything read aloud before the
+  next person signs in (ADR-0115).
+- **Apps on an iPhone home screen** get their name, symbol and colour: the manifest comes from an
+  address that holds all of it and needs no session (ADR-0115, amends ADR-0105).
 
 ## [0.3.0] - 2026-12-29
 

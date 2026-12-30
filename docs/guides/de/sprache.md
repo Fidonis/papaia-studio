@@ -74,6 +74,13 @@ Backend geschickt.
       nicht mit aufgenommen werden dürfen.
 - [ ] Regeln für Räume, in denen andere zu hören sind.
 
+## Am gemeinsamen Terminal
+
+Sprache geht an einem Kiosk-Gerät in den Apps dieses Geräts. Solange jemand aufnimmt oder die
+Aufnahme erkannt wird, bleibt die Person angemeldet. „Person wechseln“ und das Ende der Ruhezeit
+beenden beides; ein Text, der danach noch ankommt, wird verworfen und erreicht nie die nächste
+Person (ADR-0115).
+
 ## Ausschalten
 
 - **Ganz:** Einstellung leeren und den Container des Gateways neu anlegen. Die Apps behalten das

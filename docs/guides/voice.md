@@ -70,6 +70,12 @@ Otherwise the recording is refused, not sent to a weaker backend.
       recorded.
 - [ ] Rules for rooms in which others can be heard.
 
+## On a shared terminal
+
+Voice works at a kiosk device in the apps of that device. Recording and recognition keep the person
+signed in; "Switch person" and the end of the idle time stop both, and a late text is dropped
+([kiosk.md](kiosk.md#screens-nobody-touches), ADR-0115).
+
 ## Switching it off
 
 - **For everything:** empty the setting and recreate the gateway's container. The apps keep the

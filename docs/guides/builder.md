@@ -379,6 +379,16 @@ it the app still works: it says that speech recognition is not set up, and peopl
 
 These are web apps: people add them from the browser, not from an app store.
 
+## Help at the terminal or on the phone
+
+The template **Help at the terminal** asks a function of the wiki integration and shows the answer with
+its sources. In the question box you can name a table and a text column for questions **nobody could
+answer**: the person then passes the question on with a button, and only the question is stored. The
+template keeps them in "Questions passed on"; whoever may assign gives each one to somebody, who sees
+it under "Questions for me" and in "My tasks", writes the answer into the wiki and confirms it. Pick the
+integration function in the source of the question box. For a shared terminal see
+[kiosk.md](kiosk.md#help-at-the-terminal).
+
 ## Reading documents and checking them for dangerous goods
 
 The building block **Read document** lets people photograph a paper or choose a PDF. A model copies the
