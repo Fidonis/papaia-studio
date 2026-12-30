@@ -179,7 +179,7 @@ make suite-demo-down                  # stop it (add `-v` by hand to drop the vo
 The seed ([tests/e2e/suite/demo.seed.ts](../../tests/e2e/suite/demo.seed.ts)) pins the wiki's tool,
 enables the workflows `driver-orders`, `driver-order-done` and `delivery-note` for the
 group `purchasing`, and publishes `suite-approval`. It also sets a clearance level, with a second
-administrator's approval: the groups `purchasing` and `production` may see `personal` data. Without
+administrator's approval: every synthetic user, by their department group, may see `personal` data. Without
 it, everybody's clearance is derived from the catalog (`internal` here), and the gateway refuses to
 save a voice note, because the entry would be `personal` and its author could not read it back.
 Choose `vision-stub` as the model of a template.

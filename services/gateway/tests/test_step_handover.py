@@ -32,6 +32,7 @@ from test_postgres import database, pool  # noqa: F401 - shared fixtures
 from test_task_source import _auth
 
 from papaia_studio_core.channels import RUN_CALLER
+from papaia_studio_core.classes import DataClass
 from papaia_studio_gateway.store import AppStore, schema_name
 from papaia_studio_gateway.task_source import TaskSourceSurface
 
@@ -441,8 +442,38 @@ async def test_after_reading_the_notes_the_driver_still_confirms_the_next_order(
     rig.flow.view = APPROVED
     (state,) = await rig.handovers(first)
     assert state["notes"]
-    # The notes raised the frame to the target's ceiling, which the driver may read:
-    # the next confirmation is no row above their clearance.
+    # The notes raised the frame to the target's ceiling (``internal``), which the
+    # driver may read: the next confirmation is no row above their clearance.
     done = await rig.confirm(second)
     assert done["count"] == 1
     assert done["handovers"][0]["status"] == "started"
+
+
+@pytest.mark.parametrize("ceiling", [None, "personal"])
+async def test_a_run_above_the_drivers_clearance_is_not_read_and_does_not_lock_them_out(
+    rig: Rig, ceiling: str | None
+) -> None:
+    """Drivers at ``internal``, a target whose runs may say more: loading the list
+    must not lift the frame above the driver, or every next confirmation would be
+    a row they could not read back (ADR-0104)."""
+    target = rig.h.control_plane.bundle["egress_targets"][0]
+    if ceiling is None:
+        target.pop("max_class", None)
+    else:
+        target["max_class"] = ceiling
+    rig.h.control_plane.bundle["clearances"] = [{"groups": ["dispatch"], "max_class": "personal"}]
+    rig.h.reload_bundle()
+    first = await rig.order("Muster GmbH")
+    second = await rig.order("Beispiel AG")
+    await rig.give(first, "u-ben")
+    await rig.give(second, "u-ben")
+    await rig.h.login(DRIVER_B)
+    assert (await rig.confirm(first))["handovers"][0]["status"] == "started"
+    rig.flow.view = APPROVED
+    (state,) = await rig.handovers(first)
+    # Even the state of such a run counts as ``personal`` (the class of a Flow step):
+    # it is not read, and the step says "handed over" as for anybody else.
+    assert state == {"step": "done_at", "mine": True, "at": state["at"], "status": "submitted"}
+    assert (await rig.h.label("u-ben")).data_class <= DataClass.INTERNAL
+    done = await rig.confirm(second)
+    assert done["count"] == 1

@@ -3928,7 +3928,7 @@ class RpcService:
             access=access,
         )
         await self._raise(call, label)
-        runs = await self._step_runs(
+        runs, unread = await self._step_runs(
             call, (mark for entry in found.values() for mark in entry.handovers.values())
         )
         names: dict[str, str] = {}
@@ -3975,7 +3975,7 @@ class RpcService:
                     if not entry.handovers
                     else {
                         "handovers": [
-                            _step_state(column, mark, me, call.now, runs)
+                            _step_state(column, mark, me, call.now, runs, unread=unread)
                             for column, mark in sorted(entry.handovers.items())
                         ]
                     }
@@ -3989,13 +3989,15 @@ class RpcService:
 
     async def _step_runs(
         self, call: _Call, marks: Iterable[FlowMark]
-    ) -> dict[tuple[str, str], FlowRun]:
+    ) -> tuple[dict[tuple[str, str], FlowRun], frozenset[str]]:
         """What Flow says now about the runs of the person's own confirmations (ADR-0113).
 
         Read as the person, per start target, as for the runs of a form
         (``flow.entries``). Runs of other people are never read: Flow decides
         who may see a run, and Studio keeps no copy of its state. Without Flow
-        the list still shows; the state of the run is then unknown.
+        the list still shows; the state of the run is then unknown. The second
+        part names the targets whose runs are above the person's clearance and
+        were not read.
         """
         me = call.principal.sub
         own: dict[str, list[FlowRunRecord]] = {}
@@ -4005,21 +4007,35 @@ class RpcService:
                     FlowRunRecord(run_id=mark.run_id, started_at=mark.at)
                 )
         runs: dict[tuple[str, str], FlowRun] = {}
+        unread: set[str] = set()
         preset = call.bundle.parsed_preset().egress_max_class
+
+        def readable(label: Label) -> bool:
+            return label.check_reader(call.clearance, call.principal.groups) is None
+
         for name, records in sorted(own.items()):
             try:
                 target = await self._start_target(call, name)
+                # Loading the list must not lift the frame above the driver's own
+                # clearance: their next confirmation would be a row they could not
+                # read back. A state or notes above it are not read.
+                if not readable(_run_label(target, preset=preset)):
+                    call.notes.append("flow_states_above_clearance")
+                    unread.add(name)
+                    continue
                 states = await self._run_states(call, target, records[:_MAX_RUNS])
             except RpcError as exc:
                 if exc.code is ErrorCode.SESSION_EXPIRED:
                     raise
                 call.notes.append("flow_states_unavailable")
                 continue
+            if not readable(_run_label(target, noted=True, preset=preset)):
+                states = {run_id: replace(run, notes=()) for run_id, run in states.items()}
             if states:
                 noted = any(run.notes for run in states.values())
                 await self._raise(call, _run_label(target, noted=noted, preset=preset))
             runs.update({(name, run_id): run for run_id, run in states.items()})
-        return runs
+        return runs, frozenset(unread)
 
     async def _people(
         self,
@@ -6048,13 +6064,16 @@ def _step_state(
     me: str,
     now: datetime,
     runs: Mapping[tuple[str, str], FlowRun],
+    *,
+    unread: Collection[str] = (),
 ) -> dict[str, Any]:
     """The hand-over of one confirmation as the list of entries shows it (ADR-0113).
 
     Whose confirmation it is says only "you" or "somebody else", like the trail.
     The person who confirmed reads the state, the decision and the notes of
     their run as Flow gives them now, like the hand-over of a form; everybody
-    else reads "handed over" and no more.
+    else reads "handed over" and no more, and so does the person when the run
+    is above their clearance (``unread``).
     """
     item: dict[str, Any] = {"step": column, "mine": mark.by == me}
     if mark.state == "open":
@@ -6062,7 +6081,7 @@ def _step_state(
     item["at"] = mark.at.astimezone(UTC).isoformat()
     if mark.state == "sent":
         return item | _unclear(mark, now, mark.target)
-    if mark.by != me or mark.run_id is None:
+    if mark.by != me or mark.run_id is None or mark.target in unread:
         return item | {"status": "submitted"}
     run = runs.get((mark.target, mark.run_id))
     item |= {

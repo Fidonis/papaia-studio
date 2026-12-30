@@ -73,7 +73,10 @@ Option 2, option 2 and option 2.
   run it is. For the person who confirmed, a step Flow got is read back from Flow as that person, the way
   `flow.entries` reads the runs of a form: the state of the run now (`running`, `waiting`, `approved`,
   `rejected`, `completed`, `ended`, or `unknown` while Flow does not answer), its decision and its notes,
-  under the same label. Nobody else's run is read; for them the step stays `submitted`.
+  under the same label. Nobody else's run is read; for them the step stays `submitted`. Neither is a run whose
+  label is above the person's own clearance (a target without a ceiling counts as the class of a Flow step,
+  `personal`), and notes above it are left out: loading the list must not lift the frame above the driver, or
+  their next confirmation would be a row they could not read back, which ADR-0104 refuses.
 
 ### A run assigns an entry
 

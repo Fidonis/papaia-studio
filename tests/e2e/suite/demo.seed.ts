@@ -8,10 +8,10 @@
  * - The workflows the templates hand over to are enabled for apps: the examples
  *   of the guide that the stand-in for Flow offers under their own names.
  * - The app `suite-approval` that decides Flow's tasks is published.
- * - A clearance level lets the groups `purchasing` and `production` see `personal`
- *   data. Without one, the gateway derives everybody's clearance from the catalog
- *   (`internal` here), and the template "Voice notes", whose table and model are
- *   `personal`, refuses to save. Everybody else stays at `internal`, as before.
+ * - A clearance level lets every synthetic user see `personal` data: each of them is in
+ *   one of the department groups below (deploy/compose/keycloak). Without one, the
+ *   gateway derives everybody's clearance from the catalog (`internal` here), and the
+ *   template "Voice notes", whose table and model are `personal`, refuses to save.
  *
  * Not a test: `make suite-test` leaves this file out (it ends in `.seed.ts`).
  */
@@ -24,7 +24,10 @@ import { Api, putCatalog, REPO_ROOT, requireStack, signIn, USERS } from "../full
 import { enableWorkflow, stepApp } from "./suite.ts";
 
 /** The clearance level of the demo: who may see `personal` data in apps (ADR-0020, ADR-0104). */
-const CLEARANCE = { name: "demo-personal", spec: { groups: ["purchasing", "production"], max_class: "personal" } } as const;
+const CLEARANCE = {
+  name: "demo-personal",
+  spec: { groups: ["purchasing", "production", "sales", "finance", "hr", "it", "privacy-office", "works-council"], max_class: "personal" },
+} as const;
 
 /** The targets of the templates "Driver orders" and "Check a delivery note" (docs/guides/examples). */
 const WORKFLOWS = ["driver-orders", "driver-order-done", "delivery-note"];
@@ -67,7 +70,7 @@ test("the app that decides Flow's tasks is published", async ({ browser }) => {
   await stepApp(browser);
 });
 
-test("a clearance level lets the template users see personal data", async ({ browser }) => {
+test("a clearance level lets the demo users see personal data", async ({ browser }) => {
   requireStack();
   // Proposed by one administrator and approved by a second one, as every clearance level.
   const first = await signIn(browser, USERS.admin);
