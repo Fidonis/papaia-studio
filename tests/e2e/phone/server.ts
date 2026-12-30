@@ -13,11 +13,13 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { starterScreens } from "../../../packages/blocks/dist/index.js";
 import { createMockTransport, type MockTransport, parseMockFixtures } from "../../../packages/sdk/dist/mock/index.js";
 import { APP_HEADERS, SHELL_ORIGIN } from "../harness/config.ts";
 import { DRIVERS, HIDDEN, ORDERS, PHONE_APP_ORIGIN, PHONE_APP_PORT, PHONE_ORIGIN, PHONE_PORT, SESSION, STOCK } from "./config.ts";
 import { driverRows, labelScreens, orderRows, orderScreens } from "./screens.ts";
+
+/** The builder's templates, as the console ships them (loaded like the e2e suite does). */
+const { starterScreens } = (await import("@papaia-studio/blocks")) as unknown as { starterScreens: (kind: string, options: { locale: "de" | "en" }) => object };
 
 type Lang = "de" | "en";
 

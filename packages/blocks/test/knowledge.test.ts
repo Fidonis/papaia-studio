@@ -270,7 +270,7 @@ describe("a question nobody could answer (ADR-0115)", () => {
     const box = await ask("Wie buche ich eine Wägung?");
     expect(box.textContent).toContain("Auf diese Frage gibt es keine Antwort.");
     expect(fake.inserts).toEqual([]);
-    const pass = [...box.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Frage weitergeben");
+    const pass = [...box.querySelectorAll("button")].find((b) => b.textContent.trim() === "Frage weitergeben");
     if (pass === undefined) throw new Error("no button to pass the question on");
     pass.click();
     await flush();
@@ -291,7 +291,7 @@ describe("a question nobody could answer (ADR-0115)", () => {
     area.value = "something else";
     area.dispatchEvent(new Event("input", { bubbles: true }));
     await flush();
-    const pass = [...box.querySelectorAll("button")].find((b) => b.textContent?.includes("pass the question on"));
+    const pass = [...box.querySelectorAll("button")].find((b) => b.textContent.includes("pass the question on"));
     expect(pass?.className).toContain("pb-button-quiet");
     pass?.click();
     await flush();

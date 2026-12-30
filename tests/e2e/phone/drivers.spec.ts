@@ -26,7 +26,7 @@ async function openDrivers(page: Page, lang: Lang): Promise<FrameLocator> {
 async function problems(frame: FrameLocator): Promise<{ wide: string[]; small: string[]; tiny: string[]; scroll: boolean }> {
   return frame.locator("body").evaluate((body) => {
     const width = document.documentElement.clientWidth;
-    const name = (node: Element): string => `${node.tagName.toLowerCase()}[${node.getAttribute("type") ?? ""}].${[...node.classList].join(".")} "${(node.textContent ?? node.getAttribute("aria-label") ?? "").trim().slice(0, 30)}" in ${node.parentElement?.className ?? ""}`;
+    const name = (node: Element): string => `${node.tagName.toLowerCase()}[${node.getAttribute("type") ?? ""}].${[...node.classList].join(".")} "${(node.textContent || (node.getAttribute("aria-label") ?? "")).trim().slice(0, 30)}" in ${node.parentElement?.className ?? ""}`;
     const shown = (node: Element): boolean => {
       const box = node.getBoundingClientRect();
       const style = getComputedStyle(node);

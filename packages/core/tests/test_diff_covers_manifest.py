@@ -379,6 +379,9 @@ LOOKS = {
     "WorkflowBlock.label",
     "WorkflowBlock.successMessage",
     *(f"AskBlock.{f}" for f in ("label", "answerField", "citationsField")),
+    # Keeps only what the person typed; the right to write the table is a permission of the
+    # manifest, and the table's class is compared there (ADR-0115).
+    "AskBlock.unanswered",
     *(f"DocumentsBlock.{f}Field" for f in ("title", "text", "date", "link")),
     "DocumentsBlock.pageSize",
     # The right to write a table is a permission of the manifest.

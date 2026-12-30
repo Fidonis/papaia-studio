@@ -797,7 +797,9 @@ class _Checker:
             self.add("unknown_column", where, f"Table {table!r} has no column {name!r}.")
         elif column["type"] not in {"text", "longtext"}:
             # Steps of an assignment are times, so a question never fills one.
-            self.add("question_column_type", where, f"A question needs a text column, not {name!r}.")
+            self.add(
+                "question_column_type", where, f"A question needs a text column, not {name!r}."
+            )
 
     def block_workflow(self, block: Mapping[str, Any], path: list[Any]) -> None:
         for index, field in enumerate(block.get("fields") or []):

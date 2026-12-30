@@ -130,7 +130,7 @@ async def test_the_manifest_is_its_address_written_out(harness: Harness) -> None
         {"name": ""},
         {"name": " Aufträge"},
         {"name": "Auf\nträge"},
-        {"name": "Auf‮träge"},
+        {"name": "Auf\u202eträge"},
         {"name": "x" * 121},
         {"icon": "eye"},
         {"color": "gold"},
