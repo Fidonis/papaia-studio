@@ -259,6 +259,18 @@ const DOCUMENT_REASONS: Readonly<Record<string, MessageKey>> = {
   "gateway.document_too_large": "document.too_large",
 };
 
+/** Why a file or an entry was not stored, by the gateway's reason (ADR-0117, ADR-0118). */
+const STORAGE_REASONS: Readonly<Record<string, MessageKey>> = {
+  "gateway.storage_quota_exceeded": "error.storage_full",
+  "gateway.file_type_refused": "error.file_type",
+  "gateway.file_unsafe": "error.file_unsafe",
+  "gateway.file_too_large": "error.file_too_large",
+  "gateway.file_infected": "error.file_infected",
+  "gateway.file_scanner_required": "error.file_scanner",
+  "gateway.file_scanner_unavailable": "error.file_scanner",
+  "gateway.file_not_ready": "error.file_not_ready",
+};
+
 /** Plain-language message for an error thrown by the SDK (or anything else). */
 export function errorKey(error: unknown, fallback: MessageKey): MessageKey {
   const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
@@ -269,7 +281,7 @@ export function errorKey(error: unknown, fallback: MessageKey): MessageKey {
   if (messageKey === "gateway.platform_update") return "error.update";
   // The entry would be above the person's own clearance: nothing was saved (ADR-0104).
   if (messageKey === "gateway.ifc_store_above_clearance") return "error.above_clearance";
-  const reason = typeof messageKey === "string" ? (FLOW_REASONS[messageKey] ?? DOCUMENT_REASONS[messageKey]) : undefined;
+  const reason = typeof messageKey === "string" ? (FLOW_REASONS[messageKey] ?? DOCUMENT_REASONS[messageKey] ?? STORAGE_REASONS[messageKey]) : undefined;
   if (reason !== undefined) return reason;
   switch (code) {
     case "killed":
