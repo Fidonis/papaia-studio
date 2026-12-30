@@ -951,6 +951,12 @@ class _Checker:
                     "route_twice", [*where, "name"], f"The route {route['name']!r} is there twice."
                 )
             names.add(name)
+            if not route["limits"]:
+                self.add(
+                    "route_empty",
+                    [*where, "limits"],
+                    f"The route {route['name']!r} has no limits and would take everything.",
+                )
             seen: set[str] = set()
             for number, limit in enumerate(route["limits"]):
                 self.route_limit(

@@ -1,5 +1,5 @@
 {
-  "description": "Acceptance routes that cannot be compared: a text field, no bound, a route twice, units nobody reads or that differ, a field twice, wrong result columns, and routes next to limits.",
+  "description": "Acceptance routes that cannot be compared: a text field, no bound, a route twice, units nobody reads or that differ, a field twice, a route without limits, wrong result columns, and routes next to limits.",
   "screens": {
     "version": 1,
     "tables": [
@@ -133,6 +133,11 @@
                       "unit": "mg/kg"
                     }
                   ]
+                },
+                {
+                  "name": "Anything",
+                  "tone": "warn",
+                  "limits": []
                 }
               ],
               "resultColumn": "result",
@@ -216,6 +221,10 @@
     {
       "code": "route_field",
       "path": "/screens/0/blocks/0/routes/routes/2/limits/2/field"
+    },
+    {
+      "code": "route_empty",
+      "path": "/screens/0/blocks/0/routes/routes/3/limits"
     },
     {
       "code": "document_result_options",

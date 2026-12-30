@@ -10,7 +10,7 @@ import { EditorContext } from "../../src/features/builder/simple/context";
 import { chooseStarter } from "../../src/features/builder/simple/infer";
 import { BlockInspector } from "../../src/features/builder/simple/Inspector";
 import { derivedSpec } from "../../src/features/builder/simple/manifestSync";
-import { addBlock, addColumn, type Block, type DefaultTexts, type DocumentBlock, findBlock, findTable, fromRuntime, imageModel, removeBlock, type Screens, toRuntime, usages } from "../../src/features/builder/simple/model";
+import { addBlock, addColumn, type Block, type DefaultTexts, type DocumentBlock, findBlock, findTable, fromRuntime, imageModel, removeBlock, type Screens, toRuntime, updateBlock, usages, withFields } from "../../src/features/builder/simple/model";
 import { axe, renderWithProviders } from "../utils";
 
 const allowed = { allowed: true, reason_code: "ok", required_level: "Q1", tier: "G" } as const;
@@ -162,6 +162,8 @@ describe("document block in the builder", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add route" }));
     expect(block().routes?.routes).toEqual([{ name: "Route 1", tone: "good", limits: [{ field: "lead", max: 0 }] }]);
     valid();
+    // The last limit of a route stays: without one the route would take everything.
+    expect(screen.getByRole("button", { name: "Remove the limit of “Lead”" })).toBeDisabled();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: /Unit of “Lead” is in the field/u }), "Unit");
     const unit = screen.getByRole("textbox", { name: /Unit of the limits for “Lead”/u });
     await userEvent.clear(unit);
@@ -203,6 +205,17 @@ describe("document block in the builder", () => {
     await flip("Acceptance routes");
     expect(block().routes).toBeUndefined();
     valid();
+  });
+
+  it("names a route left without limits as a problem instead of letting it take everything", () => {
+    const lab: Screens = { ...START, tables: [{ name: "notes", label: "Notes", columns: [{ name: "lead", label: "Lead", type: "decimal" }, { name: "ph", label: "pH", type: "decimal" }] }] };
+    const { screens, id = "" } = addBlock(lab, "main", "document", TEXTS);
+    const block = findBlock(screens, id)?.block as DocumentBlock;
+    const routed: DocumentBlock = { ...block, routes: { routes: [{ name: "Recycling", tone: "good", limits: [{ field: "ph", min: 6, max: 12 }] }] } };
+    expect(errorsOf(updateBlock(screens, routed))).toEqual([]);
+    const without = { ...routed, ...withFields(routed, [{ column: "lead" }]) };
+    expect(without.routes?.routes[0]?.limits).toEqual([]);
+    expect(errorsOf(updateBlock(screens, without))).toEqual([expect.objectContaining({ path: "/screens/0/blocks/0/routes/routes/0/limits" })]);
   });
 
   it("opens the acceptance template with routes that the builder can show", () => {

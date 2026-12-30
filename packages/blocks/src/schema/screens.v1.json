@@ -1876,7 +1876,7 @@
               },
               "limits": {
                 "type": "array",
-                "minItems": 1,
+                "minItems": 0,
                 "maxItems": 56,
                 "items": {
                   "type": "object",
@@ -1905,7 +1905,8 @@
                   "required": [
                     "field"
                   ]
-                }
+                },
+                "description": "A route without limits would take everything; the validators refuse it."
               }
             },
             "required": [

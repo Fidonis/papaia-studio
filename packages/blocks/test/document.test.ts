@@ -778,6 +778,72 @@ describe("acceptance routes (ADR-0112)", () => {
     expect(typeof saved["reasons"] === "string" ? saved["reasons"].split("\n") : saved["reasons"]).toEqual(["Recycling not possible: Lead 150 mg/kg above 100 mg/kg", "Backfilling: every limit holds.", "Values that decide: Lead 150 mg/kg, limit at most 200 mg/kg"]);
   });
 
+  it("reads a report of forty parameters with shared unit fields", async () => {
+    const numbers = Array.from({ length: 40 }, (_, i) => `p${String(i + 1)}`);
+    const unitOf = (i: number): string | undefined => (i < 30 ? "unit_solid" : i < 38 ? "unit_eluate" : i === 38 ? "unit_cond" : undefined);
+    const units: Record<string, string> = { unit_solid: "mg/kg", unit_eluate: "µg/l", unit_cond: "µS/cm" };
+    const header = ["report_no", "sample", "material", "laboratory", "sampled_on"];
+    const limitsOf = (max: number) => numbers.map((field, i) => {
+      const holder = unitOf(i);
+      return holder === undefined ? { field, min: 5, max: 13 } : { field, max, unit: units[holder] ?? "" };
+    });
+    const long: ScreensV1 = {
+      version: 1,
+      tables: [
+        {
+          name: "reports",
+          columns: [
+            ...header.map((name) => ({ name, type: name === "sampled_on" ? ("date" as const) : ("text" as const) })),
+            ...numbers.map((name, i) => ({ name, label: `Parameter ${String(i + 1)}`, type: "decimal" as const })),
+            ...Object.keys(units).map((name) => ({ name, label: name, type: "text" as const })),
+            { name: "result", type: "choice", options: ["good", "warn", "bad", "undecided"] },
+            { name: "route", type: "text" },
+            { name: "reasons", type: "longtext" },
+            { name: "full_text", type: "longtext" },
+            { name: "page", type: "photo" },
+          ],
+        },
+      ],
+      screens: [
+        {
+          id: "main",
+          title: "Reports",
+          blocks: [
+            {
+              id: "report",
+              type: "document",
+              model: "vision",
+              table: "reports",
+              fields: [...header.map((column) => ({ column })), ...numbers.map((column, i) => ({ column, ...(unitOf(i) === undefined ? {} : { unitColumn: unitOf(i) }) })), ...Object.keys(units).map((column) => ({ column }))],
+              pageColumn: "page",
+              textColumn: "full_text",
+              routes: { routes: [{ name: "First", tone: "good", limits: limitsOf(10) }, { name: "Second", tone: "warn", limits: limitsOf(100) }], resultColumn: "result", routeColumn: "route", reasonColumn: "reasons" },
+            },
+          ],
+        },
+      ],
+    };
+    expect(validateScreens(long)).toMatchObject({ ok: true });
+    const fields: DocumentReading["fields"] = {
+      ...Object.fromEntries(header.map((name) => [name, { status: "read" as const, value: name === "sampled_on" ? "2026-12-01" : "X", inText: true }])),
+      ...Object.fromEntries(numbers.map((name, i) => [name, { status: "read" as const, value: i === 6 ? 50 : i === 39 ? 8 : 5, inText: true }])),
+      ...Object.fromEntries(Object.entries(units).map(([name, unit]) => [name, { status: "read" as const, value: unit, inText: name !== "unit_solid" }])),
+    };
+    const fakes = fakeClient({ reading: { ...LAB, pages: ["synthetic report of forty values"], fields } });
+    handle = renderApp(root, long, { client: fakes.client, locale: "en" });
+    await click("Read document");
+    expect(fakes.read.mock.calls[0]?.[0].fields).toHaveLength(48);
+    // The shared unit of thirty values is not confirmed: no route, not even the one parameter 7 would rule out.
+    expect(title()).toBe("Acceptance routes: not decidable");
+    expect(panel()).toContain("First cannot be decided yet.");
+    expect(panel()).toContain("Value not confirmed yet: Parameter 7 at most 10 mg/kg");
+    await click("Value is right");
+    expect(title()).toBe("Acceptance routes: Second");
+    expect(panel()).toContain("First not possible: Parameter 7 50 mg/kg above 10 mg/kg");
+    await submit();
+    expect(fakes.insert.mock.calls[0]?.[1]).toMatchObject({ result: "warn", route: "Second", p7: 50, unit_solid: "mg/kg" });
+  });
+
   it("stores no route and an open result while a value is missing", async () => {
     const fakes = fakeClient({ reading: { ...LAB, fields: { ...LAB.fields, ph: { status: "not_read", value: null, inText: null } } } });
     handle = renderApp(root, ROUTED, { client: fakes.client, locale: "de" });

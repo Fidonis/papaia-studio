@@ -570,6 +570,7 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       const name = route.name.trim().toLowerCase();
       if (names.has(name)) add(`${rpath}/name`, `the route "${route.name}" is there twice`);
       names.add(name);
+      if (route.limits.length === 0) add(`${rpath}/limits`, `the route "${route.name}" has no limits and would take everything`);
       const seen = new Set<string>();
       route.limits.forEach((limit, l) => {
         const lpath = `${rpath}/limits/${String(l)}`;

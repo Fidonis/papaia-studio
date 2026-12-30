@@ -85,7 +85,8 @@ function LimitRow({ block, route, limit, numbers, onChange, onRemove }: {
       <NumberText id={fieldId(block.id, "routes", route, limit.field, "max")} label={t("simple.document.routeMax")} value={limit.max} onCommit={(max) => { onChange(compact({ ...limit, max })); }} />
       <NumberText id={fieldId(block.id, "routes", route, limit.field, "min")} label={t("simple.document.routeMin")} value={limit.min} onCommit={(min) => { onChange(compact({ ...limit, min })); }} />
       {limit.unit === undefined ? null : <p className="meta">{t("simple.document.routeUnit", { unit: limit.unit })}</p>}
-      <IconButton icon="trash-2" size="sm" label={t("simple.document.routeLimitRemove", { field: label })} onClick={onRemove} />
+      {/* A route without limits would take everything: the last one stays. */}
+      <IconButton icon="trash-2" size="sm" label={t("simple.document.routeLimitRemove", { field: label })} disabled={taken.size <= 1} onClick={onRemove} />
     </li>
   );
 }
