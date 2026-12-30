@@ -145,6 +145,15 @@ spec:
             - name: PAPAIA_STUDIO_SPEECH_TIMEOUT
               value: {{ .Values.speech.timeoutSeconds | quote }}
             {{- end }}
+            # Files people pick in apps (ADR-0117)
+            - name: PAPAIA_STUDIO_FILE_MAX_BYTES
+              value: {{ .Values.files.maxBytes | int64 | quote }}
+            {{- if .Values.files.clamavUrl }}
+            - name: PAPAIA_STUDIO_CLAMAV_URL
+              value: {{ .Values.files.clamavUrl | quote }}
+            - name: PAPAIA_STUDIO_CLAMAV_TIMEOUT
+              value: {{ .Values.files.clamavTimeoutSeconds | quote }}
+            {{- end }}
             # Reading documents (ADR-0103)
             - name: PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS
               value: {{ .Values.documents.maxTokens | int64 | quote }}
