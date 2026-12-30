@@ -9,11 +9,13 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import quote
 
+import httpx
 import pytest
 from gateway_testkit import (
     PUBLIC_URL,
     RELEASE_ID,
     SLUG,
+    TENANT,
     FakeControlPlane,
     Harness,
     build_harness,
@@ -28,7 +30,7 @@ from papaia_studio_gateway.attachments import (
     MemoryAttachmentStore,
     new_attachment_id,
 )
-from papaia_studio_gateway.file_safety import FileSettings
+from papaia_studio_gateway.controlplane import ControlPlaneClient, ControlPlaneError
 from papaia_studio_gateway.ifc import Label
 from papaia_studio_gateway.scanner import ScannerError, ScanResult
 from papaia_studio_gateway.web import CSRF_HEADER
@@ -343,3 +345,40 @@ async def test_files_are_deleted_by_kind_and_app_only() -> None:
         await store.put(record)
     gone = await store.delete_ids("t", "a", [file_.id, photo.id, other.id], "file")
     assert gone == 1 and set(store.rows) == {photo.id, other.id}
+
+
+# ------------------------------------------------------------ report to the control plane
+
+
+async def test_the_gateway_reports_its_file_settings_for_the_security_sheet(files: Harness) -> None:
+    files.gateway.rpc._scanner = FakeScanner()  # noqa: SLF001 - test hook
+    _set_files(files, require_scanner=True)
+    await files.gateway.state.bundle(TENANT)
+    await files.gateway.report_file_safety()
+    ((tenant, report),) = files.control_plane.file_safety_reports
+    assert tenant == TENANT
+    assert report == {
+        "max_bytes": files.gateway.rpc.settings.files.max_bytes,
+        "kinds": ["pdf", "image", "text", "office"],
+        "scanner": "clamav",
+        "scanner_required": True,
+    }
+
+
+async def test_an_older_control_plane_without_the_route_is_no_error() -> None:
+    seen: list[str] = []
+    status = {"code": 404}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.path)
+        return httpx.Response(status["code"])
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://cp")
+    client = ControlPlaneClient(http, internal_secret="internal-secret")
+    report = {"max_bytes": 1024, "kinds": ["pdf"], "scanner": None, "scanner_required": False}
+    await client.report_file_safety("acme", report)
+    assert seen == ["/internal/v1/tenants/acme/file-safety"]
+    status["code"] = 500
+    with pytest.raises(ControlPlaneError):
+        await client.report_file_safety("acme", report)
+    await http.aclose()

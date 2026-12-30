@@ -15,7 +15,7 @@ from collections.abc import AsyncIterator, Callable
 from typing import Any
 
 import pytest
-from PIL import Image, features
+from PIL import Image
 
 from papaia_studio_gateway import file_safety
 from papaia_studio_gateway.file_safety import (
@@ -177,7 +177,6 @@ def test_the_orientation_is_applied_before_exif_goes() -> None:
     assert (checked.width, checked.height) == (20, 40)
 
 
-@pytest.mark.skipif(not features.check("webp"), reason="Pillow without WebP")
 def test_webp_is_encoded_again() -> None:
     checked = check_file(picture("WEBP", exif=exif_with_gps()))
     assert checked.mime == "image/webp" and b"SecretCam" not in checked.data
@@ -363,7 +362,8 @@ def test_an_outside_hyperlink_is_fine() -> None:
         # A DDE field and a DDE formula.
         {
             "word/document.xml": DOCUMENT.replace(
-                "<w:t>Hallo</w:t>", '<w:instrText xml:space="preserve">DDEAUTO c:\\\\cmd</w:instrText>'
+                "<w:t>Hallo</w:t>",
+                '<w:instrText xml:space="preserve">DDEAUTO c:\\\\cmd</w:instrText>',
             )
         },
         {"xl/worksheets/sheet1.xml": "<sheetData><c><f>cmd|' /c calc'!A0</f></c></sheetData>"},
@@ -414,7 +414,7 @@ def test_zip_bombs_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     # 20 MiB of zeros pack into a few kilobytes: far beyond the ratio budget.
     refused(office({"word/media/zeros.bin": b"\0" * (20 * 1024 * 1024)}), "file_unsafe")
     monkeypatch.setattr(file_safety, "MAX_ZIP_ENTRIES", 5)
-    many = {f"word/part{i}.xml": "<x/>" for i in range(10)}
+    many: dict[str, str | bytes] = {f"word/part{i}.xml": "<x/>" for i in range(10)}
     assert "too many" in refused(office(many), "file_unsafe").detail
 
 
@@ -423,7 +423,9 @@ def test_archives_that_are_not_office_documents_are_refused() -> None:
     with zipfile.ZipFile(out, "w") as archive:
         archive.writestr("readme.txt", "hello")
     refused(out.getvalue(), "file_type_refused")
-    both = content_types(DOCX_MAIN, extra=f'<Override PartName="/xl/w.xml" ContentType="{XLSX_MAIN}"/>')
+    both = content_types(
+        DOCX_MAIN, extra=f'<Override PartName="/xl/w.xml" ContentType="{XLSX_MAIN}"/>'
+    )
     refused(office({"[Content_Types].xml": both}), "file_type_refused")
     refused(b"PK\x03\x04broken", "file_type_refused")
 

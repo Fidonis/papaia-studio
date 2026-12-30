@@ -687,7 +687,6 @@ class Gateway:
             except Exception:
                 _LOG.exception("background task failed", extra={"task": name})
 
-    @asynccontextmanager
     def file_safety(self) -> dict[str, Any]:
         """How picked files are handled, for the app's security sheet (ADR-0117)."""
         files = self.rpc.settings.files
@@ -709,6 +708,7 @@ class Gateway:
                 _LOG.warning("file safety report failed")
                 return
 
+    @asynccontextmanager
     async def lifespan(self, _: FastAPI) -> AsyncIterator[None]:  # noqa: PLR0912, PLR0915 - job table
         """Start pollers and housekeeping; stop and close everything on shutdown."""
         tasks: list[asyncio.Task[None]] = []

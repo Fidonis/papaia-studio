@@ -68,12 +68,12 @@ All calls return promises and reject with an error that has `code` (`undeclared`
   iterator with `final()`. Needs `{kind: llm, models: [...]}`.
 - `studio.media.capturePhoto()` -> `{attachmentId, width, height, bytes, mime}`;
   `studio.media.read(attachmentId)` -> `Blob`. Needs `{kind: media, capture: [photo], class}`.
-- `studio.files.pick()` -> `{attachmentId, name, bytes, mime, status}` (error `media_cancelled` when the
-  person cancels): the shell lets the person choose a file, the platform checks its content (PDF without
-  scripts, PNG/JPEG/WebP saved again, text/CSV, DOCX/XLSX/PPTX without macros) and may scan it.
-  `status` is `pending` while a scanner reads it, then `clean`. Store `attachmentId` in an
-  `attachment` column. `studio.files.info(id)` -> the same fields; `studio.files.open(id)` -> the
-  shell downloads the file. Never render a file in the app. Needs
+- `studio.files.pick()` -> `{attachmentId, name, bytes, mime, status}` (error `media_cancelled`
+  when the person cancels): the shell lets the person choose a file, the platform checks its
+  content (PDF without scripts, PNG/JPEG/WebP saved again, text/CSV, DOCX/XLSX/PPTX without
+  macros) and may scan it. `status` is `pending` while a scanner reads it, then `clean`. Store
+  `attachmentId` in an `attachment` column. `studio.files.info(id)` -> the same fields;
+  `studio.files.open(id)` -> the shell downloads the file. Never render a file in the app. Needs
   `{kind: media, capture: [file], class}`. Errors: `invalid_params` (`file_type_refused`,
   `file_unsafe`, `file_infected`), `payload_too_large`, `unavailable` (no scanner).
 - `studio.media.listen({language?, maxSeconds?})` -> `{text, language}`: the shell records after

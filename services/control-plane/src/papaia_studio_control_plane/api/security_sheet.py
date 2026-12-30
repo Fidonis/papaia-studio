@@ -227,7 +227,7 @@ async def _files(session: SessionDep, tenant: str, manifest: Manifest) -> SheetF
         return None
     report = await session.get(FileSafetyReport, tenant)
     return SheetFilesOut(
-        data_class=max(classes).value,  # type: ignore[arg-type]
+        data_class=max(classes).value,
         kinds=[] if report is None else [str(k) for k in report.kinds],
         max_bytes=None if report is None else report.max_bytes,
         scanner="unknown" if report is None else ("on" if report.scanner else "off"),
