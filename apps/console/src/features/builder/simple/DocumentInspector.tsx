@@ -127,7 +127,7 @@ export function DocumentInspector({ block }: { readonly block: DocumentBlock }):
   const id = useId();
   const own = ownColumns(block);
   const checked = (kind: DocumentCheckKind): boolean => block.checks?.some((c) => c.kind === kind) === true;
-  const readable = (findTable(screens, block.table)?.columns ?? []).filter((c) => c.type !== "photo" && !own.has(c.name));
+  const readable = (findTable(screens, block.table)?.columns ?? []).filter((c) => c.type !== "photo" && c.type !== "file" && !own.has(c.name));
   const step = (field: string, fn: Parameters<typeof change>[1]): void => {
     change(t("simple.history.changedField", { name: t("simple.blocks.document"), field }), fn);
   };
@@ -151,9 +151,9 @@ export function DocumentInspector({ block }: { readonly block: DocumentBlock }):
         label={t("simple.inspector.saveInto")}
         hint={t("simple.document.saveIntoHint")}
         value={block.table}
-        options={tables(screens).filter((table) => table.columns.some((c) => c.type !== "photo")).map((table) => ({ value: table.name, label: table.label ?? table.name }))}
+        options={tables(screens).filter((table) => table.columns.some((c) => c.type !== "photo" && c.type !== "file")).map((table) => ({ value: table.name, label: table.label ?? table.name }))}
         onChange={(name) => {
-          const columns = (findTable(screens, name)?.columns ?? []).filter((c) => c.type !== "photo").slice(0, MAX_DOCUMENT_FIELDS);
+          const columns = (findTable(screens, name)?.columns ?? []).filter((c) => c.type !== "photo" && c.type !== "file").slice(0, MAX_DOCUMENT_FIELDS);
           // The other columns belong to the table before; the switches below set them up again.
           patch(t("simple.inspector.saveInto"), { table: name, fields: columns.map((c) => ({ column: c.name })), pageColumn: undefined, morePageColumns: undefined, process: undefined, textColumn: undefined, checks: undefined, limits: undefined, routes: undefined });
         }}

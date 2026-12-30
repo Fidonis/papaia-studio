@@ -47,6 +47,8 @@ from papaia_studio_core.security_profile import (
 )
 from papaia_studio_core.tlsclient import ClientTls
 from papaia_studio_gateway.claims import BASE_ROLES
+from papaia_studio_gateway.file_safety import DEFAULT_MAX_FILE_BYTES, MAX_FILE_BYTES
+from papaia_studio_gateway.scanner import parse_address
 
 __all__ = ["MAX_RELEASE_CACHE_SECONDS", "ConfigError", "Settings", "load_settings"]
 
@@ -202,6 +204,13 @@ class Settings(BaseModel):
     #: pages) in tokens and longest reading in seconds. The shell waits 130 s.
     document_max_tokens: Annotated[int, Field(ge=1_024, le=131_072)] = 8_192
     document_timeout: Annotated[float, Field(gt=0, le=125)] = 120.0
+    #: Files picked in the shell (ADR-0117): largest file in bytes (1 KiB to 64 MiB).
+    file_max_bytes: Annotated[int, Field(ge=1024, le=MAX_FILE_BYTES)] = DEFAULT_MAX_FILE_BYTES
+    #: ClamAV ``clamd`` that scans every picked file (``host:port`` or
+    #: ``tcp://host:port``). Unset: no scan; ``kritis`` then takes no files.
+    clamav_url: Annotated[str, Field(max_length=300)] | None = None
+    #: Longest scan of one file, in seconds.
+    clamav_timeout: Annotated[float, Field(gt=0, le=300)] = 60.0
     #: TLS towards the language-model backends and the builder model
     #: (ADR-0068): a private CA bundle, a client certificate with key, and the
     #: lowest TLS version (``kritis`` always uses 1.3).
@@ -705,6 +714,14 @@ class Settings(BaseModel):
         if any(has_exchange_prefix(scope) for scope in value.split()):
             raise ValueError("oidc_scopes must not request an aud-* scope")
         return value
+
+    @field_validator("clamav_url")
+    @classmethod
+    def _clamav_address(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        parse_address(value)  # raises ValueError with the expected form
+        return value.strip()
 
     @field_validator("oidc_backchannel_origin")
     @classmethod

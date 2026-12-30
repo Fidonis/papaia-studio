@@ -17,14 +17,16 @@ A block app is described by one file whose format is the JSON Schema
   - workflow and requests blocks, forms and documents with a process -> one
     ``{kind: egress, channel: flow, targets}``;
   - every table -> ``spec.store.tables`` with the type mapping
-    ``choice``/``longtext`` -> ``text``, ``photo`` -> ``attachment``; a
+    ``choice``/``longtext`` -> ``text``, ``photo`` and ``file`` -> ``attachment``; a
     personal column raises the table class to at least ``personal``; a
     declaration ``notPersonal`` of a column or table that holds no personal
     data goes on as ``not_personal`` (ADR-0061); all tables -> one
     ``{kind: store, tables}`` permission;
   - a table block with ``export: true`` -> ``{kind: export, formats: [csv]}``;
   - a photo column shown in a form or a list of entries -> ``{kind: media,
-    capture: [photo], class}`` with the highest class of those tables;
+    capture: [photo], class}`` with the highest class of those tables; a file
+    column likewise -> ``{kind: media, capture: [file], class}``, an entry of
+    its own after the photo one (ADR-0117);
   - a form with ``offline: true`` -> its table in ``spec.offline`` (new entries
     may wait on a device);
   - a document block -> the photo entry like a photo column and, last,
@@ -90,6 +92,7 @@ _COLUMN_TYPES: Final[dict[str, str]] = {
     "date": "date",
     "datetime": "datetime",
     "photo": "attachment",
+    "file": "attachment",
 }
 #: Columns a checklist table needs (``note`` only when notes are on).
 _CHECKLIST_COLUMNS: Final[dict[str, frozenset[str]]] = {
@@ -134,7 +137,13 @@ _DISPLAY_OPTIONS: Final[dict[str, tuple[str, ...]]] = {
     "documents": ("searchArg",),
 }
 #: Form columns a spoken text cannot fill.
-_NOT_SPOKEN: Final = frozenset({"photo", "boolean"})
+_NOT_SPOKEN: Final = frozenset({"photo", "file", "boolean"})
+# Columns a document cannot fill, with the reason (ADR-0103, ADR-0117).
+_NOT_READ: Final = {
+    "photo": "A photo cannot be read from a document; name {name!r} in pageColumn "
+    "to keep the first page.",
+    "file": "A file cannot be read from a document; {name!r} is a file column.",
+}
 #: Kinds of a value format that take no unit, and those that take no decimals (ADR-0097).
 _FORMATS_WITHOUT_UNIT: Final = frozenset({"percent", "text"})
 _FORMATS_WITHOUT_DECIMALS: Final = frozenset({"integer", "text"})
@@ -653,6 +662,8 @@ class _Checker:
                 self.add("unknown_column", where, f"Table {table!r} has no column {name!r}.")
             elif found["type"] == "photo":
                 self.add("file_column", where, "A photo cannot go into an import file.")
+            elif found["type"] == "file":
+                self.add("file_column", where, "A file cannot go into an import file.")
 
         for index, condition in enumerate(file.get("only") or []):
             column(condition["column"], [*path, "only", index, "column"])
@@ -746,6 +757,12 @@ class _Checker:
                     "process_photo",
                     [*where, "column"],
                     "A photo cannot be handed over to a process; use the link to the entry.",
+                )
+            elif column["type"] == "file":
+                self.add(
+                    "process_file",
+                    [*where, "column"],
+                    "A file cannot be handed over to a process; use the link to the entry.",
                 )
         if process.get("link") in names:
             self.add(
@@ -1166,13 +1183,9 @@ class _Checker:
             taken.add(name)
             if name not in columns:
                 self.add("unknown_column", where, f"Table {table!r} has no column {name!r}.")
-            elif columns[name]["type"] == "photo":
-                self.add(
-                    "document_field_photo",
-                    where,
-                    f"A photo cannot be read from a document; name {name!r} in pageColumn "
-                    "to keep the first page.",
-                )
+            elif columns[name]["type"] in _NOT_READ:
+                kind = str(columns[name]["type"])
+                self.add(f"document_field_{kind}", where, _NOT_READ[kind].format(name=name))
             self.document_unit(block, columns, index, path)
         self.document_lookups(block, table, taken, path)
         for key, kind in (("pageColumn", "photo"), ("textColumn", "longtext")):
@@ -1708,6 +1721,29 @@ def _fact(value: Mapping[str, Any]) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+def _file_class(
+    document: Mapping[str, Any], tables: Mapping[str, Mapping[str, Any]]
+) -> DataClass | None:
+    """The highest class of the tables whose files a form takes or a list shows (ADR-0117)."""
+    classes: list[DataClass] = []
+    for block in _blocks(document):
+        if (
+            block.get("type") not in {"form", "requests", "assignments"}
+            or block.get("table") not in tables
+        ):
+            continue
+        table = tables[str(block["table"])]
+        files = {str(c["name"]) for c in table["columns"] if c["type"] == "file"}
+        if block["type"] == "form":
+            shown = {str(f["column"]) for f in block.get("fields") or []}
+        else:
+            # A list of entries without ``columns`` shows them all.
+            shown = {str(c) for c in block.get("columns") or files}
+        if files & shown:
+            classes.append(_table_class(table))
+    return max(classes, default=None)
+
+
 def _photo_class(
     document: Mapping[str, Any], tables: Mapping[str, Mapping[str, Any]]
 ) -> DataClass | None:
@@ -1756,7 +1792,7 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
     """``{"permissions": [...], "store": {"tables": [...]}}`` derived from a valid document.
 
     Order is fixed (views by name, tools by connector, flow targets, then store,
-    export, photo, speech, models of documents) so that the same screens always yield
+    export, photo, file, speech, models of documents) so that the same screens always yield
     byte-identical manifests.
     """
     sources: Mapping[str, Any] = document.get("sources") or {}
@@ -1788,6 +1824,10 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
     photo_class = _photo_class(document, by_name)
     if photo_class is not None:
         permissions.append({"kind": "media", "capture": ["photo"], "class": photo_class.value})
+    file_class = _file_class(document, by_name)
+    if file_class is not None:
+        # An entry of its own: photos and files can differ in class.
+        permissions.append({"kind": "media", "capture": ["file"], "class": file_class.value})
     voice = document.get("voice")
     if isinstance(voice, Mapping):
         # An entry of its own: photos and spoken words can differ in class.

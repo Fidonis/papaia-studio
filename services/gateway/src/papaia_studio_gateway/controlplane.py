@@ -29,7 +29,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
@@ -1368,6 +1368,25 @@ class ControlPlaneClient:
             raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
         if response.status_code != 200:  # noqa: PLR2004
             raise ControlPlaneError(f"control plane answered {response.status_code} for usage")
+
+    async def report_file_safety(self, tenant: str, report: Mapping[str, Any]) -> None:
+        """How picked files are handled (``PUT /internal/v1/tenants/{t}/file-safety``, ADR-0117).
+
+        An older control plane without the route answers 404; that is no error
+        here, its security sheet just does not name the settings.
+        """
+        try:
+            response = await self._http.put(
+                f"/internal/v1/tenants/{quote(tenant, safe='')}/file-safety",
+                json=dict(report),
+                headers=self._request_headers(),
+            )
+        except httpx.HTTPError as exc:
+            raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
+        if response.status_code not in {204, 404}:
+            raise ControlPlaneError(
+                f"control plane answered {response.status_code} for file safety"
+            )
 
     async def revocations(self, *, after_seq: int, limit: int = 500) -> RevocationPage:
         """One page of the subject revocation feed (``GET /internal/v1/revocations``)."""

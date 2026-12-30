@@ -59,6 +59,7 @@ from papaia_studio_control_plane.models import (
     ConnectorTool,
     DataSource,
     DataView,
+    FileSafetyReport,
     KillSwitch,
     LlmModel,
     Preview,
@@ -999,6 +1000,48 @@ async def report_usage(
                     app.inactivity_reminded_at = None
         accepted += 1
     return {"accepted": accepted}
+
+
+# -- picked files (ADR-0117) ------------------------------------------------------------------
+
+
+class FileSafetyIn(BaseModel):
+    """The gateway's handling of picked files; unknown fields of a newer gateway are ignored."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    max_bytes: int = Field(ge=1, le=1 << 40)
+    kinds: list[Annotated[str, Field(pattern=r"^[a-z]{1,16}$")]] = Field(max_length=16)
+    scanner: Annotated[str, Field(pattern=r"^[a-z0-9-]{1,32}$")] | None = None
+    scanner_required: bool = False
+
+
+@router.put("/tenants/{tenant}/file-safety", status_code=204)
+async def report_file_safety(
+    tenant: TenantPath, body: FileSafetyIn, ctx: ContextDep, session: SessionDep
+) -> None:
+    """Keep the latest report; the app's security sheet names it."""
+    await session.execute(
+        insert(FileSafetyReport)
+        .values(
+            tenant_id=tenant,
+            max_bytes=body.max_bytes,
+            kinds=sorted(set(body.kinds)),
+            scanner=body.scanner,
+            scanner_required=body.scanner_required,
+            reported_at=ctx.clock(),
+        )
+        .on_conflict_do_update(
+            index_elements=["tenant_id"],
+            set_={
+                "max_bytes": body.max_bytes,
+                "kinds": sorted(set(body.kinds)),
+                "scanner": body.scanner,
+                "scanner_required": body.scanner_required,
+                "reported_at": ctx.clock(),
+            },
+        )
+    )
 
 
 # -- security events and information flows (ADR-0023) ----------------------------------------

@@ -335,6 +335,7 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   policyDiff: (a) => a.policyDiff(ARG),
   previewPresetDiff: (a) => a.previewPresetDiff("name: x"),
   uploadAttachment: (a) => a.uploadAttachment(new Blob(["x"], { type: "image/jpeg" }), { appSlug: "app", releaseId: "rel", frame: "frame" }),
+  uploadFile: (a) => a.uploadFile(new Blob(["x"]), "Plan März.pdf", { appSlug: "app", releaseId: "rel", frame: "frame" }),
 };
 
 /** Further variants of endpoints that pick a route from an argument. */

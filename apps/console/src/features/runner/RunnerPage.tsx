@@ -20,9 +20,11 @@ import {
   type LinkPolicy,
   type LinkRequest,
   type MessageTarget,
+  type PickFileOutcome,
   type SecurityEvent,
   type WriteConfirmRequest,
 } from "@papaia-studio/sdk/bridge";
+import type { FileKind } from "@papaia-studio/sdk";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 
@@ -46,6 +48,7 @@ import { AppInfoDrawer } from "./AppInfoDrawer";
 import { useAppStopped } from "./appStop";
 import { CaptureDialog } from "./CaptureDialog";
 import { DocumentDialog } from "./DocumentDialog";
+import { FileDialog, type FileUploadResult } from "./FileDialog";
 import { DisplayViewBar } from "./DisplayViewBar";
 import { leaveFullscreen, useFrameFocus, usePhoneDocument, useSelfRetry } from "./displayView";
 import { LaunchFailure } from "./LaunchFailure";
@@ -72,6 +75,25 @@ const LEVEL_TONE: Readonly<Record<string, Tone>> = { info: "info", success: "suc
 
 /** Scope an app needs for photos (contract S6). */
 const MEDIA_SCOPE = "media:photo";
+
+/** Scope an app needs for files (ADR-0117). */
+const FILE_SCOPE = "media:file";
+
+/** A file request waiting for the person in the file dialog. */
+interface PendingFile {
+  readonly accept: readonly FileKind[];
+  readonly resolve: (outcome: PickFileOutcome) => void;
+}
+
+/**
+ * Whether the gateway refused this file itself (type, content, size, scanner,
+ * storage budget): the dialog shows why and the person may choose another one.
+ */
+export function fileRejection(error: unknown): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  const key = error.messageKey;
+  return key !== undefined && (key.startsWith("gateway.file_") || key === "gateway.storage_quota_exceeded") ? key : undefined;
+}
 
 /** A photo request waiting for the person in the capture dialog. */
 interface PendingCapture {
@@ -271,6 +293,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   const [delegation, setDelegation] = useState<{ readonly url: string | null; readonly saved: boolean } | undefined>();
   const [pendingLink, setPendingLink] = useState<PendingLink | null>(null);
   const [pendingCapture, setPendingCapture] = useState<PendingCapture | null>(null);
+  const [pendingFile, setPendingFile] = useState<PendingFile | null>(null);
   const [pendingDocument, setPendingDocument] = useState<PendingDocument | null>(null);
   const [pendingListen, setPendingListen] = useState<PendingListen | null>(null);
   /** When the person last closed the recording dialog without a recording. */
@@ -434,6 +457,31 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
         previous?.resolve({ status: "cancelled" });
         return null;
       });
+      setPendingFile((previous) => {
+        previous?.resolve({ status: "refused", code: "killed" });
+        return null;
+      });
+    },
+    pickFile: (request, signal) => {
+      if (!launch.granted_scopes.includes(FILE_SCOPE) || launch.file_class == null) {
+        return Promise.resolve({ status: "refused", code: "undeclared" });
+      }
+      return new Promise<PickFileOutcome>((resolve) => {
+        const pending: PendingFile = { accept: request.accept, resolve };
+        // One dialog at a time: a newer request cancels an older one.
+        setPendingFile((previous) => {
+          previous?.resolve({ status: "cancelled" });
+          return pending;
+        });
+        signal.addEventListener(
+          "abort",
+          () => {
+            resolve({ status: "cancelled" });
+            setPendingFile((current) => (current === pending ? null : current));
+          },
+          { once: true },
+        );
+      });
     },
     capturePhoto: (request, signal) => {
       if (!launch.granted_scopes.includes(MEDIA_SCOPE) || launch.media_class == null) {
@@ -595,6 +643,28 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
     pending.resolve(outcome);
     setPendingDocument(null);
   };
+  const uploadFile = async (file: File): Promise<FileUploadResult> => {
+    const pending = pendingFile;
+    if (pending === null) return { status: "stored" };
+    let outcome: PickFileOutcome;
+    try {
+      // Raised first, like every gateway call: the upload is decided in the frame.
+      bound.raise();
+      const receipt = await api.uploadFile(file, file.name, { appSlug: launch.slug, releaseId: launch.release_id, frame: await frame() });
+      outcome = { status: "picked", file: { attachmentId: receipt.id, name: receipt.name, bytes: receipt.bytes, mime: receipt.mime, status: receipt.status } };
+    } catch (error) {
+      const rejected = fileRejection(error);
+      // The person sees why and may choose another file; the app hears nothing yet.
+      if (rejected !== undefined) return { status: "rejected", messageKey: rejected };
+      const refused = uploadRefusal(error);
+      outcome = error instanceof ApiError && error.messageKey !== undefined ? { ...refused, messageKey: error.messageKey } : refused;
+      if (outcome.code === "session_expired") markExpired();
+    }
+    pending.resolve(outcome);
+    setPendingFile(null);
+    return { status: "stored" };
+  };
+
   const usePhoto = async (photo: PreparedPhoto): Promise<void> => {
     const pending = pendingCapture;
     if (pending === null) return;
@@ -813,6 +883,16 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
         onCancel={() => {
           pendingCapture?.resolve({ status: "cancelled" });
           setPendingCapture(null);
+        }}
+      />
+      <FileDialog
+        request={pendingFile === null ? null : { accept: pendingFile.accept }}
+        appName={launch.name}
+        className={launch.file_class == null ? "" : tr.label("dataClass", launch.file_class)}
+        onUpload={uploadFile}
+        onCancel={() => {
+          pendingFile?.resolve({ status: "cancelled" });
+          setPendingFile(null);
         }}
       />
       <DocumentDialog

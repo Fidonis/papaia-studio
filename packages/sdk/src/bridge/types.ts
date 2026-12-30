@@ -2,7 +2,7 @@
  * Types of the shell-side bridge.
  */
 import type { BlockedApi, GatewayMethod, Method, RpcResponse, ShellEventName } from "../protocol.js";
-import type { ExportFormat, NotifyLevel, SpeechLanguage } from "../types.js";
+import type { ExportFormat, FileKind, FileStatus, NotifyLevel, SpeechLanguage } from "../types.js";
 import type { LinkDecision, LinkPolicy } from "./link.js";
 import type { TransportResponse, WriteConfirmRequest, WriteDone } from "./write.js";
 
@@ -54,7 +54,8 @@ export interface ExportDownload {
   /** Download URL on the gateway origin (session-bound, short-lived). */
   readonly url: string;
   readonly filename: string;
-  readonly format: ExportFormat;
+  /** Format of an export, or `file` for a stored file (`files.open`, ADR-0117). */
+  readonly format: ExportFormat | "file";
   readonly size: number;
 }
 
@@ -93,6 +94,12 @@ export interface BridgeHost {
    * in the dialog, never shortened. Required for `media.document`.
    */
   captureDocument?(request: DocumentRequest, signal: AbortSignal): Promise<DocumentOutcome>;
+  /**
+   * Opens the shell's own file dialog for `files.pick` (ADR-0117). The frame
+   * never gets a file input that reaches the device; the shell uploads the
+   * file and the app receives the stored attachment only.
+   */
+  pickFile?(request: PickFileRequest, signal: AbortSignal): Promise<PickFileOutcome>;
   /**
    * Opens the shell's own recording dialog for `media.listen` (ADR-0090):
    * visible recording state, start and stop by button, stop at `maxSeconds`,
@@ -169,6 +176,30 @@ export type DocumentOutcome =
   | { readonly status: "captured"; readonly pages: readonly CapturedAttachment[] }
   | { readonly status: "cancelled" }
   | { readonly status: "refused"; readonly code: string; readonly retryAfter?: number };
+
+/** What the app asked for in `files.pick`. */
+export interface PickFileRequest {
+  /** Kinds the chooser offers; empty: all. */
+  readonly accept: readonly FileKind[];
+}
+
+/** A stored file as the gateway confirmed it. */
+export interface PickedFile {
+  readonly attachmentId: string;
+  readonly name: string;
+  readonly bytes: number;
+  readonly mime: string;
+  readonly status: FileStatus;
+}
+
+/**
+ * Result of the shell's file dialog, see {@link CaptureOutcome}. `messageKey`
+ * of a refusal names the gateway's reason (for example `gateway.file_unsafe`).
+ */
+export type PickFileOutcome =
+  | { readonly status: "picked"; readonly file: PickedFile }
+  | { readonly status: "cancelled" }
+  | { readonly status: "refused"; readonly code: string; readonly retryAfter?: number; readonly messageKey?: string };
 
 /** How long after a successful `listen` an app may have a text read aloud. */
 export const SPEAK_WINDOW_MS = 60_000;

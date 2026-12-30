@@ -70,6 +70,7 @@ function FieldMapping({ block, process, table }: { readonly block: FormBlock | D
         );
       })}
       {table.columns.some((c) => c.type === "photo") ? <p className="meta">{t("simple.handOver.photo")}</p> : null}
+      {table.columns.some((c) => c.type === "file") ? <p className="meta">{t("simple.handOver.file")}</p> : null}
     </fieldset>
   );
 }
@@ -229,7 +230,7 @@ export function EntriesSettings({ block }: { readonly block: RequestsBlock }): R
   // Only tables a form hands over from; and what the file says already.
   const filled = tables(screens).filter((x) => x.name === block.table || screens.screens.some((s) => s.blocks.some((b) => (b.type === "form" || b.type === "document") && b.table === x.name && b.process !== undefined)));
   if (filled.length === 0) return null;
-  const label = table?.columns.find((c) => c.name === block.labelColumn) ?? table?.columns.find((c) => c.type !== "photo");
+  const label = table?.columns.find((c) => c.name === block.labelColumn) ?? table?.columns.find((c) => c.type !== "photo" && c.type !== "file");
   const shown = (name: string): boolean => block.columns?.includes(name) ?? name !== label?.name;
   return (
     <>
@@ -249,7 +250,7 @@ export function EntriesSettings({ block }: { readonly block: RequestsBlock }): R
             id={fieldId(block.id, "labelColumn")}
             label={t("simple.handOver.labelColumn")}
             value={label?.name ?? ""}
-            options={table.columns.filter((c) => c.type !== "photo").map((c) => ({ value: c.name, label: c.label ?? c.name }))}
+            options={table.columns.filter((c) => c.type !== "photo" && c.type !== "file").map((c) => ({ value: c.name, label: c.label ?? c.name }))}
             onChange={(value) => {
               patch(t("simple.handOver.labelColumn"), { labelColumn: value });
             }}

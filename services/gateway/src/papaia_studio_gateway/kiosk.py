@@ -94,12 +94,12 @@ def kiosk_route_allowed(method: str, relative: str) -> bool:
 
 
 #: The gateway's own routes a kiosk session reaches (below ``/gw/v1/``), deny by default:
-#: running the device's apps (calls, frames, attachments, speech, the export download),
+#: running the device's apps (calls, frames, attachments, files, speech, the export download),
 #: the session and sign-in, the halt question, security events and the device itself.
 #: Everything else (OAuth device approval, builder, administration, assistant drafts,
 #: hand-overs, personal tasks, Flow) is for a person's own device, never a shared terminal.
 _KIOSK_GATEWAY = re.compile(
-    r"^/gw/v1/(?:rpc|frames|session|halt|security-events|speech|attachments(?:/[^/]+)?"
+    r"^/gw/v1/(?:rpc|frames|session|halt|security-events|speech|attachments(?:/[^/]+)?|files(?:/[^/]+)?"
     r"|exports/[^/]+|auth/[a-z-]+|kiosk/[a-z]+|home-screen-[a-z/.{}0-9-]+)$"
 )
 

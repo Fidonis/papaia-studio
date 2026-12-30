@@ -8,6 +8,7 @@ import type {
   Assignee,
   AssignmentState,
   CapturedDocument,
+  StoredFile,
   CapturedPhoto,
   DocumentFieldRequest,
   DocumentReading,
@@ -189,6 +190,7 @@ function columnValue(column: Column, i: number, rnd: () => number, w: Words, per
       return options.length === 0 ? null : (options[(i + Math.floor(rnd() * options.length)) % options.length] ?? null);
     }
     case "photo":
+    case "file":
       return null;
     case "longtext":
       return w.long[i % w.long.length] ?? "";
@@ -671,6 +673,15 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
       },
       // The preview never records.
       listen: () => Promise.reject(unsupported("Speech")),
+    },
+    files: {
+      pick: (): Promise<StoredFile> => {
+        photos += 1;
+        return Promise.resolve({ attachmentId: `00000000-0000-4000-8000-${String(photos).padStart(12, "0")}`, name: "sample.pdf", bytes: 0, mime: "application/pdf", status: "clean" });
+      },
+      info: (attachmentId: string): Promise<StoredFile> => Promise.resolve({ attachmentId, name: "sample.pdf", bytes: 0, mime: "application/pdf", status: "clean" }),
+      // The preview hands out nothing.
+      open: () => Promise.reject(unsupported("Downloading")),
     },
     documents: {
       read: (request) => Promise.resolve(sampleReading(request, opts.locale ?? "en")),

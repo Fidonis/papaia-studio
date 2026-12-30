@@ -5,8 +5,8 @@ registry, LLM usage, app usage counters, pending exports, frames, decision
 log, volume counters and freezes, OAuth grants; since migration 4 also IdP
 session ids and kiosk sessions, the revocation feed position, logout token
 ids, photo attachments, offline receipts and mail counters; since migration 8 the
-audit outbox) and one schema per app for app storage
-(``app_<id>``, see :mod:`papaia_studio_gateway.store`). It never touches the
+audit outbox; since migration 9 files beside the photos, ADR-0117) and one schema
+per app for app storage (``app_<id>``, see :mod:`papaia_studio_gateway.store`). It never touches the
 control plane's tables.
 
 Migrations are forward-only, numbered SQL steps applied at startup inside one
@@ -338,6 +338,26 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         # STU-05, GV-01: the kit's audit outbox (``papaia.audit/1`` rows waiting
         # for delivery to papaia-audit), in the gateway's own schema.
         OUTBOX_MIGRATION,
+    ),
+    (
+        9,
+        # ADR-0117: files picked in the shell beside photos. Existing rows are
+        # photos that were readable, so they stay ``clean`` and count as held
+        # by an entry (the purge of files never saved does not touch photos).
+        """
+        ALTER TABLE gateway.app_attachments ADD COLUMN kind text NOT NULL DEFAULT 'photo';
+        ALTER TABLE gateway.app_attachments ADD COLUMN name text;
+        ALTER TABLE gateway.app_attachments ADD COLUMN status text NOT NULL DEFAULT 'clean';
+        ALTER TABLE gateway.app_attachments ADD COLUMN scanned_by text;
+        ALTER TABLE gateway.app_attachments ADD COLUMN attached_at timestamptz;
+        ALTER TABLE gateway.app_attachments
+            ADD CONSTRAINT app_attachments_kind_check CHECK (kind IN ('photo', 'file'));
+        ALTER TABLE gateway.app_attachments
+            ADD CONSTRAINT app_attachments_status_check CHECK (status IN ('pending', 'clean'));
+        UPDATE gateway.app_attachments SET attached_at = created_at;
+        CREATE INDEX app_attachments_pending_idx ON gateway.app_attachments (created_at)
+            WHERE status = 'pending' OR attached_at IS NULL;
+        """,
     ),
 )
 

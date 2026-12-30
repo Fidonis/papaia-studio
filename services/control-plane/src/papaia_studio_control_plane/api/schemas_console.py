@@ -205,6 +205,9 @@ class LaunchOut(Output):
     #: Class of the ``media`` permission (S6): the shell's photo dialog names
     #: it, and every photo is labelled with it. ``None`` without photo capture.
     media_class: DataClassName | None = None
+    #: Class of the ``media`` entry that lets the app take files (ADR-0117): the
+    #: shell's file dialog names it. ``None`` without file capture.
+    file_class: DataClassName | None = None
     #: Store tables whose inserts the shell may queue offline (C2,
     #: ``spec.offline.tables``); the gateway still decides every insert.
     offline_tables: list[str] = []

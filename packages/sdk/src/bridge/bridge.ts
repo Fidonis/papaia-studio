@@ -32,6 +32,11 @@
  *    the app receives only the stored attachment's id and size. Refusal codes
  *    from the host pass only when they belong to the protocol's vocabulary.
  *    `media.document` likewise (`host.captureDocument`), with several pages;
+ *    `files.pick` likewise (`host.pickFile`): the shell's file dialog uploads
+ *    the file and the app receives the stored attachment's id, name, size,
+ *    type and check status. `files.open` hands the file to the person through
+ *    the gateway's one-time download (`host.download`), like an export; the
+ *    download URL never reaches the app.
  * 14. `media.listen` is answered by the shell's own recording dialog
  *    (`host.listen`); only the recognised text reaches the app. `ui.speak` is a
  *    quiet no-op unless this frame got a text from `media.listen` within the last
@@ -71,8 +76,8 @@ import {
   type ShellPortMessage,
   SUPPORTED_PROTOCOLS,
 } from "../protocol.js";
-import type { ExportFormat, NotifyLevel, SpeechLanguage } from "../types.js";
-import type { Bridge, BridgeHost, BridgeOptions, CapturedAttachment, CaptureOutcome, DocumentOutcome, GatewayCall, ListenOutcome, MessageTarget, SecurityEventKind } from "./types.js";
+import type { ExportFormat, FileKind, NotifyLevel, SpeechLanguage } from "../types.js";
+import type { Bridge, BridgeHost, BridgeOptions, CapturedAttachment, CaptureOutcome, DocumentOutcome, GatewayCall, ListenOutcome, MessageTarget, PickedFile, PickFileOutcome, SecurityEventKind } from "./types.js";
 import { SPEAK_WINDOW_MS } from "./types.js";
 import { DENY_ALL_LINKS, evaluateLink } from "./link.js";
 import { validateParams } from "./validate.js";
@@ -102,6 +107,9 @@ const DEFAULT_DOCUMENT_PAGES = 4;
 /** Default longest recording of `media.listen` (ADR-0090). */
 const DEFAULT_LISTEN_SECONDS = 15;
 
+/** Message keys of the gateway's own refusals that may reach the app. */
+const GATEWAY_KEY = /^gateway\.[a-z][a-z0-9_]{0,63}$/u;
+
 /** Export ids are opaque URL-safe tokens of the gateway (contract S12). */
 const EXPORT_ID = /^[A-Za-z0-9_-]{16,128}$/u;
 
@@ -111,6 +119,10 @@ function withoutKey(params: Readonly<Record<string, unknown>>, key: string): Rea
 
 function wirePhoto(p: CapturedAttachment): Readonly<Record<string, unknown>> {
   return { attachment_id: p.attachmentId, width: p.width, height: p.height, bytes: p.bytes, mime: "image/jpeg" };
+}
+
+function wireFile(f: PickedFile): Readonly<Record<string, unknown>> {
+  return { attachment_id: f.attachmentId, name: f.name, bytes: f.bytes, mime: f.mime, status: f.status };
 }
 
 function isGatewayMethod(method: Method): method is GatewayMethod {
@@ -293,8 +305,33 @@ export function createBridge(options: BridgeOptions): Bridge {
     }
   }
 
-  function refusal(outcome: { readonly code: string; readonly retryAfter?: number }): RpcResponse {
-    return failure(KNOWN_ERROR_CODES.has(outcome.code) ? outcome.code : ERROR_CODES.internal, outcome.retryAfter);
+  function refusal(outcome: { readonly code: string; readonly retryAfter?: number; readonly messageKey?: string }): RpcResponse {
+    const known = KNOWN_ERROR_CODES.has(outcome.code);
+    const response = failure(known ? outcome.code : ERROR_CODES.internal, outcome.retryAfter);
+    // The gateway's own reason (for example `gateway.file_unsafe`) tells the app why; nothing else passes.
+    if (known && !response.ok && outcome.messageKey !== undefined && GATEWAY_KEY.test(outcome.messageKey)) {
+      return { ok: false, error: { ...response.error, message_key: outcome.messageKey } };
+    }
+    return response;
+  }
+
+  async function pickFile(params: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<RpcResponse> {
+    if (host.pickFile === undefined) {
+      return failure(ERROR_CODES.unsupported);
+    }
+    const accept = Array.isArray(params["accept"]) ? (params["accept"] as FileKind[]) : [];
+    const outcome: PickFileOutcome = await host.pickFile({ accept }, signal);
+    switch (outcome.status) {
+      case "picked":
+        return { ok: true, result: wireFile(outcome.file) };
+      case "cancelled":
+        return failure(ERROR_CODES.mediaCancelled);
+      case "refused":
+        if (outcome.code === ERROR_CODES.killed) {
+          onKilled();
+        }
+        return refusal(outcome);
+    }
   }
 
   async function listen(params: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<RpcResponse> {
@@ -373,6 +410,8 @@ export function createBridge(options: BridgeOptions): Bridge {
         return captureDocument(params, signal);
       case "media.listen":
         return listen(params, signal);
+      case "files.pick":
+        return pickFile(params, signal);
       case "ui.speak":
         return speak(params, signal);
     }
@@ -434,6 +473,29 @@ export function createBridge(options: BridgeOptions): Bridge {
     await host.download({ url: r["download_url"], ...file });
     // The download URL is session-bound and useless inside the sandbox; keep it out.
     return { ok: true, result: file };
+  }
+
+  /** Hands a stored file to the person (`files.open`); the app learns name, size and type only. */
+  async function deliverFile(response: RpcResponse): Promise<RpcResponse> {
+    if (!response.ok) {
+      return response;
+    }
+    const r = response.result;
+    if (
+      !isPlainObject(r) ||
+      typeof r["download_url"] !== "string" ||
+      typeof r["filename"] !== "string" ||
+      typeof r["mime"] !== "string" ||
+      typeof r["bytes"] !== "number"
+    ) {
+      return failure(ERROR_CODES.protocolError);
+    }
+    if (host.download === undefined) {
+      return failure(ERROR_CODES.unsupported);
+    }
+    await host.download({ url: r["download_url"], filename: r["filename"], format: "file", size: r["bytes"] });
+    // The download URL is session-bound and useless inside the sandbox; keep it out.
+    return { ok: true, result: { name: r["filename"], bytes: r["bytes"], mime: r["mime"] } };
   }
 
   /** Undo of a confirmed write: the reversing function with the same arguments. */
@@ -528,7 +590,7 @@ export function createBridge(options: BridgeOptions): Bridge {
   ): Promise<RpcResponse> {
     const transport = options.transport;
     const attachExport = requested.method === "export.create" && requested.params["attach"] === true;
-    if (requested.method === "export.create" && !attachExport && host.download === undefined) {
+    if (((requested.method === "export.create" && !attachExport) || requested.method === "files.open") && host.download === undefined) {
       return failure(ERROR_CODES.unsupported);
     }
     // `attach` is the shell's instruction, not a gateway parameter.
@@ -554,6 +616,9 @@ export function createBridge(options: BridgeOptions): Bridge {
     }
     if (!response.ok && response.error.code === ERROR_CODES.killed) {
       onKilled();
+    }
+    if (call.method === "files.open") {
+      return deliverFile(response);
     }
     return call.method === "export.create" ? deliverExport(response, attachExport) : response;
   }

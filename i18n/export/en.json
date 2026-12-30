@@ -8436,7 +8436,7 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.issue.maxBytesOnlyAttachment",
-    "text": "Only photo columns have a size limit.",
+    "text": "Only photo and file columns have a size limit.",
     "kind": "text"
   },
   {
@@ -8592,6 +8592,26 @@
   {
     "key": "features/builder/manifest/i18n:manifestForm.media.classHint",
     "text": "The class labels every photo. Without it the highest class applies.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.file",
+    "text": "Accept files",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.fileClass",
+    "text": "How sensitive are the files?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.fileClassHint",
+    "text": "The class labels every file. Without it the highest class applies.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.fileHint",
+    "text": "The app may ask the platform to let the person choose a file: PDF, picture, text or CSV, Word, Excel or PowerPoint. The platform checks every file before storing it in a file column.",
     "kind": "text"
   },
   {
@@ -10010,6 +10030,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.data.types.file",
+    "text": "File",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.data.types.integer",
     "text": "Whole number",
     "kind": "text"
@@ -10887,6 +10912,11 @@
   {
     "key": "features/builder/simple/i18n:simple.handOver.fieldsHint",
     "text": "Choose the matching column for each field of the workflow.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.file",
+    "text": "A file cannot be handed over. With the link to the entry, everyone who may see it can open the file.",
     "kind": "text"
   },
   {
@@ -15802,6 +15832,56 @@
   {
     "key": "features/runner/i18n:device.document.useOne",
     "text": "Use 1 page",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.cancel",
+    "text": "Cancel",
+    "kind": "button"
+  },
+  {
+    "key": "features/runner/i18n:device.file.choose",
+    "text": "Choose file",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.chooseOther",
+    "text": "Choose another file",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.chosen",
+    "text": "{name}, {size}",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.errors.upload",
+    "text": "The file could not be stored. Please check the connection and try again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.hint",
+    "text": "PDF, picture (PNG, JPEG, WebP), text or CSV, Word, Excel or PowerPoint. Files with macros, scripts or a password are not accepted.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.intro",
+    "text": "{app} asks for a file. The platform checks it before storing it, removes location and device data from pictures and stores it under the app's data class: {class}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.title",
+    "text": "File for {app}",
+    "kind": "title"
+  },
+  {
+    "key": "features/runner/i18n:device.file.upload",
+    "text": "Upload",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.file.uploading",
+    "text": "Checking and storing the file …",
     "kind": "text"
   },
   {
@@ -20917,6 +20997,16 @@
   {
     "key": "i18n/user:user.share.plain.exportRemoved",
     "text": "Downloading as {format} is no longer possible.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.fileAdded",
+    "text": "The app may accept files.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.fileRemoved",
+    "text": "The app no longer accepts files.",
     "kind": "text"
   },
   {

@@ -71,6 +71,13 @@ try {
   if (!(error instanceof MediaCancelledError)) throw error; // the person closed the dialog
 }
 
+// Files (needs `{kind: media, capture: [file], class: internal}`, ADR-0117): PDF, pictures, text and CSV,
+// Word, Excel and PowerPoint. The shell opens its own file dialog; the platform checks the content and,
+// where set up, scans it. Keep the id in an `attachment` column; `open` starts a download in the shell.
+const file = await studio.files.pick({ accept: ["pdf", "office"] }); // { attachmentId, name, bytes, mime, status }
+await studio.store.insert("contracts", { title: "Rahmenvertrag", document: file.attachmentId });
+await studio.files.open(file.attachmentId); // { name, bytes, mime }
+
 // Documents (needs the photo permission and `{kind: llm, models: [documents], with_data: true}` for a model
 // that reads images, ADR-0103): photos or a PDF, read into declared fields. Show every value next to the page
 // and save only what the person confirmed; `status` says what was not read, `inText` what may be made up.

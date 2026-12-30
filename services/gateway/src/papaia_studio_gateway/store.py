@@ -205,15 +205,21 @@ class StoreWriteDownError(RuntimeError):
 class WriteResult:
     """Outcome of an update or delete: the row count plus the label it depends on."""
 
-    __slots__ = ("count", "due", "label")
+    __slots__ = ("attachments", "count", "due", "label")
 
     def __init__(
-        self, count: int, label: Label, due: Mapping[str, tuple[str, ...]] | None = None
+        self,
+        count: int,
+        label: Label,
+        due: Mapping[str, tuple[str, ...]] | None = None,
+        attachments: tuple[str, ...] = (),
     ) -> None:
         self.count = count
         self.label = label
         #: ``{row id: confirmation columns}`` whose hand-over this update marked (ADR-0113).
         self.due: Mapping[str, tuple[str, ...]] = due or {}
+        #: Attachment ids the deleted rows held (ADR-0117: a file goes with its entry).
+        self.attachments = attachments
 
 
 _APP_ID_PATTERN = re.compile(r"^[a-z0-9-]{1,58}$")
@@ -2371,11 +2377,51 @@ class AppStore:
             params: list[Any] = [tenant]
             condition = compile_where(table, where, params, required=True)
             visible = access.predicate(params)
-            statement = sql.SQL("DELETE FROM {} WHERE _tenant = %s AND {} AND {}").format(
-                sql.Identifier(schema_name(app_id), table.name), condition, visible
+            held = [c.name for c in table.columns if c.type is ColumnType.ATTACHMENT]
+            returning = (
+                sql.SQL(" RETURNING {}").format(
+                    sql.SQL(", ").join(sql.Identifier(name) for name in held)
+                )
+                if held
+                else sql.SQL("")
+            )
+            statement = sql.SQL("DELETE FROM {} WHERE _tenant = %s AND {} AND {}{}").format(
+                sql.Identifier(schema_name(app_id), table.name), condition, visible, returning
             )
             result = await conn.execute(statement, params)
-            return WriteResult(int(result.rowcount), probe)
+            count = int(result.rowcount)
+            gone: set[str] = set()
+            if held:
+                for row in await result.fetchall():
+                    gone.update(str(value) for value in row if value is not None)
+            return WriteResult(count, probe, attachments=tuple(sorted(gone)))
+
+    async def held_attachments(
+        self, *, tenant: str, app_id: str, table: StoreTable, ids: Sequence[str]
+    ) -> set[str]:
+        """Which of ``ids`` any row of ``table`` still holds, whoever may see it.
+
+        Used only to decide whether a file is still needed after a delete; no
+        row content is returned.
+        """
+        held = [c.name for c in table.columns if c.type is ColumnType.ATTACHMENT]
+        if not held or not ids:
+            return set()
+        found: set[str] = set()
+        async with self._pool.connection() as conn:
+            for name in held:
+                result = await conn.execute(
+                    sql.SQL(
+                        "SELECT DISTINCT {col}::text FROM {tbl} "
+                        "WHERE _tenant = %s AND {col}::text = ANY(%s)"
+                    ).format(
+                        col=sql.Identifier(name),
+                        tbl=sql.Identifier(schema_name(app_id), table.name),
+                    ),
+                    (tenant, list(ids)),
+                )
+                found.update(str(r[0]) for r in await result.fetchall())
+        return found
 
     async def enforce_retention(self) -> int:
         """Delete rows older than their app's retention period; returns rows deleted."""

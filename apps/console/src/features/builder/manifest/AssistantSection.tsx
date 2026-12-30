@@ -20,7 +20,7 @@ import { classRank, errorProp, tableClass } from "./sections";
 import type { Value } from "./yamlDoc";
 
 const MAX_COLUMNS = 20;
-const NOT_ANSWERABLE = new Set(["json", "attachment", "photo"]);
+const NOT_ANSWERABLE = new Set(["json", "attachment", "photo", "file"]);
 
 /** One source that can be offered: a view the app reads or one of its tables. */
 interface Candidate {

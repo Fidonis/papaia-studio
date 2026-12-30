@@ -665,6 +665,53 @@ export interface CapturedDocument {
 }
 
 // ---------------------------------------------------------------------------
+// Files picked in the shell (ADR-0117)
+// ---------------------------------------------------------------------------
+
+/**
+ * Kinds of file a person may pick. The shell's file chooser offers only
+ * these; the gateway decides by content, never by name or browser type.
+ */
+export const FILE_KINDS = ["pdf", "image", "text", "office"] as const;
+
+/** A kind of file, see {@link FILE_KINDS}. */
+export type FileKind = (typeof FILE_KINDS)[number];
+
+/** Options for `studio.files.pick`. */
+export interface PickFileOptions extends CallOptions {
+  /** Kinds the chooser offers; default all. */
+  readonly accept?: readonly FileKind[];
+}
+
+/** Whether a stored file was checked: only `clean` files can be opened. */
+export type FileStatus = "pending" | "clean" | "infected";
+
+/**
+ * A file the shell stored as an attachment of this app. The app never sees
+ * the file system or the bytes: the gateway checked the content (allowed type,
+ * no macros, no scripts, no archive tricks), re-encoded pictures without their
+ * metadata and, where the platform has a scanner, scanned it for malware.
+ */
+export interface StoredFile {
+  /** Attachment id; store it in a column of type `attachment`. */
+  readonly attachmentId: string;
+  /** File name as the person chose it (shown to people, never used as a path). */
+  readonly name: string;
+  /** Size of the stored file in bytes. */
+  readonly bytes: number;
+  /** Type found from the content, for example `application/pdf`. */
+  readonly mime: string;
+  readonly status: FileStatus;
+}
+
+/** What `studio.files.open` handed to the person's browser. */
+export interface OpenedFile {
+  readonly name: string;
+  readonly bytes: number;
+  readonly mime: string;
+}
+
+// ---------------------------------------------------------------------------
 // Documents read by a model (ADR-0103)
 // ---------------------------------------------------------------------------
 

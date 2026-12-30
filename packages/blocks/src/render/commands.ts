@@ -343,6 +343,7 @@ export function draftFromWords(column: Column, text: string, locale: Locale, now
     }
     case "boolean":
     case "photo":
+    case "file":
       return undefined;
   }
 }

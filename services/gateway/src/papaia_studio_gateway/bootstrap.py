@@ -69,6 +69,7 @@ from papaia_studio_gateway.downloads import (
     PostgresDownloadStore,
 )
 from papaia_studio_gateway.egress import EgressGate
+from papaia_studio_gateway.file_safety import FileSettings
 from papaia_studio_gateway.flow_steps import FlowSteps
 from papaia_studio_gateway.frames import FrameStore, MemoryFrameStore, PostgresFrameStore
 from papaia_studio_gateway.halt import HaltGuard
@@ -139,6 +140,7 @@ from papaia_studio_gateway.routes_console import issuer_origin
 from papaia_studio_gateway.routes_handover import DataHandover, HandoverAuth
 from papaia_studio_gateway.routes_me import MeSettings, MeSurface
 from papaia_studio_gateway.rpc import IfcSettings, RpcService, RpcSettings
+from papaia_studio_gateway.scanner import ClamdScanner
 from papaia_studio_gateway.secrets import SecretResolver
 from papaia_studio_gateway.sessions import MemorySessionStore, PostgresSessionStore, SessionStore
 from papaia_studio_gateway.share_notices import (
@@ -802,6 +804,10 @@ async def build_gateway(  # noqa: PLR0915 - composition root
                 max_tokens=settings.document_max_tokens,
                 timeout=settings.document_timeout,
             ),
+            files=FileSettings(
+                max_bytes=settings.file_max_bytes,
+                require_scanner=settings.security_profile.strict,
+            ),
         ),
         state=state,
         control_plane=control_plane,
@@ -847,6 +853,11 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         confirmations=WriteConfirmations(sealed, revocations),
         halt=halt,
         model_routes=model_routes,
+        scanner=(
+            ClamdScanner(settings.clamav_url, timeout=settings.clamav_timeout)
+            if settings.clamav_url
+            else None
+        ),
     )
 
     async def principal_lookup(

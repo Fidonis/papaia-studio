@@ -29,6 +29,9 @@ dependencies = [
     "httpx2>=2.10,<3",
     "openpyxl>=3.1.5,<4",
     "reportlab>=5.1.0,<6",
+    # Content checks of picked files (ADR-0117): pictures are decoded and encoded
+    # again without metadata. Already locked through reportlab.
+    "pillow>=13,<14",
     "redis>=8.1,<9",
     # MS SQL data views (M7): pure-Python TDS driver, no ODBC stack in the image.
     "python-tds>=1.16,<2",

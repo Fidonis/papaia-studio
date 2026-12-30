@@ -8138,6 +8138,8 @@ export interface components {
              * Format: date-time
              */
             readonly expires_at: string;
+            /** File Class */
+            readonly file_class?: ("public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret") | null;
             readonly frame_policy: components["schemas"]["FramePolicyOut"];
             /** Frozen */
             readonly frozen: boolean;

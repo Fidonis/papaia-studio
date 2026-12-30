@@ -928,6 +928,8 @@ export const userDe = {
       empty: "Keine Änderungen an dem, was die App darf.",
       photoAdded: "Die App darf Fotos aufnehmen.",
       photoRemoved: "Die App nimmt keine Fotos mehr auf.",
+      fileAdded: "Die App darf Dateien annehmen.",
+      fileRemoved: "Die App nimmt keine Dateien mehr an.",
       storeAdded: "Die App speichert Einträge in der Tabelle „{table}“.",
       storeRemoved: "Die App speichert keine Einträge mehr in der Tabelle „{table}“.",
       viewAdded: "Die App liest Daten aus „{name}“.",

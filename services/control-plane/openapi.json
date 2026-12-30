@@ -7884,6 +7884,27 @@
             "title": "Expires At",
             "type": "string"
           },
+          "file_class": {
+            "anyOf": [
+              {
+                "enum": [
+                  "public",
+                  "internal",
+                  "partner_contact",
+                  "personal",
+                  "employee",
+                  "confidential",
+                  "special",
+                  "professional_secret"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Class"
+          },
           "frame_policy": {
             "$ref": "#/components/schemas/FramePolicyOut"
           },

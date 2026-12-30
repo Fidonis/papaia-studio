@@ -75,7 +75,7 @@ export interface DataSource {
 
 export type Source = ViewSource | TableSource | ToolSource | DataSource;
 
-export type ColumnType = "text" | "longtext" | "integer" | "decimal" | "boolean" | "date" | "datetime" | "choice" | "photo";
+export type ColumnType = "text" | "longtext" | "integer" | "decimal" | "boolean" | "date" | "datetime" | "choice" | "photo" | "file";
 
 export interface Column {
   name: string;
@@ -756,7 +756,7 @@ export const DATA_CLASSES: readonly DataClass[] = [
   "professional_secret",
 ];
 
-export const COLUMN_TYPES: readonly ColumnType[] = ["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice", "photo"];
+export const COLUMN_TYPES: readonly ColumnType[] = ["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice", "photo", "file"];
 
 export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests", "document", "assignments"];
 

@@ -206,6 +206,12 @@ from papaia_studio_gateway.exporter import (
     render_form,
     safe_filename,
 )
+from papaia_studio_gateway.file_safety import (
+    FileRefusedError,
+    FileSettings,
+    check_file,
+    download_name,
+)
 from papaia_studio_gateway.flow_steps import (
     RUN_ID_PATTERN,
     TASK_ID_PATTERN,
@@ -275,6 +281,7 @@ from papaia_studio_gateway.platform_audit import (
     safe_operation,
 )
 from papaia_studio_gateway.ratelimit import BucketSpec, RateLimiter
+from papaia_studio_gateway.scanner import FileScanner, ScannerError
 from papaia_studio_gateway.secrets import SecretResolutionError, SecretResolver
 from papaia_studio_gateway.sessions import Session, SessionStore
 from papaia_studio_gateway.speech import (
@@ -358,6 +365,10 @@ _LOG = logging.getLogger("papaia_studio.gateway.rpc")
 _READ_METHODS = frozenset(
     {"data.call", "data.view", "data.metric", "store.query", "store.aggregate", "export.create"}
 )
+#: Kinds of attachments each reader takes (ADR-0117).
+_PHOTOS: Final = frozenset({"photo"})
+_FILES: Final = frozenset({"file"})
+_ANY_ATTACHMENT: Final = frozenset({"photo", "file"})
 #: A frame token: 43 URL-safe characters from :func:`papaia_studio_gateway.crypto.new_token`.
 _FRAME = r"^[A-Za-z0-9_-]{20,128}$"
 
@@ -756,6 +767,10 @@ class _MediaRead(_Strict):
     attachment_id: Annotated[str, Field(pattern=_UUID)]
 
 
+class _FileRef(_Strict):
+    attachment_id: Annotated[str, Field(pattern=_UUID)]
+
+
 class _DocumentRead(_Strict):
     model: Identifier
     attachments: (
@@ -816,6 +831,8 @@ class RpcSettings:
     speech: SpeechSettings = field(default_factory=SpeechSettings)
     #: Reading documents (ADR-0103).
     documents: DocumentSettings = field(default_factory=DocumentSettings)
+    #: Files picked in the shell (ADR-0117).
+    files: FileSettings = field(default_factory=FileSettings)
 
 
 @dataclass(slots=True)
@@ -1076,6 +1093,7 @@ _HALTED_METHODS: Final[Mapping[str, HaltEffect]] = {
     "store.delete": HaltEffect.DELETE,
     "store.assign": HaltEffect.WRITE,
     "media.capture": HaltEffect.WRITE,
+    "files.pick": HaltEffect.WRITE,
     "egress.send": HaltEffect.SEND,
     "flow.run": HaltEffect.FLOW_START,
     "flow.submit": HaltEffect.FLOW_START,
@@ -1144,9 +1162,12 @@ class RpcService:
         audit_client: str,
         halt: HaltGuard | None = None,
         model_routes: ModelRoutes | None = None,
+        scanner: FileScanner | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._settings = settings
+        #: Malware scanner of picked files (ADR-0117); ``None`` without one.
+        self._scanner = scanner
         self._state = state
         self._control_plane = control_plane
         self._tokens = tokens
@@ -1224,6 +1245,8 @@ class RpcService:
             "app.info": self._app_info,
             "media.read": self._media_read,
             "document.read": self._document_read,
+            "files.info": self._files_info,
+            "files.open": self._files_open,
         }
 
     @property
@@ -1255,6 +1278,11 @@ class RpcService:
     def attachments(self) -> AttachmentStore | None:
         """Attachment storage (upload and download routes)."""
         return self._attachments
+
+    @property
+    def scanner(self) -> FileScanner | None:
+        """Malware scanner of picked files, if one is configured."""
+        return self._scanner
 
     @property
     def speech_available(self) -> bool:
@@ -1886,6 +1914,119 @@ class RpcService:
             raise error_for_reason(ReasonCode.UNDECLARED)  # pragma: no cover
         return max(known)
 
+    async def upload_file(  # noqa: PLR0913 - the parts of one upload
+        self,
+        session: Session,
+        *,
+        slug: str,
+        version: str,
+        frame: str | None,
+        data: bytes,
+        name: str,
+    ) -> AttachmentRecord:
+        """Store a file picked in the shell (ADR-0117, ``POST /gw/v1/files``).
+
+        Decided like an SDK call (scope ``media:file``, kill switches, halt,
+        frame), recorded in the decision log as method ``files.pick``.
+        """
+        call = await self._new_call(
+            session, slug=slug, version=version, app_id=None, method="files.pick"
+        )
+
+        async def body(call: _Call) -> AttachmentRecord:
+            return await self._store_file(call, data, name)
+
+        found: AttachmentRecord = await self._run(call, frame, body, time.monotonic())
+        return found
+
+    async def _store_file(self, call: _Call, data: bytes, name: str) -> AttachmentRecord:
+        if self._attachments is None:
+            raise RpcError.gateway(ErrorCode.METHOD_NOT_ALLOWED, "attachments not configured")
+        call.detail = True
+        await self._decide(call, Scope.media(MediaCapture.FILE.value))
+        file_class = self._media_class(call, MediaCapture.FILE)
+        files = self._settings.files
+        if files.require_scanner and self._scanner is None:
+            # The security profile asks for a scanner and there is none: no file
+            # is taken rather than one unscanned (ADR-0117).
+            raise reason_error("file_scanner_required", ErrorCode.UNAVAILABLE)
+        try:
+            checked = await asyncio.to_thread(check_file, data, max_bytes=files.max_bytes)
+        except FileRefusedError as exc:
+            code = (
+                ErrorCode.PAYLOAD_TOO_LARGE
+                if exc.reason == "file_too_large"
+                else ErrorCode.INVALID_PARAMS
+            )
+            raise reason_error(exc.reason, code, exc.detail) from exc
+        retention = call.manifest.metadata.retention_days
+        expires = call.now + timedelta(days=retention) if retention is not None else None
+        tenant, app_id = call.principal.tenant, call.release.app_id
+        record = AttachmentRecord(
+            id=new_attachment_id(),
+            tenant=tenant,
+            app_id=app_id,
+            release_id=call.release.release_id,
+            owner_sub=call.principal.sub,
+            mime=checked.mime,
+            size_bytes=len(checked.data),
+            width=checked.width,
+            height=checked.height,
+            # Like a photo: what the frame has read stays attached to the file.
+            label=call.label.join(Label(file_class)),
+            data=checked.data,
+            created_at=call.now,
+            expires_at=expires,
+            kind="file",
+            name=download_name(name, checked.extension),
+            status="clean" if self._scanner is None else "pending",
+        )
+        await self._attachments.put(record)
+        if self._scanner is not None:
+            try:
+                result = await self._scanner.scan(checked.data)
+            except ScannerError as exc:
+                await self._attachments.delete_ids(tenant, app_id, [record.id], "file")
+                raise reason_error(
+                    "file_scanner_unavailable", ErrorCode.UNAVAILABLE, str(exc)
+                ) from exc
+            if result.verdict == "infected":
+                await self._attachments.delete_ids(tenant, app_id, [record.id], "file")
+                self._security.emit(
+                    "file_infected",
+                    tenant=tenant,
+                    user=call.pseudonym,
+                    app=app_id,
+                    release=call.release.release_id,
+                    signature=(result.signature or "")[:200],
+                    mime=checked.mime,
+                    bytes=len(checked.data),
+                )
+                raise reason_error("file_infected", ErrorCode.INVALID_PARAMS)
+            await self._attachments.mark_clean(tenant, record.id, self._scanner.name)
+            record = replace(record, status="clean", scanned_by=self._scanner.name)
+        call.result_size = record.size_bytes
+        return record
+
+    async def read_file(
+        self, session: Session, *, slug: str, version: str, frame: str | None, attachment_id: str
+    ) -> AttachmentRecord:
+        """``GET /gw/v1/files/{id}``: frame-bound read of a file that raises the frame label."""
+        call = await self._new_call(
+            session, slug=slug, version=version, app_id=None, method="files.read"
+        )
+
+        async def body(call: _Call) -> AttachmentRecord:
+            call.detail = True
+            await self._decide(call, Scope.media(MediaCapture.FILE.value))
+            (record,) = await self._load_attachments(call, [attachment_id], kinds=_FILES)
+            await self._raise(call, record.label)
+            call.result_size = record.size_bytes
+            return record
+
+        found: AttachmentRecord = await self._run(call, frame, body, time.monotonic())
+        return found
+
     async def transcribe(  # noqa: PLR0913 - the parts of one recording
         self,
         session: Session,
@@ -2041,7 +2182,8 @@ class RpcService:
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
         if kiosk.allowed_app_ids and call.release.app_id not in kiosk.allowed_app_ids:
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
-        if call.method == "export.create" and not kiosk.allow_export:
+        if call.method in {"export.create", "files.open"} and not kiosk.allow_export:
+            # A file saved on a shared device stays there for the next person.
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
         if call.method in {
             "egress.send",
@@ -4273,6 +4415,7 @@ class RpcService:
         except StoreParamError as exc:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
         await self._observe_write(call, store, table)
+        await self._mark_attached(call, table, params.rows)
         call.result_size = len(ids)
         if process is None:
             return {"ids": ids}
@@ -4464,6 +4607,8 @@ class RpcService:
             ),
         )
         await self._observe_write(call, store, table)
+        if written.count:
+            await self._mark_attached(call, table, [params.set])
         call.result_size = written.count
         if not written.due:
             return {"count": written.count}
@@ -4573,7 +4718,46 @@ class RpcService:
             ),
         )
         call.result_size = written.count
+        await self._drop_files(call, written.attachments)
         return {"count": written.count}
+
+    async def _drop_files(self, call: _Call, ids: Sequence[str]) -> None:
+        """Delete the files deleted entries held, unless another entry holds them (ADR-0117).
+
+        Photos keep their own retention as before; only picked files go with
+        their entry, so a deleted entry leaves no document behind.
+        """
+        if not ids or self._attachments is None:
+            return
+        tenant, app_id = call.principal.tenant, call.release.app_id
+        still: set[str] = set()
+        for table in call.manifest.spec.store.tables:
+            if not any(c.type is ColumnType.ATTACHMENT for c in table.columns):
+                continue
+            try:
+                store, ready = await self._store_ready(call, table)
+            except RpcError:
+                # Not provisioned: it holds nothing.
+                continue
+            still |= await store.held_attachments(
+                tenant=tenant, app_id=app_id, table=ready, ids=ids
+            )
+        gone = [i for i in ids if i not in still]
+        if gone:
+            await self._attachments.delete_ids(tenant, app_id, gone, "file")
+
+    async def _mark_attached(
+        self, call: _Call, table: StoreTable, rows: Sequence[Mapping[str, Any]]
+    ) -> None:
+        """Entries hold these attachments now, so the purge of unsaved files spares them."""
+        if self._attachments is None:
+            return
+        columns = [c.name for c in table.columns if c.type is ColumnType.ATTACHMENT]
+        ids = sorted({str(r[c]) for r in rows for c in columns if r.get(c) is not None})
+        if ids:
+            await self._attachments.attach(
+                call.principal.tenant, call.release.app_id, ids, call.now
+            )
 
     # --------------------------------------------------------------- export
     async def _export_create(self, call: _Call, raw: dict[str, Any]) -> Any:  # noqa: PLR0915
@@ -4751,8 +4935,16 @@ class RpcService:
         if not data.exportable(call.label.join(label).data_class):
             raise export_refused()
 
-    async def _load_attachments(self, call: _Call, ids: list[str]) -> list[AttachmentRecord]:
-        """The app's own attachments by id; raises ``attachment_unknown`` otherwise."""
+    async def _load_attachments(
+        self, call: _Call, ids: list[str], *, kinds: frozenset[str] = _PHOTOS
+    ) -> list[AttachmentRecord]:
+        """The app's own readable attachments by id; raises ``attachment_unknown`` otherwise.
+
+        ``kinds`` says which records the caller can handle: everything that
+        reads pixels (``media.read``, documents, the form export) takes photos
+        only, a picked PDF would be fed to it as a JPEG otherwise. A file the
+        scanner has not passed is never handed out (ADR-0117).
+        """
         if not ids:
             return []
         if self._attachments is None:
@@ -4760,8 +4952,10 @@ class RpcService:
         records = []
         for attachment_id in ids:
             record = await self._attachments.get(call.principal.tenant, attachment_id)
-            if record is None or record.app_id != call.release.app_id:
+            if record is None or record.app_id != call.release.app_id or record.kind not in kinds:
                 raise reason_error("attachment_unknown", ErrorCode.NOT_FOUND)
+            if not record.readable:
+                raise reason_error("file_not_ready", ErrorCode.CONFLICT)
             if not await self._may_use_photos(call, [record.id]):
                 # The same answer as for an id that does not exist.
                 raise reason_error("attachment_unknown", ErrorCode.NOT_FOUND)
@@ -5789,9 +5983,10 @@ class RpcService:
                 )
                 total += len(download.content)
                 continue
-            (record,) = await self._load_attachments(call, [item])
+            (record,) = await self._load_attachments(call, [item], kinds=_ANY_ATTACHMENT)
             label = label.join(record.label)
-            files.append(MailAttachment(f"photo-{record.id[:8]}.jpg", record.mime, record.data))
+            filename = record.name or f"photo-{record.id[:8]}.jpg"
+            files.append(MailAttachment(filename, record.mime.split(";")[0], record.data))
             total += record.size_bytes
         if total > MAX_ATTACHMENTS_BYTES:
             raise RpcError.gateway(ErrorCode.PAYLOAD_TOO_LARGE, "attachments larger than 5 MiB")
@@ -5864,6 +6059,64 @@ class RpcService:
             "height": record.height,
             "bytes": record.size_bytes,
             "data": base64.b64encode(record.data).decode("ascii"),
+        }
+
+    # ---------------------------------------------------------------- files
+    @staticmethod
+    def _file_answer(record: AttachmentRecord) -> dict[str, Any]:
+        return {
+            "attachment_id": record.id,
+            "name": record.name or "file",
+            "bytes": record.size_bytes,
+            "mime": record.mime.split(";")[0],
+            "status": record.status,
+        }
+
+    async def _files_info(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """Name, size, type and state of a picked file; the frame takes its label."""
+        params: _FileRef = self._parse(_FileRef, raw)
+        call.detail = True
+        await self._decide(call, Scope.media(MediaCapture.FILE.value))
+        (record,) = await self._load_attachments(call, [params.attachment_id], kinds=_FILES)
+        # The name can be as telling as the content.
+        await self._raise(call, record.label)
+        return self._file_answer(record)
+
+    async def _files_open(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """A one-time download of a picked file for the shell (like an export).
+
+        The bytes never reach the app frame: the bridge hands the link to the
+        shell, which saves the file. The download is served as an attachment
+        with the type found in the content, ``nosniff`` and a sandbox CSP.
+        """
+        params: _FileRef = self._parse(_FileRef, raw)
+        call.detail = True
+        await self._decide(call, Scope.media(MediaCapture.FILE.value))
+        (record,) = await self._load_attachments(call, [params.attachment_id], kinds=_FILES)
+        await self._raise(call, record.label)
+        download_id = new_token()
+        filename = record.name or "file"
+        mime = record.mime.split(";")[0]
+        await self._downloads.put(
+            download_id,
+            Download(
+                tenant=call.principal.tenant,
+                session_hash=call.session.id_hash,
+                filename=filename,
+                media_type=record.mime,
+                content=record.data,
+                expires_at=expiry(call.now, self._settings.export_ttl),
+                app_id=call.release.app_id,
+                label=call.label,
+                frame_key=call.frame.key if call.frame is not None else None,
+            ),
+        )
+        call.result_size = record.size_bytes
+        return {
+            "download_url": f"/gw/v1/exports/{download_id}",
+            "filename": filename,
+            "mime": mime,
+            "bytes": record.size_bytes,
         }
 
     # ------------------------------------------------------------- user/app

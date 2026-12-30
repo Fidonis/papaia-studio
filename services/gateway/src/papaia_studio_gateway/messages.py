@@ -282,6 +282,45 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "The photo could not be accepted. Use a JPEG photo of at most 10 MB.",
         "Das Foto konnte nicht angenommen werden. Verwenden Sie ein JPEG-Foto mit höchstens 10 MB.",
     ),
+    "file_type_refused": (
+        "This kind of file is not accepted. Use a PDF, a picture (PNG, JPEG, WebP), a text or "
+        "CSV file, or a Word, Excel or PowerPoint document.",
+        "Diese Art von Datei wird nicht angenommen. Verwenden Sie ein PDF, ein Bild (PNG, JPEG, "
+        "WebP), eine Text- oder CSV-Datei oder ein Word-, Excel- oder PowerPoint-Dokument.",
+    ),
+    "file_unsafe": (
+        "The file contains parts that can run code (macros, scripts, embedded programs), is "
+        "encrypted or is damaged. Save it without them, for example as PDF, and try again.",
+        "Die Datei enthält Teile, die Code ausführen können (Makros, Skripte, eingebettete "
+        "Programme), ist verschlüsselt oder beschädigt. Speichern Sie sie ohne diese Teile, zum "
+        "Beispiel als PDF, und versuchen Sie es noch einmal.",
+    ),
+    "file_too_large": (
+        "The file is larger than this platform accepts. Please make it smaller or split it.",
+        "Die Datei ist größer, als diese Plattform annimmt. Bitte verkleinern oder teilen Sie sie.",
+    ),
+    "file_infected": (
+        "The virus scanner found harmful content in the file. It was not stored. Please tell "
+        "your IT department.",
+        "Der Virenscanner hat in der Datei schädlichen Inhalt gefunden. Sie wurde nicht "
+        "gespeichert. Bitte informieren Sie Ihre IT.",
+    ),
+    "file_scanner_required": (
+        "Files are only accepted with a virus scanner on this platform, and none is set up. "
+        "Please ask the administrators.",
+        "Dateien werden auf dieser Plattform nur mit Virenscanner angenommen, und es ist keiner "
+        "eingerichtet. Bitte wenden Sie sich an die Verwaltung.",
+    ),
+    "file_scanner_unavailable": (
+        "The virus scanner cannot be reached right now, so the file was not stored. Please try "
+        "again later.",
+        "Der Virenscanner ist gerade nicht erreichbar, deshalb wurde die Datei nicht "
+        "gespeichert. Bitte versuchen Sie es später noch einmal.",
+    ),
+    "file_not_ready": (
+        "The file has not been checked yet. Please try again in a moment.",
+        "Die Datei ist noch nicht geprüft. Bitte versuchen Sie es gleich noch einmal.",
+    ),
     "speech_not_set_up": (
         "Speech recognition is not set up on this platform. Please type instead.",
         "Die Spracherkennung ist auf dieser Plattform nicht eingerichtet. Bitte tippen Sie "

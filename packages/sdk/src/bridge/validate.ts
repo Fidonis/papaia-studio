@@ -12,6 +12,7 @@
  * fields it does not know (see PROTOCOL.md, "Compatibility").
  */
 import { isPlainObject, type Method } from "../protocol.js";
+import { FILE_KINDS } from "../types.js";
 import { IDENTIFIER, isWhere } from "../where.js";
 
 /** Limits that do not depend on configuration. */
@@ -511,6 +512,10 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
     optional(p["language"], isSpeechLanguage) && optional(p["max_seconds"], (v) => isIntInRange(v, 1, LIMITS.listenSeconds)),
   "ui.speak": (p) => isText(p["text"], LIMITS.speak, 1) && optional(p["language"], isSpeechLanguage),
   "media.read": (p) => isAttachmentId(p["attachment_id"]),
+  "files.pick": (p) =>
+    optional(p["accept"], (v) => isStringArray(v, FILE_KINDS.length, (k) => typeof k === "string" && (FILE_KINDS as readonly string[]).includes(k)) && new Set(v as string[]).size === (v as string[]).length),
+  "files.info": (p) => isAttachmentId(p["attachment_id"]),
+  "files.open": (p) => isAttachmentId(p["attachment_id"]),
   "egress.send": isEgress,
   "flow.run": (p) =>
     typeof p["target"] === "string" &&

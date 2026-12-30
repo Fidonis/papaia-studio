@@ -1,0 +1,165 @@
+{
+  "description": "File columns (ADR-0117): stored as attachments; a form taking a file and a list showing one add a media entry for files with the highest class of those tables, after the photo entry. A list that does not show the file column adds nothing for it.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "contracts",
+        "label": "Contracts",
+        "class": "confidential",
+        "columns": [
+          {
+            "name": "title",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "document",
+            "type": "file"
+          },
+          {
+            "name": "signed_on",
+            "type": "date"
+          }
+        ]
+      },
+      {
+        "name": "defects",
+        "label": "Defects",
+        "columns": [
+          {
+            "name": "machine",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          },
+          {
+            "name": "manual",
+            "type": "file"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Contracts",
+        "blocks": [
+          {
+            "id": "form",
+            "type": "form",
+            "table": "contracts",
+            "fields": [
+              {
+                "column": "title"
+              },
+              {
+                "column": "document"
+              },
+              {
+                "column": "signed_on"
+              }
+            ]
+          },
+          {
+            "id": "defect",
+            "type": "form",
+            "table": "defects",
+            "fields": [
+              {
+                "column": "machine"
+              },
+              {
+                "column": "photo"
+              }
+            ]
+          },
+          {
+            "id": "list",
+            "type": "requests",
+            "target": "contract-check",
+            "table": "defects",
+            "columns": [
+              "machine"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "egress",
+        "channel": "flow",
+        "targets": [
+          "contract-check"
+        ]
+      },
+      {
+        "kind": "store",
+        "tables": [
+          "contracts",
+          "defects"
+        ]
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "photo"
+        ],
+        "class": "internal"
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "file"
+        ],
+        "class": "confidential"
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "contracts",
+          "class": "confidential",
+          "columns": [
+            {
+              "name": "title",
+              "type": "text"
+            },
+            {
+              "name": "document",
+              "type": "attachment"
+            },
+            {
+              "name": "signed_on",
+              "type": "date"
+            }
+          ]
+        },
+        {
+          "name": "defects",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "machine",
+              "type": "text"
+            },
+            {
+              "name": "photo",
+              "type": "attachment"
+            },
+            {
+              "name": "manual",
+              "type": "attachment"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

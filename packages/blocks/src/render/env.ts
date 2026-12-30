@@ -207,7 +207,7 @@ export function namedValue(env: Pick<Env, "screens" | "locale">, field: string, 
 
 /** Text of a cell of `field`: what the app says about the value, else the value in the notation of the language. */
 export function cellText(env: Pick<Env, "screens" | "locale" | "t">, field: string, value: Value, type: ColumnType | undefined): string {
-  return (type === "photo" ? undefined : namedValue(env, field, value)) ?? formatCell(value, type, env.locale, env.t);
+  return (type === "photo" || type === "file" ? undefined : namedValue(env, field, value)) ?? formatCell(value, type, env.locale, env.t);
 }
 
 let counter = 0;

@@ -26,6 +26,20 @@ export const deviceEn = {
       upload: "The photo could not be saved. Check the connection and try again.",
     },
   },
+  file: {
+    title: "File for {app}",
+    intro: "{app} asks for a file. The platform checks it before storing it, removes location and device data from pictures and stores it under the app's data class: {class}.",
+    choose: "Choose file",
+    chooseOther: "Choose another file",
+    hint: "PDF, picture (PNG, JPEG, WebP), text or CSV, Word, Excel or PowerPoint. Files with macros, scripts or a password are not accepted.",
+    chosen: "{name}, {size}",
+    upload: "Upload",
+    uploading: "Checking and storing the file …",
+    cancel: "Cancel",
+    errors: {
+      upload: "The file could not be stored. Please check the connection and try again.",
+    },
+  },
   document: {
     title: "Document for {app}",
     intro: "{app} asks for a document. The app gets only pictures of the pages, without location or device data, and stores them under its own data class: {class}.",

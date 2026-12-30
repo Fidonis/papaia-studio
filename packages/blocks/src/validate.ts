@@ -275,7 +275,7 @@ export const DISPLAY_REFUSED_OPTIONS: Readonly<Partial<Record<BlockType, readonl
 const DATE_TYPES: readonly string[] = ["date", "datetime"];
 const NUMBER_TYPES: readonly string[] = ["integer", "decimal"];
 /** Form columns a spoken text cannot fill. */
-const NOT_SPOKEN: readonly string[] = ["photo", "boolean"];
+const NOT_SPOKEN: readonly string[] = ["photo", "file", "boolean"];
 
 function isRealDate(value: string): boolean {
   const time = Date.parse(`${value}T00:00:00Z`);
@@ -604,6 +604,7 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       const column = table === undefined ? undefined : columnOf(table, field.column);
       if (table !== undefined && column === undefined) add(`${fpath}/column`, `the table "${table.name}" has no column "${field.column}"`);
       if (column?.type === "photo") add(`${fpath}/column`, "a photo cannot be handed over to a process; use the link to the entry");
+      if (column?.type === "file") add(`${fpath}/column`, "a file cannot be handed over to a process; use the link to the entry");
     });
     const link = process?.link;
     if (link !== undefined && names.has(link)) add(`${path}/process/link`, `the process field "${link}" is filled twice`);
@@ -660,6 +661,7 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       const found = columnOf(table, name);
       if (found === undefined) add(cpath, `the table "${table.name}" has no column "${name}"`);
       else if (found.type === "photo") add(cpath, "a photo cannot go into an import file");
+      else if (found.type === "file") add(cpath, "a file cannot go into an import file");
     };
     (file.only ?? []).forEach((condition, i) => {
       column(`${fpath}/only/${String(i)}/column`, condition.column);
@@ -704,6 +706,7 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       const column = columnOf(table, field.column);
       if (column === undefined) add(fpath, `the table "${table.name}" has no column "${field.column}"`);
       else if (column.type === "photo") add(fpath, `a photo cannot be read from a document; "${field.column}" can keep the first page instead (pageColumn)`);
+      else if (column.type === "file") add(fpath, `a file cannot be read from a document; "${field.column}" is a file column`);
       if (field.unitColumn === undefined) return;
       const upath = `${path}/fields/${String(f)}/unitColumn`;
       const unit = columnOf(table, field.unitColumn);
