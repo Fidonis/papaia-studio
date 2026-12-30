@@ -173,6 +173,10 @@ export interface Api {
   appDeputyCandidates(appId: string, q?: string): R<"/api/v1/apps/{app_id}/deputy-candidates", "get">;
   /** ADR-0060: makes the person behind a handle from {@link appDeputyCandidates} the deputy; needs a recent sign-in. */
   setAppDeputy(appId: string, handle: string): R<"/api/v1/apps/{app_id}/deputy", "put">;
+  /** People of the app's team the accountable person may hand the app over to (same rules as the deputy list). */
+  appAccountableCandidates(appId: string, q?: string): R<"/api/v1/apps/{app_id}/accountable-candidates", "get">;
+  /** Hands the app over to the person behind a handle from {@link appAccountableCandidates}; the deputy stays. */
+  setAppAccountable(appId: string, handle: string): R<"/api/v1/apps/{app_id}/accountable", "put">;
   /** Who the app is shared with (owners only, spec S-13). */
   shares(appId: string): R<"/api/v1/apps/{app_id}/shares", "get">;
   /** Recipients the share dialog offers (directory groups without technical ones) and its text inputs. */
@@ -554,6 +558,9 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     appDeputyCandidates: (appId, q) =>
       cp.call("get", "/api/v1/apps/{app_id}/deputy-candidates", { path: { app_id: appId }, query: q === undefined || q === "" ? {} : { q } }),
     setAppDeputy: (appId, handle) => cp.call("put", "/api/v1/apps/{app_id}/deputy", { path: { app_id: appId }, body: { handle } }),
+    appAccountableCandidates: (appId, q) =>
+      cp.call("get", "/api/v1/apps/{app_id}/accountable-candidates", { path: { app_id: appId }, query: q === undefined || q === "" ? {} : { q } }),
+    setAppAccountable: (appId, handle) => cp.call("put", "/api/v1/apps/{app_id}/accountable", { path: { app_id: appId }, body: { handle } }),
     shares: (appId) => cp.call("get", "/api/v1/apps/{app_id}/shares", { path: { app_id: appId } }),
     shareOptions: (appId) => cp.call("get", "/api/v1/apps/{app_id}/share-options", { path: { app_id: appId } }),
     createShare: (appId, input) => cp.call("post", "/api/v1/apps/{app_id}/shares", { path: { app_id: appId }, body: input }),

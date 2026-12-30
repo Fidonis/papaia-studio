@@ -19415,6 +19415,46 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.handover.byId",
+    "text": "Hand over by identifier",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.choose",
+    "text": "Hand over",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.chosen",
+    "text": "{name} is now accountable.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.currentMark",
+    "text": "deputy",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.intro",
+    "text": "Choose the person from your team {team} who takes over.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.none",
+    "text": "Nobody from your team can take over right now. People appear here once they have signed in to papaia Studio.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.notOwner",
+    "text": "The accountable person of the app hands it over. Ask them to do it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.privacy",
+    "text": "The handover is recorded in the audit log. Your deputy stays.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.intro",
     "text": "Choose who should use the app. The platform checks the app and tells you whether someone has to approve it.",
     "kind": "text"

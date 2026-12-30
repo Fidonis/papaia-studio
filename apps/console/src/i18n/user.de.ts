@@ -877,6 +877,16 @@ export const userDe = {
       change: "Andere Person wählen",
       loading: "Personen werden geladen …",
     },
+    handover: {
+      intro: "Wählen Sie die Person aus Ihrem Team {team}, die die Verantwortung übernimmt.",
+      currentMark: "Vertretung",
+      choose: "Verantwortung übergeben",
+      chosen: "{name} ist jetzt verantwortlich.",
+      none: "Aus Ihrem Team kann gerade niemand die Verantwortung übernehmen. Personen erscheinen hier, sobald sie sich einmal bei papaia Studio angemeldet haben.",
+      notOwner: "Die Verantwortung übergibt die verantwortliche Person der App. Bitten Sie sie darum.",
+      privacy: "Die Übergabe wird im Audit-Log festgehalten. Ihre Vertretung bleibt.",
+      byId: "Mit Kennung übergeben",
+    },
     precheck: {
       title: "Vor dem Senden noch nötig",
       deputy: "Eine Vertretung wählen – das geht im letzten Schritt direkt hier.",

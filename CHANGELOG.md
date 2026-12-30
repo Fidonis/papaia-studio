@@ -112,6 +112,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   names something; without one it shows the count only.
 - **"Nur ich" in the submit dialog tells the truth:** the first step says whether an approval is still needed, and by
   whom, instead of always "Keine Prüfung nötig". After "Weiter" and "Zurück" focus moves to the new step's heading.
+- **Owners by name:** the app's management page shows the accountable person and the deputy by name instead of an
+  account id, and hands the app over to a colleague chosen by name from the own team (ADR-0060, amended:
+  `GET /apps/{id}/accountable-candidates`, `PUT /apps/{id}/accountable`, names in `GET /apps/{id}/owners`). The account
+  id field stays behind "Mit Kennung übergeben".
 
 ## [0.3.0] - 2026-12-29
 

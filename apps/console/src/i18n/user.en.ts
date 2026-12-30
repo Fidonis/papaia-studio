@@ -877,6 +877,16 @@ export const userEn: Shape<typeof userDe> = {
       change: "Choose someone else",
       loading: "Loading people …",
     },
+    handover: {
+      intro: "Choose the person from your team {team} who takes over.",
+      currentMark: "deputy",
+      choose: "Hand over",
+      chosen: "{name} is now accountable.",
+      none: "Nobody from your team can take over right now. People appear here once they have signed in to papaia Studio.",
+      notOwner: "The accountable person of the app hands it over. Ask them to do it.",
+      privacy: "The handover is recorded in the audit log. Your deputy stays.",
+      byId: "Hand over by identifier",
+    },
     precheck: {
       title: "Still needed before you send",
       deputy: "Choose a deputy – you can do this right here in the last step.",

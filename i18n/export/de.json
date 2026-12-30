@@ -19415,6 +19415,46 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.handover.byId",
+    "text": "Mit Kennung übergeben",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.choose",
+    "text": "Verantwortung übergeben",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.chosen",
+    "text": "{name} ist jetzt verantwortlich.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.currentMark",
+    "text": "Vertretung",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.intro",
+    "text": "Wählen Sie die Person aus Ihrem Team {team}, die die Verantwortung übernimmt.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.none",
+    "text": "Aus Ihrem Team kann gerade niemand die Verantwortung übernehmen. Personen erscheinen hier, sobald sie sich einmal bei papaia Studio angemeldet haben.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.notOwner",
+    "text": "Die Verantwortung übergibt die verantwortliche Person der App. Bitten Sie sie darum.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.handover.privacy",
+    "text": "Die Übergabe wird im Audit-Log festgehalten. Ihre Vertretung bleibt.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.intro",
     "text": "Legen Sie fest, wer die App nutzen soll. Die Plattform prüft die App und sagt, ob jemand sie freigeben muss.",
     "kind": "text"

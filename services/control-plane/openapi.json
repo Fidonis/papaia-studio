@@ -173,6 +173,20 @@
         "title": "AccessSimulationOut",
         "type": "object"
       },
+      "AccountableChoiceOut": {
+        "description": "The accountable person now in place.",
+        "properties": {
+          "accountable": {
+            "title": "Accountable",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountable"
+        ],
+        "title": "AccountableChoiceOut",
+        "type": "object"
+      },
       "AdditionalRuleOut": {
         "description": "One additional rule with its entry.",
         "properties": {
@@ -9446,7 +9460,7 @@
         "type": "object"
       },
       "OwnersOut": {
-        "description": "Owners of an app.",
+        "description": "Owners of an app, with their display names where the directory knows them.",
         "properties": {
           "accountable": {
             "anyOf": [
@@ -9459,6 +9473,17 @@
             ],
             "title": "Accountable"
           },
+          "accountable_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accountable Name"
+          },
           "deputy": {
             "anyOf": [
               {
@@ -9469,6 +9494,17 @@
               }
             ],
             "title": "Deputy"
+          },
+          "deputy_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deputy Name"
           }
         },
         "title": "OwnersOut",
@@ -20276,6 +20312,115 @@
         ]
       }
     },
+    "/api/v1/apps/{app_id}/accountable": {
+      "put": {
+        "description": "Hand the app over to a person from the list (owner change, trailed); the deputy stays.",
+        "operationId": "put_accountable_api_v1_apps__app_id__accountable_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeputyChoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountableChoiceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Accountable",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/accountable-candidates": {
+      "get": {
+        "description": "People of the app's team the accountable person may hand the app over to.\n\nThe same list and limits as ``deputy-candidates`` (ADR-0060), also for a\nprivate app; ``current`` marks the deputy. The handles work only for\n``PUT /accountable`` of this app and this requester.",
+        "operationId": "get_accountable_candidates_api_v1_apps__app_id__accountable_candidates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 60,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeputyCandidatesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Accountable Candidates",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
     "/api/v1/apps/{app_id}/co-authors": {
       "get": {
         "description": "Co-authors of the app (owners, compliance readers, inventory administrators).",
@@ -21777,7 +21922,7 @@
     },
     "/api/v1/apps/{app_id}/owners": {
       "get": {
-        "description": "Accountable person and deputy.",
+        "description": "Accountable person and deputy, with their display names.",
         "operationId": "get_owners_api_v1_apps__app_id__owners_get",
         "parameters": [
           {

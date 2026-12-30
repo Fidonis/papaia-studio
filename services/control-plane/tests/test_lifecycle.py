@@ -77,7 +77,8 @@ async def test_leaver_deactivates_and_opens_handover(flow: Any, ctx: AppContext)
     owners = await flow.api.request(
         "GET", f"/api/v1/apps/{app_id}/owners", flow.DEPUTY, claims=flow.author_claims(flow.DEPUTY)
     )
-    assert owners.json() == {"accountable": flow.DEPUTY, "deputy": "u-erin"}
+    assert owners.json()["accountable"] == flow.DEPUTY
+    assert owners.json()["deputy"] == "u-erin"
 
 
 async def test_unhandled_handover_archives_private_app(
