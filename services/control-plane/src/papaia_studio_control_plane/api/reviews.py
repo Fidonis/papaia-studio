@@ -468,3 +468,8 @@ async def delegate(
     return await _out(
         ctx, session, actor, await service.get_review(session, actor.tenant, review_id)
     )
+
+
+#: The review's data sheet and model rows, shared with the app's security sheet.
+data_sheet_of = _data_sheet
+release_models = _models

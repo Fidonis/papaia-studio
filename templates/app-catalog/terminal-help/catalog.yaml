@@ -1,0 +1,13 @@
+name: Hilfe am Terminal
+summary: Beantwortet Fragen am gemeinsamen Terminal oder am Handy aus dem Firmenwiki.
+description: >-
+  Wer eine Frage hat, tippt oder spricht sie ein und bekommt die Antwort aus dem Wiki.
+  Fragen ohne Antwort landen in einer Liste, die jemand aus dem Team abarbeitet.
+version: 1.0.0
+categories: [Service]
+icon: circle-help
+metadata:
+  purpose: Fragen aus dem Firmenwiki beantworten und offene Fragen sammeln
+  criticality: low
+  retention_days: 90
+  labels: [catalog, blocks, help]

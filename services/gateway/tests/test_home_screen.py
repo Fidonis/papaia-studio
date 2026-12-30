@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
 import struct
 import zlib
+from pathlib import Path
 
 import pytest
 from gateway_testkit import Harness
@@ -151,3 +153,14 @@ async def test_a_parameter_given_twice_is_not_found(harness: Harness) -> None:
     query = "&".join(f"{k}={v}" for k, v in ADDRESS.items()) + "&name=Other"
     assert (await harness.client.get(f"{MANIFEST}?{query}")).status_code == 404
     assert (await harness.client.get(f"{MANIFEST}?{'a' * 2000}")).status_code == 404
+
+
+def test_the_console_colours_the_bar_above_an_app_like_the_gateway_draws_the_symbol() -> None:
+    """``HOME_SCREEN_GROUNDS`` of the console (``theme-color``) equals the core's list."""
+    source = (
+        Path(__file__).resolve().parents[3] / "apps/console/src/features/runner/homeScreen.ts"
+    ).read_text(encoding="utf-8")
+    block = source[source.index("HOME_SCREEN_GROUNDS") :]
+    block = block[: block.index("};")]
+    found = dict(re.findall(r'(\w+): "(#[0-9a-f]{6})"', block))
+    assert found == {color.value: ground for color, ground in HOME_SCREEN_COLORS.items()}

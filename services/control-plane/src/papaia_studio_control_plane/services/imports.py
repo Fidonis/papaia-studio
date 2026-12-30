@@ -265,10 +265,16 @@ async def import_new_app(  # noqa: PLR0913 - form fields
     team: str,
     purpose: str | None,
     upload: Upload,
+    slug: str | None = None,
+    trail_data: Mapping[str, Any] | None = None,
 ) -> ImportOutcome:
-    """``POST /apps:import``: a new private app whose first commit is the upload."""
+    """``POST /apps:import``: a new private app whose first commit is the upload.
+
+    ``slug`` and ``trail_data`` are set by the app catalog (ADR-0116), which
+    writes the slug into the bundle's manifest before the import.
+    """
     uploaded = _read(upload)
-    slug = slug_from_name(name, uuid.uuid4().hex[:_SLUG_SUFFIX])
+    slug = slug or slug_from_name(name, uuid.uuid4().hex[:_SLUG_SUFFIX])
     prepared = prepare_import(
         uploaded, ManifestDefaults(slug=slug, name=name, team=team, purpose=purpose)
     )
@@ -297,7 +303,11 @@ async def import_new_app(  # noqa: PLR0913 - form fields
         files=prepared.files,
         counts=(len(prepared.files), 0, 0),
         extra=prepared.findings,
-        trail_data={"mode": "new_app", "manifest_generated": prepared.manifest_generated},
+        trail_data={
+            "mode": "new_app",
+            "manifest_generated": prepared.manifest_generated,
+            **(trail_data or {}),
+        },
     )
     return ImportOutcome(
         import_id=row.id,
@@ -367,6 +377,7 @@ async def import_into_draft(  # noqa: PLR0913 - path and form fields
     mode: Literal["replace", "merge"],
     message: str | None,
     upload: Upload,
+    trail_data: Mapping[str, Any] | None = None,
 ) -> ImportOutcome:
     """``POST /apps/{id}/drafts/{draft}:import``: the upload as a commit on the draft."""
     app = await get_app(session, actor.tenant, app_id)
@@ -406,7 +417,11 @@ async def import_into_draft(  # noqa: PLR0913 - path and form fields
         files=files,
         counts=counts,
         extra=prepared.findings,
-        trail_data={"mode": mode, "manifest_generated": prepared.manifest_generated},
+        trail_data={
+            "mode": mode,
+            "manifest_generated": prepared.manifest_generated,
+            **(trail_data or {}),
+        },
     )
     added, replaced, removed = counts
     return ImportOutcome(

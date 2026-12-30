@@ -23,6 +23,7 @@ import json
 import sys
 from pathlib import Path
 
+import app_catalog
 from block_runtime import is_current
 
 from papaia_studio_core.catalog import (
@@ -62,6 +63,17 @@ REFERENCE_CATALOG = CatalogView.of(
                     input_properties=frozenset(
                         {"query", "industry", "city", "page_token", "limit"}
                     ),
+                ),
+            ],
+        ),
+        # The wiki answer of the catalog app terminal-help (ADR-0115, ADR-0116).
+        ConnectorEntry.of(
+            "wiki",
+            [
+                ToolEntry(
+                    "answer_question",
+                    DataClass.INTERNAL,
+                    input_properties=frozenset({"question"}),
                 ),
             ],
         ),
@@ -111,6 +123,13 @@ def check_template(name: str, *, catalog: CatalogView | None = None) -> CheckRep
     return run_checks(Bundle.from_directory(TEMPLATES_ROOT / name), CheckConfig(catalog=catalog))
 
 
+def check_catalog_app(app_id: str, *, catalog: CatalogView | None = None) -> CheckReport:
+    """Check the bundle of one app of the built-in app catalog (ADR-0116), as built."""
+    return run_checks(
+        Bundle.from_mapping(app_catalog.bundle_files(app_id)), CheckConfig(catalog=catalog)
+    )
+
+
 def _print_report(label: str, report: CheckReport) -> None:
     print(f"{label}: {'BLOCKED' if report.blocked else 'ok'}")
     for finding in report.findings:
@@ -121,7 +140,7 @@ def _print_report(label: str, report: CheckReport) -> None:
         print(f"  {finding.severity.value:5} {finding.code.value} {location}{detail}")
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:  # noqa: PLR0912 - one exit per check
     """Command-line entry point."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("names", nargs="*", help="templates to check (default: all)")
@@ -151,11 +170,28 @@ def main(argv: list[str] | None = None) -> int:
                 reports[label] = report.to_dict()
                 continue
             _print_report(label, report)
+    if not args.names:
+        for app_id in app_catalog.app_ids():
+            for mode, catalog in modes.items():
+                report = check_catalog_app(app_id, catalog=catalog)
+                label = f"app-catalog/{app_id} [{mode}]"
+                if report.blocked:
+                    blocked.append(label)
+                if args.json:
+                    reports[label] = report.to_dict()
+                    continue
+                _print_report(label, report)
     if args.json:
         print(json.dumps(reports, indent=2, sort_keys=True))
     if not is_current():
         print(
             "block-runtime.json is outdated: see templates/scripts/block_runtime.py",
+            file=sys.stderr,
+        )
+        return 1
+    if not app_catalog.is_current():
+        print(
+            "app catalog is outdated: see templates/scripts/app_catalog.py",
             file=sys.stderr,
         )
         return 1

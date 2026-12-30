@@ -13,6 +13,7 @@ from starlette.routing import BaseRoute
 from papaia_studio_control_plane import __version__
 from papaia_studio_control_plane.api import (
     admin,
+    app_catalog,
     approval_rules,
     apps,
     branding,
@@ -23,6 +24,7 @@ from papaia_studio_control_plane.api import (
     config,
     data_handovers,
     deputies,
+    flow_links,
     governance,
     health,
     identity,
@@ -45,6 +47,7 @@ from papaia_studio_control_plane.api import (
     reviews,
     runner,
     scim,
+    security_sheet,
     setup,
     shares,
     studio_notices,
@@ -97,6 +100,9 @@ def _routes() -> tuple[BaseRoute, ...]:
     api.include_router(policy_editor.router)
     # Imports before ``builder``: ``drafts/{draft}:import`` must not be read as a draft name.
     api.include_router(imports.router)
+    # Before ``apps``: ``/apps/{app_id}/catalog-origin:update`` (ADR-0116).
+    api.include_router(app_catalog.router)
+    api.include_router(app_catalog.app_router)
     # ``runner`` first: its literal paths (``/apps/facets``) must win over
     # ``/apps/{app_id}``.
     for module in (runner, apps, builder, reviews, people, inventory, catalog, governance):
@@ -105,6 +111,8 @@ def _routes() -> tuple[BaseRoute, ...]:
     api.include_router(co_authors.router)
     # ``/apps/{app_id}/handover`` and ``/handovers/{id}:draft`` (S-15).
     api.include_router(data_handovers.router)
+    # ``/apps/{app_id}/security-sheet``: the app's security and data-protection sheet.
+    api.include_router(security_sheet.router)
     for router in (
         operations.router,
         tasks.router,
@@ -129,6 +137,8 @@ def _routes() -> tuple[BaseRoute, ...]:
         shares.router,
         build_requests.router,
         integration_requests.router,
+        flow_links.router,
+        flow_links.app_router,
     ):
         api.include_router(router)
     for router in (

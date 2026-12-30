@@ -339,6 +339,459 @@
         "title": "AppAccessOut",
         "type": "object"
       },
+      "AppCatalogEntryOut": {
+        "description": "One app of a catalog.",
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "requires": {
+            "$ref": "#/components/schemas/AppCatalogRequirementsOut"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "taken_over": {
+            "items": {
+              "$ref": "#/components/schemas/AppCatalogTakenOverOut"
+            },
+            "title": "Taken Over",
+            "type": "array"
+          },
+          "vendor": {
+            "title": "Vendor",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "summary",
+          "description",
+          "vendor",
+          "version",
+          "categories",
+          "icon",
+          "sha256",
+          "size",
+          "requires",
+          "taken_over"
+        ],
+        "title": "AppCatalogEntryOut",
+        "type": "object"
+      },
+      "AppCatalogImportOut": {
+        "description": "Result of taking an app over or of an update, with the recorded origin.",
+        "properties": {
+          "app": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "commit_sha": {
+            "title": "Commit Sha",
+            "type": "string"
+          },
+          "draft": {
+            "title": "Draft",
+            "type": "string"
+          },
+          "entry": {
+            "title": "Entry",
+            "type": "string"
+          },
+          "files_added": {
+            "title": "Files Added",
+            "type": "integer"
+          },
+          "files_removed": {
+            "title": "Files Removed",
+            "type": "integer"
+          },
+          "files_replaced": {
+            "title": "Files Replaced",
+            "type": "integer"
+          },
+          "fixes": {
+            "items": {
+              "$ref": "#/components/schemas/FixHintOut"
+            },
+            "title": "Fixes",
+            "type": "array"
+          },
+          "import_id": {
+            "format": "uuid",
+            "title": "Import Id",
+            "type": "string"
+          },
+          "manifest_generated": {
+            "title": "Manifest Generated",
+            "type": "boolean"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/AppCatalogOriginOut"
+          },
+          "report": {
+            "$ref": "#/components/schemas/CheckReportOut"
+          }
+        },
+        "required": [
+          "import_id",
+          "commit_sha",
+          "files_added",
+          "files_replaced",
+          "files_removed",
+          "manifest_generated",
+          "entry",
+          "report",
+          "fixes",
+          "draft",
+          "origin"
+        ],
+        "title": "AppCatalogImportOut",
+        "type": "object"
+      },
+      "AppCatalogInstallIn": {
+        "additionalProperties": false,
+        "description": "The team the new app belongs to and, optionally, another name.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "team": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team"
+        ],
+        "title": "AppCatalogInstallIn",
+        "type": "object"
+      },
+      "AppCatalogListOut": {
+        "description": "Every catalog source with its apps.",
+        "properties": {
+          "catalogs": {
+            "items": {
+              "$ref": "#/components/schemas/AppCatalogOut"
+            },
+            "title": "Catalogs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "catalogs"
+        ],
+        "title": "AppCatalogListOut",
+        "type": "object"
+      },
+      "AppCatalogOriginOut": {
+        "description": "Where an app came from; ``modified`` refers to the asked commit (default: the draft).",
+        "properties": {
+          "base_commit": {
+            "title": "Base Commit",
+            "type": "string"
+          },
+          "bundle_sha256": {
+            "title": "Bundle Sha256",
+            "type": "string"
+          },
+          "catalog_id": {
+            "title": "Catalog Id",
+            "type": "string"
+          },
+          "catalog_name": {
+            "title": "Catalog Name",
+            "type": "string"
+          },
+          "entry_id": {
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "latest_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Version"
+          },
+          "modified": {
+            "title": "Modified",
+            "type": "boolean"
+          },
+          "update_available": {
+            "title": "Update Available",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "catalog_id",
+          "catalog_name",
+          "entry_id",
+          "version",
+          "bundle_sha256",
+          "base_commit",
+          "modified",
+          "latest_version",
+          "update_available"
+        ],
+        "title": "AppCatalogOriginOut",
+        "type": "object"
+      },
+      "AppCatalogOut": {
+        "description": "One catalog source; ``available`` is false when its index cannot be read.",
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/AppCatalogEntryOut"
+            },
+            "title": "Apps",
+            "type": "array"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "builtin",
+              "remote"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "id",
+          "name",
+          "publisher",
+          "available",
+          "problem",
+          "apps"
+        ],
+        "title": "AppCatalogOut",
+        "type": "object"
+      },
+      "AppCatalogRequirementsOut": {
+        "description": "What an app needs from the platform (derived from its manifest).",
+        "properties": {
+          "connectors": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Connectors",
+            "type": "object"
+          },
+          "data_classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Data Classes",
+            "type": "array"
+          },
+          "egress": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Egress",
+            "type": "array"
+          },
+          "exports": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Exports",
+            "type": "array"
+          },
+          "flow": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Flow",
+            "type": "array"
+          },
+          "media": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Media",
+            "type": "array"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "personal_data": {
+            "title": "Personal Data",
+            "type": "boolean"
+          },
+          "views": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Views",
+            "type": "array"
+          }
+        },
+        "required": [
+          "connectors",
+          "views",
+          "flow",
+          "models",
+          "egress",
+          "data_classes",
+          "personal_data",
+          "media",
+          "exports"
+        ],
+        "title": "AppCatalogRequirementsOut",
+        "type": "object"
+      },
+      "AppCatalogTakenOverOut": {
+        "description": "An app of the caller taken over from this entry.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "app_name": {
+            "title": "App Name",
+            "type": "string"
+          },
+          "update_available": {
+            "title": "Update Available",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_id",
+          "app_name",
+          "version",
+          "update_available"
+        ],
+        "title": "AppCatalogTakenOverOut",
+        "type": "object"
+      },
       "AppCreate": {
         "additionalProperties": false,
         "description": "Create an app (empty starter or with initial files).",
@@ -398,6 +851,69 @@
           "team"
         ],
         "title": "AppCreate",
+        "type": "object"
+      },
+      "AppFlowLinksOut": {
+        "description": "The links of one release of one app.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/FlowLinkOut"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "manifest_only": {
+            "title": "Manifest Only",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "release_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Id"
+          },
+          "release_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Number"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_id",
+          "slug",
+          "name",
+          "release_id",
+          "release_number",
+          "manifest_only",
+          "links"
+        ],
+        "title": "AppFlowLinksOut",
         "type": "object"
       },
       "AppFlowsOut": {
@@ -5360,6 +5876,198 @@
           "items"
         ],
         "title": "FlowEnableRequestsOut",
+        "type": "object"
+      },
+      "FlowLinkFieldOut": {
+        "description": "One value that crosses.",
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "column",
+              "typed",
+              "link",
+              "person"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "source",
+          "column",
+          "label"
+        ],
+        "title": "FlowLinkFieldOut",
+        "type": "object"
+      },
+      "FlowLinkOut": {
+        "description": "One link between an app and Flow.",
+        "properties": {
+          "direction": {
+            "enum": [
+              "app_starts",
+              "flow_uses"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FlowLinkFieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "start",
+              "handover",
+              "step_handover",
+              "runs",
+              "assign",
+              "task"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "max_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Class"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "reads_runs": {
+            "title": "Reads Runs",
+            "type": "boolean"
+          },
+          "runs_as": {
+            "enum": [
+              "person",
+              "run_person",
+              "assignee"
+            ],
+            "title": "Runs As",
+            "type": "string"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table"
+          },
+          "table_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Class"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow"
+          }
+        },
+        "required": [
+          "kind",
+          "direction",
+          "target",
+          "workflow",
+          "enabled",
+          "mode",
+          "runs_as",
+          "table",
+          "step",
+          "table_class",
+          "max_class",
+          "reads_runs",
+          "fields"
+        ],
+        "title": "FlowLinkOut",
         "type": "object"
       },
       "FlowObservationBatch": {
@@ -14438,6 +15146,177 @@
         "title": "SecurityEventOut",
         "type": "object"
       },
+      "SecuritySheetOut": {
+        "description": "The security and data-protection sheet of an app's current release.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "app_name": {
+            "title": "App Name",
+            "type": "string"
+          },
+          "approvals": {
+            "items": {
+              "$ref": "#/components/schemas/SheetApprovalOut"
+            },
+            "title": "Approvals",
+            "type": "array"
+          },
+          "connector_count": {
+            "title": "Connector Count",
+            "type": "integer"
+          },
+          "connectors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Connectors",
+            "type": "array"
+          },
+          "data_class": {
+            "enum": [
+              "public",
+              "internal",
+              "partner_contact",
+              "personal",
+              "employee",
+              "confidential",
+              "special",
+              "professional_secret"
+            ],
+            "title": "Data Class",
+            "type": "string"
+          },
+          "data_leaves_infrastructure": {
+            "title": "Data Leaves Infrastructure",
+            "type": "boolean"
+          },
+          "data_sheet": {
+            "$ref": "#/components/schemas/ReviewDataSheetOut"
+          },
+          "egress": {
+            "items": {
+              "$ref": "#/components/schemas/SheetEgressOut"
+            },
+            "title": "Egress",
+            "type": "array"
+          },
+          "exports": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Exports",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "media": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Media",
+            "type": "array"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewModelOut"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "offline_tables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Offline Tables",
+            "type": "array"
+          },
+          "personal_data": {
+            "title": "Personal Data",
+            "type": "boolean"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "reach": {
+            "title": "Reach",
+            "type": "string"
+          },
+          "release_number": {
+            "title": "Release Number",
+            "type": "integer"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "team": {
+            "title": "Team",
+            "type": "string"
+          },
+          "view": {
+            "enum": [
+              "user",
+              "full"
+            ],
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "app_id",
+          "app_name",
+          "team",
+          "release_number",
+          "released_at",
+          "purpose",
+          "data_class",
+          "personal_data",
+          "reach",
+          "data_sheet",
+          "models",
+          "data_leaves_infrastructure",
+          "connector_count",
+          "egress",
+          "exports",
+          "offline_tables",
+          "media",
+          "approvals",
+          "generated_at"
+        ],
+        "title": "SecuritySheetOut",
+        "type": "object"
+      },
       "SetupOut": {
         "description": "State of the three setup steps.",
         "properties": {
@@ -14824,6 +15703,79 @@
           "from_release"
         ],
         "title": "SharesOut",
+        "type": "object"
+      },
+      "SheetApprovalOut": {
+        "description": "One approval of a version of the app.",
+        "properties": {
+          "approver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approver"
+          },
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "release_number": {
+            "title": "Release Number",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "self_approval": {
+            "default": false,
+            "title": "Self Approval",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "release_number",
+          "role",
+          "decided_at"
+        ],
+        "title": "SheetApprovalOut",
+        "type": "object"
+      },
+      "SheetEgressOut": {
+        "description": "One channel data may leave the app through; targets only in the full view.",
+        "properties": {
+          "channel": {
+            "enum": [
+              "workflow",
+              "mail",
+              "web_search",
+              "flow"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "targets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "channel",
+          "count"
+        ],
+        "title": "SheetEgressOut",
         "type": "object"
       },
       "SimilarAppOut": {
@@ -19970,6 +20922,92 @@
         ]
       }
     },
+    "/api/v1/app-catalog": {
+      "get": {
+        "description": "Every catalog source; a remote catalog that cannot be read is listed with its problem.",
+        "operationId": "list_catalogs_api_v1_app_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCatalogListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Catalogs and their apps",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/api/v1/app-catalog/{catalog}/apps/{entry}:install": {
+      "post": {
+        "description": "The pinned bundle becomes the first commit of a private app; every check runs on it.",
+        "operationId": "install_api_v1_app_catalog__catalog__apps__entry__install_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "catalog",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+              "title": "Catalog",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entry",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$",
+              "title": "Entry",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppCatalogInstallIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCatalogImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take an app over from a catalog as a new private draft",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
     "/api/v1/approval-rules": {
       "get": {
         "description": "The approval rules with their effect (administrators and compliance readers).",
@@ -20705,6 +21743,111 @@
         "summary": "Get Accountable Candidates",
         "tags": [
           "apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/catalog-origin": {
+      "get": {
+        "description": "Owners and reviewers; 404 for apps that did not come from a catalog.",
+        "operationId": "catalog_origin_api_v1_apps__app_id__catalog_origin_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "commit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9a-f]{40,64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Commit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCatalogOriginOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Where an app taken over from a catalog came from",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/catalog-origin:update": {
+      "post": {
+        "description": "Owners only; the commit shows its diff and every check runs, nothing goes live.",
+        "operationId": "apply_update_api_v1_apps__app_id__catalog_origin_update_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCatalogImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bring the catalog's newer version into the draft as one commit",
+        "tags": [
+          "builder"
         ]
       }
     },
@@ -22163,6 +23306,69 @@
         ]
       }
     },
+    "/api/v1/apps/{app_id}/flow-links": {
+      "get": {
+        "description": "Owners, administrators, reviewers and compliance readers.",
+        "operationId": "app_flow_links_api_v1_apps__app_id__flow_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A release of this app; default: in force",
+            "in": "query",
+            "name": "release_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A release of this app; default: in force",
+              "title": "Release Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppFlowLinksOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Links of one app with papaia Flow",
+        "tags": [
+          "flow-links"
+        ]
+      }
+    },
     "/api/v1/apps/{app_id}/handover": {
       "get": {
         "description": "Banner of a draft made from a Data handover; 404 for non-owners or other apps.",
@@ -23016,6 +24222,50 @@
           }
         },
         "summary": "Withdraw",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/security-sheet": {
+      "get": {
+        "description": "Security and data-protection sheet of the app's current release.\n\nOwners, compliance readers and administrators get the full view; people who\nmay open the app get the user view; everyone else gets the 404 of an\nunknown app.",
+        "operationId": "get_security_sheet_api_v1_apps__app_id__security_sheet_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecuritySheetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Security Sheet",
         "tags": [
           "apps"
         ]
@@ -23955,7 +25205,8 @@
                     "clearances",
                     "qualification-courses",
                     "tenant-settings",
-                    "approval-rules"
+                    "approval-rules",
+                    "app-catalogs"
                   ],
                   "type": "string"
                 },
@@ -24184,7 +25435,8 @@
                 "clearances",
                 "qualification-courses",
                 "tenant-settings",
-                "approval-rules"
+                "approval-rules",
+                "app-catalogs"
               ],
               "title": "Collection",
               "type": "string"
@@ -24245,7 +25497,8 @@
                 "clearances",
                 "qualification-courses",
                 "tenant-settings",
-                "approval-rules"
+                "approval-rules",
+                "app-catalogs"
               ],
               "title": "Collection",
               "type": "string"
@@ -24310,7 +25563,8 @@
                 "clearances",
                 "qualification-courses",
                 "tenant-settings",
-                "approval-rules"
+                "approval-rules",
+                "app-catalogs"
               ],
               "title": "Collection",
               "type": "string"
@@ -24997,6 +26251,32 @@
         "summary": "Export Vvt",
         "tags": [
           "exports"
+        ]
+      }
+    },
+    "/api/v1/flow-links": {
+      "get": {
+        "description": "Every app the caller may see that has a link with Flow, release in force.",
+        "operationId": "flow_links_overview_api_v1_flow_links_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AppFlowLinksOut"
+                  },
+                  "title": "Response Flow Links Overview Api V1 Flow Links Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Which apps use which workflows",
+        "tags": [
+          "flow-links"
         ]
       }
     },

@@ -1,0 +1,13 @@
+name: Annahme mineralischer Abfälle
+summary: Prüft Laborberichte zu Bauschutt und Boden gegen Grenzwerte und schlägt einen Annahmeweg vor.
+description: >-
+  Ein Sprachmodell liest den Laborbericht als Foto oder PDF, die App vergleicht die Werte mit
+  den hinterlegten Grenzwerten und nennt den passenden Annahmeweg. Die Beispielgrenzwerte
+  ersetzen Sie vor dem Einsatz durch die Ihrer Genehmigung.
+version: 1.0.0
+categories: [Entsorgung]
+icon: clipboard-check
+metadata:
+  purpose: Laborberichte mineralischer Abfälle prüfen und den Annahmeweg festhalten
+  criticality: low
+  labels: [catalog, blocks, acceptance]

@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "sources": {
+    "receipts": {
+      "kind": "table",
+      "table": "receipts"
+    }
+  },
+  "tables": [
+    {
+      "name": "receipts",
+      "label": "Wareneingänge",
+      "class": "internal",
+      "columns": [
+        {
+          "name": "supplier",
+          "label": "Lieferant",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "note_no",
+          "label": "Lieferscheinnummer",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "goods",
+          "label": "Ware",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "quantity",
+          "label": "Menge",
+          "type": "integer",
+          "required": true
+        },
+        {
+          "name": "location",
+          "label": "Lagerort",
+          "type": "choice",
+          "options": [
+            "Lager Nord",
+            "Lager Süd",
+            "Werkstatt",
+            "Außenlager"
+          ]
+        },
+        {
+          "name": "condition",
+          "label": "Zustand",
+          "type": "choice",
+          "options": [
+            "In Ordnung",
+            "Beschädigt",
+            "Unvollständig"
+          ],
+          "required": true
+        },
+        {
+          "name": "received_on",
+          "label": "Eingegangen am",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "photo",
+          "label": "Foto",
+          "type": "photo"
+        },
+        {
+          "name": "remark",
+          "label": "Bemerkung",
+          "type": "longtext"
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "list",
+      "title": "Wareneingang",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "text",
+          "text": "Alle Wareneingänge auf einen Blick. Suchen, sortieren und korrigieren Sie Einträge direkt in der Tabelle."
+        },
+        {
+          "id": "receipts-table",
+          "type": "table",
+          "source": "receipts",
+          "title": "Wareneingänge",
+          "search": true,
+          "editable": true,
+          "export": true,
+          "pageSize": 25
+        }
+      ]
+    },
+    {
+      "id": "new",
+      "title": "Neuer Wareneingang",
+      "blocks": [
+        {
+          "id": "receipt-form",
+          "type": "form",
+          "width": "half",
+          "table": "receipts",
+          "title": "Ware erfassen",
+          "fields": [
+            {
+              "column": "supplier"
+            },
+            {
+              "column": "note_no"
+            },
+            {
+              "column": "goods"
+            },
+            {
+              "column": "quantity"
+            },
+            {
+              "column": "location"
+            },
+            {
+              "column": "condition"
+            },
+            {
+              "column": "received_on"
+            },
+            {
+              "column": "photo"
+            },
+            {
+              "column": "remark"
+            }
+          ],
+          "successMessage": "Der Wareneingang ist erfasst.",
+          "submitLabel": "Wareneingang speichern"
+        }
+      ]
+    }
+  ]
+}

@@ -680,6 +680,241 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.add",
+    "text": "New app catalog",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.addTitle",
+    "text": "Add an entry",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.approveFor",
+    "text": "Approve: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.caption",
+    "text": "App catalogs",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.edit",
+    "text": "Change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.editFor",
+    "text": "Change: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.editTitle",
+    "text": "Change “{name}”",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.empty",
+    "text": "People only see the app catalog that comes with Studio.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.emptyTitle",
+    "text": "Nothing added yet",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.formIntro",
+    "text": "The app catalog takes effect only after an approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpBuiltin",
+    "text": "The catalog “Fidonis Mikro-Apps” comes with Studio and is always there. Add further app catalogs with an https address here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpChecks",
+    "text": "An app taken over is a private draft. Its files are pinned by a checksum, and it goes through every check and the approval like any uploaded app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpFourEyes",
+    "text": "New, changed and removed app catalogs take effect only after an approval, by a second person while the four-eyes principle is on.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpToggle",
+    "text": "How do app catalogs work?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.inForce",
+    "text": "In force",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.intro",
+    "text": "The catalogs people may take ready-made apps over from as their own draft.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.kind",
+    "text": "Kind",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.kinds.added",
+    "text": "New",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.kinds.change",
+    "text": "Change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.kinds.removal",
+    "text": "Removal",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.name",
+    "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.pendingCaption",
+    "text": "Proposed changes to app catalogs",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.pendingEmpty",
+    "text": "Nothing waits for an approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.pendingTitle",
+    "text": "Proposed changes",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.proposedAt",
+    "text": "Proposed",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.proposer",
+    "text": "By",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.rejectFor",
+    "text": "Reject: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.rejectedBy",
+    "text": "“{name}” was rejected by {by} ({when}).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.rejectedReason",
+    "text": "Reason: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.rejectedTitle",
+    "text": "Rejected proposals",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removalWaiting",
+    "text": "Removal waiting",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.remove",
+    "text": "Remove",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removeFor",
+    "text": "Remove: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removeProposed",
+    "text": "The removal waits for an approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removeText",
+    "text": "It stays in force until the removal is approved. Apps already taken over stay.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removeTitle",
+    "text": "Remove “{name}”?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.show",
+    "text": "Show change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.showFor",
+    "text": "Show change: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.someoneElse",
+    "text": "another person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.sourceTitle",
+    "text": "Title",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.state",
+    "text": "State",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.title",
+    "text": "App catalogs",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.url",
+    "text": "Address",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.urlHint",
+    "text": "https address of the app catalog's index file, without credentials.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.urlInvalid",
+    "text": "Enter the https address of the index file.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.waiting",
+    "text": "Change waiting",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.you",
+    "text": "you",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clearances:clearances.add",
     "text": "New clearance",
     "kind": "text"
@@ -7132,6 +7367,221 @@
   {
     "key": "features/admin/i18n:adminArea.visibility.testgroup_member",
     "text": "Visible as a test group member",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.allCategories",
+    "text": "All areas",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.byVendor",
+    "text": "{vendor} · version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.category",
+    "text": "Area",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.empty",
+    "text": "No app catalog is set up.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.emptyTitle",
+    "text": "Nothing set up",
+    "kind": "title"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.fromCatalog",
+    "text": "From the catalog",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.fromCatalogHint",
+    "text": "Take ready-made apps over and adapt them.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.help",
+    "text": "The app becomes a private draft that belongs to you. It goes through the same checks as any uploaded app. Then you adapt it, share it and submit it for approval as usual.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.helpToggle",
+    "text": "What happens when I take an app over?",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.intro",
+    "text": "Take a ready-made app over as your own draft and adapt it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.connector",
+    "text": "reads through “{name}” (functions: {functions})",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.egress",
+    "text": "passes data on ({name})",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.export",
+    "text": "export as {formats}",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.flow",
+    "text": "uses the Flow process “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.model",
+    "text": "uses a model",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.personal",
+    "text": "personal data",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.photo",
+    "text": "photos",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.speech",
+    "text": "speech input",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.view",
+    "text": "uses the data source “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needsLabel",
+    "text": "What “{name}” needs",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.noMatch",
+    "text": "No app matches the search and area.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.adapted",
+    "text": "adapted",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.apply",
+    "text": "Take over version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.from",
+    "text": "From the catalog {catalog}, version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.hash",
+    "text": "Checksum",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.newer",
+    "text": "The catalog has version {version}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.title",
+    "text": "Taken-over app",
+    "kind": "title"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.unchanged",
+    "text": "unchanged",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.updateHint",
+    "text": "The upgrade becomes a new state of the draft. Under “Versions” you see every change and restore your own adaptations.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.updated",
+    "text": "The upgrade is in the draft. The check ran again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.versions",
+    "text": "Versions",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.remoteLater",
+    "text": "Studio loads catalogs from other addresses in a later version.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.result.blocked",
+    "text": "“{name}” is your draft. The check found points to settle before the approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.result.next",
+    "text": "Adapt the app, share it and submit it once it fits.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.result.ok",
+    "text": "“{name}” is your draft. The check found nothing that prevents an approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.result.open",
+    "text": "Open the app",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.search",
+    "text": "Search",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.takeOver",
+    "text": "Take over",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.takeOverFor",
+    "text": "Take over: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.takenOver",
+    "text": "Taken over as “{name}” (version {version})",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.title",
+    "text": "Ready-made apps",
+    "kind": "title"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.unavailable",
+    "text": "This catalog cannot be read right now.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.updateAvailable",
+    "text": "Upgrade available",
     "kind": "text"
   },
   {
@@ -14825,6 +15275,301 @@
     "kind": "title"
   },
   {
+    "key": "features/processes/i18n:processes.app",
+    "text": "App",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.data",
+    "text": "What goes over",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.dataClass",
+    "text": "Data class",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.direction",
+    "text": "Direction",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.directions.app_starts",
+    "text": "App starts workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.directions.flow_uses",
+    "text": "Workflow uses app",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.entryLink",
+    "text": "link to the entry",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.intro",
+    "text": "Studio keeps pages and data, papaia Flow the workflows. This lists which workflows this app uses and which data goes over. The list follows from the app's version and is not kept by hand.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.introReview",
+    "text": "Which workflows of papaia Flow this version uses and which data goes over.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.assign",
+    "text": "Workflow assigns entries",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.handover",
+    "text": "Entries go on to a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.runs",
+    "text": "Reads own requests back",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.start",
+    "text": "Request with approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.step_handover",
+    "text": "Confirmation goes on to a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.task",
+    "text": "App shows a step of a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.manifestOnly",
+    "text": "The files of this version are no longer available, so the fields that go over are unknown.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.none",
+    "text": "This app uses no workflow of papaia Flow.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.notEnabled",
+    "text": "not enabled yet",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.openInFlow",
+    "text": "Open in papaia Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.openInFlowLabel",
+    "text": "Open workflow {name} in papaia Flow (new tab)",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.allDirections",
+    "text": "All directions",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.allWorkflows",
+    "text": "All workflows",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.count",
+    "text": "{count} links",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.empty",
+    "text": "No app uses a workflow that matches the selection.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.intro",
+    "text": "Which apps use which workflows of papaia Flow, in which direction. Shows what a change to a workflow affects. Derived from the versions in force; runs and people do not appear here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.search",
+    "text": "Search",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.searchHint",
+    "text": "App, target or workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.title",
+    "text": "Workflows",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.person",
+    "text": "person the entry is assigned to",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.readsRuns",
+    "text": "shows the state",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAs",
+    "text": "Runs as",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAsValues.assignee",
+    "text": "the person the step is assigned to",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAsValues.person",
+    "text": "the person who sends",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAsValues.run_person",
+    "text": "the person the workflow runs for (who started it or its owner)",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.setInFlow",
+    "text": "set in papaia Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.table",
+    "text": "Table {table}",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.title",
+    "text": "Workflows",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.typed",
+    "text": "typed in",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.action",
+    "text": "Request a workflow",
+    "kind": "button"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.copied",
+    "text": "Text copied.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.copy",
+    "text": "Copy text",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.existing",
+    "text": "Existing workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.existingEmpty",
+    "text": "Choose a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.flowAbsent",
+    "text": "papaia Flow cannot be reached right now.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.inputs",
+    "text": "What the workflow gets",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.inputsHint",
+    "text": "Fields, for example customer, date, amount",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.intro",
+    "text": "Workflows are set up by the administration of papaia Flow. If the workflow exists, ask here for it to be enabled for apps; the platform administration gets a task.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.library",
+    "text": "Workflows in papaia Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.missingIntro",
+    "text": "Describe what the workflow should get and give back. Pass the text on to the administration of papaia Flow.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.missingTitle",
+    "text": "The workflow does not exist yet",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.noneToEnable",
+    "text": "Every workflow you may start is enabled or requested already.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.note",
+    "text": "What for",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.outputs",
+    "text": "What should come back",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.outputsHint",
+    "text": "For example approval or rejection, a note to the person",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.question",
+    "text": "Your workflow is missing?",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.request",
+    "text": "Request enabling",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.requested",
+    "text": "Requested. The platform administration gets a task.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.title",
+    "text": "Request a workflow",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.workflow",
+    "text": "Workflow",
+    "kind": "text"
+  },
+  {
     "key": "features/runner/i18n:device.capture.cameraPreview",
     "text": "Camera preview",
     "kind": "text"
@@ -15061,13 +15806,8 @@
   },
   {
     "key": "features/runner/i18n:device.homeScreen.action",
-    "text": "On the phone",
+    "text": "Save as an app on the phone",
     "kind": "button"
-  },
-  {
-    "key": "features/runner/i18n:device.homeScreen.add",
-    "text": "Add to start screen",
-    "kind": "text"
   },
   {
     "key": "features/runner/i18n:device.homeScreen.android.note",
@@ -15363,6 +16103,266 @@
     "key": "features/runner/i18n:device.offline.sent",
     "text": "Saved entries were sent.",
     "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalBy",
+    "text": "by {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalLine",
+    "text": "Version {version}: approved on {when} ({role})",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalsNone",
+    "text": "No approval by a reviewer recorded.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalsTitle",
+    "text": "Checked and approved",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.dataClass",
+    "text": "Highest data class",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.dataTitle",
+    "text": "Which data",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceMedia",
+    "text": "Photos and recordings are only made when you agree.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceNone",
+    "text": "The app keeps no entries on your device.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceOffline",
+    "text": "New entries in {tables} can wait encrypted on the device while offline until they are sent.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceTitle",
+    "text": "What stays on the device",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.download",
+    "text": "Save as file",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.flow",
+    "text": "Hand-over to processes in Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.mail",
+    "text": "Email to fixed recipients",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.web_search",
+    "text": "Web search",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.workflow",
+    "text": "Hand-over to workflows",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egressCount",
+    "text": "{what}: {count}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.exportsNone",
+    "text": "No export.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.exportsTitle",
+    "text": "Export",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fullNote",
+    "text": "You see the full sheet because you are responsible for the app or review it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.generated",
+    "text": "As of {when}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.groups",
+    "text": "Groups",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.intro",
+    "text": "What {app} does with data. The details are generated from the approved version {version} and the platform's settings, not from free text.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.leaves",
+    "text": "At least one model that receives the app's data runs outside your own infrastructure or has no known location. The administration sets up models.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.menu",
+    "text": "Security & data protection",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelWithData",
+    "text": "receives the app's data",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelWithoutData",
+    "text": "receives text only, without the app's data",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelsNone",
+    "text": "The app uses no language model.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelsTitle",
+    "text": "Language models",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.noVersion",
+    "text": "This app has no approved version yet, or you may not open it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.outsideNone",
+    "text": "The app passes no data on to other places.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.outsideTitle",
+    "text": "Passing data on",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.personalNo",
+    "text": "The app processes no personal data.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.personalYes",
+    "text": "The app processes personal data.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.print",
+    "text": "Print",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.purposeMissing",
+    "text": "No purpose given.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.purposeTitle",
+    "text": "Purpose",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.reach",
+    "text": "Audience",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.runsText",
+    "text": "On your company's own infrastructure, isolated in its own area of the browser. The app reaches data only through the platform, which checks every request.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.runsTitle",
+    "text": "Where the app runs",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.selfApproval",
+    "text": "self-approved",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesCount.one",
+    "text": "One connected source",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesCount.other",
+    "text": "{count} connected sources",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesNone",
+    "text": "No connected sources.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesTitle",
+    "text": "Integrations",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.staysInside",
+    "text": "The models run in your own infrastructure.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.tablesNoneForYou",
+    "text": "No table you have access to.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.tablesTitle",
+    "text": "Tables and who sees which entries",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.targets",
+    "text": "Targets: {targets}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.title",
+    "text": "Security & data protection",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.titleNamed",
+    "text": "Security & data protection: {app}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.userNote",
+    "text": "You see what concerns you. People responsible for the app and reviewers also see groups, sources and names.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.usersTitle",
+    "text": "Who uses the app",
+    "kind": "title"
   },
   {
     "key": "features/tour/i18n:tour.back",

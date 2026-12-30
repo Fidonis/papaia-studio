@@ -9,6 +9,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **Kiosk sessions reach only what a terminal needs:** below `/gw/v1/` a kiosk session reaches the routes that run the
+  device's apps and nothing else (deny by default); other routes answer as without a session.
+- **App text in a table export takes the frame label:** a table export that carries the app's own text (title,
+  description, header names, value labels, file name) is decided on the label of the rows joined with the frame label.
+- **Apps with an offline queue never read group-restricted data:** a queued entry keeps only the class of its frame, so
+  in such an app a read that would add reader clauses to the frame is refused (`offline_not_allowed`, ADR-0057).
+- **Assigning an entry is audited** as a write on the row.
+- **Delegating a review role needs a fresh sign-in**, like reassigning it.
+- Review of the app runtime: [docs/security/review-2026-12-30.md](docs/security/review-2026-12-30.md).
 - **Personal data is never lowered without a reason:** in the simple builder a column whose name names people is marked
   personal when it is added or renamed (as it already was at the start), and the table's protection level shows the
   class it counts with. Removing the mark, or lowering a table from "personal" or above, asks for a short reason first.
@@ -24,9 +33,45 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with. After a change of the key nobody can approve its versions (`history_incomplete`); rejecting stays possible.
 - **Erasing the names of approvers locks the apps first**, like every decision about versions, so that the two cannot wait
   for each other.
+- **Signing out empties the phone:** besides the offline queue, signing out (the frame's menu or "Switch person" at a
+  terminal) now empties the Cache Storage of the console origin and forgets the builder's place in the submit dialog;
+  the service worker keeps its offline page again right after. Both sign-out routes answer with
+  `Clear-Site-Data: "cache"`. The offline guide lists everything papaia Studio leaves on a device (ADR-0105, amendment
+  2026-12-30).
 
 ### Added
 
+- **Workflows: which apps use which workflows of papaia Flow.** The section **Workflows** in an app's settings and on
+  the review page lists every link of the app with Flow, derived from the release: workflows it starts (request with
+  approval, entries and confirmations handed over), lists that read the person's own runs back, tables a workflow may
+  assign entries in (`assign_entry`) and steps of Flow the app serves. Each line names the workflow of the start target
+  in force, the direction ("App starts workflow" / "Workflow uses app"), the fields that go over, the data class, as
+  whom it runs and a link to the workflow in Flow's console. The page **Workflows** (`/processes`) lists the same for
+  all apps with filters by direction and workflow (administrators, reviewers and compliance readers see every app,
+  builders their own), so a change to a workflow shows what it affects. New read routes
+  `GET /api/v1/apps/{app_id}/flow-links` (optional `release_id`) and `GET /api/v1/flow-links`; `GET /gw/v1/flow/processes`
+  also names Flow's console (`console`, https only). **Request a workflow** offers the enabling request of ADR-0092 for
+  workflows that exist and a request text for the administration of Flow for those that do not. Concept page
+  [Studio and Flow](docs/guides/studio-and-flow.md) ([Deutsch](docs/guides/de/studio-und-flow.md)).
+
+- **App catalog:** Build -> Ready-made apps (and "From the catalog" on the start page) lists apps of catalogs with
+  vendor, version and what they need in plain words (Flow process, connector, language model, personal data), with a
+  search and a filter by area. "Take over" imports the app as a new private draft of the person through the upload
+  checks (ADR-0038): the bundle must match the SHA-256 its `index.json` pins and may ask for no more than its card shows.
+  The origin (catalog, app, version, hash) is kept and shown on the app's overview and on the review page as
+  "unchanged" or "adapted"; a newer catalog version shows "Upgrade available" and is applied only on request, as one
+  draft commit with its diff. Studio ships the catalog "Fidonis Mikro-Apps" with ten apps built from the starters
+  (`templates/app-catalog`, built by `templates/scripts/app_catalog.py`, checked for staleness by the template check).
+  Administrators propose further https app catalogs under Administration -> App catalogs with four eyes, like clearances
+  (collection `app-catalogs`); this release lists them but does not fetch them yet. New routes `GET /app-catalog`,
+  `POST /app-catalog/{catalog}/apps/{entry}:install`, `GET /apps/{id}/catalog-origin` and
+  `POST /apps/{id}/catalog-origin:update`; migration 0039 (ADR-0116).
+- **Security sheet per app ("Security & data protection"):** generated from the manifest of the current release and the
+  platform's settings: data, tables, classes and personal columns, who sees which entries, models with location and
+  host, whether data leaves the own infrastructure, sources, channels to the outside, exports, what stays on the device
+  and the approval history. Users open the short view from the app menu of the running app; owners, reviewers and
+  administrators open the full view from the app's management page or the inventory, print it or save it as a file
+  (`GET /api/v1/apps/{app_id}/security-sheet`). It reuses the review's data sheet.
 - **Clearances page:** Administration -> Clearances lists up to which data class members of a group see data,
   proposes new and changed clearances and lets a second administrator approve or reject them. A clearance can now be
   removed (`DELETE /api/v1/config/clearances/{name}`); the removal waits for an approval like every power-granting
@@ -206,6 +251,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Review page on a phone:** the decision comes right after the summary and the code changes stay closed until
   opened; the claim button reads "Claim review"; the approval asks to confirm the presentation only when the version
   runs and can be opened; the risk heading speaks of the tier like its badge.
+- **Apps on the phone's start screen:** an open app on a phone now asks for `viewport-fit=cover`, so the shell's
+  safe-area insets keep it clear of notch and home indicator; the documents of the frame did not ask for it, and every
+  inset was zero. The document also names the app as installable for Chromium (`mobile-web-app-capable`), sets the
+  status bar style and colours the bar in the colour of the app's symbol (`theme-color`). "Try again" on the offline
+  page opens the same address instead of the catalog, so an installed app stays in its own window. The entry in the
+  app's bar is now called "Als App auf dem Handy speichern" / "Save as an app on the phone" on every width (ADR-0105,
+  amendment 2026-12-30).
 
 ## [0.3.0] - 2026-12-29
 

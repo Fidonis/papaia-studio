@@ -1,0 +1,14 @@
+name: Besucheranmeldung
+summary: Besuch am Empfang anmelden, Ausweis ausgeben und das Gehen festhalten.
+description: >-
+  Der Empfang erfasst Name, Firma und besuchte Abteilung, die Ausweisnummer und ob die
+  Sicherheitshinweise übergeben wurden. Die Einträge sind personenbezogen und werden nach
+  30 Tagen gelöscht.
+version: 1.0.0
+categories: [Empfang]
+icon: users
+metadata:
+  purpose: Besuch anmelden und wissen, wer sich auf dem Gelände aufhält
+  criticality: low
+  retention_days: 30
+  labels: [catalog, blocks, form]

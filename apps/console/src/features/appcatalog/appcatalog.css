@@ -1,0 +1,52 @@
+/* Ready-made apps from catalogs (ADR-0116). */
+.app-catalog-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+
+.app-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-catalog-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.app-catalog-head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.app-catalog-head h3 {
+  margin: 0;
+}
+
+.app-catalog-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-surface);
+}
+
+.app-catalog-needs {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}
+
+.app-catalog-card .btn-row:last-child {
+  margin-top: auto;
+}

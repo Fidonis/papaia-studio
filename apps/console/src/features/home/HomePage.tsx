@@ -14,6 +14,7 @@
  */
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
+import { Link } from "react-router";
 
 import { useApi, useSession } from "../../api/context";
 import { useRead } from "../../api/queries";
@@ -127,6 +128,11 @@ export function HomePage(): ReactNode {
         <MyAppsSection />
         <NewAppsSection />
         {canBuild ? <FirstApp /> : <RequestBuildRight />}
+        {canBuild ? (
+          <p>
+            <Link to="/build/catalog">{t("appCatalog.fromCatalog")}</Link> {t("appCatalog.fromCatalogHint")}
+          </p>
+        ) : null}
       </div>
     </>
   );

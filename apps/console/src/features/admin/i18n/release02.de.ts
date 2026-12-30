@@ -1,5 +1,6 @@
 /** German administration texts of release 0.2 (`adminArea.*` additions). */
 import { approvalsDe } from "./approvals.de";
+import { catalogSourcesDe } from "./catalogSources.de";
 import { clearancesDe } from "./clearances.de";
 import { clientsDe } from "./clients.de";
 import { modelsDe } from "./models.de";
@@ -146,4 +147,5 @@ export const adminArea02De = {
   models: modelsDe,
   approvalRules: approvalsDe,
   clearances: clearancesDe,
+  catalogSources: catalogSourcesDe,
 };

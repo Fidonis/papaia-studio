@@ -680,6 +680,241 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.add",
+    "text": "Neuer App-Katalog",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.addTitle",
+    "text": "Neuer App-Katalog",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.approveFor",
+    "text": "Freigeben: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.caption",
+    "text": "App-Kataloge",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.edit",
+    "text": "Ändern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.editFor",
+    "text": "Ändern: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.editTitle",
+    "text": "App-Katalog „{name}“ ändern",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.empty",
+    "text": "Personen sehen nur den App-Katalog, der zu Studio gehört.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.emptyTitle",
+    "text": "Keine weiteren App-Kataloge",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.formIntro",
+    "text": "Der App-Katalog wird erst nach einer Freigabe wirksam.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpBuiltin",
+    "text": "Der Katalog „Fidonis Mikro-Apps“ gehört zu Studio und ist immer da. Hier tragen Sie weitere App-Kataloge mit https-Adresse ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpChecks",
+    "text": "Eine übernommene App ist ein privater Entwurf. Ihre Dateien sind über eine Prüfsumme festgelegt, und sie durchläuft alle Prüfungen und die Freigabe wie jede hochgeladene App.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpFourEyes",
+    "text": "Neue, geänderte und entfernte App-Kataloge werden erst nach einer Freigabe wirksam, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpToggle",
+    "text": "Wie wirken App-Kataloge?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.inForce",
+    "text": "Gilt",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.intro",
+    "text": "Aus welchen Katalogen Personen fertige Apps als eigenen Entwurf übernehmen dürfen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.kind",
+    "text": "Art",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.kinds.added",
+    "text": "Neu",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.kinds.change",
+    "text": "Ändern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.kinds.removal",
+    "text": "Entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.name",
+    "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.pendingCaption",
+    "text": "Vorgeschlagene Änderungen an App-Katalogen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.pendingEmpty",
+    "text": "Nichts wartet auf Freigabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.pendingTitle",
+    "text": "Vorgeschlagene Änderungen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.proposedAt",
+    "text": "Vorgeschlagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.proposer",
+    "text": "Von",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.rejectFor",
+    "text": "Ablehnen: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.rejectedBy",
+    "text": "„{name}“ wurde von {by} abgelehnt ({when}).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.rejectedReason",
+    "text": "Begründung: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.rejectedTitle",
+    "text": "Abgelehnte Vorschläge",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removalWaiting",
+    "text": "Entfernen wartet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.remove",
+    "text": "Entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removeFor",
+    "text": "Entfernen: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removeProposed",
+    "text": "Das Entfernen wartet auf Freigabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removeText",
+    "text": "Sie gilt weiter, bis das Entfernen freigegeben ist. Bereits übernommene Apps bleiben erhalten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.removeTitle",
+    "text": "App-Katalog „{name}“ entfernen?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.show",
+    "text": "Änderung zeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.showFor",
+    "text": "Änderung zeigen: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.someoneElse",
+    "text": "einer anderen Person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.sourceTitle",
+    "text": "Titel",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.state",
+    "text": "Stand",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.title",
+    "text": "App-Kataloge",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.url",
+    "text": "Adresse",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.urlHint",
+    "text": "https-Adresse der Indexdatei des App-Katalogs, ohne Zugangsdaten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.urlInvalid",
+    "text": "Bitte die https-Adresse der Indexdatei angeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.waiting",
+    "text": "Änderung wartet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.you",
+    "text": "Ihnen",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clearances:clearances.add",
     "text": "Neue Freigabestufe",
     "kind": "text"
@@ -7132,6 +7367,221 @@
   {
     "key": "features/admin/i18n:adminArea.visibility.testgroup_member",
     "text": "Sichtbar als Mitglied der Testgruppe",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.allCategories",
+    "text": "Alle Bereiche",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.byVendor",
+    "text": "{vendor} · Version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.category",
+    "text": "Bereich",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.empty",
+    "text": "Es ist kein App-Katalog eingerichtet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.emptyTitle",
+    "text": "Nichts eingerichtet",
+    "kind": "title"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.fromCatalog",
+    "text": "Aus dem Katalog",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.fromCatalogHint",
+    "text": "Fertige Apps übernehmen und anpassen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.help",
+    "text": "Die App wird ein privater Entwurf, der nur Ihnen gehört. Sie durchläuft dieselben Prüfungen wie jede hochgeladene App. Danach passen Sie sie an, teilen sie und reichen sie zur Freigabe ein wie gewohnt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.helpToggle",
+    "text": "Was passiert beim Übernehmen?",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.intro",
+    "text": "Übernehmen Sie eine fertige App als eigenen Entwurf und passen Sie sie an.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.connector",
+    "text": "liest über „{name}“ (Funktionen: {functions})",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.egress",
+    "text": "gibt Daten weiter ({name})",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.export",
+    "text": "Export als {formats}",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.flow",
+    "text": "nutzt Flow-Ablauf „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.model",
+    "text": "nutzt ein Modell",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.personal",
+    "text": "personenbezogene Daten",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.photo",
+    "text": "Fotos",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.speech",
+    "text": "Spracheingabe",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needs.view",
+    "text": "nutzt Datenquelle „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.needsLabel",
+    "text": "Was „{name}“ braucht",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.noMatch",
+    "text": "Keine App passt zu Suche und Bereich.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.adapted",
+    "text": "angepasst",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.apply",
+    "text": "Version {version} übernehmen",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.from",
+    "text": "Aus dem Katalog {catalog}, Version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.hash",
+    "text": "Prüfsumme",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.newer",
+    "text": "Der Katalog hat Version {version}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.title",
+    "text": "Übernommene App",
+    "kind": "title"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.unchanged",
+    "text": "unverändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.updateHint",
+    "text": "Das Upgrade wird ein neuer Stand des Entwurfs. Unter „Versionen“ sehen Sie jede Änderung; eigene Anpassungen stellen Sie dort wieder her.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.updated",
+    "text": "Das Upgrade ist im Entwurf. Die Prüfung lief erneut.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.origin.versions",
+    "text": "Versionen",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.remoteLater",
+    "text": "Kataloge von anderen Adressen lädt Studio in einer späteren Version.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.result.blocked",
+    "text": "„{name}“ ist Ihr Entwurf. Die Prüfung fand Punkte, die Sie vor der Freigabe klären.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.result.next",
+    "text": "Passen Sie die App an, teilen Sie sie und reichen Sie sie ein, wenn sie passt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.result.ok",
+    "text": "„{name}“ ist Ihr Entwurf. Die Prüfung fand nichts, was eine Freigabe verhindert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.result.open",
+    "text": "Zur App",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.search",
+    "text": "Suchen",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.takeOver",
+    "text": "Übernehmen",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.takeOverFor",
+    "text": "Übernehmen: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.takenOver",
+    "text": "Übernommen als „{name}“ (Version {version})",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.title",
+    "text": "Fertige Apps",
+    "kind": "title"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.unavailable",
+    "text": "Dieser Katalog lässt sich gerade nicht lesen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.updateAvailable",
+    "text": "Upgrade verfügbar",
     "kind": "text"
   },
   {
@@ -14825,6 +15275,301 @@
     "kind": "title"
   },
   {
+    "key": "features/processes/i18n:processes.app",
+    "text": "App",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.data",
+    "text": "Was übergeht",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.dataClass",
+    "text": "Datenklasse",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.direction",
+    "text": "Richtung",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.directions.app_starts",
+    "text": "App startet Ablauf",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.directions.flow_uses",
+    "text": "Ablauf nutzt App",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.entryLink",
+    "text": "Link zum Eintrag",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.intro",
+    "text": "Studio hält Seiten und Daten, papaia Flow die Abläufe. Hier steht, welche Abläufe diese App nutzt und welche Daten dabei übergehen. Die Liste folgt aus der Version der App und wird nicht von Hand gepflegt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.introReview",
+    "text": "Welche Abläufe von papaia Flow diese Version nutzt und welche Daten dabei übergehen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.assign",
+    "text": "Ablauf weist Einträge zu",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.handover",
+    "text": "Einträge gehen an einen Ablauf",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.runs",
+    "text": "Liest eigene Anträge zurück",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.start",
+    "text": "Antrag mit Freigabe",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.step_handover",
+    "text": "Bestätigung geht an einen Ablauf",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.kinds.task",
+    "text": "App zeigt einen Schritt eines Ablaufs",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.manifestOnly",
+    "text": "Die Dateien dieser Version sind nicht mehr vorhanden. Welche Felder übergehen, ist deshalb unbekannt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.none",
+    "text": "Diese App nutzt keinen Ablauf von papaia Flow.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.notEnabled",
+    "text": "noch nicht freigeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.openInFlow",
+    "text": "In papaia Flow öffnen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.openInFlowLabel",
+    "text": "Ablauf {name} in papaia Flow öffnen (neuer Tab)",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.allDirections",
+    "text": "Alle Richtungen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.allWorkflows",
+    "text": "Alle Abläufe",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.count",
+    "text": "{count} Verknüpfungen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.empty",
+    "text": "Keine App nutzt einen Ablauf, der zur Auswahl passt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.intro",
+    "text": "Welche Apps welche Abläufe von papaia Flow nutzen, in welcher Richtung. Hilft zu sehen, was eine Änderung an einem Ablauf betrifft. Abgeleitet aus den gültigen Versionen; Läufe und Personen erscheinen hier nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.search",
+    "text": "Suchen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.searchHint",
+    "text": "App, Ziel oder Ablauf",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.overview.title",
+    "text": "Abläufe",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.person",
+    "text": "Person, der der Eintrag zugewiesen wird",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.readsRuns",
+    "text": "zeigt den Stand",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAs",
+    "text": "Läuft als",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAsValues.assignee",
+    "text": "die Person, der der Schritt zugewiesen ist",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAsValues.person",
+    "text": "die Person, die sendet",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.runsAsValues.run_person",
+    "text": "die Person, für die der Ablauf läuft (auslösende Person oder Eigentümer des Ablaufs)",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.setInFlow",
+    "text": "in papaia Flow festgelegt",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.table",
+    "text": "Tabelle {table}",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.title",
+    "text": "Abläufe",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.typed",
+    "text": "wird eingegeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.action",
+    "text": "Ablauf anfragen",
+    "kind": "button"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.copied",
+    "text": "Text kopiert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.copy",
+    "text": "Text kopieren",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.existing",
+    "text": "Vorhandener Ablauf",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.existingEmpty",
+    "text": "Ablauf wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.flowAbsent",
+    "text": "papaia Flow ist gerade nicht erreichbar.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.inputs",
+    "text": "Was der Ablauf bekommt",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.inputsHint",
+    "text": "Felder, zum Beispiel Kunde, Datum, Betrag",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.intro",
+    "text": "Abläufe richtet die Verwaltung von papaia Flow ein. Gibt es den Ablauf schon, fragen Sie hier die Freischaltung für Apps an; die Plattformverwaltung bekommt eine Aufgabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.library",
+    "text": "Abläufe in papaia Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.missingIntro",
+    "text": "Beschreiben Sie, was der Ablauf bekommen und zurückgeben soll. Geben Sie den Text an die Verwaltung von papaia Flow weiter.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.missingTitle",
+    "text": "Den Ablauf gibt es noch nicht",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.noneToEnable",
+    "text": "Alle Abläufe, die Sie starten dürfen, sind schon freigeschaltet oder angefragt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.note",
+    "text": "Wozu",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.outputs",
+    "text": "Was zurückkommen soll",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.outputsHint",
+    "text": "Zum Beispiel Freigabe oder Ablehnung, ein Hinweis an die Person",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.question",
+    "text": "Ihr Ablauf fehlt?",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.request",
+    "text": "Freischaltung anfragen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.requested",
+    "text": "Angefragt. Die Plattformverwaltung bekommt eine Aufgabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.title",
+    "text": "Ablauf anfragen",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.workflow",
+    "text": "Ablauf",
+    "kind": "text"
+  },
+  {
     "key": "features/runner/i18n:device.capture.cameraPreview",
     "text": "Kamera-Vorschau",
     "kind": "text"
@@ -15061,13 +15806,8 @@
   },
   {
     "key": "features/runner/i18n:device.homeScreen.action",
-    "text": "Auf dem Handy",
+    "text": "Als App auf dem Handy speichern",
     "kind": "button"
-  },
-  {
-    "key": "features/runner/i18n:device.homeScreen.add",
-    "text": "Zum Startbildschirm hinzufügen",
-    "kind": "text"
   },
   {
     "key": "features/runner/i18n:device.homeScreen.android.note",
@@ -15363,6 +16103,266 @@
     "key": "features/runner/i18n:device.offline.sent",
     "text": "Gespeicherte Einträge wurden gesendet.",
     "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalBy",
+    "text": "von {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalLine",
+    "text": "Version {version}: freigegeben am {when} ({role})",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalsNone",
+    "text": "Keine Freigabe durch eine prüfende Person aufgezeichnet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalsTitle",
+    "text": "Geprüft und freigegeben",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.dataClass",
+    "text": "Höchste Datenklasse",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.dataTitle",
+    "text": "Welche Daten",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceMedia",
+    "text": "Fotos und Aufnahmen entstehen nur, wenn Sie zustimmen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceNone",
+    "text": "Die App legt keine Einträge auf Ihrem Gerät ab.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceOffline",
+    "text": "Neue Einträge in {tables} können ohne Verbindung verschlüsselt auf dem Gerät warten, bis sie gesendet sind.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceTitle",
+    "text": "Was auf dem Gerät bleibt",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.download",
+    "text": "Als Datei speichern",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.flow",
+    "text": "Übergabe an Prozesse in Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.mail",
+    "text": "E-Mail an festgelegte Empfänger",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.web_search",
+    "text": "Websuche",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.workflow",
+    "text": "Übergabe an Abläufe",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egressCount",
+    "text": "{what}: {count}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.exportsNone",
+    "text": "Kein Export.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.exportsTitle",
+    "text": "Export",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fullNote",
+    "text": "Sie sehen das vollständige Blatt, weil Sie für die App verantwortlich sind oder sie prüfen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.generated",
+    "text": "Stand: {when}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.groups",
+    "text": "Gruppen",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.intro",
+    "text": "Was {app} mit Daten macht. Die Angaben entstehen aus der freigegebenen Version {version} und den Einstellungen der Plattform, nicht aus einem frei geschriebenen Text.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.leaves",
+    "text": "Mindestens ein Modell, das Daten der App erhält, läuft außerhalb der eigenen Infrastruktur oder hat keinen bekannten Standort. Die Verwaltung richtet Modelle ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.menu",
+    "text": "Sicherheit & Datenschutz",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelWithData",
+    "text": "erhält Daten der App",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelWithoutData",
+    "text": "erhält nur Text ohne Daten der App",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelsNone",
+    "text": "Die App nutzt kein Modell.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelsTitle",
+    "text": "Modelle",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.noVersion",
+    "text": "Für diese App ist noch keine Version freigegeben, oder Sie dürfen sie nicht öffnen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.outsideNone",
+    "text": "Die App gibt keine Daten an andere Stellen weiter.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.outsideTitle",
+    "text": "Weitergabe",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.personalNo",
+    "text": "Die App verarbeitet keine personenbezogenen Daten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.personalYes",
+    "text": "Die App verarbeitet personenbezogene Daten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.print",
+    "text": "Drucken",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.purposeMissing",
+    "text": "Kein Zweck angegeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.purposeTitle",
+    "text": "Wofür",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.reach",
+    "text": "Nutzerkreis",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.runsText",
+    "text": "Auf der eigenen Infrastruktur Ihres Unternehmens, abgeschottet in einem eigenen Bereich des Browsers. Die App erreicht Daten nur über die Plattform, die jede Anfrage prüft.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.runsTitle",
+    "text": "Wo die App läuft",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.selfApproval",
+    "text": "selbst freigegeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesCount.one",
+    "text": "Eine angebundene Quelle",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesCount.other",
+    "text": "{count} angebundene Quellen",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesNone",
+    "text": "Keine angebundenen Quellen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesTitle",
+    "text": "Anbindungen",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.staysInside",
+    "text": "Die Modelle laufen in der eigenen Infrastruktur.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.tablesNoneForYou",
+    "text": "Keine Tabelle, auf die Sie Zugriff haben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.tablesTitle",
+    "text": "Tabellen und wer welche Einträge sieht",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.targets",
+    "text": "Ziele: {targets}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.title",
+    "text": "Sicherheit & Datenschutz",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.titleNamed",
+    "text": "Sicherheit & Datenschutz: {app}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.userNote",
+    "text": "Sie sehen, was Sie betrifft. Verantwortliche und Prüfende sehen zusätzlich Gruppen, Quellen und Namen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.usersTitle",
+    "text": "Wer die App nutzt",
+    "kind": "title"
   },
   {
     "key": "features/tour/i18n:tour.back",

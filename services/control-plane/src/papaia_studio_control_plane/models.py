@@ -1463,6 +1463,31 @@ class BundleImport(Base):
     created_at: Mapped[datetime] = _created()
 
 
+class AppCatalogOrigin(Base):
+    """Where a taken-over app came from: catalog, app, version and bundle hash (ADR-0116).
+
+    ``base_commit`` is the commit the catalog's files arrived in (the take-over
+    or the last applied update); a version whose files equal that commit is
+    "unchanged". The row goes with the app.
+    """
+
+    __tablename__ = "app_catalog_origins"
+    __table_args__ = (UniqueConstraint("app_id"),)
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[str] = _tenant()
+    app_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("apps.id", ondelete="CASCADE"))
+    catalog_id: Mapped[str] = mapped_column(String(NAME_LEN))
+    catalog_name: Mapped[str] = mapped_column(String(120))
+    entry_id: Mapped[str] = mapped_column(String(NAME_LEN))
+    version: Mapped[str] = mapped_column(String(64))
+    bundle_sha256: Mapped[str] = mapped_column(String(64))
+    base_commit: Mapped[str] = mapped_column(String(64))
+    installed_by: Mapped[str] = mapped_column(String(SUB_LEN))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _created()
+
+
 class TenantBranding(Base):
     """Name, tagline, logo and accent colour of the console (ADR-0059); one row per tenant.
 

@@ -339,6 +339,7 @@ async def test_frame_sign_out_ends_on_the_kit_signed_out_page(
     location = urlsplit(response.headers["location"])
     assert f"{location.scheme}://{location.netloc}{location.path}" == f"{ISSUER}/logout"
     assert parse_qs(location.query)["post_logout_redirect_uri"] == [PUBLIC_URL + SIGNED_OUT]
+    assert response.headers["clear-site-data"] == '"cache"'
     assert not console.sessions._rows  # noqa: SLF001
 
 

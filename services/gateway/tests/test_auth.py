@@ -274,6 +274,8 @@ async def test_logout_needs_csrf_and_returns_provider_logout(
         "/gw/v1/auth/logout", headers={"X-Papaia-Studio-CSRF": csrf}
     )
     assert response.status_code == 200
+    # Nothing the browser kept of the session stays on the device.
+    assert response.headers["clear-site-data"] == '"cache"'
     url = response.json()["logout_url"]
     assert url.startswith(f"{ISSUER}/logout?")
     assert "id_token_hint=" in url

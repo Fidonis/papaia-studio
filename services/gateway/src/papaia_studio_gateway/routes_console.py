@@ -95,7 +95,13 @@ from papaia_studio_gateway.crypto import CryptoError, constant_time_equals, toke
 from papaia_studio_gateway.errors import ErrorCode, RpcError
 from papaia_studio_gateway.oidc import OidcError
 from papaia_studio_gateway.platform_audit import frame_event, record_quietly
-from papaia_studio_gateway.web import CSRF_COOKIE, SESSION_COOKIE, clear_cookie, is_cross_site
+from papaia_studio_gateway.web import (
+    CSRF_COOKIE,
+    SESSION_COOKIE,
+    clear_cookie,
+    forget_on_device,
+    is_cross_site,
+)
 
 if TYPE_CHECKING:
     from markupsafe import Markup
@@ -751,6 +757,7 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             response = RedirectResponse(url or SIGNED_OUT_PATH, status_code=303, headers=_NOT_FOUND)
         clear_cookie(response, SESSION_COOKIE)
         clear_cookie(response, CSRF_COOKIE, http_only=False)
+        forget_on_device(response)
         return response
 
     @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)

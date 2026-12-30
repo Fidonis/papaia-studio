@@ -51,6 +51,8 @@ export interface FrameBarProps {
   readonly onHomeScreen?: () => void;
   /** Opens the display view (ADR-0089); absent where it makes no sense (kiosk, Flow task). */
   readonly onShowOnScreen?: () => void;
+  /** Address of the app's security sheet ("Security & data protection"); absent on shared terminals. */
+  readonly securityPath?: string;
 }
 
 /** Whether the frame bar must show the automated-system notice (LLM-06). */
@@ -77,7 +79,7 @@ export function distinctPageTitle(appName: string, pageTitle: string | undefined
 /** Width up to which the bar collapses into one line with a details button (phones, ADR-0063). */
 export const COMPACT_QUERY = "(max-width: 40rem)";
 
-export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitchPerson, renderFavourite, onShowOnScreen, onHomeScreen }: FrameBarProps): ReactNode {
+export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitchPerson, renderFavourite, onShowOnScreen, onHomeScreen, securityPath }: FrameBarProps): ReactNode {
   const tr = useI18n();
   const { t, tp } = tr;
   const wayBack = useWayBack();
@@ -211,8 +213,15 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
         }}
       >
         <Icon name="smartphone" />
-        <span>{t(compact ? "device.homeScreen.add" : "device.homeScreen.action")}</span>
+        <span>{t("device.homeScreen.action")}</span>
       </button>
+    );
+  const security =
+    securityPath === undefined ? null : (
+      <Link to={securityPath} className={compact ? "btn" : "btn btn--small"}>
+        <Icon name="shield-check" />
+        <span>{t("securitySheet.menu")}</span>
+      </Link>
     );
   const switchPerson =
     onSwitchPerson === undefined ? null : (
@@ -295,6 +304,7 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
                   <span>{denied > 0 ? t("frameUi.infoWithLimits", { count: denied }) : t("frameUi.info")}</span>
                 </button>
               )}
+              {security}
               <button
                 type="button"
                 className="btn"
@@ -330,6 +340,7 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
         {showOnScreen}
         {homeScreen()}
         {info}
+        {security}
         {report}
         {switchPerson}
       </div>

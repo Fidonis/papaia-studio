@@ -81,6 +81,18 @@ def clear_cookie(response: Response, name: str, *, http_only: bool = True) -> No
     response.delete_cookie(name, path="/", secure=True, httponly=http_only, samesite="lax")
 
 
+def forget_on_device(response: Response) -> None:
+    """Ask the browser to drop its HTTP cache of the origin after signing out.
+
+    Answers with data are ``no-store`` already; this also takes what a browser
+    kept on its own (pictures, files of the console), so a phone keeps nothing of
+    a session it no longer has. ``"storage"`` is not asked for: it would drop
+    the offline queue's key before the console has said what it discards, and the
+    console empties the Cache Storage itself (``deviceData.ts``).
+    """
+    response.headers["Clear-Site-Data"] = '"cache"'
+
+
 async def read_body(request: Request, limit: int) -> bytes:
     """Read the body, refusing more than ``limit`` bytes without buffering it all."""
     declared = request.headers.get("content-length")

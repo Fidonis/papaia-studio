@@ -1,0 +1,12 @@
+name: Mängelmeldung
+summary: Mängel und Schäden an Maschinen und Gebäuden mit Foto melden und nachverfolgen.
+description: >-
+  Ein kurzes Formular mit Bereich, Dringlichkeit und Foto, daneben die Liste der letzten
+  Meldungen. Die App speichert keine Namen von Personen.
+version: 1.0.0
+categories: [Instandhaltung]
+icon: wrench
+metadata:
+  purpose: Mängel und Schäden an Maschinen und Gebäuden melden
+  criticality: low
+  labels: [catalog, blocks, form]

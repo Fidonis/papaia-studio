@@ -1,0 +1,22 @@
+/* Links between apps and papaia Flow ("Prozesse"). */
+.processes__workflow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem);
+  align-items: center;
+}
+.processes__fields {
+  overflow-wrap: anywhere;
+}
+.processes__wish,
+.processes__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem);
+  align-items: center;
+}
+.processes__filters {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}

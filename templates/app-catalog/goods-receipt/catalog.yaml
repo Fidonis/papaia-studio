@@ -1,0 +1,12 @@
+name: Wareneingang
+summary: Eingehende Ware mit Lieferschein, Menge, Zustand und Foto erfassen.
+description: >-
+  Am Tor erfassen Sie Lieferant, Lieferscheinnummer, Ware und Zustand, bei Schäden mit Foto.
+  Die Liste aller Eingänge lässt sich durchsuchen und als Datei exportieren.
+version: 1.0.0
+categories: [Lager]
+icon: boxes
+metadata:
+  purpose: Wareneingänge erfassen und Schäden festhalten
+  criticality: low
+  labels: [catalog, blocks, list]

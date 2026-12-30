@@ -90,6 +90,28 @@ into an external assistant.
 
 Building in LibreChat instead: see [builder-chat-clients.md](builder-chat-clients.md).
 
+## Ready-made apps from the catalog
+
+**Build → Ready-made apps** (or **From the catalog** on the start page) lists apps you can take over
+and adapt ([ADR-0116](../adr/0116-app-catalogs-pinned-bundles-taken-over-as-drafts.md)). Studio ships the
+catalog "Fidonis Mikro-Apps": acceptance of mineral waste, delivery note with booking proposal, notes
+by voice, orders for drivers, help at the terminal, defect report, visitor registration, leave
+request with approval (a papaia Flow process), a key-figure dashboard and goods receipt.
+
+- Each card says who made the app, its version and what it needs in plain words: a Flow process, an
+  integration, a model, personal data, photos or speech.
+- **Take over** makes the app a private draft that belongs to you and your team. Its files are
+  exactly the catalog's (pinned by a checksum) and go through every check, like an upload. The page
+  shows the result; on the app's page you adapt, share and submit it as usual. An app that needs an
+  integration or a Flow process your installation lacks is still taken over; the check report names
+  what is missing.
+- The app's overview and the review page show its origin: catalog, version and whether the shown
+  version is unchanged or adapted.
+- When the catalog has a newer version, the card and the app's overview say **Upgrade available**.
+  Applying it is your decision: it becomes one new state of the draft, every check runs again and
+  **Versions** shows the change; your own adaptations can be restored from there. Name, team and
+  sharing of the app stay as they are.
+
 ## Templates added in 0.2
 
 | Template | For | Note |
@@ -218,6 +240,9 @@ the new-app page and [choose the source](#where-the-figures-come-from), or start
 
 ## Request with approval
 
+Which workflows an app uses, in which direction and with which data, shows the section **Workflows** in the app's
+settings; [Studio and Flow](studio-and-flow.md) explains how the two split the work.
+
 Someone fills in a form, someone else decides, and the person who asked sees the answer. Two **building blocks**
 do that together with papaia Flow, without code:
 
@@ -235,7 +260,8 @@ How to build it:
    you. The list holds the workflows of papaia Flow that you may start.
    Its fields are taken over: text, number, date, yes/no, choice. You can change labels, the title, the text of
    the button and the confirmation. **Your workflow is not in the list?** Then it does not exist yet: the
-   administration of papaia Flow sets up new workflows, so ask your contact person for one.
+   administration of papaia Flow sets up new workflows. **Request a workflow** in the section **Workflows** helps you
+   describe what it should get and give back.
 3. If the workflow is marked "not enabled yet", choose **Request enabling**. The administration gets a
    task; two administrators enable the workflow. You can go on building meanwhile, but requests can
    only be sent once it is enabled. If the administration declines, the building block shows when and why.
@@ -395,6 +421,11 @@ it the app still works: it says that speech recognition is not set up, and peopl
 - **Name, symbol and colour** for the start screen are under **Settings**, **On the phone**. They apply from
   the next published version. Without a choice the app has its own name and a plain symbol.
 - **Open on the phone** above the preview shows a QR code once the app has a published version.
+- People find **Save as an app on the phone** in the bar above the app. While the app is open, the status
+  bar of the phone takes the colour of the app's symbol. The shell keeps the app clear of the notch and
+  of the line at the lower edge of the screen; your app needs no insets of its own.
+- Nothing of an app is kept on the phone except entries of tables you declare for offline use
+  ([offline.md](offline.md#what-is-stored-on-the-phone)).
 - Apps published before 0.3.0 get the new navigation and tables with their next version.
 
 These are web apps: people add them from the browser, not from an app store.

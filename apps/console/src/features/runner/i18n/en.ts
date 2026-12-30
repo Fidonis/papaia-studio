@@ -78,8 +78,7 @@ export const deviceEn = {
     mayTurnOff: "The screen may turn off.",
   },
   homeScreen: {
-    action: "On the phone",
-    add: "Add to start screen",
+    action: "Save as an app on the phone",
     title: "App on the phone",
     scan: "Scan the code with your phone's camera, or open this address there. You can then add the app to the start screen.",
     qrLabel: "QR code with the address {address}",

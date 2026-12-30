@@ -21,6 +21,7 @@ import { useApi, useConfig, useCsrfToken, useFetchImpl, useSession } from "../..
 import { kioskOf } from "../../api/contract02";
 import { useToast } from "../../components/Toasts";
 import { useI18n } from "../../i18n";
+import { clearDeviceData } from "../../lib/deviceData";
 import {
   browserQueueStore,
   type DiscardReason,
@@ -268,7 +269,7 @@ function ActiveOfflineProvider({ person, children, store, sender }: OfflineProvi
   }, [flush]);
 
   // The sign-out form belongs to the kit frame, outside React (ADR-0084): the
-  // device is emptied first, then the form goes its way. A storage that does not
+  // device (queue and caches) is emptied first, then the form goes its way. A storage that does not
   // answer must not keep anybody signed in.
   useEffect(() => {
     const onSubmit = (event: SubmitEvent): void => {
@@ -278,7 +279,7 @@ function ActiveOfflineProvider({ person, children, store, sender }: OfflineProvi
       const limit = new Promise<void>((resolve) => {
         window.setTimeout(resolve, SIGN_OUT_WAIT_MS);
       });
-      void Promise.race([queue.clear().catch(() => 0), limit]).then(() => {
+      void Promise.race([Promise.all([queue.clear().catch(() => 0), clearDeviceData()]), limit]).then(() => {
         // Without another submit event.
         HTMLFormElement.prototype.submit.call(form);
       });

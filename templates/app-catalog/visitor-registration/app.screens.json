@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "sources": {
+    "visits": {
+      "kind": "table",
+      "table": "visits"
+    }
+  },
+  "tables": [
+    {
+      "name": "visits",
+      "label": "Besuche",
+      "class": "personal",
+      "columns": [
+        {
+          "name": "visitor",
+          "label": "Name der Besucherin oder des Besuchers",
+          "type": "text",
+          "required": true,
+          "personal": true
+        },
+        {
+          "name": "company",
+          "label": "Firma",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "department",
+          "label": "Besuchte Abteilung",
+          "type": "choice",
+          "options": [
+            "Geschäftsführung",
+            "Einkauf",
+            "Vertrieb",
+            "Produktion",
+            "Lager",
+            "Werkstatt"
+          ],
+          "required": true
+        },
+        {
+          "name": "arrived_at",
+          "label": "Angekommen um",
+          "type": "datetime",
+          "required": true
+        },
+        {
+          "name": "left_at",
+          "label": "Gegangen um",
+          "type": "datetime"
+        },
+        {
+          "name": "badge",
+          "label": "Ausweisnummer",
+          "type": "text"
+        },
+        {
+          "name": "instructed",
+          "label": "Sicherheitshinweise erhalten",
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "register",
+      "title": "Besucheranmeldung",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "text",
+          "text": "Melden Sie Besuch am Empfang an. Die Einträge werden nach 30 Tagen gelöscht."
+        },
+        {
+          "id": "visit-form",
+          "type": "form",
+          "width": "half",
+          "table": "visits",
+          "title": "Besuch anmelden",
+          "fields": [
+            {
+              "column": "visitor"
+            },
+            {
+              "column": "company"
+            },
+            {
+              "column": "department"
+            },
+            {
+              "column": "arrived_at"
+            },
+            {
+              "column": "badge",
+              "help": "Nummer des ausgegebenen Besucherausweises"
+            },
+            {
+              "column": "instructed"
+            }
+          ],
+          "submitLabel": "Besuch anmelden",
+          "successMessage": "Der Besuch ist angemeldet.",
+          "clearAfterSubmit": true
+        },
+        {
+          "id": "visit-list",
+          "type": "table",
+          "width": "half",
+          "source": "visits",
+          "title": "Besuche",
+          "columns": [
+            {
+              "field": "visitor"
+            },
+            {
+              "field": "company"
+            },
+            {
+              "field": "department"
+            },
+            {
+              "field": "arrived_at"
+            },
+            {
+              "field": "left_at"
+            }
+          ],
+          "search": true,
+          "editable": true,
+          "pageSize": 25
+        }
+      ]
+    }
+  ]
+}

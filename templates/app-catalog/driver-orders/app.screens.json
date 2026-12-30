@@ -1,0 +1,292 @@
+{
+  "version": 1,
+  "sources": {
+    "orders": {
+      "kind": "table",
+      "table": "orders"
+    }
+  },
+  "tables": [
+    {
+      "name": "orders",
+      "label": "Aufträge",
+      "class": "internal",
+      "columns": [
+        {
+          "name": "customer",
+          "label": "Kunde",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "pickup",
+          "label": "Abholung",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "delivery",
+          "label": "Lieferung",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "due_on",
+          "label": "Termin",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "goods",
+          "label": "Ware",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "pallets",
+          "label": "Paletten",
+          "type": "integer"
+        },
+        {
+          "name": "dangerous",
+          "label": "Gefahrgut dabei?",
+          "type": "choice",
+          "options": [
+            "Ja",
+            "Nein"
+          ],
+          "required": true
+        },
+        {
+          "name": "photo",
+          "label": "Foto",
+          "type": "photo"
+        },
+        {
+          "name": "accepted_at",
+          "label": "Angenommen am",
+          "type": "datetime"
+        },
+        {
+          "name": "done_at",
+          "label": "Erledigt am",
+          "type": "datetime"
+        },
+        {
+          "name": "done_photo",
+          "label": "Foto der Lieferung",
+          "type": "photo"
+        }
+      ],
+      "assignment": {
+        "steps": [
+          {
+            "label": "Angenommen",
+            "column": "accepted_at"
+          },
+          {
+            "label": "Erledigt",
+            "column": "done_at",
+            "photo": "done_photo",
+            "process": {
+              "target": "driver-order-done",
+              "fields": [
+                {
+                  "name": "customer",
+                  "column": "customer"
+                },
+                {
+                  "name": "delivery",
+                  "column": "delivery"
+                },
+                {
+                  "name": "due_on",
+                  "column": "due_on"
+                },
+                {
+                  "name": "done_at",
+                  "column": "done_at"
+                }
+              ],
+              "link": "order_link"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "screens": [
+    {
+      "id": "orders",
+      "title": "Aufträge für Fahrer",
+      "blocks": [
+        {
+          "id": "kpi-count",
+          "type": "kpi",
+          "width": "half",
+          "source": "orders",
+          "label": "Aufträge",
+          "aggregate": "count",
+          "compare": {
+            "field": "due_on",
+            "period": "week"
+          }
+        },
+        {
+          "id": "kpi-pallets",
+          "type": "kpi",
+          "width": "half",
+          "source": "orders",
+          "label": "Paletten",
+          "aggregate": "sum",
+          "field": "pallets",
+          "compare": {
+            "field": "due_on",
+            "period": "week"
+          }
+        },
+        {
+          "id": "order-list",
+          "type": "requests",
+          "target": "driver-orders",
+          "title": "Erfasste Aufträge",
+          "table": "orders",
+          "labelColumn": "customer"
+        }
+      ]
+    },
+    {
+      "id": "mine",
+      "title": "Meine Aufträge heute",
+      "blocks": [
+        {
+          "id": "my-orders",
+          "type": "assignments",
+          "table": "orders",
+          "view": "mine",
+          "title": "Meine Aufträge heute",
+          "labelColumn": "customer",
+          "columns": [
+            "pickup",
+            "delivery",
+            "due_on",
+            "goods",
+            "pallets",
+            "dangerous",
+            "photo"
+          ],
+          "dateColumn": "due_on"
+        }
+      ]
+    },
+    {
+      "id": "new",
+      "title": "Neuer Auftrag",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "text",
+          "text": "Erfassen Sie den Auftrag direkt vor Ort. Nach dem Speichern geht er zur Freigabe weiter. Ohne Verbindung bleibt er auf dem Gerät und wird später gesendet."
+        },
+        {
+          "id": "order-form",
+          "type": "form",
+          "table": "orders",
+          "title": "Neuer Auftrag",
+          "fields": [
+            {
+              "column": "customer",
+              "help": "Name der Firma, keine Namen von Personen"
+            },
+            {
+              "column": "pickup",
+              "help": "Ort und Tor, zum Beispiel: Lager Nord, Tor 3"
+            },
+            {
+              "column": "delivery"
+            },
+            {
+              "column": "due_on"
+            },
+            {
+              "column": "goods"
+            },
+            {
+              "column": "pallets"
+            },
+            {
+              "column": "dangerous",
+              "help": "Im Zweifel „Ja“ wählen und in der Disposition nachfragen."
+            },
+            {
+              "column": "photo"
+            }
+          ],
+          "submitLabel": "Auftrag speichern und übergeben",
+          "clearAfterSubmit": true,
+          "offline": true,
+          "process": {
+            "target": "driver-orders",
+            "fields": [
+              {
+                "name": "customer",
+                "column": "customer"
+              },
+              {
+                "name": "pickup",
+                "column": "pickup"
+              },
+              {
+                "name": "delivery",
+                "column": "delivery"
+              },
+              {
+                "name": "due_on",
+                "column": "due_on"
+              },
+              {
+                "name": "goods",
+                "column": "goods"
+              },
+              {
+                "name": "pallets",
+                "column": "pallets"
+              },
+              {
+                "name": "dangerous_goods",
+                "column": "dangerous"
+              }
+            ],
+            "link": "order_link"
+          }
+        }
+      ]
+    },
+    {
+      "id": "assign",
+      "title": "Aufträge zuweisen",
+      "onlyFor": {
+        "table": "orders",
+        "right": "assign"
+      },
+      "blocks": [
+        {
+          "id": "assign-orders",
+          "type": "assignments",
+          "table": "orders",
+          "view": "all",
+          "title": "Aufträge zuweisen",
+          "labelColumn": "customer",
+          "columns": [
+            "pickup",
+            "delivery",
+            "due_on",
+            "goods",
+            "dangerous"
+          ],
+          "dateColumn": "due_on"
+        }
+      ]
+    }
+  ]
+}

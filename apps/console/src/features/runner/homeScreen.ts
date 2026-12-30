@@ -34,6 +34,22 @@ export function homeScreenIconUrl(gatewayBase: string, icon: string, color: stri
   return `${gatewayBase}/v1/home-screen-icons/${icon}-${color}-${String(size)}.png`;
 }
 
+/**
+ * Ground colours of the symbols, as the gateway draws them (`HOME_SCREEN_COLORS`
+ * of the core; `test_home_screen.py` keeps both lists equal). The colour of the
+ * bar above an app opened from the home screen.
+ */
+export const HOME_SCREEN_GROUNDS: Readonly<Record<string, string>> = {
+  navy: "#0a2f4d",
+  blue: "#1b5e8c",
+  teal: "#0f6b66",
+  green: "#0d724e",
+  brown: "#8a5a00",
+  red: "#a63131",
+  purple: "#5b3aa6",
+  grey: "#4e5967",
+};
+
 function element(tag: "link" | "meta", attributes: Readonly<Record<string, string>>): HTMLElement {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
@@ -48,7 +64,7 @@ export function useHomeScreenLinks(app: HomeScreenApp, active: boolean, bases: {
   useEffect(() => {
     if (!active) return undefined;
     // The links of the page before (the development page has some) come back afterwards.
-    const others = Array.from(document.head.querySelectorAll('link[rel="manifest"], link[rel="apple-touch-icon"]'));
+    const others = Array.from(document.head.querySelectorAll('link[rel="manifest"], link[rel="apple-touch-icon"], meta[name="theme-color"]'));
     for (const other of others) other.remove();
     const own = [
       // No credentials: the answer is the same for everyone (ADR-0115).
@@ -56,6 +72,11 @@ export function useHomeScreenLinks(app: HomeScreenApp, active: boolean, bases: {
       element("link", { rel: "apple-touch-icon", sizes: "180x180", href: homeScreenIconUrl(gateway, icon, color, 180) }),
       element("meta", { name: "apple-mobile-web-app-title", content: name }),
       element("meta", { name: "apple-mobile-web-app-capable", content: "yes" }),
+      // The name the standard and Chromium use for the same thing.
+      element("meta", { name: "mobile-web-app-capable", content: "yes" }),
+      // An opaque bar above the app: the page starts below it, also from the home screen.
+      element("meta", { name: "apple-mobile-web-app-status-bar-style", content: "default" }),
+      ...(HOME_SCREEN_GROUNDS[color] === undefined ? [] : [element("meta", { name: "theme-color", content: HOME_SCREEN_GROUNDS[color] })]),
     ];
     document.head.append(...own);
     return () => {

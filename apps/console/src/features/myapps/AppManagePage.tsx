@@ -38,11 +38,13 @@ import { describeScope } from "../runner/dataAccess";
 import { DeputyPicker } from "./DeputyPicker";
 import { builderPath, isRunnable } from "./MyAppsPage";
 import { WorksCouncilReleaseNote } from "../workscouncil/ReleaseNote";
+import { CatalogOriginBlock } from "../appcatalog/CatalogOrigin";
 import { AuditRelevantCard } from "./AuditRelevant";
 import { ReleaseProgress } from "./ReleaseProgress";
 import { SharingTab } from "./ShareDialog";
 import "./myapps.css";
 import { TableWrap } from "../../components/TableWrap";
+import { ProcessesSection } from "../processes/ProcessesSection";
 
 export const MANAGE_TABS = ["overview", "releases", "sharing", "owners", "reports", "lifecycle"] as const;
 export type ManageTab = (typeof MANAGE_TABS)[number];
@@ -159,6 +161,7 @@ function OverviewTab({ app }: { readonly app: AppSummary }): ReactNode {
         ) : null}
       </Card>
       <AuditRelevantCard app={app} builderHref={builderPath(app.id)} />
+      <CatalogOriginBlock appId={app.id} canUpdate />
     </div>
   );
 }
@@ -355,6 +358,7 @@ function OwnersTab({ app }: { readonly app: AppSummary }): ReactNode {
 
   return (
     <div className="stack">
+      <ProcessesSection appId={app.id} offerRequest />
       <Card title={t("manage.currentOwners")} level={2}>
         {owners.isPending ? <LoadingBlock lines={2} /> : null}
         {owners.isError ? <ErrorState error={owners.error} onRetry={() => void owners.refetch()} /> : null}
@@ -575,6 +579,9 @@ export function AppManageView({ app }: { readonly app: AppSummary }): ReactNode 
                 {t("browse.open")}
               </LinkButton>
             ) : null}
+            <LinkButton to={`/apps/${encodeURIComponent(app.id)}/security`} icon="shield-check">
+              {t("securitySheet.menu")}
+            </LinkButton>
             <LinkButton to={builderPath(app.id)} variant="primary" icon="pencil">
               {t("myApps.edit")}
             </LinkButton>

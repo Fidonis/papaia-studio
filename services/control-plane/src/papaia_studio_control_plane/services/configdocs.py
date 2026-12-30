@@ -70,7 +70,7 @@ __all__ = [
 #: (every spec model forbids unknown fields), so a stored document is never mistaken for it.
 REMOVAL: Mapping[str, Any] = MappingProxyType({"$remove": True})
 #: Document collections whose documents a removal may delete.
-REMOVABLE: frozenset[str] = frozenset({"clearances"})
+REMOVABLE: frozenset[str] = frozenset({"clearances", "app-catalogs"})
 
 
 def is_removal(spec: Mapping[str, Any]) -> bool:
