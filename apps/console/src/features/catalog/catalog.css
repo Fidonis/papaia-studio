@@ -99,3 +99,8 @@
 .favourite-toggle.is-on { color: var(--color-highlight); }
 .favourite-toggle.is-on svg { fill: currentColor; }
 .app-card__star { margin-left: auto; }
+
+/* The person's own drafts (SK-9): a plain line of links with their state. */
+.own-drafts { margin-block: var(--space-4); }
+.own-drafts__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
+.own-drafts__list li { display: inline-flex; align-items: center; gap: var(--space-2); }

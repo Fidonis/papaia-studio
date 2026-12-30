@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { AppCard, runnerPath } from "../../src/features/catalog/AppCard";
 import { appKinds } from "../../src/features/catalog/kinds";
 import { activeFacets, apiFilters, EMPTY_QUERY, isFiltered, MAX_QUERY_LENGTH, paramsFrom, queryFrom, sortApps } from "../../src/features/catalog/filters";
-import { CATALOG_APP, page } from "../fixtures";
+import { APP, CATALOG_APP, page } from "../fixtures";
 import { axe, renderApp, renderWithProviders } from "../utils";
 
 describe("catalog filters", () => {
@@ -84,6 +84,33 @@ describe("catalog page", () => {
     "GET /api/v1/apps/catalog": page([CATALOG_APP]),
     "GET /api/v1/apps/similar": { items: [], legacy_tools: 0 },
   };
+
+  it("lists the person's own drafts, marked, in the catalog, the search and the overview (SK-9)", async () => {
+    const mine = page([
+      { ...APP, id: "d-1", name: "Besucherliste", state: "draft", current_release_id: null },
+      { ...APP, id: "d-2", name: "Urlaubsantrag", state: "in_review", current_release_id: null },
+      // Live already: the catalog lists it as that version.
+      { ...APP, id: "d-3", name: "Purchase requests", state: "in_review", current_release_id: "r1" },
+    ]);
+    const routes = { ...ROUTES, "GET /api/v1/apps": mine, "GET /api/v1/me": { sub: "u-erika", tenant: "default", roles: [], groups: [], qualification: { level: "Q2", maintenance_level: "Q2", state: "valid" } } };
+    const catalog = renderApp("/catalog", { routes });
+    const drafts = await screen.findByRole("region", { name: "Your drafts" });
+    expect(within(drafts).getByRole("link", { name: "Besucherliste" })).toHaveAttribute("href", "/build/d-1");
+    expect(within(drafts).getByText("Draft")).toBeInTheDocument();
+    expect(within(drafts).queryByRole("link", { name: "Purchase requests" })).toBeNull();
+    expect(await axe(catalog.container)).toHaveNoViolations();
+    catalog.unmount();
+
+    renderApp("/catalog?q=besucher", { routes }).unmount();
+    const search = renderApp("/search?q=urlaub", { routes });
+    const found = await screen.findByRole("region", { name: "Your drafts" });
+    expect(within(found).getByRole("link", { name: "Urlaubsantrag" })).toHaveAttribute("href", "/build/d-2");
+    expect(within(found).queryByRole("link", { name: "Besucherliste" })).toBeNull();
+    search.unmount();
+
+    renderApp("/", { routes: { ...routes, "GET /api/v1/me/apps": { favourites: [], recent: [] }} });
+    expect(await screen.findByRole("link", { name: "Besucherliste" })).toHaveAttribute("href", "/build/d-1");
+  });
 
   it("opens the details drawer with plain-language meanings", async () => {
     renderApp("/catalog", { routes: ROUTES });

@@ -19,6 +19,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { useI18n } from "../../i18n";
 import { useCommands } from "../../lib/commands";
 import { fuzzyFilter } from "../../lib/fuzzy";
+import { OwnDrafts } from "../catalog/OwnDrafts";
 
 /** Longest search text taken from the address or the field (the catalog's limit). */
 export const MAX_SEARCH_LENGTH = 200;
@@ -96,6 +97,7 @@ export function SearchPage(): ReactNode {
           </p>
         </section>
       )}
+      {query.trim() === "" ? null : <OwnDrafts query={query} />}
     </>
   );
 }

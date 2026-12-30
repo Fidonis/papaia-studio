@@ -446,6 +446,7 @@ const base = {
   catalog: {
     title: "App catalog",
     intro: "Apps of your organisation that are released for you, plus your own drafts. Search by department, data source or purpose.",
+    drafts: { title: "Your drafts", all: "All drafts in “My apps”" },
     filters: "Filter the app catalog",
     search: "Search term",
     department: "Department",

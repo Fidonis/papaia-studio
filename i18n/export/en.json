@@ -22535,6 +22535,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.catalog.drafts.all",
+    "text": "All drafts in “My apps”",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.catalog.drafts.title",
+    "text": "Your drafts",
+    "kind": "title"
+  },
+  {
     "key": "i18n:base.catalog.duplicateHint",
     "text": "Before you build a new app, check whether one of these apps already serves your purpose. Duplicate apps add maintenance work.",
     "kind": "text"

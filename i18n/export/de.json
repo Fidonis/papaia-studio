@@ -22535,6 +22535,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.catalog.drafts.all",
+    "text": "Alle Entwürfe in „Meine Apps“",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.catalog.drafts.title",
+    "text": "Ihre Entwürfe",
+    "kind": "title"
+  },
+  {
     "key": "i18n:base.catalog.duplicateHint",
     "text": "Bevor Sie eine neue App bauen: Prüfen Sie, ob eine dieser Apps Ihren Zweck bereits erfüllt. Doppelte Apps erhöhen den Pflegeaufwand.",
     "kind": "text"

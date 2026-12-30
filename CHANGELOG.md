@@ -118,6 +118,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   id field stays behind "Mit Kennung übergeben".
 - **Hints about a missing retention or purpose lead to the field:** in the settings the hint "Aufbewahrung fehlt" is
   named after its section and moves to the retention field instead of opening the manifest file.
+- **Own drafts are found:** the catalog, the search and the overview list the person's drafts that have no live
+  version yet, marked with their state, as the catalog's introduction promises.
 
 ## [0.3.0] - 2026-12-29
 

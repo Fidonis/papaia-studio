@@ -449,6 +449,7 @@ const base = {
   catalog: {
     title: "App-Katalog",
     intro: "Apps Ihrer Organisation, die für Sie freigegeben sind, und Ihre eigenen Entwürfe. Suchen Sie nach Abteilung, Datenquelle oder Zweck.",
+    drafts: { title: "Ihre Entwürfe", all: "Alle Entwürfe in „Meine Apps“" },
     filters: "Katalog filtern",
     search: "Suchbegriff",
     department: "Abteilung",
