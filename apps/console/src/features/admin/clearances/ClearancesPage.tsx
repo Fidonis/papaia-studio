@@ -143,14 +143,14 @@ interface Row {
   readonly change: ConfigChange | undefined;
 }
 
-function Pending({ changes }: { readonly changes: readonly ConfigChange[] }): ReactNode {
+function Pending({ changes, known }: { readonly changes: readonly ConfigChange[]; readonly known: ReadonlySet<string> }): ReactNode {
   const { t, dateTime } = useI18n();
   const fourEyes = useFourEyesOn();
   const [viewing, setViewing] = useState<ConfigChange | null>(null);
   const [deciding, setDeciding] = useState<{ readonly change: ConfigChange; readonly mode: "approve" | "reject" } | null>(null);
   const columns: Column<ConfigChange>[] = [
     { id: "name", header: t("adminArea.clearances.name"), rowHeader: true, sortValue: (c) => c.name, cell: (c) => <code>{c.name}</code> },
-    { id: "kind", header: t("adminArea.clearances.kind"), cell: (c) => t(isRemoval(c) ? "adminArea.clearances.kinds.removal" : "adminArea.clearances.kinds.change") },
+    { id: "kind", header: t("adminArea.clearances.kind"), cell: (c) => t(isRemoval(c) ? "adminArea.clearances.kinds.removal" : known.has(c.name) ? "adminArea.clearances.kinds.change" : "adminArea.clearances.kinds.added") },
     { id: "proposed", header: t("adminArea.clearances.proposedAt"), sortValue: (c) => c.proposed_at, cell: (c) => dateTime(c.proposed_at) },
     { id: "own", header: t("adminArea.clearances.proposer"), cell: (c) => (c.is_own ? t("adminArea.clearances.you") : (c.proposed_by_name ?? t("adminArea.clearances.someoneElse"))) },
     {
@@ -298,7 +298,7 @@ function Clearances(): ReactNode {
           emptyText={t("adminArea.clearances.empty")}
         />
         <OwnRejections />
-        {pending.isError ? <ErrorState error={pending.error} onRetry={() => void pending.refetch()} /> : <Pending changes={changes} />}
+        {pending.isError ? <ErrorState error={pending.error} onRetry={() => void pending.refetch()} /> : <Pending changes={changes} known={known} />}
       </div>
       {editing === null ? null : <ClearanceDialog key={editing.doc?.name ?? "new"} doc={editing.doc} onClose={() => { setEditing(null); }} />}
       {removing === null ? null : <RemoveDialog key={removing.name} doc={removing} onClose={() => { setRemoving(null); }} />}

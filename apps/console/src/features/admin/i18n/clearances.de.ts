@@ -34,7 +34,7 @@ export const clearancesDe = {
   pendingEmpty: "Nichts wartet auf Freigabe.",
   pendingCaption: "Vorgeschlagene Änderungen an Freigabestufen",
   kind: "Art",
-  kinds: { change: "Ändern", removal: "Entfernen" },
+  kinds: { change: "Ändern", removal: "Entfernen", added: "Neu" },
   proposedAt: "Vorgeschlagen",
   proposer: "Von",
   you: "Ihnen",

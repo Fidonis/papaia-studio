@@ -47,7 +47,10 @@ describe("four eyes with names", () => {
   it("names the requester of a waiting clearance", async () => {
     const { container } = open("clearances");
     const waiting = await screen.findByRole("table", { name: "Proposed changes to clearances" });
-    expect(await within(waiting).findByRole("row", { name: /service-staff/u })).toHaveTextContent("Petra Admin");
+    const row = await within(waiting).findByRole("row", { name: /service-staff/u });
+    expect(row).toHaveTextContent("Petra Admin");
+    // A clearance that is not in force yet is new, not a change.
+    expect(row).toHaveTextContent("New");
     expect(await axe(container)).toHaveNoViolations();
   });
 

@@ -37,7 +37,7 @@ export const clearancesEn: Widen<typeof clearancesDe> = {
   pendingEmpty: "Nothing waits for an approval.",
   pendingCaption: "Proposed changes to clearances",
   kind: "Kind",
-  kinds: { change: "Change", removal: "Removal" },
+  kinds: { change: "Change", removal: "Removal", added: "New" },
   proposedAt: "Proposed",
   proposer: "By",
   you: "you",
