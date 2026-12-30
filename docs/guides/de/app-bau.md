@@ -318,7 +318,15 @@ ihn und speichert erst dann. Am schnellsten beginnen Sie mit der Vorlage **Liefe
    ein gutes Ergebnis. Ebenso ein Ja/Nein oder eine Auswahl, die so nicht im Text steht: Die Regel zählt erst, wenn
    jemand **Wert stimmt** gedrückt oder den Wert geändert hat. Die Grenzwerte sind Ihre; papaia Studio liefert keine. Die Vorlage
    **Laborwerte prüfen** hat die Felder schon und wartet auf Ihre Regeln.
-8. **Was ausgelesen wird.** Statt einer Seite kann man einen Satz tippen, etwa „Bauschutt für die Baustelle
+8. **Annahmewege.** Statt einer Ampel legen Sie die Wege an, die ein Material nehmen kann, den besten zuerst, zum
+   Beispiel eigene Verwertung, Verfüllung, eigene Deponie und eine fremde Deponie mit Preis. Jeder Weg bekommt je
+   Parameter einen Höchst- oder Mindestwert; ein neuer Weg beginnt als Kopie des vorigen. Die App nennt den ersten
+   Weg, dessen Grenzwerte alle eingehalten sind, und die Werte, an denen die besseren scheitern. Ein fehlender oder
+   nicht bestätigter Wert hält die Prüfung an: *nicht entscheidbar*. Grenzwerte und Annahmewege lassen sich nicht
+   zusammen einschalten. Die Vorlage **Annahme mineralischer Abfälle prüfen** bringt erfundene, als solche markierte
+   Beispielgrenzwerte mit; eine fachkundige Person ersetzt sie, bevor sich jemand auf die App verlässt
+   ([ADR-0112](../../adr/0112-acceptance-routes-checked-in-order.md)).
+9. **Was ausgelesen wird.** Statt einer Seite kann man einen Satz tippen, etwa „Bauschutt für die Baustelle
    Nord, Kennzeichen …“, und erhält einen Entwurf der Felder. Diktieren geht, wenn es in den Einstellungen zur
    Sprache eingeschaltet ist.
 

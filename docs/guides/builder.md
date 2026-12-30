@@ -404,7 +404,14 @@ and only then save. The quickest start is the template **Check a delivery note**
    or another unit gives *not decidable*, never a good result. So does a yes/no, or a choice that is not in the text
    word for word, until somebody has pressed **Value is right** or changed it. The limits are yours; papaia Studio delivers none. The template
    **Check laboratory values** has the fields ready and waits for your rules.
-8. **What is read.** Instead of a page, people can type a sentence such as "rubble for the north site, number
+8. **Acceptance routes.** Instead of one traffic light, list the routes a material can take, best first, for example
+   own recycling, backfilling, own landfill and an external landfill with a price. Each route gets a highest or lowest
+   value per parameter; a new route starts as a copy of the one before. The app names the first route whose limits
+   all hold and the values that rule out the better ones. A missing or unconfirmed value stops the check: *not
+   decidable*. Limits and routes cannot be on together. The template **Check acceptance of mineral waste** comes with
+   made-up example limits, marked as such; a qualified person replaces them before anybody relies on the app
+   ([ADR-0112](../adr/0112-acceptance-routes-checked-in-order.md)).
+9. **What is read.** Instead of a page, people can type a sentence such as "rubble for the north site, number
    plate …" and get a draft of the fields. They can dictate it when dictation is switched on in the voice settings.
 
 Each check has four results: *signs found*, *possible*, *no indication found* and *not readable*. **It never
