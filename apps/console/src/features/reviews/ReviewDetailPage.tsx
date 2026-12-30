@@ -216,6 +216,19 @@ function DataSheetCard({ detail }: { readonly detail: ReviewDetail }): ReactNode
                 <dt>{t("review.sheet.personal")}</dt>
                 <dd>{table.personal_columns.length === 0 ? t("dataSheet.none") : table.personal_columns.join(", ")}</dd>
               </div>
+              {/* The author's word that data is not about people: the reviewer judges it (N1, ADR-0061). */}
+              {(table.not_personal ?? []).length === 0 ? null : (
+                <div className="dl__row">
+                  <dt>{t("review.sheet.notPersonal")}</dt>
+                  <dd>
+                    <ul className="desk-models">
+                      {(table.not_personal ?? []).map((d) => (
+                        <li key={d.column ?? ""}>{d.column == null ? t("review.sheet.notPersonalTable", { reason: d.reason }) : t("review.sheet.notPersonalColumn", { column: d.column, reason: d.reason })}</li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              )}
               <div className="dl__row">
                 <dt>{t("review.sheet.rights")}</dt>
                 <dd>

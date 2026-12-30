@@ -1241,6 +1241,20 @@
           "title": "Name",
           "type": "string"
         },
+        "not_personal": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Not Personal"
+        },
         "personal": {
           "default": false,
           "title": "Personal",
@@ -1385,6 +1399,20 @@
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "title": "Name",
           "type": "string"
+        },
+        "not_personal": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Not Personal"
         }
       },
       "required": [

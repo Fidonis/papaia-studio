@@ -1,0 +1,144 @@
+{
+  "description": "Declarations that hold data not to be personal (ADR-0061): a column's goes on as not_personal, a personal column ignores its stale one, a table's goes on while the table holds no personal data.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "visits": {
+        "kind": "table",
+        "table": "visits"
+      },
+      "rooms": {
+        "kind": "table",
+        "table": "rooms"
+      }
+    },
+    "tables": [
+      {
+        "name": "visits",
+        "label": "Visits",
+        "columns": [
+          {
+            "name": "name",
+            "label": "Name",
+            "type": "text",
+            "required": true,
+            "notPersonal": "Name of the meeting room, not of a person"
+          },
+          {
+            "name": "host",
+            "label": "Host",
+            "type": "text",
+            "personal": true,
+            "notPersonal": "stale"
+          },
+          {
+            "name": "arrival",
+            "label": "Arrival",
+            "type": "datetime"
+          }
+        ]
+      },
+      {
+        "name": "rooms",
+        "label": "Rooms",
+        "class": "internal",
+        "notPersonal": "Only room names and floors",
+        "columns": [
+          {
+            "name": "room",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "floor",
+            "type": "integer"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Visits",
+        "blocks": [
+          {
+            "id": "form",
+            "type": "form",
+            "table": "visits",
+            "fields": [
+              {
+                "column": "name"
+              },
+              {
+                "column": "host"
+              },
+              {
+                "column": "arrival"
+              }
+            ]
+          },
+          {
+            "id": "list",
+            "type": "table",
+            "source": "visits"
+          },
+          {
+            "id": "rooms_list",
+            "type": "table",
+            "source": "rooms"
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "store",
+        "tables": [
+          "visits",
+          "rooms"
+        ]
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "visits",
+          "class": "personal",
+          "columns": [
+            {
+              "name": "name",
+              "type": "text",
+              "not_personal": "Name of the meeting room, not of a person"
+            },
+            {
+              "name": "host",
+              "type": "text",
+              "personal": true
+            },
+            {
+              "name": "arrival",
+              "type": "datetime"
+            }
+          ]
+        },
+        {
+          "name": "rooms",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "room",
+              "type": "text"
+            },
+            {
+              "name": "floor",
+              "type": "integer"
+            }
+          ],
+          "not_personal": "Only room names and floors"
+        }
+      ]
+    }
+  }
+}

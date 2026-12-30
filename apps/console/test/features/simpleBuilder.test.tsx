@@ -980,6 +980,96 @@ describe("refused saves and personal data (B1)", () => {
     expect(screen.queryByText("This sounds like data about people.")).toBeNull();
   });
 
+  it("asks for a reason before a column stops being personal and saves it as a declaration (N1)", async () => {
+    const screens: Screens = { ...SCREENS, tables: [{ ...present(SCREENS.tables?.[0]), columns: [{ name: "visitor", label: "Name Besucher", type: "text", personal: true }, { name: "amount", label: "Amount", type: "decimal" }] }] };
+    const { calls, container } = renderApp("/build/app-1", { routes: workspaceRoutes(BLOCK_DRAFT, screens) });
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
+    // The table counts as personal while a column is, and nothing below it can be chosen (N2).
+    const level = screen.getByRole("combobox", { name: /Protection level/u });
+    expect(level).toHaveValue("personal");
+    expect(within(level).getByRole("option", { name: "Internal" })).toBeDisabled();
+    const box = present((await screen.findAllByRole("checkbox", { name: "Personal data" }))[0]);
+    await userEvent.click(box);
+    let dialog = await screen.findByRole("dialog", { name: "“Name Besucher” is not personal data?" });
+    expect(within(dialog).getByText(/Without the mark the column counts as “Internal”/u)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    // Cancelling keeps the mark.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(box).toBeChecked();
+    await userEvent.click(box);
+    dialog = await screen.findByRole("dialog", { name: "“Name Besucher” is not personal data?" });
+    // A reason is needed.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove with reason" }));
+    expect(within(dialog).getByText("Please give a reason of at least 10 characters.")).toBeInTheDocument();
+    expect(box).toBeChecked();
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /Reason/u }), "Only the name of the meeting room");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove with reason" }));
+    expect((await screen.findAllByRole("checkbox", { name: "Personal data" }))[0]).not.toBeChecked();
+    expect(screen.getByText("Declared not personal: “Only the name of the meeting room”")).toBeInTheDocument();
+    expect(screen.queryByText("This sounds like data about people.")).toBeNull();
+    await waitFor(() => {
+      expect(commits(calls).length).toBeGreaterThan(0);
+    }, { timeout: AUTOSAVE_DELAY_MS + 3000 });
+    const last = present(commits(calls).at(-1));
+    const saved = JSON.parse(decode(present(last.changes.find((c) => c.path === SCREENS_PATH)).content_b64)) as Screens;
+    expect(saved.tables?.[0]?.columns[0]).toMatchObject({ name: "visitor", notPersonal: "Only the name of the meeting room" });
+    expect(saved.tables?.[0]?.columns[0]?.personal).toBeUndefined();
+    // The manifest carries the declaration for reviewers and the trail.
+    const manifest = parse(decode(present(last.changes.find((c) => c.path === "papaia-studio.yaml")).content_b64)) as { spec: { store: { tables: { columns: Record<string, unknown>[] }[] } } };
+    expect(manifest.spec.store.tables[0]?.columns[0]).toEqual({ name: "visitor", type: "text", not_personal: "Only the name of the meeting room" });
+  });
+
+  it("marks a new or renamed column that names people as personal by itself, in one step (N1)", async () => {
+    const { container } = renderApp("/build/app-1", { routes: workspaceRoutes() });
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
+    const form = present(screen.getByText("New column in “Entries”").closest("form"));
+    await userEvent.type(within(form).getByRole("textbox", { name: /Column name/u }), "Telefon");
+    await userEvent.click(within(form).getByRole("button", { name: "Add column" }));
+    const row = await screen.findByRole("listitem", { name: "Column Telefon" });
+    expect(within(row).getByRole("checkbox", { name: "Personal data" })).toBeChecked();
+    // Renaming "Title" to a name of a person marks it once the name is typed.
+    const title = within(screen.getByRole("listitem", { name: "Column Title" })).getByRole("textbox", { name: /Column name/u });
+    await userEvent.clear(title);
+    await userEvent.type(title, "Vorname");
+    await userEvent.tab();
+    expect(within(await screen.findByRole("listitem", { name: "Column Vorname" })).getByRole("checkbox", { name: "Personal data" })).toBeChecked();
+    expect(screen.getByRole("combobox", { name: /Protection level/u })).toHaveValue("personal");
+    expect(await axe(container)).toHaveNoViolations();
+    // Undo takes back the mark only together with the last key of the new name.
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(within(await screen.findByRole("listitem", { name: "Column Vornam" })).getByRole("checkbox", { name: "Personal data" })).not.toBeChecked();
+  });
+
+  it("asks for a reason before a personal table goes below personal (N1)", async () => {
+    const screens: Screens = { ...SCREENS, tables: [{ ...present(SCREENS.tables?.[0]), class: "personal" }] };
+    const { calls } = renderApp("/build/app-1", { routes: workspaceRoutes(BLOCK_DRAFT, screens) });
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }));
+    const level = screen.getByRole("combobox", { name: /Protection level/u });
+    await userEvent.selectOptions(level, "internal");
+    let dialog = await screen.findByRole("dialog", { name: "Classify “Entries” below “Personal”?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(level).toHaveValue("personal");
+    await userEvent.selectOptions(level, "internal");
+    dialog = await screen.findByRole("dialog", { name: "Classify “Entries” below “Personal”?" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /Reason/u }), "Only machine numbers and amounts");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Classify with reason" }));
+    expect(await screen.findByText("Declared not personal: “Only machine numbers and amounts”")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: /Protection level/u })).toHaveValue("internal");
+    await waitFor(() => {
+      expect(commits(calls).length).toBeGreaterThan(0);
+    }, { timeout: AUTOSAVE_DELAY_MS + 3000 });
+    const saved = JSON.parse(decode(present(present(commits(calls).at(-1)).changes.find((c) => c.path === SCREENS_PATH)).content_b64)) as Screens;
+    expect(saved.tables?.[0]).toMatchObject({ class: "internal", notPersonal: "Only machine numbers and amounts" });
+  });
+
+  it("keeps the app from being submitted while a column that names people is undecided (N1)", async () => {
+    const screens: Screens = { ...SCREENS, tables: [{ ...present(SCREENS.tables?.[0]), columns: [{ name: "visitor", label: "Name Besucher", type: "text" }, { name: "amount", label: "Amount", type: "decimal" }] }] };
+    renderApp("/build/app-1", { routes: workspaceRoutes(BLOCK_DRAFT, screens) });
+    const bar = await screen.findByRole("region", { name: "Status, undo and submit" });
+    expect(await within(bar).findByText(/The column “Name Besucher” sounds like data about people\./u)).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Submit the app" })).toBeDisabled();
+  });
+
   it("does not offer the mark in a shared app below the level, but still allows removing it", async () => {
     const shared = MANIFEST.replace("reach: private", "reach: team\n    groups: [purchasing]");
     const screens: Screens = { ...SCREENS, tables: [{ ...present(SCREENS.tables?.[0]), columns: [{ name: "title", label: "Title", type: "text", personal: true }, { name: "amount", label: "Amount", type: "decimal" }] }] };

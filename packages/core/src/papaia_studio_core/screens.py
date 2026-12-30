@@ -18,8 +18,10 @@ A block app is described by one file whose format is the JSON Schema
     ``{kind: egress, channel: flow, targets}``;
   - every table -> ``spec.store.tables`` with the type mapping
     ``choice``/``longtext`` -> ``text``, ``photo`` -> ``attachment``; a
-    personal column raises the table class to at least ``personal``; all
-    tables -> one ``{kind: store, tables}`` permission;
+    personal column raises the table class to at least ``personal``; a
+    declaration ``notPersonal`` of a column or table that holds no personal
+    data goes on as ``not_personal`` (ADR-0061); all tables -> one
+    ``{kind: store, tables}`` permission;
   - a table block with ``export: true`` -> ``{kind: export, formats: [csv]}``;
   - a photo column shown in a form or a list of entries -> ``{kind: media,
     capture: [photo], class}`` with the highest class of those tables;
@@ -1506,8 +1508,18 @@ def _store_table(
         out: dict[str, Any] = {"name": column["name"], "type": _COLUMN_TYPES[column["type"]]}
         if column.get("personal"):
             out["personal"] = True
+        elif column.get("notPersonal"):
+            # The author's declaration goes on to reviewers and the trail (ADR-0061).
+            out["not_personal"] = str(column["notPersonal"])
         columns.append(out)
-    result = {"name": table["name"], "class": _table_class(table).value, "columns": columns}
+    table_class = _table_class(table)
+    result: dict[str, Any] = {"name": table["name"], "class": table_class.value, "columns": columns}
+    if (
+        table.get("notPersonal")
+        and table_class < DataClass.PERSONAL
+        and table.get("assignment") is None
+    ):
+        result["not_personal"] = str(table["notPersonal"])
     if confirm := _confirm_columns(table):
         screen = {} if own_list is None else {"screen": own_list}
         handover = _step_handovers(table, entry_screen)

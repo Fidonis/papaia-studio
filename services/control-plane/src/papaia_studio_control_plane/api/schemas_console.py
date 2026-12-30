@@ -523,6 +523,13 @@ class ReviewGrantOut(Output):
     assign: bool = False
 
 
+class NotPersonalOut(Output):
+    """The author's declaration that a column or table holds no personal data (ADR-0061)."""
+
+    column: str | None = Field(description="The column; empty for the whole table.")
+    reason: str
+
+
 class ReviewTableOut(Output):
     """One app table of a reviewed release in words: class, personal columns, rights."""
 
@@ -531,6 +538,10 @@ class ReviewTableOut(Output):
     columns: int
     personal_columns: list[str]
     grants: list[ReviewGrantOut]
+    not_personal: list[NotPersonalOut] = Field(
+        default_factory=list,
+        description="Columns and the table the author declared not personal, with the reason.",
+    )
 
 
 class ReviewDataSheetOut(Output):

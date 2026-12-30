@@ -43,6 +43,12 @@ export interface Step {
 export interface ChangeOptions {
   /** Never merge with the previous step of the same label (each added block is its own step). */
   readonly separate?: boolean;
+  /**
+   * Merge with the previous step, whatever its label and however long ago: a
+   * consequence of that step, which undo must never take back on its own (the
+   * personal mark a new column name brings, N1).
+   */
+  readonly join?: boolean;
 }
 
 export type SaveState = "saved" | "pending" | "saving" | "error" | "conflict" | "invalid";
@@ -125,13 +131,13 @@ export function useBlockDraft({ appId, draftId, head: initialHead, initial, defa
   }, []);
 
   const record = useCallback(
-    (label: string, next: DraftState, separate = false) => {
+    (label: string, next: DraftState, separate = false, join = false) => {
       const h = historyRef.current;
       const now = Date.now();
       const last = h.past[h.past.length - 1];
       // Typing into one field is one step, not one step per key.
-      if (!separate && last?.label === label && h.future.length === 0 && now - last.at < COALESCE_MS) {
-        commitHistory({ past: [...h.past.slice(0, -1), { ...last, at: now }], present: next, future: [] }, label);
+      if (!separate && last !== undefined && h.future.length === 0 && (join || (last.label === label && now - last.at < COALESCE_MS))) {
+        commitHistory({ past: [...h.past.slice(0, -1), { ...last, at: now }], present: next, future: [] }, last.label);
         return;
       }
       commitHistory({ past: [...h.past, { label, at: now, state: h.present }].slice(-HISTORY_LIMIT), present: next, future: [] }, label);
@@ -144,7 +150,7 @@ export function useBlockDraft({ appId, draftId, head: initialHead, initial, defa
       const current = historyRef.current.present;
       const screens = fn(current.screens);
       if (screens === current.screens) return;
-      record(label, { screens, manifest: syncManifest(current.manifest, screens) ?? current.manifest }, options.separate === true);
+      record(label, { screens, manifest: syncManifest(current.manifest, screens) ?? current.manifest }, options.separate === true, options.join === true);
     },
     [record],
   );

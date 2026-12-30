@@ -793,8 +793,12 @@ async def test_a_release_that_only_widens_the_screens_waits_for_a_review(
     assert widened.json()["status"] == "pending_review"
 
 
-async def test_the_review_reads_the_tables_in_words(flow: Flow) -> None:
-    """Usability review: a reviewer sees class, personal columns and rights per table."""
+async def test_the_review_reads_the_tables_in_words(flow: Flow, ctx: AppContext) -> None:
+    """Usability review: a reviewer sees class, personal columns and rights per table.
+
+    A column or table the author declared not personal shows with the reason, on
+    the data sheet and in the trail of the request (N1, ADR-0061).
+    """
     app_id, first = await flow.shared_app_in_review()
     await flow.touch(flow.REVIEWER, **REVIEWER)
     review = await flow.review_of(first["id"], **REVIEWER)
@@ -806,7 +810,14 @@ async def test_the_review_reads_the_tables_in_words(flow: Flow) -> None:
     table["columns"].append({"name": "driver", "type": "text", "personal": True})
     # A table without grants belongs to the owners alone, and the sheet says so.
     manifest["spec"]["store"]["tables"].append(
-        {"name": "notes", "columns": [{"name": "text", "type": "text"}]}
+        {
+            "name": "notes",
+            "not_personal": "Only notes about machines",
+            "columns": [
+                {"name": "text", "type": "text"},
+                {"name": "name", "type": "text", "not_personal": "Name of the machine"},
+            ],
+        }
     )
     manifest["spec"]["permissions"] = [{"kind": "store", "tables": ["vermerke", "notes"]}]
     await flow.commit(app_id, {"papaia-studio.yaml": yaml.safe_dump(manifest, sort_keys=False)})
@@ -827,6 +838,7 @@ async def test_the_review_reads_the_tables_in_words(flow: Flow) -> None:
                 "data_class": "personal",
                 "columns": 2,
                 "personal_columns": ["driver"],
+                "not_personal": [],
                 "grants": [
                     {
                         "who": "owner",
@@ -849,8 +861,12 @@ async def test_the_review_reads_the_tables_in_words(flow: Flow) -> None:
             {
                 "name": "notes",
                 "data_class": "internal",
-                "columns": 1,
+                "columns": 2,
                 "personal_columns": [],
+                "not_personal": [
+                    {"column": None, "reason": "Only notes about machines"},
+                    {"column": "name", "reason": "Name of the machine"},
+                ],
                 "grants": [
                     {
                         "who": "owner",
@@ -864,3 +880,13 @@ async def test_the_review_reads_the_tables_in_words(flow: Flow) -> None:
             },
         ],
     }
+    requested = [
+        e
+        for e in await _trail(ctx)
+        if e.event_type == "release.requested"
+        and e.body["subject"]["release_id"] == release.json()["id"]
+    ]
+    assert requested[0].body["data"]["not_personal"] == [
+        {"table": "notes", "column": None, "reason": "Only notes about machines"},
+        {"table": "notes", "column": "name", "reason": "Name of the machine"},
+    ]

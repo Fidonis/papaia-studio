@@ -13,7 +13,7 @@ import { type Block, type DefaultTexts, type FieldsOf, imageModel, type PaletteT
 
 export interface Editor {
   readonly screens: Screens;
-  readonly change: (label: string, fn: (screens: Screens) => Screens, options?: { readonly separate?: boolean }) => void;
+  readonly change: (label: string, fn: (screens: Screens) => Screens, options?: { readonly separate?: boolean; readonly join?: boolean }) => void;
   readonly options: ManifestOptions | undefined;
   /** Known fields of a data view or function (empty when the catalog does not say). */
   readonly viewFields: FieldsOf;

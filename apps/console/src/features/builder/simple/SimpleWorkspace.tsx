@@ -40,6 +40,7 @@ import { DataPanel } from "./DataPanel";
 import { LeaveGuard } from "./LeaveGuard";
 import { BlockInspector, ScreenInspector } from "./Inspector";
 import { catalogFields, findBlock, findTable, fromRuntime, removeBlock, SCREENS_PATH, type Screens, sources, toolFields, toRuntime, unknownFields } from "./model";
+import { undeclaredPersonal } from "./infer";
 import { AppKind, DisplayPanel, VoicePanel } from "./ModePanels";
 import { Outline, Palette } from "./Outline";
 import { useProcessWarnings } from "./ProcessInspectors";
@@ -353,6 +354,8 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
 
   // What keeps the state on screen from being saved, each leading to its field (M3).
   const problems = useMemo(() => screenProblems(screens), [screens]);
+  // A column that names people is marked personal or declared not personal before submitting (N1).
+  const undeclared = useMemo(() => undeclaredPersonal(screens.tables ?? []), [screens]);
   const problemText = useProblemText(screens);
   const goToProblem = useCallback(
     (problem: Problem) => {
@@ -648,8 +651,8 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
           preview={checks.data}
           loading={checks.isPending || checks.isFetching}
           stale={unsaved}
-          shareDisabled={unsaved}
-          problems={problems.map(problemText)}
+          shareDisabled={unsaved || undeclared.length > 0}
+          problems={[...problems.map(problemText), ...undeclared.map((c) => t("simple.data.notPersonal.undeclared", { column: c.label }))]}
           warnings={[...warnings, ...processWarnings(screens.screens.flatMap((s) => s.blocks), processes.items)]}
           onShare={() => {
             setPublishOpen(true);

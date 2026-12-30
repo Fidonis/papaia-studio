@@ -24,6 +24,8 @@ export interface RequiredTextProps {
   readonly hideLabel?: boolean;
   /** Called when the field loses focus while it is blank (lists remove such entries). */
   readonly onBlurBlank?: () => void;
+  /** Called with the value in force when the field loses focus (typing is done). */
+  readonly onSettle?: (value: string) => void;
 }
 
 /** Stable id of a field in the simple workspace, so the problem list can lead to it. */
@@ -31,7 +33,7 @@ export function fieldId(...parts: readonly (string | number)[]): string {
   return `simple-f-${parts.map((p) => String(p).replace(/[^A-Za-z0-9_-]/gu, "_")).join("-")}`;
 }
 
-export function RequiredText({ label, value, onCommit, id, hint, maxLength = 120, hideLabel = false, onBlurBlank }: RequiredTextProps): ReactNode {
+export function RequiredText({ label, value, onCommit, id, hint, maxLength = 120, hideLabel = false, onBlurBlank, onSettle }: RequiredTextProps): ReactNode {
   const { t } = useI18n();
   const [text, setText] = useState(value);
   const [synced, setSynced] = useState(value);
@@ -58,7 +60,10 @@ export function RequiredText({ label, value, onCommit, id, hint, maxLength = 120
         onCommit(next);
       }}
       onBlur={() => {
-        if (!blank) return;
+        if (!blank) {
+          onSettle?.(text.trim());
+          return;
+        }
         if (onBlurBlank === undefined) setText(value);
         else onBlurBlank();
       }}

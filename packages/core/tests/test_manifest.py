@@ -270,3 +270,68 @@ def test_gen_schema_write_and_detect_drift(tmp_path: Path, monkeypatch: pytest.M
 
 def test_manifest_type_is_exported() -> None:
     assert Manifest.model_config["extra"] == "forbid"
+
+
+def _store(table: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "apiVersion": "papaia-studio/v1",
+        "kind": "App",
+        "metadata": {"slug": "visits", "name": "Visits", "team": "t"},
+        "spec": {
+            "permissions": [{"kind": "store", "tables": ["visits"]}],
+            "store": {"tables": [table]},
+        },
+    }
+
+
+def test_a_declaration_that_data_is_not_personal_is_kept_and_lowers_nothing() -> None:
+    """N1, ADR-0061: the author's reason travels with the manifest; the class stays as declared."""
+    manifest = manifest_from_mapping(
+        _store(
+            {
+                "name": "visits",
+                "class": "internal",
+                "not_personal": "Only rooms",
+                "columns": [
+                    {"name": "name", "type": "text", "not_personal": "Name of the room"},
+                    {"name": "floor", "type": "integer"},
+                ],
+            }
+        )
+    )
+    table = manifest.spec.store.tables[0]
+    assert table.effective_class is DataClass.INTERNAL
+    assert table.not_personal_declarations == ((None, "Only rooms"), ("name", "Name of the room"))
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        # A personal column cannot be declared not personal at the same time.
+        {
+            "name": "visits",
+            "columns": [{"name": "name", "type": "text", "personal": True, "not_personal": "x"}],
+        },
+        {
+            "name": "visits",
+            "columns": [{"name": "name", "type": "text", "class": "personal", "not_personal": "x"}],
+        },
+        # Nor a table that holds personal data.
+        {
+            "name": "visits",
+            "not_personal": "x",
+            "columns": [{"name": "name", "type": "text", "personal": True}],
+        },
+        {
+            "name": "visits",
+            "class": "personal",
+            "not_personal": "x",
+            "columns": [{"name": "name", "type": "text"}],
+        },
+        # A reason is said in words.
+        {"name": "visits", "columns": [{"name": "name", "type": "text", "not_personal": ""}]},
+    ],
+)
+def test_a_declaration_never_contradicts_personal_data(table: dict[str, Any]) -> None:
+    with pytest.raises(ManifestError):
+        manifest_from_mapping(_store(table))

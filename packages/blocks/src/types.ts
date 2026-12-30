@@ -86,6 +86,8 @@ export interface Column {
   required?: boolean;
   /** The column holds data about a person. */
   personal?: boolean;
+  /** The author's declaration, with the reason, that the column holds no personal data (ADR-0061). */
+  notPersonal?: string;
 }
 
 /** One thing the person an entry is assigned to confirms (ADR-0104). */
@@ -106,6 +108,8 @@ export interface Table {
   columns: Column[];
   /** Entries are given to a person who confirms them step by step (ADR-0104). */
   assignment?: { steps: AssignmentStepDef[] };
+  /** The author's declaration, with the reason, that the table holds no personal data (ADR-0061). */
+  notPersonal?: string;
 }
 
 export type ScreenMode = "normal" | "floor";

@@ -357,6 +357,12 @@
           "default": "internal",
           "description": "How sensitive the rows are; personal columns raise it to at least personal."
         },
+        "notPersonal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "The author's declaration, with the reason, that the table holds no personal data after its class was lowered below personal. Ignored while the table holds personal data."
+        },
         "columns": {
           "type": "array",
           "items": {
@@ -502,6 +508,12 @@
           "type": "boolean",
           "default": false,
           "description": "The column holds data about a person."
+        },
+        "notPersonal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "The author's declaration, with the reason, that the column holds no personal data although its name reads so. Recorded in the manifest for reviewers; ignored while the column is personal."
         }
       }
     },

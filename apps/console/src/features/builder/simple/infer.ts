@@ -8,7 +8,7 @@ import type { NeutralField } from "@papaia-studio/blocks";
 
 import { slugFrom } from "../../myapps/NewAppPage";
 import { numberTypeOf } from "./formats";
-import type { ColumnType } from "./model";
+import type { ColumnType, Table } from "./model";
 
 export const STARTER_KINDS = ["dashboard", "display", "voice", "form", "checklist", "list", "document"] as const;
 export type StarterKind = (typeof STARTER_KINDS)[number];
@@ -162,6 +162,19 @@ export function fieldOf(label: string): NeutralField {
   // "Anzahl Besucher" counts people but names nobody.
   const personal = byPerson || (type !== "integer" && type !== "decimal" && PERSONAL_WORDS.some((pattern) => pattern.test(label)));
   return personal ? { label, type, personal: true } : { label, type };
+}
+
+/**
+ * Columns whose name names people but that are neither marked personal nor
+ * declared not personal (N1): the author decides each one before submitting.
+ * Number columns ("Anzahl Besucher") count people and name nobody.
+ */
+export function undeclaredPersonal(tables: readonly Table[]): { readonly table: string; readonly column: string; readonly label: string }[] {
+  return tables.flatMap((table) =>
+    table.columns
+      .filter((c) => c.personal !== true && c.notPersonal === undefined && c.type !== "integer" && c.type !== "decimal" && fieldOf(c.label ?? c.name).personal === true)
+      .map((c) => ({ table: table.name, column: c.name, label: c.label ?? c.name })),
+  );
 }
 
 /** "Gerät, Ausgeliehen von, Rückgabe am" -> fields with types (and personal data) guessed from their words. */
