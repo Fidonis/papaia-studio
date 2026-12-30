@@ -351,17 +351,18 @@ describe("renderApp", () => {
       sources: { v: { kind: "view", view: "v" } },
       screens: [{ id: "a", title: "A", blocks: [{ id: "t", type: "table", source: "v", export: true, search: false }] }],
     };
-    const client = sampleClient(screens, { viewSamples: { v: [{ name: "A", amount: 3, due: "2026-01-02" }] } });
+    const client = sampleClient(screens, { viewSamples: { v: [{ name: "A", amount: 3, due: "2026-01-02", rate: "-12.50", code: "000123" }] } });
     const create = vi.spyOn(client.export, "create");
     await mount(screens, {}, client);
     expect(block("t").querySelector('input[type="search"]')).toBeNull();
     expect(block("t").querySelector('button[aria-label^="Edit"]')).toBeNull();
-    expect(block("t").querySelector("tbody")?.textContent).toBe("A32 Jan 2026");
+    expect(block("t").querySelector("tbody")?.textContent).toBe("A32 Jan 2026-12.50000123");
     button(block("t"), "Download as CSV").click();
     await flush();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ rows: [{ name: "A", amount: 3, due: "2026-01-02" }], columns: ["name", "amount", "due"] }));
-    // The values of a view say which column holds dates.
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ csv: expect.objectContaining({ types: { due: "date" } }) }));
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ rows: [{ name: "A", amount: 3, due: "2026-01-02", rate: "-12.50", code: "000123" }], columns: ["name", "amount", "due", "rate", "code"] }));
+    // The values of a view say which columns hold numbers and dates; "000123" stays text.
+    const layout = (create.mock.calls[0]?.[0] as { csv?: { types?: Record<string, string> } } | undefined)?.csv;
+    expect(layout?.types).toEqual({ amount: "number", due: "date", rate: "number" });
   });
 
   it("form: validates in plain language and focuses the first problem", async () => {

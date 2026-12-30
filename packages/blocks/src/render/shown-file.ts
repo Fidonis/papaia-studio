@@ -13,6 +13,7 @@ import type { CsvColumnType, CsvLayout } from "@papaia-studio/sdk";
 
 import type { Column, ScreensV1 } from "../types.js";
 import { fieldFormat } from "./env.js";
+import { isNumeric } from "./format.js";
 import type { Locale, Translate } from "./i18n.js";
 
 /** The most entries a download of only the shown entries names one by one (the store's `in` limit). */
@@ -37,9 +38,12 @@ function typeOf(screens: Pick<ScreensV1, "formats">, c: FileColumnOfTable, rows:
   const format = fieldFormat(screens, c.field);
   if (format !== undefined && format.kind !== "text") return "number";
   const filled = rows.map((row) => row[c.field]).filter((value) => value !== null && value !== undefined && value !== "");
-  if (filled.length === 0 || !filled.every((value) => typeof value === "string")) return undefined;
-  if (filled.every((value) => ISO_DATE.test(value as string))) return "date";
-  return filled.every((value) => ISO_DATETIME.test(value as string)) ? "datetime" : undefined;
+  if (filled.length === 0) return undefined;
+  // Decimals of a view often come as text ("-12.50"); the table shows them as numbers. "000123" stays text.
+  if (filled.every((value) => isNumeric(value as string | number))) return "number";
+  if (!filled.every((value) => typeof value === "string")) return undefined;
+  if (filled.every((value) => ISO_DATE.test(value))) return "date";
+  return filled.every((value) => ISO_DATETIME.test(value)) ? "datetime" : undefined;
 }
 
 /** The layout of the download in the notation of `locale`. */

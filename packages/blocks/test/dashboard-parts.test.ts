@@ -93,7 +93,7 @@ describe("key figures", () => {
     expect(line?.classList.contains("pb-kpi-bad")).toBe(false);
     handle?.destroy();
     await mount(costs({ compare, target: 100 }), rows);
-    expect(texts(block("k"), ".pb-kpi-target p")).toEqual(["Target 100: 120 away"]);
+    expect(texts(block("k"), ".pb-kpi-target p")).toEqual(["Target 100: 120 above it"]);
     expect(block("k").querySelector(".pb-kpi-target .pb-tone")).toBeNull();
     handle?.destroy();
     await mount(costs({ compare, better: "down" }), rows);

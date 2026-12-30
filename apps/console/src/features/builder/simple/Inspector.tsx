@@ -155,6 +155,7 @@ function useDataBound(sourceId: string): boolean {
 
 function KpiInspector({ block }: { readonly block: KpiBlock }): ReactNode {
   const { t } = useI18n();
+  const { screens } = useEditor();
   const patch = usePatch(block);
   const aggregate = block.aggregate ?? "count";
   const dataBound = useDataBound(block.source);
@@ -194,7 +195,7 @@ function KpiInspector({ block }: { readonly block: KpiBlock }): ReactNode {
         {block.target === undefined && block.compare === undefined ? null : (
           <SelectField
             label={t("simple.inspector.better")}
-            value={block.better ?? betterOf(block)}
+            value={block.better ?? betterOf(block, sourceFields(screens, block.source).find((f) => f.name === block.field)?.label)}
             options={(["up", "down", "neutral"] as const).map((b) => ({ value: b, label: t(`simple.inspector.betterOptions.${b}`) }))}
             onChange={(v) => { patch(t("simple.inspector.better"), { better: v }); }}
           />

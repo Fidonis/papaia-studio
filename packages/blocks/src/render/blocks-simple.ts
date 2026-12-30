@@ -367,7 +367,8 @@ export class Kpi extends SourceBlock<KpiBlock> {
     const gap = this.text(Math.abs(tidy(target - value)));
     const better = this.better();
     if (better === "neutral") {
-      return { met: undefined, text: tidy(target - value) === 0 ? env.t("kpi.target_equal", { target: shown }) : env.t("kpi.target_neutral", { target: shown, gap }), share: undefined };
+      const side = tidy(value - target);
+      return { met: undefined, text: env.t(side === 0 ? "kpi.target_equal" : side > 0 ? "kpi.target_above" : "kpi.target_below", { target: shown, gap }), share: undefined };
     }
     if (better === "down") {
       const met = value <= target;
