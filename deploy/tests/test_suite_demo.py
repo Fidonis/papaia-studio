@@ -52,7 +52,7 @@ def wiki(monkeypatch: pytest.MonkeyPatch) -> tuple[ModuleType, TestClient]:
     monkeypatch.setenv("WIKI_GATEWAY_ISSUER", ISSUER)
     module = _load("wiki_stub", DOUBLE / "wiki.py")
     module._keys["k1"] = KEY.public_key()
-    module._fetched = time.monotonic()
+    setattr(module, "_fetched", time.monotonic())  # noqa: B010 - the module is loaded from a path
     return module, TestClient(module.app)
 
 
@@ -71,7 +71,7 @@ def _sts(**claims: Any) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def _call(client: TestClient, question: str, headers: dict[str, str]) -> httpx.Response:
+def _call(client: TestClient, question: str, headers: dict[str, str]) -> Any:
     message = {
         "jsonrpc": "2.0",
         "id": 1,
