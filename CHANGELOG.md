@@ -42,6 +42,8 @@ from 0.2 concerns only installations built from the sources of that version.
   image with the one-shot service `postgres-image`.
 - **Chart:** the backup job runs `papaia-studio-postgres` as `70:70` and uses `global.imagePullSecrets`.
   `backup.image.repository` and `tag` are empty by default; a repository of your own needs a tag.
+- **Console image:** musl and musl-utils `1.2.6-r5`, which complete the fix of CVE-2026-107891 and add the one of
+  OVE-20261229-0001. The Alpine 3.24 branch no longer carries `1.2.6-r3`.
 
 - **Photos** are readable only for the person who took them and for whoever may read an entry that holds them
   (ADR-0104). Until now every user of an app could read a photo of that app whose id they knew. An app that
