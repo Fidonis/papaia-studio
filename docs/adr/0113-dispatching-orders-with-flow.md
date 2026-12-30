@@ -82,7 +82,8 @@ Option 2, option 2 and option 2.
   short lifetime, and groups in the token. The groups of an older console sign-in, which the task routes fall
   back to, are not used for a right to assign.
 - The call is `store.assign` on the channel `flow`: a transient session that is never stored, the release in
-  force for that person (`release=current` at the control plane, with the same visibility rules), a fresh frame
+  force for that person (`release=current` at the control plane, with the same visibility rules; the shell
+  cannot ask for it), a fresh frame
   raised to the run's class, then the code the console uses. A repeat changes nothing, so the
   `Idempotency-Key` header needs no memory.
 - The driver learns it from their tasks; ADR-0104 has no mail notice for assignments, and this ADR adds none.
@@ -94,8 +95,8 @@ Option 2, option 2 and option 2.
   returned as payload: in full to the person who started the run, redacted or withheld for everybody else.
 - Studio passes them on in `flow.run`, `flow.runs` and `flow.entries` only for the person's own runs and only
   when `payload_view` is `full`: plain text, names as Flow allows them, control characters dropped. They are
-  content of the run, so the frame is raised to the start target's ceiling (without one, to the highest class),
-  not to the capped class of a state. The blocks show them as text under the state.
+  content of the run, so the frame is raised to the start target's ceiling (without one, to the installation's
+  `egress_max_class`), not to the capped class of a state. The blocks show them as text under the state.
 
 ### What Flow still needs
 
@@ -113,7 +114,8 @@ The Studio side of the assignment is complete and tested. A workflow cannot call
 5. needs the app's slug, the table and the entry id in the workflow. The hand-over's link field has the form
    `<studio>/a/<slug>/<screen>/<id>`; either a function in Flow's expressions takes it apart, or the
    hand-over declares the three as fields of their own.
-6. should pass the run's `data_class` into the body, as the route requires it.
+6. must put the run's `data_class` into the body itself, never a value the workflow author writes: the route
+   starts the frame from it, so a lower value would weaken the rule against writing down.
 
 ### Consequences
 
@@ -122,7 +124,10 @@ The Studio side of the assignment is complete and tested. A workflow cannot call
 - Good: the driver reads what the workflow has to say about their confirmation.
 - Bad: the run route works only once Flow calls REST operations; until then it is unused and answers
   `403` to everything but a person token of `flow-engine`.
-- Bad: a run whose start target has no ceiling raises the frame to the highest class once it shows notes.
+- Bad: a run whose start target has no ceiling raises the frame to the installation's egress ceiling once it
+  shows notes.
+- Bad: the class of the run in the body is stated by Flow; Studio cannot check it. A wrong value can only
+  lower the frame's starting point, never widen a right: grant, row scope and the table's class still decide.
 - Neutral: one more system column, `_step_flow`, added like `_flow`; there is no numbered migration.
 
 ### Confirmation
