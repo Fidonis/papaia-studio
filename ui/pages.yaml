@@ -121,6 +121,12 @@ pages:
     needs_neighbours: false
     person: anna
   - module: studio
+    path: /processes
+    title_key: processes.overview.title
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  - module: studio
     path: /reviews
     title_key: reviews.title
     kinds: [tabelle]

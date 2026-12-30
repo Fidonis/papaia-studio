@@ -46,7 +46,6 @@ export const processesEn = {
     allWorkflows: "All workflows",
     empty: "No app uses a workflow that matches the selection.",
     count: "{count} links",
-    menu: "Processes",
   },
   wish: {
     question: "Your workflow is missing?",

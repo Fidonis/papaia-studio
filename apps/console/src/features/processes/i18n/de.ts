@@ -46,7 +46,6 @@ export const processesDe = {
     allWorkflows: "Alle Abläufe",
     empty: "Keine App nutzt einen Ablauf, der zur Auswahl passt.",
     count: "{count} Verknüpfungen",
-    menu: "Prozesse",
   },
   wish: {
     question: "Ihr Ablauf fehlt?",

@@ -14,7 +14,8 @@ import { TableWrap } from "../../components/TableWrap";
 import { useI18n } from "../../i18n";
 import { ClassPill, QueryView } from "../admin/shared/ui";
 import { classOf, type FlowDirection, filterRows, workflowsOf } from "./links";
-import { DataCell, WorkflowCell } from "./ProcessesSection";
+import { Button } from "../../components/Button";
+import { DataCell, RequestWorkflowDialog, WorkflowCell } from "./ProcessesSection";
 import "./processes.css";
 
 export function ProcessesPage(): ReactNode {
@@ -25,11 +26,21 @@ export function ProcessesPage(): ReactNode {
   const [text, setText] = useState("");
   const [direction, setDirection] = useState<FlowDirection | "">("");
   const [workflow, setWorkflow] = useState("");
+  const [asking, setAsking] = useState(false);
   const items = useMemo(() => query.data ?? [], [query.data]);
   const rows = useMemo(() => filterRows(items, { query: text, direction, workflow }), [items, text, direction, workflow]);
   return (
     <div className="stack processes">
-      <PageHeader title={t("processes.overview.title")} intro={t("processes.overview.intro")} />
+      <PageHeader
+        title={t("processes.overview.title")}
+        intro={t("processes.overview.intro")}
+        actions={
+          <Button variant="secondary" onClick={() => { setAsking(true); }}>
+            {t("processes.wish.action")}
+          </Button>
+        }
+      />
+      {asking ? <RequestWorkflowDialog appName="" onClose={() => { setAsking(false); }} /> : null}
       <div className="processes__filters">
         <TextField label={t("processes.overview.search")} hint={t("processes.overview.searchHint")} type="search" value={text} onChange={setText} />
         <SelectField
