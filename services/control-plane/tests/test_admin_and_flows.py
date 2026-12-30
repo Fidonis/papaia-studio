@@ -774,6 +774,118 @@ async def test_quotas_usage_and_bundle(flow: Any) -> None:
     }
 
 
+async def test_a_clearance_is_removed_only_after_a_second_approval(flow: Any) -> None:
+    """Removing a clearance can widen access (without rules the gateway derives clearances
+    from the catalog), so it waits for another administrator like any power-granting change."""
+    await flow.touch(ADMIN, **ADMIN_CLAIMS)
+    await flow.touch(ADMIN2, **ADMIN2_CLAIMS)
+
+    async def as_admin(method: str, path: str, who: str = ADMIN, **kw: Any) -> Any:
+        claims = ADMIN_CLAIMS if who == ADMIN else ADMIN2_CLAIMS
+        return await flow.api.request(method, path, who, claims=claims, **kw)
+
+    async def bundle() -> dict[str, Any]:
+        answer = await flow.api.client.get(
+            "/internal/v1/policy-bundle", params={"tenant": "acme"}, headers=INTERNAL
+        )
+        return dict(answer.json())
+
+    for name, groups, cls in (("hr", ["hr"], "employee"), ("lab", ["lab"], "personal")):
+        put = await as_admin(
+            "PUT",
+            f"/api/v1/config/clearances/{name}",
+            json={"spec": {"groups": groups, "max_class": cls}},
+        )
+        await as_admin("POST", f"/api/v1/config-changes/{put.json()['change_id']}:approve", ADMIN2)
+    assert len((await bundle())["clearances"]) == 2
+
+    missing = await as_admin("DELETE", "/api/v1/config/clearances/nobody")
+    assert missing.status_code == 404
+    other = await as_admin("DELETE", "/api/v1/config/role-mappings/hr")
+    assert other.status_code == 422
+    assert other.json()["code"] == "removal_not_supported"
+    refused = await flow.api.request(
+        "DELETE", "/api/v1/config/clearances/hr", "u-bea", claims={"roles": ["helpdesk"]}
+    )
+    assert refused.status_code == 403
+
+    removal = await as_admin("DELETE", "/api/v1/config/clearances/hr")
+    assert removal.status_code == 202, removal.text
+    body = removal.json()
+    assert body["status"] == "pending_confirmation"
+    assert "-max_class: employee" in body["diff"] and "(removed)" in body["diff"]
+    # Still in force while it waits.
+    assert len((await bundle())["clearances"]) == 2
+    listed = await as_admin("GET", "/api/v1/config-changes", params={"collection": "clearances"})
+    (waiting,) = listed.json()["items"]
+    assert waiting["removal"] is True and waiting["is_own"] is True
+    none = await as_admin("GET", "/api/v1/config-changes", params={"collection": "role-mappings"})
+    assert none.json()["items"] == []
+    # Four eyes: the proposer may not decide it herself.
+    own = await as_admin("POST", f"/api/v1/config-changes/{body['change_id']}:approve")
+    assert own.status_code == 403
+    approved = await as_admin("POST", f"/api/v1/config-changes/{body['change_id']}:approve", ADMIN2)
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["removal"] is True
+    assert (await bundle())["clearances"] == [{"groups": ["lab"], "max_class": "personal"}]
+    docs = await as_admin("GET", "/api/v1/config/clearances")
+    assert [d["name"] for d in docs.json()] == ["lab"]
+
+    # The last one goes: the bundle names no clearances, the gateways derive them again.
+    last = await as_admin("DELETE", "/api/v1/config/clearances/lab")
+    rejected = await as_admin(
+        "POST",
+        f"/api/v1/config-changes/{last.json()['change_id']}:reject",
+        ADMIN2,
+        json={"reason": "still needed"},
+    )
+    assert rejected.json()["status"] == "rejected"
+    assert len((await bundle())["clearances"]) == 1
+    last = await as_admin("DELETE", "/api/v1/config/clearances/lab")
+    await as_admin("POST", f"/api/v1/config-changes/{last.json()['change_id']}:approve", ADMIN2)
+    assert "clearances" not in await bundle()
+    trail = await as_admin("GET", "/api/v1/trail", params={"limit": 200})
+    approvals = [e["body"] for e in trail.json()["items"] if e["event_type"] == "config.approved"]
+    removed = [b["subject"]["name"] for b in approvals if b["data"].get("removed") is True]
+    # One event per removal: the trail append is what makes the gateways read the bundle again.
+    assert sorted(removed) == ["hr", "lab"]
+
+
+async def test_only_delete_proposes_a_removal(flow: Any) -> None:
+    """The removal marker cannot come in a document, and a repeated removal does not fail."""
+    await flow.touch(ADMIN, **ADMIN_CLAIMS)
+    await flow.touch(ADMIN2, **ADMIN2_CLAIMS)
+
+    async def as_admin(method: str, path: str, who: str = ADMIN, **kw: Any) -> Any:
+        claims = ADMIN_CLAIMS if who == ADMIN else ADMIN2_CLAIMS
+        return await flow.api.request(method, path, who, claims=claims, **kw)
+
+    for collection in ("clearances", "role-mappings"):
+        marker = await as_admin(
+            "PUT", f"/api/v1/config/{collection}/qa", json={"spec": {"$remove": True}}
+        )
+        assert marker.status_code == 422, marker.text
+        assert marker.json()["code"] == "reserved_key"
+    put = await as_admin(
+        "PUT",
+        "/api/v1/config/clearances/qa",
+        json={"spec": {"groups": ["qa"], "max_class": "internal"}},
+    )
+    await as_admin("POST", f"/api/v1/config-changes/{put.json()['change_id']}:approve", ADMIN2)
+    proposals = [await as_admin("DELETE", "/api/v1/config/clearances/qa") for _ in range(2)]
+    assert all(p.status_code == 202 for p in proposals)
+    # A newer proposal for the same document replaces the waiting one; deciding the old one
+    # is a conflict, never a server error.
+    decided = [
+        await as_admin("POST", f"/api/v1/config-changes/{p.json()['change_id']}:approve", ADMIN2)
+        for p in proposals
+    ]
+    assert {d.status_code for d in decided} <= {200, 409}
+    assert any(d.status_code == 200 for d in decided)
+    docs = await as_admin("GET", "/api/v1/config/clearances")
+    assert docs.json() == []
+
+
 async def test_operations_works_council_trail_and_quiz(flow: Any) -> None:
     hr = {"roles": ("connector_admin",)}
     await flow.touch(ADMIN, **ADMIN_CLAIMS)
@@ -1035,3 +1147,16 @@ async def test_pin_observed_tool_definition(api: Any) -> None:
     for path in ("crm/tools/nope:pin", "nope/tools/customers:pin"):
         missing = await api.request("POST", f"/api/v1/connectors/{path}", "u-cadm", claims=admin)
         assert missing.status_code == 404
+
+
+async def test_a_clearance_names_a_known_data_class(flow: Any) -> None:
+    """A clearance up to a class nobody knows would be read by the gateway in a way nobody chose."""
+    await flow.touch(ADMIN, **ADMIN_CLAIMS)
+    refused = await flow.api.request(
+        "PUT",
+        "/api/v1/config/clearances/typo",
+        ADMIN,
+        claims=ADMIN_CLAIMS,
+        json={"spec": {"groups": ["hr"], "max_class": "persnal"}},
+    )
+    assert refused.status_code == 422

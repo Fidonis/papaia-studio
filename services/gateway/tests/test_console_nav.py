@@ -50,6 +50,7 @@ ADMINISTRATION = [
     "Datenwege",
     "Freigaben",
     "Richtlinien",
+    "Freigabestufen",
     "Einrichtung",
 ]
 #: S-24 Nr. 3 per role: group -> entries, in order.

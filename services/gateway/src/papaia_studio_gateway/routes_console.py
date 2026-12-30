@@ -67,6 +67,7 @@ from papaia_kit.ui.specimen import specimen_body
 from papaia_studio_core.observability import REQUEST_ID_HEADER, current_request_id
 from papaia_studio_gateway.console_frame import (
     DEFAULT_INSTALLATION,
+    KIOSK_HOME,
     KIT_VERSION,
     SIDEBAR_COOKIE,
     SIDEBARS,
@@ -74,6 +75,7 @@ from papaia_studio_gateway.console_frame import (
     ConsoleFrame,
     display,
     is_document_path,
+    is_kiosk_page,
     is_kiosk_public,
     return_path,
     wants_html,
@@ -487,8 +489,13 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
     public = urlsplit(gateway.config.public_url)
     origin = f"{public.scheme}://{public.netloc}"
 
-    def public_document(request: Request) -> Response:
-        """A terminal's start or enrolment page while nobody is signed in (S9)."""
+    def public_document(request: Request, *, signed_in: bool = False) -> Response:
+        """A page of a shared terminal without the frame (S9).
+
+        Signed out: the start or enrolment page, without camera and microphone.
+        A kiosk session: the start page or one of the device's apps, whose
+        recording dialog may use the microphone (ADR-0115).
+        """
         nonce = secrets.token_urlsafe(16)
         shown = display(request.headers.get("cookie"), request.headers.get("accept-language"), None)
         body = frame.render_public(lang=shown.lang, theme=shown.theme, nonce=nonce).encode("utf-8")
@@ -497,13 +504,13 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             media_type="text/html; charset=utf-8",
             headers={
                 **_DOCUMENT_HEADERS,
-                "Permissions-Policy": _NO_DEVICES,
+                **({} if signed_in else {"Permissions-Policy": _NO_DEVICES}),
                 "Content-Security-Policy": frame.policy(nonce),
                 "Content-Length": str(len(body)),
             },
         )
 
-    async def document(
+    async def document(  # noqa: PLR0911 - one exit per kind of page
         request: Request, *, title: str | None = None, content: Markup | None = None
     ) -> Response:
         path = request.url.path
@@ -515,6 +522,12 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
         if session is None:
             # A shared terminal has nobody yet; every other page needs a person.
             return public_document(request) if is_kiosk_public(path) else _sign_in(request, frame)
+        if session.is_kiosk:
+            # A terminal shows its start page and the device's apps, full screen:
+            # no navigation into the console, the catalog or other modules (S9).
+            if not is_kiosk_page(path):
+                return RedirectResponse(KIOSK_HOME, status_code=303, headers=_NOT_FOUND)
+            return public_document(request, signed_in=True)
         identity = session.identity
         if is_removed_page(path):
             # "Personen" is the manager's (PLT-77): its user page, or nothing.

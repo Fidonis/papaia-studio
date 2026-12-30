@@ -315,7 +315,7 @@ describe("the template help at the terminal (ADR-0115)", () => {
       { kind: "tool", connector: "wiki", tools: ["answer_question"] },
       { kind: "store", tables: ["questions"] },
     ]);
-    // A terminal that only adds questions sees the question box alone.
+    // Answerers read, assigners assign; a terminal sees the question box alone (test below).
     expect(screens.screens.map((s) => s.onlyFor)).toEqual([undefined, { table: "questions", right: "read" }, { table: "questions", right: "assign" }]);
     // Nothing goes to a process: a shared terminal cannot reach Flow (S9).
     expect(JSON.stringify(screens)).not.toContain("process");
@@ -333,6 +333,23 @@ describe("the template help at the terminal (ADR-0115)", () => {
     expect(box.querySelectorAll(".pb-citations li").length).toBe(2);
     const result = await axe.run(root, { rules: { "color-contrast": { enabled: false } } });
     expect(result.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it.each([
+    ["a terminal whose group may read and add questions", { questions: ["read", "insert", "update", "delete"] }, false, ["Help at the terminal"]],
+    ["the owner at a terminal", { questions: ["read", "insert", "update", "delete"] }, false, ["Help at the terminal"]],
+    ["somebody questions are assigned to, on her own device", { questions: ["read", "insert", "update"] }, true, ["Help at the terminal", "Questions for me"]],
+    ["somebody who assigns, on her own device", { questions: ["read", "insert", "update", "assign"] }, true, ["Help at the terminal", "Questions for me", "Assign questions"]],
+  ])("shows %s only the screens of use there", async (_who, tables, assignments, expected) => {
+    const screens = starterScreens("help", { locale: "en" });
+    const base = sampleClient(screens, { locale: "en" });
+    // A shared terminal refuses every assignment and says so in app.info (S9, ADR-0115).
+    const info = () => base.app.info().then((i) => ({ ...i, tables, assignments }));
+    handle = renderApp(root, screens, { client: { ...base, app: { info } }, locale: "en" });
+    await flush();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    const tabs = [...root.querySelectorAll(".pb-nav button")].map((b) => b.textContent.trim());
+    expect(tabs.length === 0 ? [root.querySelector(".pb-title")?.textContent] : tabs).toEqual(expected);
   });
 
   it("asks the function the author names", () => {

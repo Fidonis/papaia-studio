@@ -314,7 +314,9 @@ export interface Api {
   rejectPolicy(policyId: string, reason: string): R<"/api/v1/policies/{policy_id}:reject", "post">;
   configDocuments(collection: ConfigCollection): R<"/api/v1/config/{collection}", "get">;
   applyConfig(collection: ConfigCollection, name: string, input: BodyOf<"/api/v1/config/{collection}/{name}", "put">, dryRun: boolean): R<"/api/v1/config/{collection}/{name}", "put">;
-  configChanges(pending?: boolean, pageToken?: string, order?: PageOrder): R<"/api/v1/config-changes", "get">;
+  configChanges(pending?: boolean, pageToken?: string, order?: PageOrder, collection?: ConfigCollection): R<"/api/v1/config-changes", "get">;
+  /** Proposes removing a document (clearances); it stays in force until another administrator approves. */
+  removeConfig(collection: ConfigCollection, name: string): R<"/api/v1/config/{collection}/{name}", "delete">;
   approveConfigChange(changeId: string, reason?: string): R<"/api/v1/config-changes/{change_id}:approve", "post">;
   rejectConfigChange(changeId: string, reason?: string): R<"/api/v1/config-changes/{change_id}:reject", "post">;
 
@@ -686,8 +688,9 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     configDocuments: (collection) => cp.call("get", "/api/v1/config/{collection}", { path: { collection } }),
     applyConfig: (collection, name, input, dryRun) =>
       cp.call("put", "/api/v1/config/{collection}/{name}", { path: { collection, name }, query: { dry_run: dryRun }, body: input }),
-    configChanges: (pending, pageToken, order) =>
-      cp.call("get", "/api/v1/config-changes", { query: { ...(pending === undefined ? {} : { pending }), ...token(pageToken), ...ordered(order) } }),
+    configChanges: (pending, pageToken, order, collection) =>
+      cp.call("get", "/api/v1/config-changes", { query: { ...(pending === undefined ? {} : { pending }), ...token(pageToken), ...ordered(order), ...(collection === undefined ? {} : { collection }) } }),
+    removeConfig: (collection, name) => cp.call("delete", "/api/v1/config/{collection}/{name}", { path: { collection, name } }),
     approveConfigChange: (changeId, reason) =>
       cp.call("post", "/api/v1/config-changes/{change_id}:approve", {
         path: { change_id: changeId },

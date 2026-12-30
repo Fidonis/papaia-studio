@@ -2002,7 +2002,14 @@ export interface paths {
          */
         readonly put: operations["apply_document_api_v1_config__collection___name__put"];
         readonly post?: never;
-        readonly delete?: never;
+        /**
+         * Remove Document
+         * @description Propose removing one document; it stays in force until another administrator approves.
+         *
+         *     Only collections in :data:`_REMOVABLE` (``clearances``); the change is decided under
+         *     ``/config-changes`` like any other and follows the platform four-eyes setting.
+         */
+        readonly delete: operations["remove_document_api_v1_config__collection___name__delete"];
         readonly options?: never;
         readonly head?: never;
         readonly patch?: never;
@@ -5826,6 +5833,11 @@ export interface components {
              * Format: date-time
              */
             readonly proposed_at: string;
+            /**
+             * Removal
+             * @default false
+             */
+            readonly removal?: boolean;
             /** Status */
             readonly status: string;
             /** Waiting For */
@@ -15327,6 +15339,8 @@ export interface operations {
             readonly query?: {
                 /** @description Only changes waiting for a decision */
                 readonly pending?: boolean;
+                /** @description Only changes of this collection */
+                readonly collection?: ("connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings" | "approval-rules") | null;
                 /** @description Maximum number of items */
                 readonly limit?: number;
                 /** @description Opaque token from a previous page */
@@ -15489,6 +15503,38 @@ export interface operations {
                 };
             };
             /** @description The change waits for an approval. */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ApplyResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly remove_document_api_v1_config__collection___name__delete: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings" | "approval-rules";
+                readonly name: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The removal waits for an approval. */
             readonly 202: {
                 headers: {
                     readonly [name: string]: unknown;

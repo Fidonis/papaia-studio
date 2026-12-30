@@ -1706,7 +1706,8 @@ function help(x: (key: string) => string, title: string, knowledge: { readonly c
       {
         id: "mine",
         title: x("help.mine"),
-        // Those who answer read the questions; a terminal that only adds them does not see this screen.
+        // Those who answer read the questions. A shared terminal leaves this screen out whatever its
+        // group may read: it refuses every assignment (`assignments: false` in app.info, ADR-0115).
         onlyFor: { table: "questions", right: "read" },
         blocks: [
           { id: "mine-intro", type: "text", text: x("help.mine_intro") },

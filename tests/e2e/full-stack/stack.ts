@@ -459,6 +459,7 @@ export const CONSOLE_ROUTES: readonly { path: string; user: DevUser; name: strin
   { path: "/admin/emergency-stop", user: USERS.admin, name: "admin-kill-switches" },
   { path: "/admin/approvals", user: USERS.admin, name: "admin-approvals" },
   { path: "/admin/policies", user: USERS.admin, name: "admin-policies" },
+  { path: "/admin/clearances", user: USERS.admin, name: "admin-clearances" },
   { path: "/admin/security-events", user: USERS.admin, name: "admin-security-events" },
   { path: "/admin/settings", user: USERS.admin, name: "admin-settings" },
   // Release 0.2 pages.

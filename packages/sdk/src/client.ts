@@ -1176,7 +1176,7 @@ export function createClient(options: ClientOptions = {}): StudioClient {
         if (status !== "draft" && status !== "team" && status !== "reviewed") {
           throw protocolError();
         }
-        return { slug: asString(r["slug"]), name: asString(r["name"]), version: asString(r["version"]), status, ...(typeof r["speech"] === "boolean" ? { speech: r["speech"] } : {}), ...(Array.isArray(r["image_models"]) ? { imageModels: r["image_models"].map(asString) } : {}), ...(isPlainObject(r["tables"]) ? { tables: Object.fromEntries(Object.entries(r["tables"]).map(([name, rights]) => [name, Array.isArray(rights) ? rights.map(asString) : []])) } : {}) };
+        return { slug: asString(r["slug"]), name: asString(r["name"]), version: asString(r["version"]), status, ...(typeof r["speech"] === "boolean" ? { speech: r["speech"] } : {}), ...(typeof r["assignments"] === "boolean" ? { assignments: r["assignments"] } : {}), ...(Array.isArray(r["image_models"]) ? { imageModels: r["image_models"].map(asString) } : {}), ...(isPlainObject(r["tables"]) ? { tables: Object.fromEntries(Object.entries(r["tables"]).map(([name, rights]) => [name, Array.isArray(rights) ? rights.map(asString) : []])) } : {}) };
       },
     },
     on: (event, handler) => connection.on(event, handler),

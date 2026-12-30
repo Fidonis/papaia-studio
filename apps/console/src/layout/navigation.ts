@@ -106,6 +106,7 @@ export const NAVIGATION: readonly NavSection[] = [
       { id: "data-flows", to: "/admin/data-paths", label: "adminArea.flows.title", icon: "route", roles: CAP.adminRead },
       { id: "approvals", to: "/admin/approvals", label: "adminArea.approvalRules.title", icon: "clipboard-check", roles: CAP.policiesRead },
       { id: "policies", to: "/admin/policies", label: "adminArea.policies.title", icon: "scale", roles: CAP.policiesRead },
+      { id: "clearances", to: "/admin/clearances", label: "adminArea.clearances.title", icon: "shield", roles: CAP.platformWrite },
       { id: "kill-switches", to: "/admin/emergency-stop", label: "adminArea.kill.title", icon: "power", roles: CAP.killRead },
       { id: "kiosk-devices", to: "/admin/kiosk-devices", label: "adminArea.kiosk.title", icon: "monitor", roles: CAP.platformWrite },
       { id: "quotas", to: "/admin/settings?tab=quotas", label: "adminArea.settings.tabs.quotas", icon: "sliders-horizontal", roles: CAP.platformWrite },

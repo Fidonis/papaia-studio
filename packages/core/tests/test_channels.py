@@ -290,6 +290,7 @@ STEP_UP_REQUIRED = [
     ("PUT", "connectors/c1/tools"),
     ("POST", "connectors/c1/tools/t1:pin"),
     ("PUT", "config/tenant/settings"),
+    ("DELETE", "config/clearances/hr"),
     ("POST", "admin/users/u1/qualifications"),
     ("POST", "admin/users/u1/qualifications/q1:revoke"),
     ("POST", "qualifications:import"),

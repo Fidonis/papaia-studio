@@ -96,6 +96,11 @@ function parentDomain(host: string): string {
  * Single domain when the app host lies below the shell host's base domain,
  * the same rule as `origin_mode` in `papaia_studio_core.app_origin` (the
  * gateway and `doctor studio_app_domain` use that one).
+ *
+ * A base of one label is a top-level domain (`localhost`, `internal`): by the
+ * default rule of the public suffix list two names below it are separate
+ * sites (`studio.localhost` and `studio-apps.localhost`). Only an app host
+ * below the shell host itself shares the site then.
  */
 export function appDomainMode(shellOrigin: string, usercontentOrigin: string): AppDomainMode {
   let shell: string;
@@ -107,7 +112,8 @@ export function appDomainMode(shellOrigin: string, usercontentOrigin: string): A
     return "two-origins";
   }
   const base = parentDomain(shell);
-  if (base !== shell && (apps === base || apps.endsWith(`.${base}`))) return "single-domain";
+  const site = base.includes(".") ? base : shell;
+  if (base !== shell && (apps === site || apps.endsWith(`.${site}`))) return "single-domain";
   return "two-origins";
 }
 

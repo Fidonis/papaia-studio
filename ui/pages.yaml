@@ -267,6 +267,15 @@ pages:
     kinds: [formular]
     needs_neighbours: false
     person: anna
+  # Up to which data class members of a group see data; changes wait for an approval.
+  - module: studio
+    path: /admin/clearances
+    title_key: admin_area.clearances.title
+    primary_action_key: admin_area.clearances.add
+    nav_group: nav.admin
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
   - module: studio
     path: /admin/kiosk-devices
     title_key: admin_area.kiosk.title

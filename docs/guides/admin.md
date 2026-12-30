@@ -180,6 +180,25 @@ For finer changes, edit the preset ([presets.md](../governance/presets.md)), rec
 agreement version if applicable, and adjust policy files. Changes need an approval, by a second
 administrator while the platform's four-eyes setting is on ([four-eyes.md](../governance/four-eyes.md)).
 
+## Clearances
+
+Administration → Clearances. A clearance says up to which data class members of identity-provider
+groups may see data, whatever an app asks for ([ADR-0020](../adr/0020-information-flow-labels.md)).
+For scripts it is the document `PUT /api/v1/config/clearances/{name}` with
+`{"spec": {"groups": ["hr-team"], "max_class": "employee"}}`; `papaia-studio admin apply` has no kind
+for it yet.
+
+- Without any clearance the gateway derives it from the catalog: whoever may use a data source also
+  sees data of its class. With at least one, everybody else has the baseline
+  (`PAPAIA_STUDIO_IFC_BASELINE_CLEARANCE`, default `internal`) and each clearance of one of their
+  groups raises it.
+- Adding, changing and removing a clearance takes effect only after an approval, by a second
+  administrator while the platform's four-eyes setting is on. The page lists what waits and lets
+  another administrator approve or reject it; Policies → Pending changes shows the same changes.
+- Removing the last clearance switches back to clearances derived from the catalog, which can let
+  more people see more. The API call is `DELETE /api/v1/config/clearances/{name}`; it only
+  proposes the removal.
+
 ## Approval rules
 
 Administration → Approvals. Who approves a version comes from the organisation profile until you say otherwise

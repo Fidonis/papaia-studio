@@ -228,6 +228,7 @@ STEP_UP_RULES = _rules(
         ("PUT", rf"connectors/{_ID}/tools"),
         ("POST", rf"connectors/{_ID}/tools/{_ID}:pin"),
         ("PUT", rf"config/{_ID}/{_ID}"),
+        ("DELETE", rf"config/{_ID}/{_ID}"),
         ("POST", rf"admin/users/{_ID}/qualifications(?:/{_ID}:revoke)?"),
         ("POST", r"qualifications:import(?:-csv)?"),
         # Reading or erasing personal data across apps.

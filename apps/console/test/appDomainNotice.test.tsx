@@ -33,6 +33,11 @@ describe("appDomainMode", () => {
     ["https://studio.example.com", "https://crm.apps.example.com", "single-domain"],
     ["https://studio.itest.papaia.localhost:8443", "https://apps.itest.papaia.localhost:8443", "single-domain"],
     ["http://localhost:5173", "http://127.0.0.1:5174", "two-origins"],
+    // Below a top-level domain of one label two names are separate sites.
+    ["https://papaia-studio.localhost", "https://papaia-studio-apps.localhost", "two-origins"],
+    ["https://studio.x.localhost", "https://apps.x.localhost", "single-domain"],
+    ["https://studio.localhost", "https://apps.studio.localhost", "single-domain"],
+    ["https://studio.internal", "https://apps.internal", "two-origins"],
   ])("%s with apps at %s is %s", (shell, apps, mode) => {
     expect(appDomainMode(shell, apps)).toBe(mode);
   });

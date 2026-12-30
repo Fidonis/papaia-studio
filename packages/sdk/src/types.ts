@@ -793,6 +793,11 @@ export interface AppInfo {
   /** Models of this app that read images; absent when the platform does not say (ADR-0103). */
   readonly imageModels?: readonly string[];
   /**
+   * Whether this session can assign entries and list assigned ones; `false` on a
+   * shared terminal, which refuses both (ADR-0115). Absent when the platform does not say.
+   */
+  readonly assignments?: boolean;
+  /**
    * What the signed-in person may do in each table of the app: `read`, `insert`,
    * `update`, `delete`, `assign`; absent when the platform does not say. For
    * leaving out what is of no use to them: the platform decides on every call.

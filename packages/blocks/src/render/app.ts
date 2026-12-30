@@ -124,6 +124,8 @@ interface AppState {
   readonly speech: boolean;
   /** The person's rights per table; `undefined` until the platform answered, `null` when it does not say. */
   readonly rights: Readonly<Record<string, readonly string[]>> | null | undefined;
+  /** False when the session can neither assign nor list assigned entries (a shared terminal). */
+  readonly assignments: boolean;
   /** Filter choices by screen id; a screen without an entry has its start values. In memory only. */
   readonly filters: Readonly<Record<string, FilterValues>>;
   /** Phones: the screens that do not fit into the bar are listed above it. */
@@ -149,6 +151,11 @@ export const ANNOUNCEMENT_HOLD_MS = 5000;
  */
 function words(title: string): ComponentChild {
   return html`<span class="pb-tab-words">${title.trim().split(/\s+/u).map((word, i) => html`${i === 0 ? "" : " "}<span class="pb-tab-word">${word}</span>`)}</span>`;
+}
+
+/** Whether a screen lists assigned entries, which a shared terminal refuses. */
+function listsAssignments(screen: Screen): boolean {
+  return screen.blocks.some((b) => b.type === "assignments");
 }
 
 /** Whether some block of the screen shows figures of a source, or a list of its own, that can be read again. */
@@ -196,7 +203,7 @@ function blockBody(block: Block, env: Env): ComponentChild {
 }
 
 class App extends Component<AppProps, AppState> {
-  override state: AppState = { screenId: this.props.options.screenId, announcement: "", killed: false, auto: 0, refreshing: false, failed: false, asOf: undefined, speech: true, rights: undefined, filters: {}, moreOpen: false, autoOpen: false };
+  override state: AppState = { screenId: this.props.options.screenId, announcement: "", killed: false, auto: 0, refreshing: false, failed: false, asOf: undefined, speech: true, rights: undefined, assignments: true, filters: {}, moreOpen: false, autoOpen: false };
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private autoTimer: ReturnType<typeof setInterval> | undefined;
   private offKilled: (() => void) | undefined;
@@ -259,25 +266,37 @@ class App extends Component<AppProps, AppState> {
     }
   }
 
-  /** Asks what the person may do, when some screen is only of use with a right. Every call is decided by the platform anyway. */
+  /**
+   * Asks what the person may do, when some screen is only of use with a right
+   * or lists assigned entries. Every call is decided by the platform anyway.
+   */
   private async askForRights(): Promise<void> {
     const { options, screens } = this.props;
-    if (options.editor !== undefined || !screens.screens.some((s) => s.onlyFor !== undefined)) return;
+    if (options.editor !== undefined || !screens.screens.some((s) => s.onlyFor !== undefined || listsAssignments(s))) return;
     let rights: AppState["rights"] = null;
+    let assignments = true;
     try {
-      rights = (await options.client.app.info()).tables ?? null;
+      const info = await options.client.app.info();
+      rights = info.tables ?? null;
+      assignments = info.assignments !== false;
     } catch {
       // Not known: the screen is shown, and the platform refuses what the person may not do.
     }
-    if (this.mounted) this.setState({ rights });
+    if (this.mounted) this.setState({ rights, assignments });
   }
 
-  /** The screens that are of use to the person; the builder and a platform that names no rights show all. */
+  /**
+   * The screens that are of use to the person; the builder and a platform that names no rights show all.
+   * A shared terminal leaves out the screens with assigned entries: it refuses them (ADR-0115).
+   */
   private shown(): readonly Screen[] {
     const { options, screens } = this.props;
-    const { rights } = this.state;
-    if (options.editor !== undefined || rights === null) return screens.screens;
-    return screens.screens.filter(({ onlyFor }) => onlyFor === undefined || rights?.[onlyFor.table]?.includes(onlyFor.right) === true);
+    const { rights, assignments } = this.state;
+    if (options.editor !== undefined) return screens.screens;
+    const allowed = rights === null ? screens.screens : screens.screens.filter(({ onlyFor }) => onlyFor === undefined || rights?.[onlyFor.table]?.includes(onlyFor.right) === true);
+    if (assignments) return allowed;
+    const here = allowed.filter((s) => !listsAssignments(s));
+    return here.length > 0 ? here : allowed;
   }
 
   /** Whether some block shows figures of a source that can be read again. */

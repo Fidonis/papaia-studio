@@ -680,6 +680,226 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/clearances:clearances.add",
+    "text": "New clearance",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.addTitle",
+    "text": "New clearance",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.approveFor",
+    "text": "Approve “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.caption",
+    "text": "Clearances",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.edit",
+    "text": "Change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.editFor",
+    "text": "Change “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.editTitle",
+    "text": "Change clearance “{name}”",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.empty",
+    "text": "Without a clearance the platform derives it from the catalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.emptyTitle",
+    "text": "No clearances",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.formIntro",
+    "text": "Members of the groups may see data up to this class. The change takes effect only after an approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.groups",
+    "text": "Groups",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.groupsHint",
+    "text": "Groups in the identity provider, separated by commas.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.groupsRequired",
+    "text": "Please name at least one group.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.helpDerived",
+    "text": "Without any clearance the platform derives it from the catalog: whoever may use a data source also sees data of its class.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.helpFourEyes",
+    "text": "New, changed and removed clearances take effect only after an approval, by a second person while the four-eyes principle is on.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.helpRules",
+    "text": "With at least one, everybody else has the baseline; each clearance of one of their groups raises it. Removing the last one switches back to deriving it from the catalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.helpToggle",
+    "text": "How do clearances work?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.inForce",
+    "text": "In force",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.intro",
+    "text": "Up to which data class members of a group may see data, regardless of what an app requests.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.kind",
+    "text": "Kind",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.kinds.change",
+    "text": "Change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.kinds.removal",
+    "text": "Removal",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.maxClass",
+    "text": "Highest data class",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.maxClassHint",
+    "text": "The gateway refuses data of a higher class to members of these groups.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.name",
+    "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.pendingCaption",
+    "text": "Proposed changes to clearances",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.pendingEmpty",
+    "text": "Nothing waits for an approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.pendingTitle",
+    "text": "Proposed changes",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.proposedAt",
+    "text": "Proposed",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.proposer",
+    "text": "By",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.rejectFor",
+    "text": "Reject “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.removalWaiting",
+    "text": "Removal waiting",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.remove",
+    "text": "Remove",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.removeFor",
+    "text": "Remove “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.removeProposed",
+    "text": "The removal waits for an approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.removeText",
+    "text": "It stays in force until the removal is approved. Members of the groups then lose this clearance. When the last clearance goes, the platform derives clearances from the catalog again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.removeTitle",
+    "text": "Remove clearance “{name}”?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.show",
+    "text": "Show change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.showFor",
+    "text": "Show change: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.someoneElse",
+    "text": "another person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.state",
+    "text": "State",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.title",
+    "text": "Clearances",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.waiting",
+    "text": "Change waiting",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.you",
+    "text": "you",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clients:clients.add",
     "text": "Add",
     "kind": "text"

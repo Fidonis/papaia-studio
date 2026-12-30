@@ -19,6 +19,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Clearances page:** Administration -> Clearances lists up to which data class members of a group see data,
+  proposes new and changed clearances and lets a second administrator approve or reject them. A clearance can now be
+  removed (`DELETE /api/v1/config/clearances/{name}`); the removal waits for an approval like every power-granting
+  change, and `GET /api/v1/config-changes` takes `collection` to list the changes of one collection.
 - **Acceptance routes checked in order** (ADR-0112): a document block can name the first of several routes (for
   example own recycling, backfilling, own landfill, an external landfill with a price) whose limits all hold, with the
   values that rule out the better routes. A missing or unconfirmed value or another unit leaves the result open; a
@@ -46,6 +50,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Clearance levels** name a known data class: the configuration API refuses one with a class nobody knows.
+- **A terminal shows no console frame:** a kiosk session gets its start page and its apps without the sidebar; every
+  other console page leads to the start page, so the catalog no longer reports that its filters could not be loaded.
+- **Help at the terminal at a terminal:** `app.info` says whether the session may see assigned entries
+  (`assignments`); a terminal does not, and the app leaves out "Questions for me" and "Assign questions" there. Apps
+  built before this release need to be published again.
+- **Domain notice:** two names below a one-label top-level domain such as `.localhost` count as separate sites, so the
+  console and the doctor no longer claim that the apps run under the main domain.
 - **No "saved" for a row its author cannot see:** a form, a document or a voice note whose model or voice route raised
   the data above the person's clearance stored the row and then withheld it from that person without a word, also in
   an installation without clearance levels. The gateway now refuses such a write before anything is stored

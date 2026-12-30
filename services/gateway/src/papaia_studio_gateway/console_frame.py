@@ -46,6 +46,7 @@ __all__ = [
     "KIT_VERSION",
     "DEFAULT_INSTALLATION",
     "DEFAULT_MANIFEST",
+    "KIOSK_HOME",
     "PEOPLE_META",
     "PROFILE_META",
     "SIGNED_OUT_PATH",
@@ -57,6 +58,7 @@ __all__ = [
     "PageHeader",
     "display",
     "is_document_path",
+    "is_kiosk_page",
     "load_manifest",
     "parse_manifest",
     "return_path",
@@ -107,6 +109,10 @@ RESERVED_PREFIXES: Final = (
 #: Pages of a shared terminal before anybody signs in (S9): the start page names
 #: the device, the enrolment page takes the one-time code of an administrator.
 KIOSK_PUBLIC_PATHS: Final = frozenset({"/kiosk", "/kiosk/enrol"})
+#: Where a terminal starts; every other page of a kiosk session leads there (S9).
+KIOSK_HOME: Final = "/kiosk"
+#: Runner pages of an app (``/a/{slug}``, ``/run/{app_id}``): what a kiosk session opens.
+_KIOSK_APP_PREFIXES: Final = ("/a/", "/run/")
 _ASSET = re.compile(r"assets/[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.(?:js|css)")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
 # pchar of RFC 3986 without "%" (escaped by quote) and "/" (kept as separator).
@@ -205,6 +211,17 @@ def is_document_path(path: str) -> bool:
 def is_kiosk_public(path: str) -> bool:
     """Whether ``path`` is a terminal's start or enrolment page, open without a session."""
     return (path.rstrip("/") or "/") in KIOSK_PUBLIC_PATHS
+
+
+def is_kiosk_page(path: str) -> bool:
+    """Whether a kiosk session may open ``path``: the start page and the device's apps.
+
+    A terminal has no catalog, search or administration (S9, the guide
+    ``docs/guides/kiosk.md``); its people start apps from the tiles of the start page.
+    """
+    return is_kiosk_public(path) or any(
+        path.startswith(prefix) and len(path) > len(prefix) for prefix in _KIOSK_APP_PREFIXES
+    )
 
 
 def wants_html(accept: str | None) -> bool:
@@ -554,11 +571,13 @@ class ConsoleFrame:
         return render_shell(checked, content)
 
     def render_public(self, *, lang: str, theme: str, nonce: str) -> str:
-        """A console page nobody is signed in on: the console bundle without the frame.
+        """A console page of a shared terminal: the console bundle without the frame.
 
-        The frame names a person and their areas; a shared terminal has nobody
-        yet. The page draws its own heading and reads everything it shows from
-        routes that need no session (:data:`KIOSK_PUBLIC_PATHS`).
+        The frame names a person and their areas, with the navigation into the
+        whole console and the other modules. A shared terminal has nobody yet
+        (:data:`KIOSK_PUBLIC_PATHS`), or a kiosk session that may open only the
+        start page and the device's apps (:func:`is_kiosk_page`). The page draws
+        its own heading.
         """
         appearance = Markup(' data-theme="{}"').format(theme) if theme != "system" else Markup("")
         return str(

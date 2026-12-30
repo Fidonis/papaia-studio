@@ -2481,6 +2481,11 @@
             "title": "Proposed At",
             "type": "string"
           },
+          "removal": {
+            "default": false,
+            "title": "Removal",
+            "type": "boolean"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -23499,6 +23504,38 @@
             }
           },
           {
+            "description": "Only changes of this collection",
+            "in": "query",
+            "name": "collection",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "connectors",
+                    "data-sources",
+                    "views",
+                    "llm-models",
+                    "presets",
+                    "role-mappings",
+                    "builder-clients",
+                    "egress-targets",
+                    "clearances",
+                    "qualification-courses",
+                    "tenant-settings",
+                    "approval-rules"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only changes of this collection",
+              "title": "Collection"
+            }
+          },
+          {
             "description": "Maximum number of items",
             "in": "query",
             "name": "limit",
@@ -23755,6 +23792,71 @@
       }
     },
     "/api/v1/config/{collection}/{name}": {
+      "delete": {
+        "description": "Propose removing one document; it stays in force until another administrator approves.\n\nOnly collections in :data:`_REMOVABLE` (``clearances``); the change is decided under\n``/config-changes`` like any other and follows the platform four-eyes setting.",
+        "operationId": "remove_document_api_v1_config__collection___name__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection",
+            "required": true,
+            "schema": {
+              "enum": [
+                "connectors",
+                "data-sources",
+                "views",
+                "llm-models",
+                "presets",
+                "role-mappings",
+                "builder-clients",
+                "egress-targets",
+                "clearances",
+                "qualification-courses",
+                "tenant-settings",
+                "approval-rules"
+              ],
+              "title": "Collection",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyResultOut"
+                }
+              }
+            },
+            "description": "The removal waits for an approval."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Document",
+        "tags": [
+          "config"
+        ]
+      },
       "put": {
         "description": "Apply one document (see the module documentation for the outcomes).",
         "operationId": "apply_document_api_v1_config__collection___name__put",

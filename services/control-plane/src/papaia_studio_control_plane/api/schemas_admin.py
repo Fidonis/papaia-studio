@@ -485,6 +485,8 @@ class ConfigChangeOut(Output):
     proposed_at: datetime
     decided_at: datetime | None
     is_own: bool
+    #: The change removes the document instead of replacing it.
+    removal: bool = False
     #: Approvals a change still waits for when it needs more than one (ADR-0070):
     #: ``admin`` (a catalog approver) and/or ``data_owner``.
     waiting_for: list[Literal["admin", "data_owner"]] = Field(default_factory=list)
