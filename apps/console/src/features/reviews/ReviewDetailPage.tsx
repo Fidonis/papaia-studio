@@ -36,6 +36,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { useI18n } from "../../i18n";
 import "./reviews.css";
 import { ReassignReview } from "./ReassignReview";
+import { ProcessesSection } from "../processes/ProcessesSection";
 import { rightsWords } from "../builder/shareText";
 import { type Decision, ReviewDecisionDialog } from "./ReviewDecisionDialog";
 
@@ -463,6 +464,7 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
         <h2 id="review-diff">{t("review.whatChanges")}</h2>
         <CapabilityDiffList changes={diff.changes} />
       </section>
+      <ProcessesSection appId={review.app_id} releaseId={review.release_id} />
       <section aria-labelledby="review-checks">
         <h2 id="review-checks">{t("publish.checks")}</h2>
         <CheckFindings report={diff} collapseInfo />

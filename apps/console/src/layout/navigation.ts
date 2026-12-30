@@ -64,6 +64,8 @@ export const NAVIGATION: readonly NavSection[] = [
     items: [
       // One way in for everyone; drafts are a filter of "My apps", code and the command line live under "For developers".
       { id: "builder", to: "/build/new", label: "simple.build.title", icon: "hammer", roles: [], minLevel: 1, keywords: ["newApp.title", "catalog.buildNew"] },
+      // Which apps use which workflows of papaia Flow; builders see their own apps, administrators all.
+      { id: "processes", to: "/processes", label: "processes.overview.menu", icon: "workflow", roles: [], minLevel: 1 },
       { id: "developers", to: "/build/developers", label: "gallery.title", icon: "square-terminal", roles: [], minLevel: 1, keywords: ["device.title", "gallery.cliTitle"] },
     ],
   },

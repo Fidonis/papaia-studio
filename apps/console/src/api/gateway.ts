@@ -310,6 +310,8 @@ export interface FlowProcess {
 export interface FlowProcessList {
   readonly state: "ready" | "absent" | "stopped" | "unavailable";
   readonly items: readonly FlowProcess[];
+  /** Flow's console (https), for links to a workflow or a run; absent while Flow is not ready. */
+  readonly console?: string | null;
 }
 
 /** An open request to enable a process for apps (`GET /gw/v1/flow/enable-requests`). */

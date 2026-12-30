@@ -212,6 +212,10 @@ export interface Api {
   /** Download link: the files of one version as a ZIP archive that the import reads (owners). */
   releaseArchiveUrl(appId: string, releaseId: string): string;
   appDataFlows(appId: string): R<"/api/v1/apps/{app_id}/data-flows", "get">;
+  /** Links of one app with papaia Flow: the release in force, or the one under review. */
+  appFlowLinks(appId: string, releaseId?: string): R<"/api/v1/apps/{app_id}/flow-links", "get">;
+  /** Which apps use which workflows of papaia Flow (builders see their own apps). */
+  flowLinks(): R<"/api/v1/flow-links", "get">;
 
   // Builder
   draft(appId: string): R<"/api/v1/apps/{app_id}/drafts/current", "get">;
@@ -596,6 +600,9 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     releaseArchiveUrl: (appId, releaseId) =>
       cp.url("/api/v1/apps/{app_id}/releases/{release_id}/archive", { path: { app_id: appId, release_id: releaseId } }),
     appDataFlows: (appId) => cp.call("get", "/api/v1/apps/{app_id}/data-flows", { path: { app_id: appId } }),
+    appFlowLinks: (appId, releaseId) =>
+      cp.call("get", "/api/v1/apps/{app_id}/flow-links", { path: { app_id: appId }, query: releaseId === undefined ? {} : { release_id: releaseId } }),
+    flowLinks: () => cp.call("get", "/api/v1/flow-links", {}),
 
     draft: (appId) => cp.call("get", "/api/v1/apps/{app_id}/drafts/current", { path: { app_id: appId } }),
     // The `?path=` form, because a file path contains slashes that a path

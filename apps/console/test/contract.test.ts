@@ -175,6 +175,8 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   compareReleases: (a) => a.compareReleases(ARG, ARG, ARG),
   withdrawRelease: (a) => a.withdrawRelease(ARG, ARG),
   appDataFlows: (a) => a.appDataFlows(ARG),
+  appFlowLinks: (a) => a.appFlowLinks(ARG, ARG),
+  flowLinks: (a) => a.flowLinks(),
   draft: (a) => a.draft(ARG),
   readFile: (a) => a.readFile(ARG, ARG, "index.html"),
   saveFile: (a) => a.saveFile(ARG, ARG, "index.html", { content: "", base_commit_id: "c" }),

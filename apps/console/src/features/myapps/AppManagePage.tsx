@@ -43,6 +43,7 @@ import { ReleaseProgress } from "./ReleaseProgress";
 import { SharingTab } from "./ShareDialog";
 import "./myapps.css";
 import { TableWrap } from "../../components/TableWrap";
+import { ProcessesSection } from "../processes/ProcessesSection";
 
 export const MANAGE_TABS = ["overview", "releases", "sharing", "owners", "reports", "lifecycle"] as const;
 export type ManageTab = (typeof MANAGE_TABS)[number];
@@ -355,6 +356,7 @@ function OwnersTab({ app }: { readonly app: AppSummary }): ReactNode {
 
   return (
     <div className="stack">
+      <ProcessesSection appId={app.id} offerRequest />
       <Card title={t("manage.currentOwners")} level={2}>
         {owners.isPending ? <LoadingBlock lines={2} /> : null}
         {owners.isError ? <ErrorState error={owners.error} onRetry={() => void owners.refetch()} /> : null}
