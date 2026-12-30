@@ -125,7 +125,10 @@ describe("recording dialog", () => {
     const answer = request(port, "l1", "media.listen", { language: "de", max_seconds: 20 });
     const dialog = await screen.findByRole("dialog", { name: TITLE });
     expect(getUserMedia).not.toHaveBeenCalled();
-    expect(within(dialog).getByRole("heading", { name: TITLE })).toHaveFocus();
+    // Focus moves in an effect after the dialog is shown; a busy machine runs it a moment later.
+    await waitFor(() => {
+      expect(within(dialog).getByRole("heading", { name: TITLE })).toHaveFocus();
+    });
     expect(within(dialog).getByRole("status")).toHaveTextContent("at most 20 seconds");
     expect(await axe(dialog)).toHaveNoViolations();
 
