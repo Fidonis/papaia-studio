@@ -48,6 +48,7 @@ from papaia_studio_control_plane.services.principals import identity_links
 from papaia_studio_core.channels import BUILTIN_BUILDER_CLIENT
 
 __all__ = [
+    "REMOVABLE",
     "REMOVAL",
     "canonical_hash",
     "decide_change",
@@ -68,6 +69,8 @@ __all__ = [
 #: The spec of a change that removes its document. No collection schema accepts the key
 #: (every spec model forbids unknown fields), so a stored document is never mistaken for it.
 REMOVAL: Mapping[str, Any] = MappingProxyType({"$remove": True})
+#: Document collections whose documents a removal may delete.
+REMOVABLE: frozenset[str] = frozenset({"clearances"})
 
 
 def is_removal(spec: Mapping[str, Any]) -> bool:
@@ -361,7 +364,7 @@ async def decide_change(
             subject={"collection": row.collection, "name": row.name, "change_id": str(row.id)},
             data={"content_hash": row.content_hash, **flag},
         )
-    elif approve and is_removal(row.spec):
+    elif approve and is_removal(row.spec) and row.collection in REMOVABLE:
         row.status = "approved"
         await _remove_document(ctx, session, actor.tenant, row, actor.sub, flag)
     elif approve:

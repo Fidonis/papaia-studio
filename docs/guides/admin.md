@@ -183,16 +183,10 @@ administrator while the platform's four-eyes setting is on ([four-eyes.md](../go
 ## Clearances
 
 Administration → Clearances. A clearance says up to which data class members of identity-provider
-groups may see data, whatever an app asks for ([ADR-0020](../adr/0020-information-flow-labels.md)):
-
-```yaml
-apiVersion: papaia-studio/v1
-kind: Clearance
-metadata: {name: hr}
-spec:
-  groups: [hr-team]
-  max_class: employee
-```
+groups may see data, whatever an app asks for ([ADR-0020](../adr/0020-information-flow-labels.md)).
+For scripts it is the document `PUT /api/v1/config/clearances/{name}` with
+`{"spec": {"groups": ["hr-team"], "max_class": "employee"}}`; `papaia-studio admin apply` has no kind
+for it yet.
 
 - Without any clearance the gateway derives it from the catalog: whoever may use a data source also
   sees data of its class. With at least one, everybody else has the baseline

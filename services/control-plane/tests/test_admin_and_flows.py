@@ -851,6 +851,41 @@ async def test_a_clearance_is_removed_only_after_a_second_approval(flow: Any) ->
     assert sorted(removed) == ["hr", "lab"]
 
 
+async def test_only_delete_proposes_a_removal(flow: Any) -> None:
+    """The removal marker cannot come in a document, and a repeated removal does not fail."""
+    await flow.touch(ADMIN, **ADMIN_CLAIMS)
+    await flow.touch(ADMIN2, **ADMIN2_CLAIMS)
+
+    async def as_admin(method: str, path: str, who: str = ADMIN, **kw: Any) -> Any:
+        claims = ADMIN_CLAIMS if who == ADMIN else ADMIN2_CLAIMS
+        return await flow.api.request(method, path, who, claims=claims, **kw)
+
+    for collection in ("clearances", "role-mappings"):
+        marker = await as_admin(
+            "PUT", f"/api/v1/config/{collection}/qa", json={"spec": {"$remove": True}}
+        )
+        assert marker.status_code == 422, marker.text
+        assert marker.json()["code"] == "reserved_key"
+    put = await as_admin(
+        "PUT",
+        "/api/v1/config/clearances/qa",
+        json={"spec": {"groups": ["qa"], "max_class": "internal"}},
+    )
+    await as_admin("POST", f"/api/v1/config-changes/{put.json()['change_id']}:approve", ADMIN2)
+    proposals = [await as_admin("DELETE", "/api/v1/config/clearances/qa") for _ in range(2)]
+    assert all(p.status_code == 202 for p in proposals)
+    # A newer proposal for the same document replaces the waiting one; deciding the old one
+    # is a conflict, never a server error.
+    decided = [
+        await as_admin("POST", f"/api/v1/config-changes/{p.json()['change_id']}:approve", ADMIN2)
+        for p in proposals
+    ]
+    assert {d.status_code for d in decided} <= {200, 409}
+    assert any(d.status_code == 200 for d in decided)
+    docs = await as_admin("GET", "/api/v1/config/clearances")
+    assert docs.json() == []
+
+
 async def test_operations_works_council_trail_and_quiz(flow: Any) -> None:
     hr = {"roles": ("connector_admin",)}
     await flow.touch(ADMIN, **ADMIN_CLAIMS)

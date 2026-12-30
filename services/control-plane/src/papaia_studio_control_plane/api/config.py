@@ -409,6 +409,9 @@ async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913, PLR0915 - one outc
 ) -> ApplyResultOut:
     """Apply one document (see the module documentation for the outcomes)."""
     _check_name(body, name)
+    if "$remove" in body.spec:
+        # The removal marker is written only by DELETE, never by a document.
+        raise unprocessable("reserved_key", "The key $remove is reserved for removals.")
     if collection in _TYPED:
         typed = _TYPED[collection]
         actor.require_role(*typed.readers)
@@ -484,7 +487,7 @@ async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913, PLR0915 - one outc
 #: Document collections whose documents can be removed through the API (always with an
 #: approval: removing the last clearance switches the gateways to clearances derived
 #: from the catalog, which can let more people see more).
-_REMOVABLE: frozenset[str] = frozenset({"clearances"})
+_REMOVABLE: frozenset[str] = configdocs.REMOVABLE
 
 
 @router.delete(
