@@ -226,6 +226,7 @@ const INVALIDATES = {
   applyConfig: ["configDocuments", "configChanges", "connectors", "dataSources", "views", "llmModels", "manifestOptions", "tenantSettings", "rbacOverview", "approvalRules"],
   approveConfigChange: ["approvalRules", "flowProcesses", "flowEnableRequests", "configChanges", "configDocuments", "connectors", "dataSources", "views", "llmModels", "manifestOptions", "tenantSettings", "rbacOverview", "adminDashboard", "branding", "adminBranding", "myTasks"],
   rejectConfigChange: ["approvalRules", "configChanges", "adminDashboard", "adminBranding", "myTasks"],
+  removeConfig: ["configDocuments", "configChanges", "myTasks"],
   createKillSwitch: ["killSwitches", "adminDashboard", "catalog", "launch", "inventory", "allApps", "app"],
   // A preview reads nothing back; it is a POST because the target is a body.
   killImpact: [],

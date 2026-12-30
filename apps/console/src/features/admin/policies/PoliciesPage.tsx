@@ -17,18 +17,16 @@ import { useSearchParams } from "react-router";
 
 import { useApi } from "../../../api/context";
 import { useFourEyesOn } from "../../../api/fourEyes";
-import { useRead, useWrite } from "../../../api/queries";
+import { useRead } from "../../../api/queries";
 import type { ConfigChange, ConfigDocument } from "../../../api/types";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { CodeBlock } from "../../../components/CodeBlock";
 import { type Column, DataTable } from "../../../components/DataTable";
-import { ConfirmDialog, Drawer } from "../../../components/Dialog";
+import { Drawer } from "../../../components/Dialog";
 import { Alert, Badge, ErrorState } from "../../../components/Feedback";
-import { TextArea } from "../../../components/Form";
 import { PageHeader } from "../../../components/PageHeader";
 import { Tabs } from "../../../components/Tabs";
-import { useToast } from "../../../components/Toasts";
 import { useI18n } from "../../../i18n";
 import { usePageTokens } from "../../../lib/pageTokens";
 import { PolicyPanel } from "../AdminPanels";
@@ -36,6 +34,7 @@ import { useCan } from "../permissions";
 import { saveFile, stamp } from "../shared/download";
 import { RequireCapability } from "../shared/ui";
 import { toYamlStream } from "../shared/yaml";
+import { ChangeDecision } from "../shared/ChangeDecision";
 import { MutableClaimWarning, NewEndpointWarning } from "../shared/pending";
 import { PresetEditorLauncher } from "./PresetEditor";
 
@@ -129,47 +128,6 @@ function ConfigExport(): ReactNode {
         </>
       )}
     </div>
-  );
-}
-
-function ChangeDecision({ change, mode, onClose }: { readonly change: ConfigChange; readonly mode: "approve" | "reject"; readonly onClose: () => void }): ReactNode {
-  const tr = useI18n();
-  const { t } = tr;
-  const toast = useToast();
-  const [reason, setReason] = useState("");
-  const approve = useWrite("approveConfigChange", { onSuccess: () => { toast.show(t("adminArea.policies.changeApproved"), "success"); onClose(); } });
-  const reject = useWrite("rejectConfigChange", { onSuccess: () => { toast.show(t("adminArea.policies.changeRejected"), "success"); onClose(); } });
-  const write = mode === "approve" ? approve : reject;
-  return (
-    <ConfirmDialog
-      open
-      title={t(mode === "approve" ? "adminArea.policies.approveTitle" : "adminArea.policies.rejectTitle", { name: `${change.collection}/${change.name}` })}
-      description={t(mode === "approve" ? "adminArea.policies.approveText" : "adminArea.policies.rejectText")}
-      confirmLabel={t(mode === "approve" ? "adminArea.policies.approve" : "adminArea.policies.reject")}
-      tone={mode === "approve" ? "primary" : "danger"}
-      busy={write.isPending}
-      {...(write.isError ? { failure: write.error } : {})}
-      onCancel={onClose}
-      onConfirm={() => {
-        if (mode === "reject" && reason.trim().length < 3) return;
-        const r = reason.trim() === "" ? undefined : reason.trim();
-        if (mode === "approve") approve.mutate([change.id, r]);
-        else reject.mutate([change.id, r]);
-      }}
-    >
-      <NewEndpointWarning diff={change.diff} />
-      {mode === "approve" ? <MutableClaimWarning diff={change.diff} /> : null}
-      <CodeBlock code={change.diff} title={t("adminArea.config.diff")} maxHeight="16rem" />
-      <TextArea
-        label={t("adminArea.common.reason")}
-        hint={mode === "reject" ? t("adminArea.common.reasonRequired") : t("adminArea.policies.reasonOptional")}
-        value={reason}
-        onChange={setReason}
-        rows={2}
-        maxLength={500}
-        required={mode === "reject"}
-      />
-    </ConfirmDialog>
   );
 }
 

@@ -243,6 +243,7 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   configChanges: (a) => a.configChanges(true),
   approveConfigChange: (a) => a.approveConfigChange(ARG),
   rejectConfigChange: (a) => a.rejectConfigChange(ARG, "r"),
+  removeConfig: (a) => a.removeConfig(ARG as ConfigCollection, ARG),
   killSwitches: (a) => a.killSwitches(),
   killTargets: (a) => a.killTargets("app", "kpi"),
   killImpact: (a) => a.killImpact({ level: "app", target: "a1" }),

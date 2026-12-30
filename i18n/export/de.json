@@ -680,6 +680,226 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/clearances:clearances.add",
+    "text": "Neue Freigabestufe",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.addTitle",
+    "text": "Neue Freigabestufe",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.approveFor",
+    "text": "Freigeben: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.caption",
+    "text": "Freigabestufen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.edit",
+    "text": "Ändern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.editFor",
+    "text": "Ändern: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.editTitle",
+    "text": "Freigabestufe „{name}“ ändern",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.empty",
+    "text": "Ohne Freigabestufe leitet die Plattform sie aus dem Katalog ab.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.emptyTitle",
+    "text": "Keine Freigabestufen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.formIntro",
+    "text": "Mitglieder der Gruppen dürfen Daten bis zu dieser Klasse sehen. Die Änderung wird erst nach einer Freigabe wirksam.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.groups",
+    "text": "Gruppen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.groupsHint",
+    "text": "Gruppen im Identitätsanbieter, durch Komma getrennt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.groupsRequired",
+    "text": "Bitte geben Sie mindestens eine Gruppe an.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.helpDerived",
+    "text": "Gibt es keine Freigabestufe, leitet die Plattform sie aus dem Katalog ab: Wer eine Datenquelle nutzen darf, sieht auch Daten ihrer Klasse.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.helpFourEyes",
+    "text": "Neue, geänderte und entfernte Freigabestufen werden erst nach einer Freigabe wirksam, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.helpRules",
+    "text": "Gibt es mindestens eine, gilt für alle anderen die Grundstufe; jede Freigabestufe einer ihrer Gruppen hebt sie an. Wer die letzte entfernt, schaltet zurück auf die Ableitung aus dem Katalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.helpToggle",
+    "text": "Wie wirken Freigabestufen?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.inForce",
+    "text": "Gilt",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.intro",
+    "text": "Bis zu welcher Datenklasse Mitglieder einer Gruppe Daten sehen dürfen, unabhängig davon, was eine App anfragt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.kind",
+    "text": "Art",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.kinds.change",
+    "text": "Ändern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.kinds.removal",
+    "text": "Entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.maxClass",
+    "text": "Höchste Datenklasse",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.maxClassHint",
+    "text": "Daten einer höheren Klasse verweigert das Gateway den Mitgliedern dieser Gruppen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.name",
+    "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.pendingCaption",
+    "text": "Vorgeschlagene Änderungen an Freigabestufen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.pendingEmpty",
+    "text": "Nichts wartet auf Freigabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.pendingTitle",
+    "text": "Vorgeschlagene Änderungen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.proposedAt",
+    "text": "Vorgeschlagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.proposer",
+    "text": "Von",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.rejectFor",
+    "text": "Ablehnen: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.removalWaiting",
+    "text": "Entfernen wartet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.remove",
+    "text": "Entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.removeFor",
+    "text": "Entfernen: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.removeProposed",
+    "text": "Das Entfernen wartet auf Freigabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.removeText",
+    "text": "Sie gilt weiter, bis das Entfernen freigegeben ist. Danach verlieren Mitglieder der Gruppen diese Stufe. Fällt die letzte Freigabestufe weg, leitet die Plattform die Stufen wieder aus dem Katalog ab.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.removeTitle",
+    "text": "Freigabestufe „{name}“ entfernen?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.show",
+    "text": "Änderung zeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.showFor",
+    "text": "Änderung zeigen: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.someoneElse",
+    "text": "einer anderen Person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.state",
+    "text": "Stand",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.title",
+    "text": "Freigabestufen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.waiting",
+    "text": "Änderung wartet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.you",
+    "text": "Ihnen",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clients:clients.add",
     "text": "Hinzufügen",
     "kind": "text"

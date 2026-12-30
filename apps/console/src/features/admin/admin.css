@@ -279,3 +279,7 @@
 .approval-changes__when { color: var(--color-text-muted); }
 /* Long labels wrap instead of widening the page on a phone. */
 .approval-form .btn { white-space: normal; text-align: start; height: auto; max-width: 100%; }
+
+/* Clearances: the explanation opens on demand. */
+.clearances-help summary { cursor: pointer; color: var(--color-text-muted); font-size: var(--text-sm); }
+.clearances-help[open] summary { margin-bottom: var(--space-2); }

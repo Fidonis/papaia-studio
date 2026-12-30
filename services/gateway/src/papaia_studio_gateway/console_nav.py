@@ -219,6 +219,13 @@ PAGES: Final[tuple[NavPage, ...]] = (
         path="/admin/policies",
     ),
     NavPage(
+        "studio.nav.clearances",
+        GROUPS[2],
+        "key",
+        PageRule(_PLATFORM_WRITERS),
+        path="/admin/clearances",
+    ),
+    NavPage(
         "studio.nav.setup", GROUPS[2], "settings", PageRule(_PLATFORM_WRITERS), path="/admin/setup"
     ),
     NavPage("studio.nav.roles", GROUPS[2], "user", PageRule(_PLATFORM_WRITERS), target="users"),
@@ -248,6 +255,7 @@ _OWN_TEXTS: Final[Mapping[str, Mapping[str, str]]] = {
     "studio.nav.data_paths": {"de": "Datenwege", "en": "Data paths"},
     "studio.nav.approvals": {"de": "Freigaben", "en": "Approvals"},
     "studio.nav.policies": {"de": "Richtlinien", "en": "Policies"},
+    "studio.nav.clearances": {"de": "Freigabestufen", "en": "Clearances"},
     "studio.nav.setup": {"de": "Einrichtung", "en": "Setup"},
 }
 
