@@ -11740,6 +11740,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.process.add",
+    "text": "Baustein hinzufügen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.process.addRequests",
     "text": "„Meine Anträge“ hinzufügen",
     "kind": "text"
@@ -11762,6 +11767,11 @@
   {
     "key": "features/builder/simple/i18n:simple.process.chooseEmpty",
     "text": "Ablauf wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.chooseFirst",
+    "text": "Welchen Ablauf soll der Baustein starten?",
     "kind": "text"
   },
   {
@@ -11875,6 +11885,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.process.missing",
+    "text": "Ihr Ablauf fehlt? Dann gibt es ihn noch nicht. Neue Abläufe richtet die Verwaltung von papaia Flow ein; fragen Sie Ihre Ansprechstelle danach.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.process.noRequests",
     "text": "Mit dem Baustein „Meine Anträge“ sehen die Leute später, was aus ihrem Antrag wurde.",
     "kind": "text"
@@ -11896,7 +11911,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.process.reasons.none",
-    "text": "In papaia Flow gibt es noch keinen Ablauf, den Sie starten dürfen.",
+    "text": "In papaia Flow gibt es noch keinen passenden Ablauf, den Sie starten dürfen. Neue Abläufe richtet die Verwaltung von papaia Flow ein; fragen Sie Ihre Ansprechstelle danach.",
     "kind": "text"
   },
   {
@@ -11911,7 +11926,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.process.reasons.unfit",
-    "text": "Die Abläufe, die Sie starten dürfen, verlangen Angaben, die ein Baustein nicht abfragen kann.",
+    "text": "Die Abläufe, die Sie starten dürfen, verlangen Angaben, die ein Baustein nicht abfragen kann. Einen passenden Ablauf richtet die Verwaltung von papaia Flow ein; fragen Sie Ihre Ansprechstelle danach.",
     "kind": "text"
   },
   {

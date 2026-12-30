@@ -11740,6 +11740,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.process.add",
+    "text": "Add building block",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.process.addRequests",
     "text": "Add “My requests”",
     "kind": "text"
@@ -11762,6 +11767,11 @@
   {
     "key": "features/builder/simple/i18n:simple.process.chooseEmpty",
     "text": "Choose a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.chooseFirst",
+    "text": "Which workflow should the building block start?",
     "kind": "text"
   },
   {
@@ -11875,6 +11885,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.process.missing",
+    "text": "Your workflow is not in the list? Then it does not exist yet. The administration of papaia Flow sets up new workflows; ask your contact person for one.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.process.noRequests",
     "text": "With the building block “My requests” people later see what became of their request.",
     "kind": "text"
@@ -11896,7 +11911,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.process.reasons.none",
-    "text": "There is no workflow in papaia Flow yet that you may start.",
+    "text": "There is no fitting workflow in papaia Flow yet that you may start. The administration of papaia Flow sets up new workflows; ask your contact person for one.",
     "kind": "text"
   },
   {
@@ -11911,7 +11926,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.process.reasons.unfit",
-    "text": "The workflows you may start need details that a building block cannot ask for.",
+    "text": "The workflows you may start need details that a building block cannot ask for. The administration of papaia Flow sets up a fitting one; ask your contact person for it.",
     "kind": "text"
   },
   {

@@ -14,6 +14,8 @@ import { DropdownMenu } from "../../../components/DropdownMenu";
 import { Icon, type IconName } from "../../../components/Icon";
 import { useI18n } from "../../../i18n";
 import { useBlockName, useDefaultTexts, useEditor, useProcessEntries } from "./context";
+import type { ProcessStart } from "../processes/api";
+import { useWorkflowChoice } from "./WorkflowChoice";
 import { addBlock, addScreen, type BlockType, findBlock, moveBlock, moveBlockToScreen, moveScreen, paletteFor, type PaletteType, removeScreen } from "./model";
 
 export const BLOCK_ICONS: Readonly<Record<BlockType, IconName>> = {
@@ -54,6 +56,7 @@ export function Palette({ screenId, selected, announce }: PaletteProps): ReactNo
   const { screens, change, select, added } = useEditor();
   const texts = useDefaultTexts();
   const { start, reasonFor } = useProcessEntries();
+  const choice = useWorkflowChoice();
   const types = paletteFor(screens);
   const reasons = [...new Set(types.flatMap((type) => reasonFor(type) ?? []))];
   const add = (type: PaletteType): void => {
@@ -69,13 +72,17 @@ export function Palette({ screenId, selected, announce }: PaletteProps): ReactNo
       announce(t("simple.palette.nothingToFilter"));
       return;
     }
+    if (type === "workflow" && choice.ask((chosen) => { insert(type, chosen); })) return;
+    insert(type, start);
+  };
+  const insert = (type: PaletteType, process: ProcessStart | undefined): void => {
     let id: string | undefined;
     const step = t("simple.history.added", { name: t(`simple.blocks.${type}`) });
     change(
       step,
       (s) => {
         const after = findBlock(s, selected);
-        const r = addBlock(s, screenId, type, texts, after?.screen.id === screenId ? after.index + 1 : undefined, start);
+        const r = addBlock(s, screenId, type, texts, after?.screen.id === screenId ? after.index + 1 : undefined, process);
         id = r.id;
         return r.screens;
       },
@@ -120,6 +127,7 @@ export function Palette({ screenId, selected, announce }: PaletteProps): ReactNo
           {reasons.join(" ")}
         </p>
       )}
+      {choice.dialog}
     </section>
   );
 }
@@ -129,6 +137,7 @@ export function Outline({ screenId, selected, onScreen, announce }: OutlineProps
   const { screens, change, select, added, fresh } = useEditor();
   const texts = useDefaultTexts();
   const { start, reasonFor } = useProcessEntries();
+  const choice = useWorkflowChoice();
   const blockName = useBlockName();
   const [dropAt, setDropAt] = useState<{ screen: string; index: number } | undefined>();
 
@@ -162,21 +171,25 @@ export function Outline({ screenId, selected, onScreen, announce }: OutlineProps
         announce(reason);
         return;
       }
-      let id: string | undefined;
-      const step = t("simple.history.added", { name: t(`simple.blocks.${type}`) });
-      change(
-        step,
-        (s) => {
-          const r = addBlock(s, screen, type, texts, index, start);
-          id = r.id;
-          return r.screens;
-        },
-        { separate: true },
-      );
-      onScreen(screen);
-      if (id !== undefined) select(id);
-      if (id !== undefined && added !== undefined) added(id, step);
-      else announce(t("simple.outline.addedAnnounce", { name: t(`simple.blocks.${type}`) }));
+      const drop = (process: ProcessStart | undefined): void => {
+        let id: string | undefined;
+        const step = t("simple.history.added", { name: t(`simple.blocks.${type}`) });
+        change(
+          step,
+          (s) => {
+            const r = addBlock(s, screen, type, texts, index, process);
+            id = r.id;
+            return r.screens;
+          },
+          { separate: true },
+        );
+        onScreen(screen);
+        if (id !== undefined) select(id);
+        if (id !== undefined && added !== undefined) added(id, step);
+        else announce(t("simple.outline.addedAnnounce", { name: t(`simple.blocks.${type}`) }));
+      };
+      if (type === "workflow" && choice.ask(drop)) return;
+      drop(start);
       return;
     }
     const found = moving === "" ? undefined : findBlock(screens, moving);
@@ -357,6 +370,7 @@ export function Outline({ screenId, selected, onScreen, announce }: OutlineProps
       >
         {t("simple.outline.addScreen")}
       </Button>
+      {choice.dialog}
     </section>
   );
 }
