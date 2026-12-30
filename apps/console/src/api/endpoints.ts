@@ -27,6 +27,7 @@ import type {
   GatewaySimulationInput,
   GatewaySimulationResult,
   ModelTestResult,
+  RoleMappingInfo,
   HandoverLanding,
   FlowEnableRequest,
   FlowProcessList,
@@ -387,6 +388,8 @@ export interface Api {
   /** Sends a fixed question, and a made-up picture where the entry says so, to one address in force; needs a recent sign-in. */
   testModel(alias: string, backend: string): Promise<ModelTestResult>;
   freezes(): Promise<Items<AppFreeze>>;
+  /** Read-only: claim names and translated platform roles of the gateway. */
+  roleMapping(): Promise<RoleMappingInfo>;
   /** Needs a recent sign-in; answers `step_up_required` otherwise. */
   liftFreeze(appId: string): Promise<void>;
 
@@ -776,6 +779,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     simulateGateway: (input) => gateway.post("v1/admin/simulate", { body: input }),
     testModel: (alias, backend) => gateway.post("v1/admin/models/test", { body: { alias, backend } }),
     freezes: () => gateway.get("v1/admin/freezes"),
+    roleMapping: () => gateway.get("v1/admin/role-mapping"),
     liftFreeze: (appId) => gateway.post(`${path`v1/admin/freezes/${appId}`}:lift`),
 
     importApp: (fields, payload) => client.post("apps:import", { form: importForm(payload, { name: fields.name, team: fields.team, purpose: fields.purpose }) }),

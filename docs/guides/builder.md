@@ -180,6 +180,10 @@ the new-app page and [choose the source](#where-the-figures-come-from), or start
   and the app says so. Without earlier values it says "no comparison". Comparing by day needs a time in
   the date column: without one the app shows today and the whole of yesterday next to each other and
   gives no verdict.
+- **Better is** says which direction of a key figure counts as an improvement: a higher value, a lower value or
+  no rating. With no rating the comparison says only "higher" or "lower" and the target only the gap. Until you
+  choose, a key figure whose field or label names costs or expenses ("Materialkosten", `travel_expenses`) has no
+  rating, every other one counts a higher value as better.
 - **The large figure counts everything**, not only the period of the comparison. Comparison and trend
   line name their periods; a filter on their own date column does not change them, other filters do.
 - **Periods show the latest.** A chart over time shows the latest periods up to its limit and says how
@@ -200,9 +204,17 @@ the new-app page and [choose the source](#where-the-figures-come-from), or start
   all entries. If that is not possible, or a source reports that its answer is incomplete, the
   building block says so. For large sources outside the app, ask the data owner for a view that already
   adds up, or use a metric of papaia Data.
-- **A filter is not a protection.** The browser has already received all entries, and an export
-  contains all of them. What someone must not see has to be kept back by the view, the table's
-  rights or the integration.
+- **Download as CSV** writes the table as it is shown: the column labels as headings, the names for values
+  instead of codes, numbers and dates in the notation of the language (in German with semicolon, decimal comma and
+  `dd.mm.yyyy`), in UTF-8 with a byte order mark, so a spreadsheet opens it with a double click. Negative numbers
+  stay numbers. Apps and systems that need the plain format call `export.create` without a layout.
+- **Search and filter decide what the file holds.** While they hide entries, the table asks next to its buttons
+  which entries go into the file: only the shown ones (the default) or all. This applies to the download and to an
+  import file. Up to 1,000 shown entries of an app table can be chosen one by one; with more, narrow the search
+  down or take all.
+- **A filter is not a protection.** The browser has already received all entries, and a download of all entries
+  contains them. What someone must not see has to be kept back by the view, the table's rights or the
+  integration.
 
 ## Request with approval
 

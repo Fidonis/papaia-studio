@@ -15,6 +15,7 @@
  * skipped rather than guessed, because the reviewer must see exactly what
  * the platform decided, not a console interpretation of it.
  */
+import { classes } from "@papaia/kit";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -23,6 +24,8 @@ import { useApi, useSession } from "../../api/context";
 import { ApiError } from "../../api/http";
 import { invalidate, useRead } from "../../api/queries";
 import { type EntryKey, type ReviewDetail, ROLES, severityCounts, slaStateOf } from "../../api/types";
+
+type ReviewModel = NonNullable<ReviewDetail["diff"]["models"]>[number];
 import { Button } from "../../components/Button";
 import { DiffView, vendoredLast } from "../../components/DiffView";
 import { approverText } from "../../components/Approval";
@@ -33,6 +36,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { useI18n } from "../../i18n";
 import "./reviews.css";
 import { ReassignReview } from "./ReassignReview";
+import { rightsWords } from "../builder/shareText";
 import { type Decision, ReviewDecisionDialog } from "./ReviewDecisionDialog";
 
 export interface RiskTriggerView {
@@ -176,12 +180,80 @@ function CodeChanges({ reviewId }: { readonly reviewId: string }): ReactNode {
   );
 }
 
+type ReviewGrant = NonNullable<ReviewDetail["diff"]["data_sheet"]>["tables"][number]["grants"][number];
+
+/**
+ * The release's tables in words: class, personal columns, who may do what and
+ * how long entries are kept (usability review). The identifiers stay in the
+ * change list and the code.
+ */
+function DataSheetCard({ detail }: { readonly detail: ReviewDetail }): ReactNode {
+  const tr = useI18n();
+  const { t, tp, label } = tr;
+  const sheet = detail.diff.data_sheet;
+  if (sheet == null) return null;
+  const who = (g: ReviewGrant): string =>
+    g.who === "owner" ? t("manifestForm.storage.grants.owner") : g.who === "audience" ? t("manifestForm.storage.grants.audience") : (g.label ?? t("review.sheet.group", { group: g.group ?? "" }));
+  return (
+    <section aria-labelledby="review-sheet" className="card stack-sm">
+      <h2 id="review-sheet">{t("review.sheet.title")}</h2>
+      <dl className="dl">
+        <div className="dl__row">
+          <dt>{t("review.sheet.retention")}</dt>
+          <dd>{sheet.retention_days == null ? t("dataSheet.notSet") : tp("dataSheet.days", sheet.retention_days)}</dd>
+        </div>
+      </dl>
+      {sheet.tables.length === 0 ? (
+        <p className="meta">{t("review.sheet.noTables")}</p>
+      ) : (
+        sheet.tables.map((table) => (
+          <div key={table.name} className="stack-sm">
+            <h3>
+              {t("review.sheet.table", { name: table.name })} <span className="meta">{tp("review.sheet.tableFacts", table.columns, { class: label("dataClass", table.data_class) })}</span>
+            </h3>
+            <dl className="dl">
+              <div className="dl__row">
+                <dt>{t("review.sheet.personal")}</dt>
+                <dd>{table.personal_columns.length === 0 ? t("dataSheet.none") : table.personal_columns.join(", ")}</dd>
+              </div>
+              <div className="dl__row">
+                <dt>{t("review.sheet.rights")}</dt>
+                <dd>
+                  <ul className="desk-models">
+                    {table.grants.map((g) => (
+                      <li key={`${g.who}-${g.group ?? ""}`}>
+                        {who(g)}: {rightsWords(tr, g.operations, g.rows, g.assign ?? false)}
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            </dl>
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
+
 /** Who asked, for what, with which data and for whom: what a reviewer judges first (ADR-0065). */
 function ReviewSummaryCard({ detail }: { readonly detail: ReviewDetail }): ReactNode {
   const { t, tp, label } = useI18n();
   const { review } = detail;
   const audience = riskView(detail.diff.risk).audience;
   const memory = detail.diff.company_memory_models;
+  const models = detail.diff.models ?? [];
+  const modelText = (m: ReviewModel): string => {
+    if (m.locations === undefined || m.locations.length === 0 || m.max_class == null) return t("review.modelUnknown", { alias: m.alias });
+    // The first backend serves; the others stand in, in this order.
+    const where = m.locations
+      .map((location, i) => {
+        const host = m.hosts?.[i];
+        return host === undefined || host === "" ? label("llmLocation", location) : t("review.modelWhere", { location: label("llmLocation", location), host });
+      })
+      .join(" / ");
+    return t("review.modelLine", { alias: m.alias, where, class: label("dataClass", m.max_class) });
+  };
   const live = review.kind !== "pre" && review.app_slug !== null;
   return (
     <section aria-labelledby="review-summary" className="card stack-sm">
@@ -217,8 +289,22 @@ function ReviewSummaryCard({ detail }: { readonly detail: ReviewDetail }): React
           <div className="dl__row">
             <dt>{t("review.summary.reach")}</dt>
             <dd>
-              {label("reach", review.reach)}
+              {review.reach === "private" ? t("review.reachPrivate") : label("reach", review.reach)}
               {audience === undefined ? null : <span className="meta"> ({tp("review.audienceCount", audience)})</span>}
+            </dd>
+          </div>
+        )}
+        {models.length === 0 ? null : (
+          <div className="dl__row">
+            <dt>{t("review.summary.models")}</dt>
+            <dd>
+              <ul className="desk-models">
+                {models.map((m) => (
+                  <li key={m.alias}>
+                    {modelText(m)} <span className="meta">({t(m.with_data ? "review.modelWithData" : "review.modelWithoutData")})</span>
+                  </li>
+                ))}
+              </ul>
             </dd>
           </div>
         )}
@@ -274,7 +360,8 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
             <Button busy={claim.isPending} onClick={() => {
               claim.mutate(chosen);
             }}>
-              {t("review.claimAs", { role: approver(chosen) })}
+              {t("review.claim")}
+              <span className={classes.srOnly}> ({t("review.claimRole", { role: approver(chosen) })})</span>
             </Button>
           ) : undefined
         }
@@ -290,42 +377,7 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
       {claim.isError ? <ErrorState error={claim.error} triggered /> : null}
 
       <ReviewSummaryCard detail={detail} />
-      <Alert tone="info" title={t("desk.sodTitle")}>
-        <p>{t("desk.sodText")}</p>
-      </Alert>
-      <RiskAssessment detail={detail} />
-      <AssistantExposure detail={detail} />
-      <section aria-labelledby="review-diff">
-        <h2 id="review-diff">{t("review.whatChanges")}</h2>
-        <CapabilityDiffList changes={diff.changes} />
-      </section>
-      <section aria-labelledby="review-checks">
-        <h2 id="review-checks">{t("publish.checks")}</h2>
-        <CheckFindings report={diff} collapseInfo />
-      </section>
-      <section aria-labelledby="review-approvals">
-        <h2 id="review-approvals">{t("review.approvals")}</h2>
-        {review.decisions.length === 0 ? (
-          <p className="meta">{t("review.noApprovals")}</p>
-        ) : (
-          <ul>
-            {review.decisions.map((d) => (
-              <li key={`${d.role}-${d.created_at}`}>
-                {d.decided_by_name == null
-                  ? t("review.decisionLine", { role: approver(d.role), outcome: label("review.outcome", d.decision), date: dateTime(d.created_at) })
-                  : t("review.decisionLineBy", { role: approver(d.role), outcome: label("review.outcome", d.decision), who: d.decided_by_name, date: dateTime(d.created_at) })}
-                {d.self_approval === true ? <> <Badge tone="warning">{t("approval.selfApproved")}</Badge></> : null}
-                {d.reason == null || d.reason === "" ? null : <blockquote className="review-reason">{d.reason}</blockquote>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section aria-labelledby="review-code">
-        <h2 id="review-code">{t("review.codeDiff")}</h2>
-        <CodeChanges reviewId={review.id} />
-      </section>
-
+      <DataSheetCard detail={detail} />
       <section aria-labelledby="review-decide" className="card">
         <h2 id="review-decide">{t("review.decide")}</h2>
         {!isOpen ? (
@@ -386,12 +438,53 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
           </>
         )}
       </section>
+      <Alert tone="info" title={t("desk.sodTitle")}>
+        <p>{t("desk.sodText")}</p>
+      </Alert>
+      <RiskAssessment detail={detail} />
+      <AssistantExposure detail={detail} />
+      <section aria-labelledby="review-diff">
+        <h2 id="review-diff">{t("review.whatChanges")}</h2>
+        <CapabilityDiffList changes={diff.changes} />
+      </section>
+      <section aria-labelledby="review-checks">
+        <h2 id="review-checks">{t("publish.checks")}</h2>
+        <CheckFindings report={diff} collapseInfo />
+      </section>
+      <section aria-labelledby="review-approvals">
+        <h2 id="review-approvals">{t("review.approvals")}</h2>
+        {review.decisions.length === 0 ? (
+          <p className="meta">{t("review.noApprovals")}</p>
+        ) : (
+          <ul>
+            {review.decisions.map((d) => (
+              <li key={`${d.role}-${d.created_at}`}>
+                {d.decided_by_name == null
+                  ? t("review.decisionLine", { role: approver(d.role), outcome: label("review.outcome", d.decision), date: dateTime(d.created_at) })
+                  : t("review.decisionLineBy", { role: approver(d.role), outcome: label("review.outcome", d.decision), who: d.decided_by_name, date: dateTime(d.created_at) })}
+                {d.self_approval === true ? <> <Badge tone="warning">{t("approval.selfApproved")}</Badge></> : null}
+                {d.reason == null || d.reason === "" ? null : <blockquote className="review-reason">{d.reason}</blockquote>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section aria-labelledby="review-code">
+        <h2 id="review-code">{t("review.codeDiff")}</h2>
+        {/* Closed: on a phone the code runs to many screens (usability review). */}
+        <details className="review-code">
+          <summary>{t("review.codeShow")}</summary>
+          <CodeChanges reviewId={review.id} />
+        </details>
+      </section>
+
       {isOpen && user.roles.includes(ROLES.admin) ? <ReassignReview reviewId={review.id} /> : null}
       {chosen === undefined ? null : (
         <ReviewDecisionDialog
           reviewId={review.id}
           appName={appName}
           approverRole={chosen}
+          live={review.kind !== "pre" && review.app_slug !== null}
           decision={decision}
           onClose={() => {
             setDecision(undefined);

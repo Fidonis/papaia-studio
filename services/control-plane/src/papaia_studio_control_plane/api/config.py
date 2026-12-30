@@ -92,6 +92,7 @@ from papaia_studio_control_plane.services import (
     policies,
 )
 from papaia_studio_control_plane.services.qualifications import COURSES_COLLECTION, QuizModule
+from papaia_studio_control_plane.services.reporting import display_names
 from papaia_studio_control_plane.services.tenant_settings import (
     SETTINGS_COLLECTION,
     SETTINGS_NAME,
@@ -596,8 +597,14 @@ async def export_collection(
 changes_router = APIRouter(prefix="/config-changes", tags=["config"])
 
 
-def _change_out(row: ConfigChange, actor: Actor) -> ConfigChangeOut:
+def _change_out(
+    row: ConfigChange, actor: Actor, names: Mapping[str, str] | None = None
+) -> ConfigChangeOut:
+    names = names or {}
     return ConfigChangeOut(
+        proposed_by_name=names.get(row.proposed_by),
+        decided_by_name=None if row.decided_by is None else names.get(row.decided_by),
+        decision_reason=row.decision_reason,
         id=row.id,
         collection=row.collection,
         name=row.name,
@@ -638,7 +645,12 @@ async def list_changes(
     if pending:
         query = query.where(ConfigChange.status == "pending")
     rows, token = await paginate(session, query, ConfigChange.created_at, ConfigChange.id, page)
-    return Page[ConfigChangeOut](items=[_change_out(r, actor) for r in rows], next_page_token=token)
+    names = await display_names(
+        session, actor.tenant, [s for r in rows for s in (r.proposed_by, r.decided_by) if s]
+    )
+    return Page[ConfigChangeOut](
+        items=[_change_out(r, actor, names) for r in rows], next_page_token=token
+    )
 
 
 async def _require_decider(session: SessionDep, actor: Actor, change_id: uuid.UUID) -> None:

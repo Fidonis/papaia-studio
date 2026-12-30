@@ -6,7 +6,7 @@
  * filtered list can be bookmarked. Exports are plain links the browser
  * downloads with the session cookie; they carry the same filters, so the file
  * holds what the page shows (the server applies them again). App names link to
- * the governance record for roles that can open it (`appsReadAll`).
+ * the governance record for roles that can open it (`appRecordRead`).
  */
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useMemo, useState } from "react";
@@ -88,7 +88,7 @@ export function InventoryPage(): ReactNode {
   const all = useMemo(() => query.data ?? [], [query.data]);
   const rows = useMemo(() => filterInventory(all, filters), [all, filters]);
   const filtered = Object.values(filters).some((v) => v !== "");
-  const linkApps = can("appsReadAll");
+  const linkApps = can("appRecordRead");
   const teams = distinct(all.map((r) => r.team));
   const states = distinct(all.map((r) => r.state));
 

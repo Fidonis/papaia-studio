@@ -48,8 +48,33 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     `studio.api`), with every check of the console. Flow calls it once it runs REST operations of the catalog.
   - The person who started a run reads its notes under the state, in apps and in "My requests".
 
+- **Role mapping page:** Administration -> Role mapping shows read-only how the gateway reads roles, groups and the
+  qualification level from the sign-in token, which platform role names it translates, the group mappings and the
+  active accounts per role (`GET /gw/v1/admin/role-mapping`). It is found by searching for roles or the identity
+  provider. Changes stay at the identity provider or in the manager.
+- **Models on the review page:** the review names each model of the version once, with location and host of each
+  backend and the highest data class (`ReviewDiffOut.models`).
+- **Data sheet on the review page:** each table of the version with its data class, personal columns, who may do what
+  and how long entries are kept (`ReviewDiffOut.data_sheet`).
+- **Search names closed pages on demand:** matching pages the person's roles do not open are listed behind a
+  disclosure, with the roles that open them.
+
 ### Fixed
 
+- **The table download opens right in a spreadsheet:** "Download as CSV" writes the column labels, the names for
+  values instead of codes, and numbers and dates in the notation of the language (in German with semicolon, decimal
+  comma and `dd.mm.yyyy`), in UTF-8 with a byte order mark. It uses the layout of import files (ADR-0114), which now
+  takes `labels` for stored values; `export.create` without a layout stays the machine-readable variant.
+- **Negative numbers stay numbers in exports:** a JSON number or a value of a number column is no longer prefixed
+  with the formula guard's apostrophe in CSV, XLSX and PDF, also when the store hands it over as text. Every text
+  keeps the guard.
+- **Search and filter decide what a file holds:** while they hide entries, the table asks next to its buttons whether
+  the download and the import file hold only the shown entries (the default) or all of them.
+- **Import files name entries without a match:** instead of writing rows with empty looked-up columns, the table names
+  the entries and asks whether to leave them out or to create no file.
+- **Key figures judge costs no longer as "higher is better":** "Better is" offers "no rating" besides a higher and a
+  lower value. Until a choice is made, a figure whose field or label names costs or expenses says only "higher" or
+  "lower", on screen and for screen readers, and its target only the gap.
 - **Clearance levels** name a known data class: the configuration API refuses one with a class nobody knows.
 - **A terminal shows no console frame:** a kiosk session gets its start page and its apps without the sidebar; every
   other console page leads to the start page, so the catalog no longer reports that its filters could not be loaded.
@@ -138,6 +163,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   one is offered, and "An einen Ablauf übergeben" starts with an empty choice. Both say plainly that a
   missing workflow does not exist yet and that the administration of papaia Flow sets up new ones; the block's
   settings say so too.
+
+- **Every administration page in the sidebar:** overview, app inventory, access simulator, kiosk devices, settings,
+  role mapping and Studio's own audit log (without a manager) have a row; the pages that show the running platform
+  form the new group "Betrieb" / "Operations".
+- **Inventory rows open the app for the platform administration:** platform administrators read one app's metadata,
+  releases and owners (`GET /api/v1/apps/{id}`, `/releases`, `/owners`), never drafts or history; app links elsewhere
+  are shown only to roles that can open them.
+- **Group simulation answers:** "Simulate" in group mode says why it cannot run (no version, versions not loaded) and
+  checks every declared permission, models, storage and exports included; the RBAC overview lists them
+  (`AppAccessOut.scopes`).
+- **Four eyes with names and reasons:** the reason of an approval lands in the audit log as that of a rejection does;
+  the change list names proposer and decider and shows the reason (`ConfigChangeOut.proposed_by_name`,
+  `decided_by_name`, `decision_reason`); the clearances page shows its requester a rejected proposal with who decided
+  and why, and calls a clearance that is not in force yet new.
+- **Empty kiosk start page says why:** no app assigned to the device, or apps assigned but none shared with the person
+  (`kiosk.assigned_apps` in `GET /gw/v1/session`, a count only).
+- **Review page in words:** data classes in changes read in words, a model shows as one row, and a private app says it
+  is used only by the person who built it.
+- **Emergency stop names the role** that may trigger it and links the role mapping.
+- **Review page on a phone:** the decision comes right after the summary and the code changes stay closed until
+  opened; the claim button reads "Claim review"; the approval asks to confirm the presentation only when the version
+  runs and can be opened; the risk heading speaks of the tier like its badge.
 
 ## [0.3.0] - 2026-12-29
 

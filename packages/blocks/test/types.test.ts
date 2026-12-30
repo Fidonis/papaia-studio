@@ -283,7 +283,7 @@ describe("types match screens.v1.json", () => {
     expect(enumOf(prop(file, "decimal"))).toEqual([",", "."] satisfies ExportFile["decimal"][]);
     expect(enumOf(prop(file, "dateFormat"))).toEqual([...FILE_DATE_FORMATS]);
     expect(enumOf(prop(file, "encoding"))).toEqual([...FILE_ENCODINGS]);
-    expect(enumOf(prop(kpi, "better"))).toEqual(["up", "down"] satisfies KpiBlock["better"][]);
+    expect(enumOf(prop(kpi, "better"))).toEqual(["up", "down", "neutral"] satisfies KpiBlock["better"][]);
     expect(enumOf(prop(items(def("FilterBlock"), "fields"), "control"))).toEqual(["select", "multi", "daterange", "search"] satisfies FilterField["control"][]);
     const rule = items(def("StatusBlock"), "rules");
     expect(enumOf(prop(rule, "op"))).toEqual(["eq", "gte", "lte", "gt", "lt"] satisfies StatusRule["op"][]);

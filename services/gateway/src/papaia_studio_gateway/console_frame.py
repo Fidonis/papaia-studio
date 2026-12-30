@@ -391,6 +391,8 @@ class ConsoleFrame:
     catalog: ServicesReader | None = None
     #: The console's route table (``routes.json`` of the same build); title and breadcrumb per page.
     routes: RouteTable | None = None
+    #: Studio's own audit page exists (not in the papaia stack, where the manager reads audit).
+    audit_page: bool = True
 
     def page_header(self, lang: str, match: Match | None, name: str | None = None) -> PageHeader:
         """The header of the page ``match`` names, in ``lang``.
@@ -488,6 +490,7 @@ class ConsoleFrame:
                 level=level,
                 lang=shown.lang,
                 catalog=catalog,
+                audit_page=self.audit_page,
             ),
         }
         if catalog is None or catalog.branding is None:

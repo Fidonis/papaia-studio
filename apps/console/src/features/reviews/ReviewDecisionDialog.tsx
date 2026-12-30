@@ -31,6 +31,8 @@ export interface ReviewDecisionDialogProps {
   /** The approver role the decision is recorded under (separation of duties is per role). */
   readonly approverRole: EntryKey;
   readonly decision: Decision | undefined;
+  /** The version runs, so the reviewer could open the app and judge how it looks. */
+  readonly live?: boolean;
   readonly onClose: () => void;
 }
 
@@ -38,7 +40,7 @@ const MAX_REASON = 2000;
 /** Short enough not to annoy, long enough to rule out "ok". */
 export const MIN_REASON = 10;
 
-export function ReviewDecisionDialog({ reviewId, appName, approverRole: role, decision, onClose }: ReviewDecisionDialogProps): ReactNode {
+export function ReviewDecisionDialog({ reviewId, appName, approverRole: role, decision, live = false, onClose }: ReviewDecisionDialogProps): ReactNode {
   const { t } = useI18n();
   const api = useApi();
   const client = useQueryClient();
@@ -80,7 +82,7 @@ export function ReviewDecisionDialog({ reviewId, appName, approverRole: role, de
   };
 
   const TEXT: Readonly<Record<Decision, { title: (app: string) => string; intro: string; button: string; hint: string }>> = {
-    approve: { title: (app) => t("review.approveTitle", { app }), intro: t("review.approveIntro"), button: t("review.approve"), hint: t("desk.approveReasonHint") },
+    approve: { title: (app) => t("review.approveTitle", { app }), intro: t(live ? "review.approveIntroLive" : "review.approveIntro"), button: t("review.approve"), hint: t("desk.approveReasonHint") },
     reject: { title: (app) => t("review.rejectTitle", { app }), intro: t("review.rejectIntro"), button: t("review.reject"), hint: t("review.reasonHint") },
     changes: { title: (app) => t("review.changesTitle", { app }), intro: t("review.changesIntro"), button: t("review.requestChanges"), hint: t("review.changesHint") },
   };

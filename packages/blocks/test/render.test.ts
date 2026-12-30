@@ -32,6 +32,11 @@ async function mount(screens: ScreensV1, options: Partial<RenderOptions> = {}, c
   return client;
 }
 
+async function violations(): Promise<string[]> {
+  const result = await axe.run(root, { rules: { "color-contrast": { enabled: false } } });
+  return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+}
+
 function block(id: string): HTMLElement {
   const element = root.querySelector<HTMLElement>(`[data-block-id="${id}"]`);
   if (element === null) throw new Error(`block ${id} not rendered`);
@@ -283,21 +288,81 @@ describe("renderApp", () => {
     expect(block("tbl").querySelector("[role=status]")?.textContent).toBe("Export tbl.csv created.");
   });
 
+  it("table: the CSV is written as the table shows it, in the notation of the language", async () => {
+    const screens: ScreensV1 = { ...everyBlock(), labels: { kind: { new: "Neukunde", repeat: "Stammkunde" } } };
+    const client = sampleClient(screens);
+    const create = vi.spyOn(client.export, "create");
+    await mount(screens, { locale: "de" }, client);
+    expect(block("tbl").querySelector(".pb-export-scope")).toBeNull();
+    button(block("tbl"), "Als CSV herunterladen").click();
+    await flush();
+    const request = create.mock.calls[0]?.[0] as { csv?: Record<string, unknown>; where?: unknown } | undefined;
+    expect(request?.where).toBeUndefined();
+    expect(request?.csv).toEqual({
+      delimiter: ";",
+      decimal: ",",
+      date_format: "dd.mm.yyyy",
+      encoding: "utf-8-sig",
+      header: true,
+      headers: ["Customer", "Region", "Kind", "Amount", "Pieces", "Urgent", "Due", "Taken at", "Notes", "Contact person"],
+      types: { amount: "number", pieces: "number", due: "date", taken_at: "datetime" },
+      labels: { kind: { new: "Neukunde", repeat: "Stammkunde" }, urgent: { true: "Ja", false: "Nein" } },
+    });
+    handle?.destroy();
+    const english = sampleClient(everyBlock());
+    const englishCreate = vi.spyOn(english.export, "create");
+    await mount(everyBlock(), {}, english);
+    button(block("tbl"), "Download as CSV").click();
+    await flush();
+    expect(englishCreate.mock.calls[0]?.[0]).toMatchObject({ csv: { delimiter: ",", decimal: ".", date_format: "yyyy-mm-dd", encoding: "utf-8-sig" } });
+  });
+
+  it("table: with a search the CSV holds the shown entries, or all of them when the person chooses so", async () => {
+    const screens = everyBlock();
+    const client = sampleClient(screens);
+    const create = vi.spyOn(client.export, "create");
+    await mount(screens, {}, client);
+    const table = block("tbl");
+    const search = table.querySelector<HTMLInputElement>('input[type="search"]');
+    if (search === null) throw new Error("no search");
+    const first = table.querySelector("tbody th")?.textContent ?? "";
+    search.value = first;
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush();
+    const shown = table.querySelectorAll("tbody tr").length;
+    const choice = table.querySelector(".pb-export-scope");
+    expect(choice?.textContent).toContain(shown === 1 ? "Only the one shown entry" : `Only the ${String(shown)} shown entries`);
+    expect(button(table, "Download as CSV").getAttribute("aria-describedby")).toBe(choice?.id);
+    expect(await violations()).toEqual([]);
+    button(table, "Download as CSV").click();
+    await flush();
+    const narrowed = create.mock.calls[0]?.[0] as { where?: { id?: { in?: string[] } } } | undefined;
+    expect(narrowed?.where?.id?.in).toHaveLength(shown);
+    table.querySelector<HTMLInputElement>('.pb-export-scope input[value="all"]')?.click();
+    await flush();
+    button(table, "Download as CSV").click();
+    await flush();
+    expect((create.mock.calls[1]?.[0] as { where?: unknown } | undefined)?.where).toBeUndefined();
+  });
+
   it("table: a view table exports its rows and cannot be edited", async () => {
     const screens: ScreensV1 = {
       version: 1,
       sources: { v: { kind: "view", view: "v" } },
       screens: [{ id: "a", title: "A", blocks: [{ id: "t", type: "table", source: "v", export: true, search: false }] }],
     };
-    const client = sampleClient(screens, { viewSamples: { v: [{ name: "A", amount: 3, due: "2026-01-02" }] } });
+    const client = sampleClient(screens, { viewSamples: { v: [{ name: "A", amount: 3, due: "2026-01-02", rate: "-12.50", code: "000123" }] } });
     const create = vi.spyOn(client.export, "create");
     await mount(screens, {}, client);
     expect(block("t").querySelector('input[type="search"]')).toBeNull();
     expect(block("t").querySelector('button[aria-label^="Edit"]')).toBeNull();
-    expect(block("t").querySelector("tbody")?.textContent).toBe("A32 Jan 2026");
+    expect(block("t").querySelector("tbody")?.textContent).toBe("A32 Jan 2026-12.50000123");
     button(block("t"), "Download as CSV").click();
     await flush();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ rows: [{ name: "A", amount: 3, due: "2026-01-02" }], columns: ["name", "amount", "due"] }));
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ rows: [{ name: "A", amount: 3, due: "2026-01-02", rate: "-12.50", code: "000123" }], columns: ["name", "amount", "due", "rate", "code"] }));
+    // The values of a view say which columns hold numbers and dates; "000123" stays text.
+    const layout = (create.mock.calls[0]?.[0] as { csv?: { types?: Record<string, string> } } | undefined)?.csv;
+    expect(layout?.types).toEqual({ amount: "number", due: "date", rate: "number" });
   });
 
   it("form: validates in plain language and focuses the first problem", async () => {

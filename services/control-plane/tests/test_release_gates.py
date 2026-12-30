@@ -791,3 +791,76 @@ async def test_a_release_that_only_widens_the_screens_waits_for_a_review(
     assert widened.status_code == 201, widened.text
     assert (kind, subject) in [(c["kind"], c["subject"]) for c in widened.json()["diff"]]
     assert widened.json()["status"] == "pending_review"
+
+
+async def test_the_review_reads_the_tables_in_words(flow: Flow) -> None:
+    """Usability review: a reviewer sees class, personal columns and rights per table."""
+    app_id, first = await flow.shared_app_in_review()
+    await flow.touch(flow.REVIEWER, **REVIEWER)
+    review = await flow.review_of(first["id"], **REVIEWER)
+    assert (await _approve(flow, review["id"], flow.REVIEWER, REVIEWER)).status_code == 200
+    manifest = yaml.safe_load(_notes_manifest({"read": True}))
+    manifest["metadata"]["retention_days"] = 90
+    table = manifest["spec"]["store"]["tables"][0]
+    table["class"] = "personal"
+    table["columns"].append({"name": "driver", "type": "text", "personal": True})
+    # A table without grants belongs to the owners alone, and the sheet says so.
+    manifest["spec"]["store"]["tables"].append(
+        {"name": "notes", "columns": [{"name": "text", "type": "text"}]}
+    )
+    manifest["spec"]["permissions"] = [{"kind": "store", "tables": ["vermerke", "notes"]}]
+    await flow.commit(app_id, {"papaia-studio.yaml": yaml.safe_dump(manifest, sort_keys=False)})
+    release = await flow.request_release(app_id)
+    assert release.status_code == 201, release.text
+    owner = {"roles": ("data_owner",), "qual": "Q4", "person": "p-carol", "groups": (TEAM,)}
+    await flow.touch(flow.REVIEWER, **owner)
+    review = await flow.review_of(release.json()["id"], **owner)
+    diff = await flow.api.request(
+        "GET", f"/api/v1/reviews/{review['id']}/diff", flow.REVIEWER, claims=owner
+    )
+    assert diff.status_code == 200, diff.text
+    assert diff.json()["data_sheet"] == {
+        "retention_days": 90,
+        "tables": [
+            {
+                "name": "vermerke",
+                "data_class": "personal",
+                "columns": 2,
+                "personal_columns": ["driver"],
+                "grants": [
+                    {
+                        "who": "owner",
+                        "group": None,
+                        "label": None,
+                        "operations": ["delete", "insert", "read"],
+                        "rows": "all",
+                        "assign": False,
+                    },
+                    {
+                        "who": "group",
+                        "group": "vertrieb",
+                        "label": "Vertrieb",
+                        "operations": ["read"],
+                        "rows": "all",
+                        "assign": False,
+                    },
+                ],
+            },
+            {
+                "name": "notes",
+                "data_class": "internal",
+                "columns": 1,
+                "personal_columns": [],
+                "grants": [
+                    {
+                        "who": "owner",
+                        "group": None,
+                        "label": None,
+                        "operations": ["delete", "insert", "read", "update"],
+                        "rows": "all",
+                        "assign": False,
+                    }
+                ],
+            },
+        ],
+    }

@@ -780,6 +780,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/clearances:clearances.kinds.added",
+    "text": "Neu",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clearances:clearances.kinds.change",
     "text": "Ändern",
     "kind": "text"
@@ -833,6 +838,21 @@
     "key": "features/admin/i18n/clearances:clearances.rejectFor",
     "text": "Ablehnen: „{name}“",
     "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.rejectedBy",
+    "text": "„{name}“ wurde von {by} abgelehnt ({when}).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.rejectedReason",
+    "text": "Begründung: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.rejectedTitle",
+    "text": "Abgelehnte Vorschläge",
+    "kind": "title"
   },
   {
     "key": "features/admin/i18n/clearances:clearances.removalWaiting",
@@ -2805,6 +2825,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.noRelease",
+    "text": "Diese App hat noch keine Version. Simulieren lässt sich erst eine eingereichte Version.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.noScopes",
     "text": "Die App deklariert keine Berechtigungen.",
     "kind": "text"
@@ -2897,6 +2922,16 @@
   {
     "key": "features/admin/i18n:adminArea.access.releaseOption",
     "text": "Version {number} ({status})",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.releasesFailed",
+    "text": "Die Versionen der App konnten nicht geladen werden. Laden Sie die Seite neu oder wählen Sie die App erneut.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.releasesLoading",
+    "text": "Die Versionen der App werden noch geladen. Versuchen Sie es gleich noch einmal.",
     "kind": "text"
   },
   {
@@ -3741,7 +3776,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.readOnly",
-    "text": "Sie sehen die Abschaltungen, können aber keine auslösen.",
+    "text": "Sie sehen die Abschaltungen, können aber keine auslösen. Auslösen dürfen nur Personen mit der Rolle „Not-Aus“ (Wert im Anspruch: {claim}). Sie wird beim Identitätsanbieter oder im Manager vergeben; wer sie hat, zeigt die Rollen-Zuordnung.",
     "kind": "text"
   },
   {
@@ -4190,6 +4225,16 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.policies.decidedBy",
+    "text": "{name}, {when}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.policies.decision",
+    "text": "Entscheidung",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.policies.exportBuild",
     "text": "Export erstellen",
     "kind": "text"
@@ -4262,6 +4307,11 @@
   {
     "key": "features/admin/i18n:adminArea.policies.proposer",
     "text": "Vorgeschlagen von",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.policies.reasonGiven",
+    "text": "Begründung: {reason}",
     "kind": "text"
   },
   {
@@ -4372,6 +4422,216 @@
   {
     "key": "features/admin/i18n:adminArea.reasons.sink_refused",
     "text": "Das Ziel darf Daten dieser Klasse nicht erhalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.claimValue",
+    "text": "Wert im Anspruch",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.groupsClaim",
+    "text": "Gruppen aus dem Anspruch",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.holders",
+    "text": "Aktive Konten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.idpGroups",
+    "text": "Gruppen beim Identitätsanbieter",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.idpRole",
+    "text": "Rolle beim Identitätsanbieter",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.intro",
+    "text": "Welche Rolle oder Gruppe des Identitätsanbieters zu welchem Recht in Studio führt, aus der laufenden Konfiguration.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.level",
+    "text": "Qualifikationsstufe",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.levelClaim",
+    "text": "aus dem Anspruch „{claim}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.levelGroup",
+    "text": "aus der Gruppe nach dem Muster {pattern}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.mappingsTitle",
+    "text": "Gruppen-Zuordnungen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.name",
+    "text": "Bezeichnung",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.noMappings",
+    "text": "Keine Gruppen-Zuordnung angelegt. Die Rollen kommen direkt aus dem Anspruch.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.noTranslations",
+    "text": "Keine.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opens",
+    "text": "Was die Rolle öffnet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.auditor",
+    "text": "Inventar, Freigaben, Nutzungszahlen und Audit-Log lesen, nichts ändern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.connector_admin",
+    "text": "Anbindungen und Datensichten eintragen, Funktionen festschreiben",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.data_owner",
+    "text": "Apps mit eigenen Daten freigeben, gelockerte Funktionen bestätigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.dpo",
+    "text": "Apps aus Sicht des Datenschutzes freigeben, Verarbeitungsverzeichnis ergänzen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.dpo_reader",
+    "text": "Inventar, Freigaben, Nutzungszahlen und Audit-Log lesen, nichts ändern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.helpdesk",
+    "text": "Diagnose: Status, Fehlercodes, App-Inventar und Not-Aus ansehen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.inventory_admin",
+    "text": "App-Inventar pflegen, Apps sperren, Übersicht und Datenwege ansehen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.iso",
+    "text": "Apps aus Sicht der Informationssicherheit freigeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.iso_breakglass",
+    "text": "Pseudonyme im Audit-Log mit Begründung auflösen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.killswitch",
+    "text": "Not-Aus auslösen und aufheben",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.platform_admin",
+    "text": "Einrichtung, Einstellungen, Richtlinien, Freigabestufen, Kiosk-Geräte, Inventar, Datenwege und Audit-Log; Änderungen mit zweiter Freigabe",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.privacy_coordinator",
+    "text": "Auskunft und Löschung zu einer Person, mit Vorgangsnummer",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.qualification_admin",
+    "text": "Qualifikationen vergeben und entziehen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.reviewer",
+    "text": "wie Team-Prüfung",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.team_reviewer",
+    "text": "Apps des eigenen Teams prüfen und freigeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.works_council",
+    "text": "Apps aus Sicht des Betriebsrats freigeben oder widersprechen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.works_council_reader",
+    "text": "Inventar, Freigaben, Nutzungszahlen und Audit-Log lesen, nichts ändern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.readOnly",
+    "text": "Nur lesen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.rolesClaim",
+    "text": "Rollen aus dem Anspruch",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.rolesTitle",
+    "text": "Rollen in Studio",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.searchIdp",
+    "text": "Keycloak Entra Identitätsanbieter Anmeldung",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.searchRoles",
+    "text": "Rollen Gruppen Rechte Berechtigungen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.studioRoles",
+    "text": "Rollen in Studio",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.title",
+    "text": "Rollen-Zuordnung",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.tokenTitle",
+    "text": "So liest Studio die Anmeldung",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.translationsTitle",
+    "text": "Rollennamen, die Studio übersetzt",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.via",
+    "text": "Über Gruppen-Zuordnung",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.whereToChange",
+    "text": "Geändert wird die Zuordnung beim Identitätsanbieter (zum Beispiel Keycloak) oder im Manager, nicht hier.",
     "kind": "text"
   },
   {
@@ -10470,6 +10730,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.betterOptions.neutral",
+    "text": "keine Wertung, nur höher oder niedriger",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.betterOptions.up",
     "text": "ein höherer Wert",
     "kind": "text"
@@ -13711,7 +13976,17 @@
   },
   {
     "key": "features/kiosk/i18n:kiosk.noApps",
-    "text": "Für dieses Gerät sind keine Apps freigegeben.",
+    "text": "Diesem Gerät ist keine App zugewiesen, und für Sie ist keine App freigegeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/kiosk/i18n:kiosk.noAppsForYou.one",
+    "text": "Diesem Gerät ist {count} App zugewiesen, aber sie ist nicht für Sie freigegeben. Bitten Sie die Verantwortlichen der App, sie für Sie zu teilen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/kiosk/i18n:kiosk.noAppsForYou.other",
+    "text": "Diesem Gerät sind {count} Apps zugewiesen, aber keine davon ist für Sie freigegeben. Bitten Sie die Verantwortlichen der Apps, sie für Sie zu teilen.",
     "kind": "text"
   },
   {
@@ -17621,7 +17896,7 @@
   },
   {
     "key": "i18n/user:user.desk.noTriggers",
-    "text": "Keine besonderen Risikomerkmale.",
+    "text": "Nichts, was eine höhere Stufe auslöst.",
     "kind": "text"
   },
   {
@@ -17641,7 +17916,7 @@
   },
   {
     "key": "i18n/user:user.desk.riskTitle",
-    "text": "Risikobewertung",
+    "text": "Warum diese Stufe",
     "kind": "title"
   },
   {
@@ -25346,6 +25621,11 @@
   },
   {
     "key": "i18n:base.review.approveIntro",
+    "text": "Mit der Freigabe bestätigen Sie, dass Zweck, Datenzugriffe und Code-Änderungen angemessen sind.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.approveIntroLive",
     "text": "Mit der Freigabe bestätigen Sie, dass Zweck, Datenzugriffe und Darstellung angemessen sind.",
     "kind": "text"
   },
@@ -25435,8 +25715,8 @@
     "kind": "text"
   },
   {
-    "key": "i18n:base.review.claimAs",
-    "text": "Als {role} übernehmen",
+    "key": "i18n:base.review.claimRole",
+    "text": "als {role}",
     "kind": "text"
   },
   {
@@ -25480,6 +25760,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.codeShow",
+    "text": "Code anzeigen",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.comment",
     "text": "Kommentar",
     "kind": "text"
@@ -25512,6 +25797,31 @@
   {
     "key": "i18n:base.review.decisionLineBy",
     "text": "{role}: {outcome} von {who} am {date}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelLine",
+    "text": "{alias}: {where}, höchstens {class}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelUnknown",
+    "text": "{alias}: nicht im Modellkatalog",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelWhere",
+    "text": "{location} bei {host}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelWithData",
+    "text": "bekommt Unternehmensdaten",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelWithoutData",
+    "text": "ohne Unternehmensdaten",
     "kind": "text"
   },
   {
@@ -25557,6 +25867,11 @@
   {
     "key": "i18n:base.review.previewPending",
     "text": "Eine Vorschau gibt es erst nach der Freigabe. Den Code sehen Sie unter „Code-Änderungen“.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.reachPrivate",
+    "text": "Nur die Person, die die App gebaut hat",
     "kind": "text"
   },
   {
@@ -25620,6 +25935,51 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.sheet.group",
+    "text": "Gruppe {group}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.noTables",
+    "text": "Die App legt keine eigenen Tabellen an.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.personal",
+    "text": "Personenbezogene Spalten",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.retention",
+    "text": "Einträge werden aufbewahrt",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.rights",
+    "text": "Wer darf was",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.table",
+    "text": "Tabelle „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.tableFacts.one",
+    "text": "{class}, {count} Spalte",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.tableFacts.other",
+    "text": "{class}, {count} Spalten",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.title",
+    "text": "Datenblatt",
+    "kind": "title"
+  },
+  {
     "key": "i18n:base.review.summary.audience",
     "text": "Personenkreis",
     "kind": "text"
@@ -25632,6 +25992,11 @@
   {
     "key": "i18n:base.review.summary.data",
     "text": "Datenklasse",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.summary.models",
+    "text": "Modelle",
     "kind": "text"
   },
   {
@@ -26307,6 +26672,21 @@
   {
     "key": "i18n:base.search.label",
     "text": "Suchbegriff",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.search.lockedNeeds",
+    "text": "nur mit einer dieser Rollen: {roles}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.search.lockedSummary.one",
+    "text": "{count} weitere passende Seite öffnet Ihre Rolle nicht",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.search.lockedSummary.other",
+    "text": "{count} weitere passende Seiten öffnet Ihre Rolle nicht",
     "kind": "text"
   },
   {

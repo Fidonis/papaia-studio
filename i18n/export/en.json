@@ -780,6 +780,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/clearances:clearances.kinds.added",
+    "text": "New",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clearances:clearances.kinds.change",
     "text": "Change",
     "kind": "text"
@@ -833,6 +838,21 @@
     "key": "features/admin/i18n/clearances:clearances.rejectFor",
     "text": "Reject “{name}”",
     "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.rejectedBy",
+    "text": "“{name}” was rejected by {by} ({when}).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.rejectedReason",
+    "text": "Reason: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clearances:clearances.rejectedTitle",
+    "text": "Rejected proposals",
+    "kind": "title"
   },
   {
     "key": "features/admin/i18n/clearances:clearances.removalWaiting",
@@ -2805,6 +2825,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.noRelease",
+    "text": "This app has no version yet. Only a submitted version can be simulated.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.noScopes",
     "text": "The app declares no permissions.",
     "kind": "text"
@@ -2897,6 +2922,16 @@
   {
     "key": "features/admin/i18n:adminArea.access.releaseOption",
     "text": "Version {number} ({status})",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.releasesFailed",
+    "text": "The versions of the app could not be loaded. Reload the page or choose the app again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.releasesLoading",
+    "text": "The versions of the app are still loading. Try again in a moment.",
     "kind": "text"
   },
   {
@@ -3741,7 +3776,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.readOnly",
-    "text": "You can see the emergency stops but cannot trigger one.",
+    "text": "You can see the emergency stops but cannot trigger one. Only people with the role “Emergency stop” (value in the claim: {claim}) can. It is assigned at the identity provider or in the manager; the role mapping shows who holds it.",
     "kind": "text"
   },
   {
@@ -4190,6 +4225,16 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.policies.decidedBy",
+    "text": "{name}, {when}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.policies.decision",
+    "text": "Decision",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.policies.exportBuild",
     "text": "Build export",
     "kind": "text"
@@ -4262,6 +4307,11 @@
   {
     "key": "features/admin/i18n:adminArea.policies.proposer",
     "text": "Proposed by",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.policies.reasonGiven",
+    "text": "Reason: {reason}",
     "kind": "text"
   },
   {
@@ -4372,6 +4422,216 @@
   {
     "key": "features/admin/i18n:adminArea.reasons.sink_refused",
     "text": "The destination may not receive data of this class",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.claimValue",
+    "text": "Value in the claim",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.groupsClaim",
+    "text": "Groups from the claim",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.holders",
+    "text": "Active accounts",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.idpGroups",
+    "text": "Groups at the identity provider",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.idpRole",
+    "text": "Role at the identity provider",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.intro",
+    "text": "Which role or group of the identity provider leads to which right in Studio, from the running configuration.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.level",
+    "text": "Qualification level",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.levelClaim",
+    "text": "from the claim “{claim}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.levelGroup",
+    "text": "from the group matching {pattern}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.mappingsTitle",
+    "text": "Group mappings",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.name",
+    "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.noMappings",
+    "text": "No group mapping set up. The roles come straight from the claim.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.noTranslations",
+    "text": "None.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opens",
+    "text": "What the role opens",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.auditor",
+    "text": "Read inventory, approvals, usage figures and audit log, change nothing",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.connector_admin",
+    "text": "Register integrations and data views, pin functions",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.data_owner",
+    "text": "Approve apps with their data, confirm loosened functions",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.dpo",
+    "text": "Approve apps from the data protection side, complete the processing records",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.dpo_reader",
+    "text": "Read inventory, approvals, usage figures and audit log, change nothing",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.helpdesk",
+    "text": "Diagnostics: status, problem codes, app inventory and emergency stop",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.inventory_admin",
+    "text": "Maintain the app inventory, freeze apps, see overview and data paths",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.iso",
+    "text": "Approve apps from the information security side",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.iso_breakglass",
+    "text": "Resolve pseudonyms in the audit log with a reason",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.killswitch",
+    "text": "Trigger and lift the emergency stop",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.platform_admin",
+    "text": "Setup, settings, policies, clearances, kiosk devices, inventory, data paths and audit log; changes with a second approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.privacy_coordinator",
+    "text": "Information and erasure about a person, with a request reference",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.qualification_admin",
+    "text": "Grant and revoke qualifications",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.reviewer",
+    "text": "as team review",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.team_reviewer",
+    "text": "Review and approve the apps of their own team",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.works_council",
+    "text": "Approve apps from the works council side or object",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.opensBy.works_council_reader",
+    "text": "Read inventory, approvals, usage figures and audit log, change nothing",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.readOnly",
+    "text": "Read only",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.rolesClaim",
+    "text": "Roles from the claim",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.rolesTitle",
+    "text": "Roles in Studio",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.searchIdp",
+    "text": "Keycloak Entra identity provider sign-in",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.searchRoles",
+    "text": "roles groups rights permissions",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.studioRoles",
+    "text": "Roles in Studio",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.title",
+    "text": "Role mapping",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.tokenTitle",
+    "text": "How Studio reads the sign-in",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.translationsTitle",
+    "text": "Role names Studio translates",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.via",
+    "text": "Through group mapping",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.roleMapping.whereToChange",
+    "text": "The mapping is changed at the identity provider (for example Keycloak) or in the manager, not here.",
     "kind": "text"
   },
   {
@@ -10470,6 +10730,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.betterOptions.neutral",
+    "text": "no rating, only higher or lower",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.betterOptions.up",
     "text": "a higher value",
     "kind": "text"
@@ -13711,7 +13976,17 @@
   },
   {
     "key": "features/kiosk/i18n:kiosk.noApps",
-    "text": "No apps are released for this device.",
+    "text": "No app is assigned to this device, and no app is released for you.",
+    "kind": "text"
+  },
+  {
+    "key": "features/kiosk/i18n:kiosk.noAppsForYou.one",
+    "text": "{count} app is assigned to this device, but it is not released for you. Ask the people responsible for the app to share it with you.",
+    "kind": "text"
+  },
+  {
+    "key": "features/kiosk/i18n:kiosk.noAppsForYou.other",
+    "text": "{count} apps are assigned to this device, but none of them is released for you. Ask the people responsible for the apps to share them with you.",
     "kind": "text"
   },
   {
@@ -17621,7 +17896,7 @@
   },
   {
     "key": "i18n/user:user.desk.noTriggers",
-    "text": "No particular risk features.",
+    "text": "Nothing that raises the tier.",
     "kind": "text"
   },
   {
@@ -17641,7 +17916,7 @@
   },
   {
     "key": "i18n/user:user.desk.riskTitle",
-    "text": "Risk assessment",
+    "text": "Why this tier",
     "kind": "title"
   },
   {
@@ -25346,6 +25621,11 @@
   },
   {
     "key": "i18n:base.review.approveIntro",
+    "text": "By approving you confirm that purpose, data access and code changes are appropriate.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.approveIntroLive",
     "text": "By approving you confirm that purpose, data access and presentation are appropriate.",
     "kind": "text"
   },
@@ -25435,8 +25715,8 @@
     "kind": "text"
   },
   {
-    "key": "i18n:base.review.claimAs",
-    "text": "Claim as {role}",
+    "key": "i18n:base.review.claimRole",
+    "text": "as {role}",
     "kind": "text"
   },
   {
@@ -25480,6 +25760,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.codeShow",
+    "text": "Show the code",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.comment",
     "text": "Comment",
     "kind": "text"
@@ -25512,6 +25797,31 @@
   {
     "key": "i18n:base.review.decisionLineBy",
     "text": "{role}: {outcome} by {who} on {date}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelLine",
+    "text": "{alias}: {where}, at most {class}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelUnknown",
+    "text": "{alias}: not in the model catalog",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelWhere",
+    "text": "{location} at {host}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelWithData",
+    "text": "receives company data",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.modelWithoutData",
+    "text": "without company data",
     "kind": "text"
   },
   {
@@ -25557,6 +25867,11 @@
   {
     "key": "i18n:base.review.previewPending",
     "text": "A preview is available only after approval. See the code under “Code changes”.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.reachPrivate",
+    "text": "Only the person who built the app",
     "kind": "text"
   },
   {
@@ -25620,6 +25935,51 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.sheet.group",
+    "text": "Group {group}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.noTables",
+    "text": "The app keeps no tables of its own.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.personal",
+    "text": "Personal columns",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.retention",
+    "text": "Entries are kept for",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.rights",
+    "text": "Who may do what",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.table",
+    "text": "Table “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.tableFacts.one",
+    "text": "{class}, {count} column",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.tableFacts.other",
+    "text": "{class}, {count} columns",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.sheet.title",
+    "text": "Data sheet",
+    "kind": "title"
+  },
+  {
     "key": "i18n:base.review.summary.audience",
     "text": "Audience",
     "kind": "text"
@@ -25632,6 +25992,11 @@
   {
     "key": "i18n:base.review.summary.data",
     "text": "Data class",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.summary.models",
+    "text": "Models",
     "kind": "text"
   },
   {
@@ -26307,6 +26672,21 @@
   {
     "key": "i18n:base.search.label",
     "text": "Search term",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.search.lockedNeeds",
+    "text": "only with one of these roles: {roles}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.search.lockedSummary.one",
+    "text": "{count} more matching page is not open to your role",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.search.lockedSummary.other",
+    "text": "{count} more matching pages are not open to your role",
     "kind": "text"
   },
   {

@@ -496,6 +496,34 @@ describe("simple workspace", () => {
     });
   });
 
+  it("offers higher, lower or no rating for a key figure and starts costs without a rating", async () => {
+    const costs: Screens = {
+      ...SCREENS,
+      tables: [{ name: "entries", label: "Entries", class: "internal", columns: [{ name: "title", label: "Title", type: "text", required: true }, { name: "material_kosten", label: "Materialkosten", type: "decimal" }] }],
+      screens: [{ id: "main", title: "Overview", blocks: [{ id: "k1", type: "kpi", source: "entries", label: "Materialkosten", aggregate: "sum", field: "material_kosten", target: 1000 }] }],
+    };
+    const { container } = renderApp("/build/app-1", { routes: workspaceRoutes(BLOCK_DRAFT, costs) });
+    await screen.findByRole("heading", { level: 2, name: "Preview: Overview" }, { timeout: 5000 });
+    const canvas = present(container.querySelector<HTMLElement>(".simple-canvas__app"));
+    await userEvent.click(present(canvas.querySelector<HTMLElement>('[data-block-id="k1"]')));
+    const better = await screen.findByRole("combobox", { name: "Better is" });
+    expect(better).toHaveValue("neutral");
+    expect(within(better).getAllByRole("option").map((o) => o.textContent)).toEqual(["a higher value", "a lower value", "no rating, only higher or lower"]);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("takes the label of the column into account like the app does", async () => {
+    const costs: Screens = {
+      ...SCREENS,
+      tables: [{ name: "entries", label: "Entries", class: "internal", columns: [{ name: "title", label: "Title", type: "text", required: true }, { name: "betrag", label: "Reisekosten", type: "decimal" }] }],
+      screens: [{ id: "main", title: "Overview", blocks: [{ id: "k1", type: "kpi", source: "entries", label: "Sum", aggregate: "sum", field: "betrag", target: 1000 }] }],
+    };
+    const { container } = renderApp("/build/app-1", { routes: workspaceRoutes(BLOCK_DRAFT, costs) });
+    await screen.findByRole("heading", { level: 2, name: "Preview: Overview" }, { timeout: 5000 });
+    await userEvent.click(present(present(container.querySelector<HTMLElement>(".simple-canvas__app")).querySelector<HTMLElement>('[data-block-id="k1"]')));
+    expect(await screen.findByRole("combobox", { name: "Better is" })).toHaveValue("neutral");
+  });
+
   it("refuses the reserved column name id with a plain message", async () => {
     const { calls } = renderApp("/build/app-1", { routes: workspaceRoutes() });
     await userEvent.click(await screen.findByRole("tab", { name: "Data" }));

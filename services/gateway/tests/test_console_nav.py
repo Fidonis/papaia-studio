@@ -47,11 +47,19 @@ ADMINISTRATION = [
     "Not-Aus",
     "Anbindungen freischalten",
     "Werkzeugänderungen",
-    "Datenwege",
     "Freigaben",
     "Richtlinien",
     "Freigabestufen",
+    "Rollen-Zuordnung",
     "Einrichtung",
+    "Einstellungen",
+]
+OPERATIONS = [
+    "Verwaltungsübersicht",
+    "App-Inventar",
+    "Datenwege",
+    "Zugriffssimulator",
+    "Kiosk-Geräte",
 ]
 #: S-24 Nr. 3 per role: group -> entries, in order.
 EXPECTED: dict[str, list[tuple[str, list[str]]]] = {
@@ -61,6 +69,7 @@ EXPECTED: dict[str, list[tuple[str, list[str]]]] = {
         ("Apps", MAIN),
         ("Prüfen", ["Datenschutz"]),
         ("Verwaltung", [*ADMINISTRATION, "Rollen vergeben", "Audit-Log"]),
+        ("Betrieb", OPERATIONS),
     ],
 }
 PERSONAS = {"user": USER, "reviewer": REVIEWER, "admin": ADMIN}
@@ -142,7 +151,8 @@ def _rows(html: str) -> dict[str, str]:
 
 
 def _own_paths() -> list[str]:
-    return [p.path for p in PAGES if p.path is not None]
+    """Own addresses of the entries; an entry that prefers the manager's page is left out."""
+    return [p.path for p in PAGES if p.path is not None and p.target is None]
 
 
 # --- navigation per role ----------------------------------------------------------------------
@@ -309,10 +319,16 @@ async def test_an_auditor_sees_only_the_audit_log_row(platform: Harness) -> None
         "Not-Aus",
         "Anbindungen freischalten",
         "Werkzeugänderungen",
-        "Datenwege",
         "Freigaben",
         "Richtlinien",
+        "Rollen-Zuordnung",
         "Audit-Log",
+    ]
+    assert groups["Betrieb"] == [
+        "Verwaltungsübersicht",
+        "App-Inventar",
+        "Datenwege",
+        "Zugriffssimulator",
     ]
 
 
@@ -334,7 +350,9 @@ async def test_without_manager_surface_the_manager_rows_are_missing(
     try:
         await h.login(_identity(ADMIN))
         html = (await h.client.get("/catalog", headers=HTML)).text
-        assert _groups(html)[2] == ("Verwaltung", ADMINISTRATION), why
+        # Studio's own audit page stands in for the manager's.
+        assert _groups(html)[2] == ("Verwaltung", [*ADMINISTRATION, "Audit-Log"]), why
+        assert _rows(html)["Audit-Log"] == "/compliance/audit", why
         assert "manager.example.test" not in html.split('data-pk-zone="nav"', 1)[1], why
     finally:
         await h.client.aclose()
@@ -439,3 +457,45 @@ async def test_every_row_starts_with_its_symbol(platform: Harness) -> None:
     rows = re.findall(r"<a href=[^>]*>.*?</a>", nav.group(0), re.S)
     assert len(rows) == len(PAGES) + 1
     assert all("data-pk-nav-symbol" in row for row in rows)
+
+
+# --- usability review: every administration page has its row -----------------------------------
+
+
+def _labels(nav: dict[str, Any]) -> dict[str, list[str]]:
+    return {g["label"]: [i["label"] for i in g["items"]] for g in nav["groups"]}
+
+
+def test_without_own_audit_page_and_manager_the_audit_row_is_missing() -> None:
+    # In the papaia stack Studio's audit page answers 404; only the manager's counts.
+    nav = navigation(
+        path="/catalog",
+        roles={"platform_admin"},
+        level=1,
+        lang="de",
+        catalog=None,
+        audit_page=False,
+    )
+    assert "Audit-Log" not in _labels(nav)["Verwaltung"]
+
+
+def test_the_helpdesk_finds_inventory_and_simulator_but_no_settings() -> None:
+    nav = navigation(path="/catalog", roles={"helpdesk"}, level=0, lang="de", catalog=None)
+    labels = _labels(nav)
+    assert labels["Betrieb"] == ["App-Inventar", "Zugriffssimulator"]
+    assert labels["Verwaltung"] == ["Not-Aus"]
+
+
+def test_operations_rows_speak_english_too() -> None:
+    nav = navigation(
+        path="/inventory/a-1", roles={"platform_admin"}, level=1, lang="en", catalog=None
+    )
+    assert _labels(nav)["Operations"] == [
+        "Administration overview",
+        "App inventory",
+        "Data paths",
+        "Access simulator",
+        "Kiosk devices",
+    ]
+    # The detail page of an app belongs to the inventory row.
+    assert nav["current"] == "/inventory"

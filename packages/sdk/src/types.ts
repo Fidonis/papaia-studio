@@ -428,6 +428,8 @@ export interface CsvLayout {
   /** Names in the header row, one per column, in the order of `columns`. */
   readonly headers?: readonly string[];
   readonly types?: Readonly<Record<string, CsvColumnType>>;
+  /** What a person reads instead of a stored value, by column: `{ state: { ok: "Fine" } }`. Escaped like every text. */
+  readonly labels?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 interface ExportBase extends ExportDelivery {

@@ -108,7 +108,7 @@ export interface KpiBlock extends BlockBase {
   readonly format?: "number" | "currency" | "percent" | undefined;
   readonly unit?: string | undefined;
   readonly target?: number | undefined;
-  readonly better?: "up" | "down" | undefined;
+  readonly better?: "up" | "down" | "neutral" | undefined;
   readonly compare?: PeriodField | undefined;
   readonly spark?: PeriodField | undefined;
 }

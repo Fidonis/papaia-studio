@@ -175,7 +175,7 @@ function AuditTrail(): ReactNode {
     getNextPageParam: (last) => (order === "desc" ? last.next_before_seq : last.next_after_seq) ?? undefined,
   });
   const events = query.data?.pages.flatMap((p) => p.items) ?? [];
-  const linkApps = can("appsReadAll");
+  const linkApps = can("appRecordRead");
 
   const setParam = (key: string, value: string): void => {
     setParams(

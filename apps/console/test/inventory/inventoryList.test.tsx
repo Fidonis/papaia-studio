@@ -60,3 +60,14 @@ describe("inventory page", () => {
     expect(within(table).queryByRole("link", { name: "Purchase requests" })).not.toBeInTheDocument();
   });
 });
+
+describe("inventory page for the platform administration (usability review)", () => {
+  it("links every app to its record", async () => {
+    renderApp("/inventory", {
+      routes: { "GET /api/v1/inventory": ROWS },
+      session: sessionWith([PLATFORM_ROLES.platformAdmin], 1),
+    });
+    const links = await screen.findAllByRole("link", { name: "Purchase requests" });
+    expect(links.length).toBeGreaterThan(0);
+  });
+});

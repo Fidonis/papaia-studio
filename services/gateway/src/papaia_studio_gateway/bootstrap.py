@@ -552,6 +552,7 @@ def console_frame(settings: Settings) -> ConsoleFrame:
         installation=settings.installation_name or DEFAULT_INSTALLATION,
         catalog=ServicesReader(settings.platform_catalog) if settings.platform_catalog else None,
         routes=routes,
+        audit_page=settings.mode != "suite",
     )
 
 

@@ -42,7 +42,7 @@ describe("review detail route", () => {
     });
     expect(await screen.findByRole("heading", { level: 1, name: "Decision on Purchase requests" })).toBeInTheDocument();
     expect(screen.getByText(/Information security: approved/u)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Claim as Data owner" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Claim review ?\(as Data owner\)$/u }));
     await waitFor(() => {
       expect(calls.find((c) => c.url.endsWith("rv-1:claim") && c.method === "POST")?.body).toEqual({ role: "data_owner" });
     });

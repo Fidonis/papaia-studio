@@ -221,6 +221,8 @@ async def test_kiosk_login_is_interactive_and_bounded(
         "device_name": "Halle 2 Terminal",
         "idle_seconds": 60,
         "max_session_minutes": 30,
+        # The count of the device's apps, never their ids.
+        "assigned_apps": 1,
     }
     (session,) = harness.sessions._rows.values()
     assert session.is_kiosk and session.idp_sid == "kiosk-sid"

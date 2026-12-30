@@ -17,7 +17,7 @@ import type {
   Severity,
   SlaState,
 } from "../api/types";
-import { asRiskTier } from "../api/types";
+import { asRiskTier, DATA_CLASSES } from "../api/types";
 import { grantSignature, rightsWords } from "../features/builder/shareText";
 import { describeScope } from "../features/runner/dataAccess";
 import { type MessageKey, type Params, type Translator, useI18n } from "../i18n";
@@ -262,7 +262,19 @@ function changeValue(change: CapabilityChange, value: string | null, tr: Transla
     const grant = grantSignature(value);
     if (grant !== undefined) return rightsWords(tr, grant.ops, grant.rows, grant.assign);
   }
+  // A data class reads in words ("Intern"), not as its code (usability review).
+  if ((DATA_CLASSES as readonly string[]).includes(value)) return tr.label("dataClass", value);
   return value;
+}
+
+/**
+ * The changes with one row per model: `llm:<model>` and `llm:<model>:data`
+ * with the same operation are one model, shown as the row that says data goes
+ * to it (usability review: two rows for one model read as two models).
+ */
+export function oneRowPerModel(changes: readonly CapabilityChange[]): CapabilityChange[] {
+  const withData = new Set(changes.filter((c) => c.kind === "permission" && /^llm:[^:]+:data$/u.test(c.subject)).map((c) => `${c.op} ${c.subject.slice(0, -":data".length)}`));
+  return changes.filter((c) => !(c.kind === "permission" && /^llm:[^:]+$/u.test(c.subject) && withData.has(`${c.op} ${c.subject}`)));
 }
 
 function pretty(value: string | null): string {
@@ -313,7 +325,7 @@ export function CapabilityDiffList({ changes, label: listLabel }: { readonly cha
   }
   return (
     <ul className="change-list" aria-label={listLabel}>
-      {changes.map((c, index) => (
+      {oneRowPerModel(changes).map((c, index) => (
         <li key={`${c.kind}-${c.op}-${c.subject}-${String(index)}`}>
           <Badge tone={c.op === "added" ? "warning" : c.op === "removed" ? "neutral" : "info"}>{t(`diff.op.${c.op}`)}</Badge>
           <span>

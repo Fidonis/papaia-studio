@@ -544,7 +544,7 @@ export const simpleDe = {
     target: "Zielwert",
     targetHint: "Leer lassen, wenn es kein Ziel gibt.",
     better: "Besser ist",
-    betterOptions: { up: "ein höherer Wert", down: "ein niedrigerer Wert" },
+    betterOptions: { up: "ein höherer Wert", down: "ein niedrigerer Wert", neutral: "keine Wertung, nur höher oder niedriger" },
     compare: "Vergleich",
     compareHint: "Verglichen wird bis zum gleichen Zeitpunkt, zum Beispiel der 1. bis 12. mit dem 1. bis 12. des Vormonats. Für einen Vergleich nach Tagen braucht das Feld auch eine Uhrzeit. Die große Zahl zählt weiter alle Zeiträume. Ein Filter auf dieses Datum ändert den Vergleich nicht.",
     compareNone: "Kein Vergleich",

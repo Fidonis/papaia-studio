@@ -6,7 +6,11 @@ export const kioskDe = {
   signIn: "Anmelden",
   signedInAs: "Angemeldet als {name}",
   switchPerson: "Person wechseln",
-  noApps: "Für dieses Gerät sind keine Apps freigegeben.",
+  noApps: "Diesem Gerät ist keine App zugewiesen, und für Sie ist keine App freigegeben.",
+  noAppsForYou: {
+    one: "Diesem Gerät ist {count} App zugewiesen, aber sie ist nicht für Sie freigegeben. Bitten Sie die Verantwortlichen der App, sie für Sie zu teilen.",
+    other: "Diesem Gerät sind {count} Apps zugewiesen, aber keine davon ist für Sie freigegeben. Bitten Sie die Verantwortlichen der Apps, sie für Sie zu teilen.",
+  },
   notKiosk: "Kiosk",
   notKioskText: "Dieser Browser ist kein eingerichtetes Kiosk-Gerät. Sie sehen Ihre normalen Apps.",
   idleTitle: "Sitzung endet gleich",

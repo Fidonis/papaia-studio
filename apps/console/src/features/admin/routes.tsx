@@ -26,5 +26,6 @@ export const routes: RouteObject[] = [
   { path: "admin/clearances", lazy: async () => ({ Component: (await import("./clearances/ClearancesPage")).ClearancesPage }), handle: page("adminArea.clearances.title", { crumbs: [ADMIN] }) },
   { path: "admin/policies", lazy: async () => ({ Component: (await import("./policies/PoliciesPage")).PoliciesPage }), handle: page("adminArea.policies.title", { crumbs: [ADMIN] }) },
   { path: "admin/kiosk-devices", lazy: async () => ({ Component: (await import("./kiosk/KioskDevicesPage")).KioskDevicesPage }), handle: page("adminArea.kiosk.title", { crumbs: [ADMIN] }) },
+  { path: "admin/role-mapping", lazy: async () => ({ Component: (await import("./roles/RoleMappingPage")).RoleMappingPage }), handle: page("adminArea.roleMapping.title", { crumbs: [ADMIN] }) },
   { path: "admin/settings", lazy: async () => ({ Component: (await import("./settings/SettingsPage")).SettingsPage }), handle: page("adminArea.settings.title", { crumbs: [ADMIN] }) },
 ];

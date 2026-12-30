@@ -5054,6 +5054,8 @@ export interface components {
             readonly required_groups: {
                 readonly [key: string]: readonly string[];
             };
+            /** Scopes */
+            readonly scopes?: readonly string[];
             /** Slug */
             readonly slug: string;
             /** Team */
@@ -5869,6 +5871,10 @@ export interface components {
             readonly collection: string;
             /** Decided At */
             readonly decided_at: string | null;
+            /** Decided By Name */
+            readonly decided_by_name?: string | null;
+            /** Decision Reason */
+            readonly decision_reason?: string | null;
             /** Diff */
             readonly diff: string;
             /**
@@ -5885,6 +5891,8 @@ export interface components {
              * Format: date-time
              */
             readonly proposed_at: string;
+            /** Proposed By Name */
+            readonly proposed_by_name?: string | null;
             /**
              * Removal
              * @default false
@@ -9950,6 +9958,16 @@ export interface components {
             readonly release_number: number;
         };
         /**
+         * ReviewDataSheetOut
+         * @description The data sheet of a reviewed release: its tables and how long rows are kept.
+         */
+        readonly ReviewDataSheetOut: {
+            /** Retention Days */
+            readonly retention_days: number | null;
+            /** Tables */
+            readonly tables: readonly components["schemas"]["ReviewTableOut"][];
+        };
+        /**
          * ReviewDecisionOut
          * @description One approver decision on a review.
          *
@@ -10007,8 +10025,11 @@ export interface components {
             readonly counts: {
                 readonly [key: string]: number;
             };
+            readonly data_sheet?: components["schemas"]["ReviewDataSheetOut"] | null;
             /** Findings */
             readonly findings: readonly components["schemas"]["CheckFindingOut"][];
+            /** Models */
+            readonly models?: readonly components["schemas"]["ReviewModelOut"][];
             /** Previous Release Id */
             readonly previous_release_id: string | null;
             /**
@@ -10027,6 +10048,50 @@ export interface components {
             };
             /** Tier */
             readonly tier: string;
+        };
+        /**
+         * ReviewGrantOut
+         * @description Who may do what with the rows of one app table.
+         */
+        readonly ReviewGrantOut: {
+            /**
+             * Assign
+             * @default false
+             */
+            readonly assign?: boolean;
+            /** Group */
+            readonly group?: string | null;
+            /** Label */
+            readonly label?: string | null;
+            /** Operations */
+            readonly operations: readonly string[];
+            /** Rows */
+            readonly rows: string;
+            /**
+             * Who
+             * @enum {string}
+             */
+            readonly who: "owner" | "group" | "audience";
+        };
+        /**
+         * ReviewModelOut
+         * @description A model a reviewed release uses, with where it runs (usability review).
+         *
+         *     ``locations`` and ``hosts`` follow the backends in preference order: the
+         *     first one serves, the others stand in. ``None``/empty when the alias is
+         *     not in the catalog.
+         */
+        readonly ReviewModelOut: {
+            /** Alias */
+            readonly alias: string;
+            /** Hosts */
+            readonly hosts?: readonly string[];
+            /** Locations */
+            readonly locations?: readonly ("local" | "eu" | "third_country")[];
+            /** Max Class */
+            readonly max_class?: string | null;
+            /** With Data */
+            readonly with_data: boolean;
         };
         /**
          * ReviewOut
@@ -10129,6 +10194,25 @@ export interface components {
         readonly ReviewRoleIn: {
             /** Role */
             readonly role: string;
+        };
+        /**
+         * ReviewTableOut
+         * @description One app table of a reviewed release in words: class, personal columns, rights.
+         */
+        readonly ReviewTableOut: {
+            /** Columns */
+            readonly columns: number;
+            /**
+             * Data Class
+             * @enum {string}
+             */
+            readonly data_class: "public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret";
+            /** Grants */
+            readonly grants: readonly components["schemas"]["ReviewGrantOut"][];
+            /** Name */
+            readonly name: string;
+            /** Personal Columns */
+            readonly personal_columns: readonly string[];
         };
         /**
          * ReviewTierOut
