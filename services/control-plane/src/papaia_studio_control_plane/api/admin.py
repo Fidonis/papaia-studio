@@ -280,7 +280,8 @@ async def rbac_overview(ctx: ContextDep, session: SessionDep, actor: ActorDep) -
         manifest = manifest_from_mapping(release.manifest)
         required: dict[str, list[str]] = {}
         sources = []
-        for scope in sorted(scopes_from_manifest(manifest)):
+        declared = sorted(scopes_from_manifest(manifest))
+        for scope in declared:
             if scope.kind is ScopeKind.TOOL:
                 entry = catalog.tool(scope)
                 groups = sorted(entry.required_groups) if entry is not None else ["<unknown>"]
@@ -306,6 +307,7 @@ async def rbac_overview(ctx: ContextDep, session: SessionDep, actor: ActorDep) -
                 required_groups=required,
                 label_ceiling=max(sources).value if sources else "public",
                 author_level=_author_level(release.author_snapshot),
+                scopes=[format_scope(scope) for scope in declared],
             )
         )
     return RbacOverviewOut(

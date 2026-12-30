@@ -254,7 +254,23 @@ async def test_data_flows_simulator_and_rbac(flow: Any) -> None:  # noqa: PLR091
     assert rbac.status_code == 200, rbac.text
     apps = {a["slug"]: a for a in rbac.json()["apps"]}
     assert apps["kpi-board"]["required_groups"] == {"view:open-orders": []}
+    # Every declared scope, not only those with a group requirement (usability review).
+    assert "view:open-orders" in apps["kpi-board"]["scopes"]
+    assert len(apps["kpi-board"]["scopes"]) > len(apps["kpi-board"]["required_groups"])
     assert apps["kpi-board"]["author_level"] == "Q3"
+
+    # An inventory row leads to the app for the platform administration:
+    # metadata, releases and owners, never drafts or history (usability review).
+    for path in ("", "/releases", "/owners"):
+        seen = await flow.api.request(
+            "GET", f"/api/v1/apps/{app_id}{path}", ADMIN, claims=ADMIN_CLAIMS
+        )
+        assert seen.status_code == 200, (path, seen.text)
+    for path in ("/drafts", "/commits"):
+        hidden = await flow.api.request(
+            "GET", f"/api/v1/apps/{app_id}{path}", ADMIN, claims=ADMIN_CLAIMS
+        )
+        assert hidden.status_code == 404, (path, hidden.text)
     roles = {r["role"]: r for r in rbac.json()["roles"]}
     assert roles["platform_admin"]["holders"] >= 1
 
@@ -630,13 +646,37 @@ async def test_config_apply_typed_and_documents(flow: Any) -> None:  # noqa: PLR
         json={"reason": "not needed"},
     )
     assert rejected.json()["status"] == "rejected"
+    # The requester sees who rejected her proposal and why; the list names the proposer.
+    decided = await flow.api.request(
+        "GET",
+        "/api/v1/config-changes",
+        ADMIN,
+        claims=ADMIN_CLAIMS,
+        params={"pending": "false", "collection": "builder-clients"},
+    )
+    row = decided.json()["items"][0]
+    assert row["status"] == "rejected" and row["is_own"] is True
+    assert row["decision_reason"] == "not needed"
+    assert row["decided_by_name"] and row["proposed_by_name"]
+    assert row["decided_by_name"] != row["proposed_by_name"]
     client = await put("builder-clients", "ide-plugin", {"name": "IDE plugin"})
     await flow.api.request(
         "POST",
         f"/api/v1/config-changes/{client.json()['change_id']}:approve",
         ADMIN2,
         claims=ADMIN2_CLAIMS,
+        json={"reason": "needed after all"},
     )
+    # The reason of an approval lands in the trail as that of a rejection does.
+    trail = await flow.api.request(
+        "GET", "/api/v1/trail", ADMIN, claims=ADMIN_CLAIMS, params={"limit": 200}
+    )
+    approved = [
+        e["body"]
+        for e in trail.json()["items"]
+        if e["event_type"] == "config.approved" and e["body"]["subject"].get("name") == "ide-plugin"
+    ]
+    assert approved and approved[-1]["data"]["reason"] == "needed after all"
     target = await put(
         "egress-targets",
         "hook",

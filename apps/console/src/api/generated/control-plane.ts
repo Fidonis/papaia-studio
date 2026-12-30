@@ -5002,6 +5002,8 @@ export interface components {
             readonly required_groups: {
                 readonly [key: string]: readonly string[];
             };
+            /** Scopes */
+            readonly scopes?: readonly string[];
             /** Slug */
             readonly slug: string;
             /** Team */
@@ -5817,6 +5819,10 @@ export interface components {
             readonly collection: string;
             /** Decided At */
             readonly decided_at: string | null;
+            /** Decided By Name */
+            readonly decided_by_name?: string | null;
+            /** Decision Reason */
+            readonly decision_reason?: string | null;
             /** Diff */
             readonly diff: string;
             /**
@@ -5833,6 +5839,8 @@ export interface components {
              * Format: date-time
              */
             readonly proposed_at: string;
+            /** Proposed By Name */
+            readonly proposed_by_name?: string | null;
             /**
              * Removal
              * @default false

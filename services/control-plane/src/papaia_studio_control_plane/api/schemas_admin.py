@@ -214,6 +214,9 @@ class AppAccessOut(Output):
     required_groups: dict[str, list[str]]
     label_ceiling: DataClassName
     author_level: str | None
+    #: Every scope the current release declares (models, storage and exports
+    #: included); ``required_groups`` names only those with a group requirement.
+    scopes: list[str] = Field(default_factory=list)
 
 
 class RbacOverviewOut(Output):
@@ -490,6 +493,12 @@ class ConfigChangeOut(Output):
     #: Approvals a change still waits for when it needs more than one (ADR-0070):
     #: ``admin`` (a catalog approver) and/or ``data_owner``.
     waiting_for: list[Literal["admin", "data_owner"]] = Field(default_factory=list)
+    #: Display names of who proposed and who decided, and the reason given: the
+    #: four-eyes list names the requester, and a requester sees why and by whom
+    #: her proposal was rejected. Only readers of the change list see them.
+    proposed_by_name: str | None = None
+    decided_by_name: str | None = None
+    decision_reason: str | None = None
 
 
 class ConfigDecisionIn(Input):

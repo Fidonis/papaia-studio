@@ -277,6 +277,13 @@
             "title": "Required Groups",
             "type": "object"
           },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -2459,6 +2466,28 @@
             ],
             "title": "Decided At"
           },
+          "decided_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Name"
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
+          },
           "diff": {
             "title": "Diff",
             "type": "string"
@@ -2480,6 +2509,17 @@
             "format": "date-time",
             "title": "Proposed At",
             "type": "string"
+          },
+          "proposed_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed By Name"
           },
           "removal": {
             "default": false,
