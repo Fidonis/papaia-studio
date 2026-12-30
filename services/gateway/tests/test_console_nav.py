@@ -487,7 +487,9 @@ def test_the_helpdesk_finds_inventory_and_simulator_but_no_settings() -> None:
 
 
 def test_operations_rows_speak_english_too() -> None:
-    nav = navigation(path="/inventory/a-1", roles={"platform_admin"}, level=1, lang="en", catalog=None)
+    nav = navigation(
+        path="/inventory/a-1", roles={"platform_admin"}, level=1, lang="en", catalog=None
+    )
     assert _labels(nav)["Operations"] == [
         "Administration overview",
         "App inventory",

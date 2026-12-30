@@ -246,7 +246,9 @@ PAGES: Final[tuple[NavPage, ...]] = (
         PageRule(_ADMIN_READERS),
         path="/admin/role-mapping",
     ),
-    NavPage("studio.nav.setup", GROUPS[2], "list", PageRule(_PLATFORM_WRITERS), path="/admin/setup"),
+    NavPage(
+        "studio.nav.setup", GROUPS[2], "list", PageRule(_PLATFORM_WRITERS), path="/admin/setup"
+    ),
     NavPage(
         "studio.nav.settings",
         GROUPS[2],

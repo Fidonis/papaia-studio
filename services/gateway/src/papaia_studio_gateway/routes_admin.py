@@ -145,7 +145,7 @@ def role_mapping_document(claims: ClaimMapping) -> dict[str, Any]:
     }
 
 
-def register_admin_routes(app: FastAPI, gateway: Gateway) -> None:
+def register_admin_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0915 - one route each
     """Add the information-flow administration routes."""
 
     async def authorized(

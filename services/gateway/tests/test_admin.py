@@ -230,7 +230,9 @@ async def test_the_role_mapping_shows_how_the_token_is_read(harness: Harness) ->
     assert response.headers["cache-control"] == "no-store"
 
 
-async def test_the_role_mapping_of_the_papaia_stack_names_its_level_groups(harness: Harness) -> None:
+async def test_the_role_mapping_of_the_papaia_stack_names_its_level_groups(
+    harness: Harness,
+) -> None:
     harness.gateway.claims = replace(harness.gateway.claims, suite=True, qualification="ty_qual")
     await harness.login(default_identity(roles=frozenset({"auditor"})))
     body = (await harness.client.get("/gw/v1/admin/role-mapping")).json()

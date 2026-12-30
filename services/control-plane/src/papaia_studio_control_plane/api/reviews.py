@@ -49,8 +49,8 @@ from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.qualifications import status_for
 from papaia_studio_core.diff import memory_models
 from papaia_studio_core.manifest import manifest_from_mapping
-from papaia_studio_core.scopes import ScopeKind, scopes_from_manifest
 from papaia_studio_core.qualification import QualificationLevel
+from papaia_studio_core.scopes import ScopeKind, scopes_from_manifest
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
 
