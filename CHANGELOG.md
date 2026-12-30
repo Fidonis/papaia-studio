@@ -19,6 +19,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Clearances page:** Administration -> Clearances lists up to which data class members of a group see data,
+  proposes new and changed clearances and lets a second administrator approve or reject them. A clearance can now be
+  removed (`DELETE /api/v1/config/clearances/{name}`); the removal waits for an approval like every power-granting
+  change, and `GET /api/v1/config-changes` takes `collection` to list the changes of one collection.
 - **Acceptance routes checked in order** (ADR-0112): a document block can name the first of several routes (for
   example own recycling, backfilling, own landfill, an external landfill with a price) whose limits all hold, with the
   values that rule out the better routes. A missing or unconfirmed value or another unit leaves the result open; a
@@ -46,6 +50,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A terminal shows no console frame:** a kiosk session gets its start page and its apps without the sidebar; every
+  other console page leads to the start page, so the catalog no longer reports that its filters could not be loaded.
+- **Help at the terminal at a terminal:** `app.info` says whether the session may see assigned entries
+  (`assignments`); a terminal does not, and the app leaves out "Questions for me" and "Assign questions" there. Apps
+  built before this release need to be published again.
+- **Domain notice:** two names below a one-label top-level domain such as `.localhost` count as separate sites, so the
+  console and the doctor no longer claim that the apps run under the main domain.
 - **Review page:** the rights of a table read in words ("read, add, change, delete (all entries)") instead of JSON, and long settings such as acceptance routes or the fields of a document reading open on demand.
 - **A refused reading says why:** when the model of a document block may not take the data class of the app (for
   example a dictated note into a personal table), the block says so in one sentence where the fields begin, instead of
