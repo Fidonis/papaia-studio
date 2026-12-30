@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "../src/api/http";
 import type { PublishPreview } from "../src/api/types";
 import { manifestChanges, PublishDialog, validatePublishForm } from "../src/features/builder/PublishDialog";
 import { axe, json, renderWithProviders } from "./utils";
@@ -325,6 +326,19 @@ describe("PublishDialog", () => {
     expect(await screen.findByText("Automatic checks")).toBeInTheDocument();
     // The dialog never commits the manifest itself when the workspace saves it.
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
+  });
+
+  it("says why the audience could not be saved when the platform names a reason", async () => {
+    const OPTIONS = { author: { level: "Q3", state: "valid", attribute_names: [] }, teams: [], views: [], connectors: [], llm_models: [], export_formats: [], egress_targets: [] };
+    const refused = new ApiError(403, { status: 403, code: "attribute_required", message_key: "policy.attribute_required" });
+    const writeManifest = vi.fn(() => Promise.reject(refused));
+    open(PREVIEW, { "GET /api/v1/builder/manifest-options": OPTIONS }, { simple: true, reach: "private", writeManifest, teamLabel: "Purchasing" });
+    const group = await screen.findByRole("group", { name: "Who should use the app?" });
+    await userEvent.click(within(group).getByRole("radio", { name: "My team (Purchasing)" }));
+    await next();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/could not be saved/u);
+    expect(alert).toHaveTextContent(/needs an additional authorisation/u);
   });
 
   describe("rights to the entries (ADR-0093)", () => {

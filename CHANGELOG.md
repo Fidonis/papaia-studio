@@ -46,6 +46,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Submitting an app** says why the audience could not be saved when the platform names a reason, for
+  example a missing authorisation, instead of only asking to try again.
 - **A confirmed step whose hand-over did not start** no longer says "handed over": the message names the
   confirmed step and why nothing went on (ADR-0113).
 - **Speaking at a shared terminal:** a recording counts as activity, so nobody is signed out while

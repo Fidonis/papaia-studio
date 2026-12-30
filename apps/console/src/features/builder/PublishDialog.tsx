@@ -41,7 +41,7 @@ import { publishOutcomeOf, type PublishPreview, type PublishRequestResult } from
 import { ApprovalSentence } from "../../components/Approval";
 import { Button, LinkButton } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
-import { Alert, ErrorState, LoadingBlock } from "../../components/Feedback";
+import { Alert, ErrorState, errorMessage, LoadingBlock } from "../../components/Feedback";
 import { Checkbox, TextArea, TextField } from "../../components/Form";
 import { Ampel, DataSheetView } from "../../components/Governance";
 import { Stepper } from "../../components/Stepper";
@@ -315,7 +315,8 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   const [reach, setReachChoice] = useState<Reach>(initialReach);
   const [savedReach, setSavedReach] = useState<Reach>(initialReach);
   const [audienceBusy, setAudienceBusy] = useState(false);
-  const [audienceError, setAudienceError] = useState(false);
+  // `cause` is what the platform answered, when it answered (the reason, for example a missing authorisation).
+  const [audienceError, setAudienceError] = useState<{ readonly cause?: unknown } | undefined>(undefined);
   // Answers per reach and table: another audience is another question.
   const [rights, setRights] = useState<Readonly<Record<string, RightsChoice>>>({});
   const [consents, setConsents] = useState<Readonly<Record<string, boolean>>>({});
@@ -380,7 +381,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
       return;
     }
     setAudienceBusy(true);
-    setAudienceError(false);
+    setAudienceError(undefined);
     try {
       const head = await writeManifest(t("share.audience.history", { audience: tr.label("reach", reach) }), (text) => {
         const team = readMetadata(text, "team");
@@ -389,14 +390,14 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
         return setTableRights(reached, Object.fromEntries(questions.map((q) => [q.table.name, q.choice])), people);
       });
       if (head === undefined) {
-        setAudienceError(true);
+        setAudienceError({});
         return;
       }
       setCommit(head);
       setSavedReach(reach);
       next();
-    } catch {
-      setAudienceError(true);
+    } catch (error) {
+      setAudienceError({ cause: error });
     } finally {
       setAudienceBusy(false);
     }
@@ -483,6 +484,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
           {audienceError ? (
             <Alert tone="danger" live="assertive">
               <p>{t("share.audience.error")}</p>
+              {audienceError.cause === undefined ? null : <p>{errorMessage(tr, audienceError.cause)}</p>}
             </Alert>
           ) : null}
         </section>
