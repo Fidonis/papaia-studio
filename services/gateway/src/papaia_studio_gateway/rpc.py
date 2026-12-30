@@ -1265,6 +1265,12 @@ class RpcService:
         return self._flow_steps.enabled
 
     @property
+    def flow_console_url(self) -> str | None:
+        """Flow's console as configured right now, or ``None``."""
+        config = self._flow_steps.config
+        return None if config is None else config.console_url
+
+    @property
     def data(self) -> DataMetrics | None:
         """papaia Data as configured right now (a callable is asked on every use)."""
         return self._data() if callable(self._data) else self._data

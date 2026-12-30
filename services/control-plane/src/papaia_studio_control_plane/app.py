@@ -22,6 +22,7 @@ from papaia_studio_control_plane.api import (
     co_authors,
     config,
     data_handovers,
+    flow_links,
     deputies,
     governance,
     health,
@@ -129,6 +130,8 @@ def _routes() -> tuple[BaseRoute, ...]:
         shares.router,
         build_requests.router,
         integration_requests.router,
+        flow_links.router,
+        flow_links.app_router,
     ):
         api.include_router(router)
     for router in (

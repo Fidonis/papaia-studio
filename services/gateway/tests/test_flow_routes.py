@@ -163,6 +163,9 @@ class Links:
     def delegation_page(self) -> str | None:
         return "https://flow.example.com/delegation" if self.state == "ready" else None
 
+    def flow(self) -> None:
+        return None
+
 
 def _flow(router: respx.MockRouter, answer: Any) -> respx.Route:
     router.post(TOKEN_ENDPOINT).mock(side_effect=IssuerDouble())
@@ -204,6 +207,8 @@ async def test_the_person_sees_their_own_processes_with_fields_and_target(
     assert response.headers["cache-control"] == "no-store"
     body = response.json()
     assert body["state"] == "ready"
+    # Links to a workflow or a run in Flow start at its console, https only.
+    assert body["console"] == "https://flow.corp.example"
     leave, purchase = body["items"]
     assert leave == {
         "workflow": "leave-request",
@@ -248,7 +253,10 @@ async def test_a_missing_flow_is_a_state_without_an_error(
     with respx.mock(assert_all_called=False) as router:
         calls = router.route()
         response = await h.client.get(PROCESSES)
-    assert (response.status_code, response.json()) == (200, {"state": state, "items": []})
+    assert (response.status_code, response.json()) == (
+        200,
+        {"state": state, "items": [], "console": None},
+    )
     assert not calls.called
 
 
@@ -270,7 +278,7 @@ async def test_a_failing_flow_is_unavailable_with_an_empty_list(
     with respx.mock() as router:
         _flow(router, answer)
         response = await console.client.get(PROCESSES)
-    assert (response.status_code, response.json()) == (200, {"state": "unavailable", "items": []})
+    assert (response.status_code, response.json()) == (200, {"state": "unavailable", "items": [], "console": None})
 
 
 async def test_the_list_works_without_the_requests(
