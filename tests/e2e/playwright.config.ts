@@ -41,7 +41,7 @@ const HARNESS_SPECS = /(sandbox|bridge|kill|kiosk-idle|templates|vetted-libs)\.s
  * Apps on phones (ADR-0105) run in the two mobile projects, next to the harness
  * suites; only Chromium tells whether it would install an app (`install.spec.ts`).
  */
-const PHONE_SPECS = /phone\/phone\.spec\.ts$/u;
+const PHONE_SPECS = /phone\/(?:phone|drivers)\.spec\.ts$/u;
 const INSTALL_SPECS = /phone\/install\.spec\.ts$/u;
 
 const harnessProjects: Project[] = [

@@ -1,0 +1,130 @@
+{
+  "description": "A question cannot go into a date column, an unknown column or table, or the time of a step of the assignment.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "help": {
+        "kind": "tool",
+        "connector": "wiki",
+        "tool": "answer_question"
+      }
+    },
+    "tables": [
+      {
+        "name": "questions",
+        "label": "Questions",
+        "class": "internal",
+        "columns": [
+          {
+            "name": "question",
+            "type": "longtext",
+            "required": true
+          },
+          {
+            "name": "answered_at",
+            "type": "datetime"
+          },
+          {
+            "name": "asked_on",
+            "type": "date"
+          }
+        ],
+        "assignment": {
+          "steps": [
+            {
+              "label": "Answer written down",
+              "column": "answered_at"
+            }
+          ]
+        }
+      }
+    ],
+    "screens": [
+      {
+        "id": "ask",
+        "title": "Ask",
+        "blocks": [
+          {
+            "id": "help",
+            "type": "ask",
+            "source": "help",
+            "questionArg": "question",
+            "answerField": "answer",
+            "citationsField": "sources",
+            "unanswered": {
+              "table": "questions",
+              "column": "asked_on"
+            }
+          },
+          {
+            "id": "b",
+            "type": "ask",
+            "source": "help",
+            "questionArg": "question",
+            "answerField": "answer",
+            "citationsField": "sources",
+            "unanswered": {
+              "table": "questions",
+              "column": "nothing"
+            }
+          },
+          {
+            "id": "c",
+            "type": "ask",
+            "source": "help",
+            "questionArg": "question",
+            "answerField": "answer",
+            "citationsField": "sources",
+            "unanswered": {
+              "table": "answers",
+              "column": "question"
+            }
+          },
+          {
+            "id": "d",
+            "type": "ask",
+            "source": "help",
+            "questionArg": "question",
+            "answerField": "answer",
+            "citationsField": "sources",
+            "unanswered": {
+              "table": "questions",
+              "column": "answered_at"
+            }
+          }
+        ]
+      },
+      {
+        "id": "mine",
+        "title": "My questions",
+        "blocks": [
+          {
+            "id": "my-questions",
+            "type": "assignments",
+            "table": "questions",
+            "view": "mine",
+            "labelColumn": "question"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "question_column_type",
+      "path": "/screens/0/blocks/0/unanswered/column"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/1/unanswered/column"
+    },
+    {
+      "code": "unknown_table",
+      "path": "/screens/0/blocks/2/unanswered/table"
+    },
+    {
+      "code": "question_column_type",
+      "path": "/screens/0/blocks/3/unanswered/column"
+    }
+  ]
+}

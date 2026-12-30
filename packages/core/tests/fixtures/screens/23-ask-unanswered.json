@@ -1,0 +1,113 @@
+{
+  "description": "A question box keeps a question the answer did not help with in an app table (ADR-0115): the table is in the store permission, its column is a text column, and the steps of its assignment are filled by the person it is assigned to.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "help": {
+        "kind": "tool",
+        "connector": "wiki",
+        "tool": "answer_question"
+      }
+    },
+    "tables": [
+      {
+        "name": "questions",
+        "label": "Questions",
+        "class": "internal",
+        "columns": [
+          {
+            "name": "question",
+            "type": "longtext",
+            "required": true
+          },
+          {
+            "name": "answered_at",
+            "type": "datetime"
+          }
+        ],
+        "assignment": {
+          "steps": [
+            {
+              "label": "Answer written down",
+              "column": "answered_at"
+            }
+          ]
+        }
+      }
+    ],
+    "screens": [
+      {
+        "id": "ask",
+        "title": "Ask",
+        "blocks": [
+          {
+            "id": "help",
+            "type": "ask",
+            "source": "help",
+            "questionArg": "question",
+            "answerField": "answer",
+            "citationsField": "sources",
+            "unanswered": {
+              "table": "questions",
+              "column": "question"
+            }
+          }
+        ]
+      },
+      {
+        "id": "mine",
+        "title": "My questions",
+        "blocks": [
+          {
+            "id": "my-questions",
+            "type": "assignments",
+            "table": "questions",
+            "view": "mine",
+            "labelColumn": "question"
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "tool",
+        "connector": "wiki",
+        "tools": [
+          "answer_question"
+        ]
+      },
+      {
+        "kind": "store",
+        "tables": [
+          "questions"
+        ]
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "questions",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "question",
+              "type": "text"
+            },
+            {
+              "name": "answered_at",
+              "type": "datetime"
+            }
+          ],
+          "assignment": {
+            "confirm": [
+              "answered_at"
+            ],
+            "screen": "mine"
+          }
+        }
+      ]
+    }
+  }
+}

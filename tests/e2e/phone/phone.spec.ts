@@ -235,6 +235,19 @@ test("the manifest reveals an app only to people who may open it", async ({ page
   expect(await page.content()).not.toContain("Geheimer Plan");
 });
 
+test("the linked manifest is read without the session, as WebKit reads it", async ({ page, request }) => {
+  await open(page, "de");
+  const link = page.locator('link[rel="manifest"]');
+  expect(await link.getAttribute("crossorigin")).toBeNull();
+  const href = await link.evaluate((node) => (node as HTMLLinkElement).href);
+  // `request` carries no cookie of the page.
+  const answer = await request.get(href);
+  expect(answer.status()).toBe(200);
+  expect(answer.headers()["content-type"]).toContain("application/manifest+json");
+  expect(await answer.json()).toMatchObject({ id: `/run/${ORDERS.id}`, name: "Aufträge", start_url: "/a/orders/", display: "standalone" });
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Aufträge");
+});
+
 test.describe("on a computer", () => {
   test.use({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36", viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
 

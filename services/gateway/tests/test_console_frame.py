@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import copy
+import dataclasses
 import hashlib
 import json
 import re
@@ -48,6 +49,7 @@ from papaia_studio_gateway.console_frame import (
     wants_html,
     way_back,
 )
+from papaia_studio_gateway.sessions import KioskInfo
 from papaia_studio_gateway.web import CSRF_COOKIE
 
 KIT = Path(papaia_kit.__file__).parent / "_data" / "contract"
@@ -465,6 +467,23 @@ async def test_a_terminal_starts_without_a_session(console: Harness, path: str) 
     nonce = re.search(r"'nonce-([^']+)'", policy)
     assert nonce is not None
     assert f'<meta name="papaia-csp-nonce" content="{nonce[1]}">' in response.text
+
+
+@pytest.mark.parametrize("path", ["/kiosk", "/a/shift-checklist/"])
+async def test_a_person_at_a_terminal_may_record_in_the_shell(console: Harness, path: str) -> None:
+    """Voice at a shared terminal (ADR-0115): signed in, the shell's recording dialog may
+    use the microphone; signed out, the start page gets none."""
+    signed_out = await console.client.get("/kiosk", headers=HTML)
+    assert "microphone=()" in signed_out.headers["permissions-policy"]
+    session = await console.login()
+    device = KioskInfo("d-1", "Hall 2", 30, 30, False, frozenset())
+    await console.sessions.create(dataclasses.replace(session, kind="kiosk", kiosk=device))
+    response = await console.client.get(path, headers=HTML)
+    assert response.status_code == 200
+    allowed = response.headers["permissions-policy"]
+    assert "microphone=(self)" in allowed and "camera=(self)" in allowed
+    # The app frame never gets it, a terminal no more than a phone.
+    assert 'allow="microphone' not in response.text
 
 
 @pytest.mark.parametrize("path", ["/kiosk/other", "/kiosk/enrol/x", "/kiosks"])

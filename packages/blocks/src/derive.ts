@@ -176,6 +176,17 @@ export function sourcesOf(block: Block): string[] {
   }
 }
 
+/**
+ * Sources a block reads to look values up (ADR-0114): the lists behind the
+ * fields of a document block and the lookup of a table's import file. They are
+ * read like any other source, so their views and tools are derived as well.
+ */
+export function lookupSourcesOf(block: Block): string[] {
+  if (block.type === "document") return block.fields.flatMap((f) => (f.lookup === undefined ? [] : [f.lookup.source]));
+  if (block.type === "table" && block.file?.lookup !== undefined) return [block.file.lookup.source];
+  return [];
+}
+
 /** Flow targets a block names. */
 export function targetsOf(block: Block): string[] {
   switch (block.type) {
@@ -198,7 +209,7 @@ function photoColumns(block: Block): { readonly table: string; readonly columns:
   return undefined;
 }
 
-/** Table names a block uses directly (forms, checklists, lists of entries, documents, custom blocks). */
+/** Table names a block uses directly (forms, checklists, lists of entries, documents, questions left in a question box, custom blocks). */
 export function tablesOf(block: Block): string[] {
   switch (block.type) {
     case "form":
@@ -209,6 +220,8 @@ export function tablesOf(block: Block): string[] {
       return [block.table, ...(block.checks ?? []).flatMap((c) => c.articles?.table ?? [])];
     case "requests":
       return block.table === undefined ? [] : [block.table];
+    case "ask":
+      return block.unanswered === undefined ? [] : [block.unanswered.table];
     case "custom":
       return [...(block.tables ?? [])];
     default:
@@ -229,7 +242,7 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
   const usedSources = new Set<string>();
   const usedTables = new Set<string>();
   for (const block of blocks) {
-    for (const id of sourcesOf(block)) {
+    for (const id of [...sourcesOf(block), ...lookupSourcesOf(block)]) {
       const source = sources[id];
       if (source === undefined) continue;
       usedSources.add(id);

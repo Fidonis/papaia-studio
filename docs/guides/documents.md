@@ -126,11 +126,57 @@ in the form of a JSON Schema (`response_format`), otherwise models more often an
 - It never says that a consignment is free of dangerous goods. It does not replace the checks and the
   qualified person that the transport rules ask for.
 
+## Acceptance routes and long laboratory reports
+
+An app can name **where a material may go** instead of a single traffic light: the author lists acceptance routes
+in the builder, best first (for example own recycling, backfilling, own landfill, an external landfill with a price),
+each with a highest or lowest value per parameter. The app names the first route whose limits all hold, the values that
+rule out the better routes, and the price. The decision behind it is
+[ADR-0112](../adr/0112-acceptance-routes-checked-in-order.md).
+
+- **A missing or unconfirmed value stops the check.** The result is "not decidable" with the list of missing values,
+  until a person enters or confirms them. A later route is never named while a better one may still fit.
+- **Units are compared, never converted.** Each number gets a field for its unit. Several numbers may share one unit
+  field only if the report prints the same unit for all of them; otherwise a value in g/kg could be compared with a limit
+  in mg/kg.
+- **Values below the detection limit** ("< 0.1") are no value for the app. For a highest value the person may enter the
+  detection limit and confirm it; the real value lies below. A lowest value cannot be decided that way.
+- **Nothing is accepted automatically.** The result is a proposal for a qualified employee, and the screen says so.
+- The template "Check acceptance of mineral waste" comes with **made-up example limits**. They are not legal values. A
+  qualified person replaces them with the values of your own permits before anybody relies on the app.
+- One reading takes up to 56 fields: about 25 parameters with a unit field each, more with shared unit fields. A long
+  report with several pages needs room for the answer: raise `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS` if people see "More text
+  than can be read at once".
+
 ## Dictated or typed text
 
 Apps can also fill in fields from a sentence. That needs no model that reads images. The text goes to a backend
 that is allowed for the highest class of the app's tables. Dictation needs speech recognition
 ([voice.md](voice.md)).
+
+## Values matched against a list
+
+A field can be matched against the rows of a source, for example customers and sites of a data view of the
+business system ([ADR-0114](../adr/0114-values-matched-against-a-list-and-import-files.md)). The template
+**Voice notes** works this way: somebody dictates "customer Musterbau, site Lindenweg, scaffold stays until
+Friday", and the app files the note under customer number and site number.
+
+```json
+{ "column": "customer",
+  "lookup": { "source": "customers", "labelField": "name", "keyField": "customer_no", "keyColumn": "customer_no" } }
+```
+
+- The person sees up to five suggestions and picks one. **Nothing is picked for them**, also not an exact match.
+  A value without a pick is saved as it was said, its key column stays empty, and the app says that it is not
+  matched.
+- `within: {field, column}` narrows a list to the rows of another pick, for example the sites of the chosen
+  customer.
+- The list is read with the rights of the person, like any source of the app, and its view or function is part of the
+  manifest. **The rows never go to the model.**
+- At most 2,000 rows are read. For a longer list, give the app a view that narrows it (for example by branch); the
+  app says when not every row can be suggested.
+- A note can name people. The template keeps notes in a table of the class `personal`; the speech model and the
+  model that fills in the fields need approval for that class.
 
 ## When something does not work
 

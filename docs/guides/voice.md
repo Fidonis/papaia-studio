@@ -58,6 +58,12 @@ The highest class of the backend decides which apps can use it. An app whose voi
 `personal`, or which has already read personal data, needs a speech model approved for `personal`.
 Otherwise the recording is refused, not sent to a weaker backend.
 
+## Voice notes
+
+The template **Voice notes** lets people dictate a note on site and file it to a customer and a site picked from a
+list; the setup of the lists is in [documents.md](documents.md#values-matched-against-a-list). Its notes and its
+voice section are of the class `personal`, so the speech model needs approval for that class.
+
 ## Before you switch it on
 
 - [ ] Backend checked: who runs it, where, what it logs and keeps, processor agreement.
@@ -69,6 +75,12 @@ Otherwise the recording is refused, not sent to a weaker backend.
 - [ ] People informed: where the voice goes, that typing is always possible, that others must not be
       recorded.
 - [ ] Rules for rooms in which others can be heard.
+
+## On a shared terminal
+
+Voice works at a kiosk device in the apps of that device. Recording and recognition keep the person
+signed in; "Switch person" and the end of the idle time stop both, and a late text is dropped
+([kiosk.md](kiosk.md#screens-nobody-touches), ADR-0115).
 
 ## Switching it off
 

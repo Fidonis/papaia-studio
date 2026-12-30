@@ -9490,6 +9490,151 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.document.routeAdd",
+    "text": "Weg hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeDefault",
+    "text": "Weg {n}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeDown",
+    "text": "Weg „{name}“ nach unten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeLabel",
+    "text": "Annahmeweg",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeLimitAdd",
+    "text": "Grenzwert hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeLimitField",
+    "text": "Wert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeLimitRemove",
+    "text": "Grenzwert von „{field}“ entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeLimits",
+    "text": "Grenzwerte von „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeMax",
+    "text": "Höchstens",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeMin",
+    "text": "Mindestens",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeN",
+    "text": "Weg {n}: {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeName",
+    "text": "Name des Wegs",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routePrice",
+    "text": "Preis",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routePriceHint",
+    "text": "Wird so angezeigt, wie Sie ihn schreiben, zum Beispiel 48 EUR/t.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeReasonLabel",
+    "text": "Gründe für den Weg",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeRemove",
+    "text": "Weg „{name}“ entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeResultLabel",
+    "text": "Ergebnis der Annahmewege",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeTone",
+    "text": "Art",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeTones.good",
+    "text": "Eigener Weg",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeTones.warn",
+    "text": "Fremder Weg",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeUnit",
+    "text": "Einheit: {unit}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routeUp",
+    "text": "Weg „{name}“ nach oben",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routes",
+    "text": "Annahmewege",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routesEmpty",
+    "text": "Noch keine Wege: Jedes Ergebnis ist „nicht entscheidbar“, bis Sie einen hinzufügen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routesHelp",
+    "text": "Wie wird geprüft?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routesHelpText",
+    "text": "Die Wege werden von oben nach unten geprüft. Ein Weg scheidet aus, wenn ein bestätigter Wert über oder unter einem seiner Grenzwerte liegt. Ein fehlender oder nicht bestätigter Wert hält die Prüfung an: Das Ergebnis bleibt „nicht entscheidbar“. Passt kein Weg, lautet das Ergebnis „kein Weg passt“. Über die Annahme entscheidet immer eine Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routesHint",
+    "text": "Prüft Wege der Reihe nach und nennt den ersten, dessen Grenzwerte alle eingehalten sind.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routesOther",
+    "text": "Es kann nur eines eingeschaltet sein: Grenzwerte oder Annahmewege.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.routesTitle",
+    "text": "Name der Bewertung",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.document.saveIntoHint",
     "text": "Jedes geprüfte Dokument wird ein neuer Eintrag in dieser Tabelle.",
     "kind": "text"
@@ -12175,6 +12320,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templateBooking",
+    "text": "Buchungsvorschlag als Datei für die Warenwirtschaft",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templateGo",
     "text": "Vorlage verwenden",
     "kind": "text"
@@ -12192,6 +12342,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templateWaste",
     "text": "Auch auf gefährlichen Abfall prüfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.acceptance",
+    "text": "Laborbericht mineralischer Abfälle auslesen und den ersten passenden Annahmeweg nennen. Mit Beispielgrenzwerten, die Sie ersetzen.",
     "kind": "text"
   },
   {
@@ -12220,6 +12375,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templates.help",
+    "text": "Fragen am Terminal oder auf dem Handy aus dem Wiki beantworten, mit den Quellen. Fragen ohne Antwort gehen an jemanden, der die Antwort ins Wiki schreibt.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templates.lab",
     "text": "Laborbericht auslesen und Werte mit eigenen Grenzwerten vergleichen. Grenzwerte tragen Sie selbst ein.",
     "kind": "text"
@@ -12227,6 +12387,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templates.list",
     "text": "Bestand mit Standort und Anzahl führen und durchsuchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.notes",
+    "text": "Vermerke auf der Baustelle diktieren und einem Kunden und einer Baustelle aus einer Liste zuordnen.",
     "kind": "text"
   },
   {

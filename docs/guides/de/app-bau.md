@@ -290,6 +290,19 @@ in der Vorschau eintippen; sie arbeitet mit Beispieldaten und nimmt nie auf.
 
 Es sind Web-Apps: Man fügt sie im Browser hinzu, nicht über einen App-Store.
 
+## Hilfe am Terminal oder auf dem Handy
+
+Die Vorlage **Hilfe am Terminal** fragt eine Funktion der Wiki-Anbindung und zeigt die Antwort mit
+ihren Quellen. Im Fragefeld können Sie eine Tabelle und eine Textspalte für Fragen angeben, auf die es
+**keine Antwort** gab: Dann gibt die Person die Frage mit einer Schaltfläche weiter, und nur die Frage
+wird gespeichert. Die Vorlage sammelt sie in „Weitergegebene Fragen“; wer zuweisen darf, gibt jede an
+jemanden, der sie unter „Fragen an mich“ und in „Meine Aufgaben“ sieht, die Antwort ins Wiki schreibt
+und das bestätigt. Die Funktion der Anbindung wählen Sie in der Quelle des Fragefelds. An einem
+gemeinsamen Terminal braucht eine **Gruppe** das Recht, Fragen hinzuzufügen; eine Freigabe für alle,
+mit denen die App geteilt ist, zählt dort nicht. Dort zeigt die App nur das Fragefeld; „Fragen an mich“
+und „Fragen zuweisen“ sind für eigene Geräte. Über eine neue Frage wird noch niemand benachrichtigt: Wer
+zuweist, schaut in „Fragen zuweisen“. Nichts davon geht an einen Prozess von papaia Flow.
+
 ## Dokumente auslesen und auf Gefahrgut prüfen
 
 Mit dem Baustein **Dokument auslesen** fotografiert man ein Papier oder wählt ein PDF. Ein Modell schreibt
@@ -318,7 +331,15 @@ ihn und speichert erst dann. Am schnellsten beginnen Sie mit der Vorlage **Liefe
    ein gutes Ergebnis. Ebenso ein Ja/Nein oder eine Auswahl, die so nicht im Text steht: Die Regel zählt erst, wenn
    jemand **Wert stimmt** gedrückt oder den Wert geändert hat. Die Grenzwerte sind Ihre; papaia Studio liefert keine. Die Vorlage
    **Laborwerte prüfen** hat die Felder schon und wartet auf Ihre Regeln.
-8. **Was ausgelesen wird.** Statt einer Seite kann man einen Satz tippen, etwa „Bauschutt für die Baustelle
+8. **Annahmewege.** Statt einer Ampel legen Sie die Wege an, die ein Material nehmen kann, den besten zuerst, zum
+   Beispiel eigene Verwertung, Verfüllung, eigene Deponie und eine fremde Deponie mit Preis. Jeder Weg bekommt je
+   Parameter einen Höchst- oder Mindestwert; ein neuer Weg beginnt als Kopie des vorigen. Die App nennt den ersten
+   Weg, dessen Grenzwerte alle eingehalten sind, und die Werte, an denen die besseren scheitern. Ein fehlender oder
+   nicht bestätigter Wert hält die Prüfung an: *nicht entscheidbar*. Grenzwerte und Annahmewege lassen sich nicht
+   zusammen einschalten. Die Vorlage **Annahme mineralischer Abfälle prüfen** bringt erfundene, als solche markierte
+   Beispielgrenzwerte mit; eine fachkundige Person ersetzt sie, bevor sich jemand auf die App verlässt
+   ([ADR-0112](../../adr/0112-acceptance-routes-checked-in-order.md)).
+9. **Was ausgelesen wird.** Statt einer Seite kann man einen Satz tippen, etwa „Bauschutt für die Baustelle
    Nord, Kennzeichen …“, und erhält einen Entwurf der Felder. Diktieren geht, wenn es in den Einstellungen zur
    Sprache eingeschaltet ist.
 

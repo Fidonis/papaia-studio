@@ -110,6 +110,9 @@ describe("documents.read", () => {
     const good = { model: "vision", attachments: [ID], fields: [{ name: "a", label: "A", type: "text" }] };
     expect(validateParams("document.read", good, 1000)).toBe(true);
     const field = good.fields[0];
+    const many = (count: number) => ({ ...good, fields: Array.from({ length: count }, (_, i) => ({ ...field, name: `f${String(i)}` })) });
+    expect(validateParams("document.read", many(56), 10_000)).toBe(true);
+    expect(validateParams("document.read", many(57), 10_000)).toBe(false);
     for (const params of [
       { ...good, prompt: "x" },
       { ...good, attachments: [] },

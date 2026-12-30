@@ -11,14 +11,15 @@
  * document. The roles say so explicitly, because browsers drop them when a
  * style sheet changes how a table is displayed.
  */
-import type { DataMetricColumn } from "@papaia-studio/sdk";
+import type { DataMetricColumn, StoreQueryResult } from "@papaia-studio/sdk";
 import type { ComponentChild } from "preact";
 
-import type { Column, Table as AppTable, TableAction, TableBlock } from "../types.js";
+import type { Column, ExportFile, Table as AppTable, TableAction, TableBlock } from "../types.js";
 import { measureColumn } from "./combine.js";
 import { cellText, fieldFormat, html, tableOfSource, uid } from "./env.js";
 import { compareValues, errorKey, formatNumber, isKilled, isNumeric, type DataRow } from "./format.js";
 import type { MessageKey } from "./i18n.js";
+import { importRows, MOST_ENTRIES, whereOf } from "./import-file.js";
 import { columnInput, draftsOf, rowFromDrafts, type Draft } from "./inputs.js";
 import { Empty, Loading, SourceBlock, type SourceState } from "./source-block.js";
 import { question, type Choice, type Questions } from "./whole.js";
@@ -263,6 +264,61 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     }
   }
 
+  /**
+   * The import file for another system (ADR-0114): the entries that meet its
+   * conditions, looked up where it says so, in the layout of that system. A file
+   * that would miss entries or rows of the list to look up is not made.
+   */
+  private async exportFile(file: ExportFile): Promise<void> {
+    const { env, block } = this.props;
+    if (this.state.meta?.exportAllowed === false) {
+      this.setState({ failure: "error.data_export", message: "" });
+      return;
+    }
+    const table = tableOfSource(env.screens, block.source);
+    if (table === undefined) return;
+    this.setState({ busy: true, failure: undefined, message: "" });
+    try {
+      const entries: Record<string, unknown>[] = [];
+      let pageToken: string | null = null;
+      do {
+        const page: StoreQueryResult = await env.hub.client.store.query(table.name, { where: whereOf(file), limit: 1000, ...(pageToken === null ? {} : { pageToken }) });
+        entries.push(...page.rows);
+        pageToken = page.nextPageToken;
+      } while (pageToken !== null && entries.length <= MOST_ENTRIES);
+      if (entries.length > MOST_ENTRIES) {
+        this.setState({ busy: false, failure: "file.too_many" });
+        return;
+      }
+      let lookupRows: readonly Record<string, unknown>[] = [];
+      if (file.lookup !== undefined) {
+        const loaded = await env.hub.load(file.lookup.source).catch((error: unknown) => {
+          if (isKilled(error)) env.killed();
+          return undefined;
+        });
+        if (loaded === undefined || loaded.cut) {
+          this.setState({ busy: false, failure: "file.lookup_failed" });
+          return;
+        }
+        lookupRows = loaded.rows;
+      }
+      const made = importRows(file, table, entries, lookupRows);
+      if (made.rows.length === 0) {
+        this.setState({ busy: false, message: env.t("file.none") });
+        return;
+      }
+      const result = await env.hub.client.export.create({ format: "csv", rows: made.rows, columns: made.columns, filename: file.filename ?? block.id, csv: made.layout });
+      const notes = [
+        env.t("table.exported", { filename: result.filename }),
+        ...(made.unmatched > 0 ? [made.unmatched === 1 ? env.t("file.unmatched_one") : env.t("file.unmatched", { count: made.unmatched })] : []),
+        ...(result.replaced !== undefined && result.replaced > 0 ? [env.t("file.replaced", { count: result.replaced })] : []),
+      ];
+      this.setState({ busy: false, message: notes.join(" ") });
+    } catch (error) {
+      this.fail(error, "error.generic");
+    }
+  }
+
   private headerCell(c: ShownColumn): ComponentChild {
     const sort = this.state.sort;
     const active = sort?.field === c.field;
@@ -449,6 +505,11 @@ export class Table extends SourceBlock<TableBlock, TableState> {
               : null}
             ${block.export === true
               ? html`<button type="button" class="pb-button" disabled=${this.state.busy || this.state.status !== "ready"} onClick=${() => void this.exportCsv(columns, rows)}>${env.t("table.export")}</button>`
+              : null}
+            ${block.export === true && block.file !== undefined
+              ? html`<button type="button" class="pb-button" disabled=${this.state.busy || this.state.status !== "ready" || env.isKilled} onClick=${() => {
+                  if (block.file !== undefined) void this.exportFile(block.file);
+                }}>${block.file.label}</button>`
               : null}
           </div>`
         : null}

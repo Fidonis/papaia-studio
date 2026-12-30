@@ -58,3 +58,22 @@ export function labelScreens(): Record<string, unknown> {
   const titles = ["Auftragsübersicht", "Schichtcheckliste", "Neuer Eintrag", "Umsatz und Rechnungen", "Maschinenrundgang"];
   return { version: 1, screens: titles.map((title, i) => ({ id: `s${String(i)}`, title, blocks: [{ id: `h${String(i)}`, type: "heading", text: title }] })) };
 }
+
+/** Entries of the starter "driver orders" (`starterScreens("orders")`), some with long words as German has them. */
+export function driverRows(lang: "de" | "en"): readonly Record<string, unknown>[] {
+  const de = lang === "de";
+  return Array.from({ length: 6 }, (_, i) => ({
+    id: `5b0c1d2e-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+    customer: de ? ["Musterbaustoffhandelsgesellschaft mbH", "Beispiel Holzbau", "Getränkevertrieb Muster"][i % 3] : ["Example Building Supplies Ltd", "Sample Timber", "Model Drinks"][i % 3],
+    pickup: de ? ["Lager Nord, Tor 4", "Werk 2, Rampe 11"][i % 2] : ["North depot, gate 4", "Plant 2, ramp 11"][i % 2],
+    delivery: de ? ["Musterstadt, Industriestraße 14", "Beispielort, Hauptstraße 1"][i % 2] : ["Sampletown, Industrial Road 14", "Exampleville, High Street 1"][i % 2],
+    due_on: `2027-01-${String(10 + i)}`,
+    goods: de ? ["Dachlatten", "Gipskartonplatten", "Leergut"][i % 3] : ["Roof battens", "Plasterboard", "Empties"][i % 3],
+    pallets: 2 + ((i * 5) % 9),
+    dangerous: de ? ["Nein", "Ja"][i % 2] : ["No", "Yes"][i % 2],
+    photo: null,
+    accepted_at: null,
+    done_at: null,
+    done_photo: null,
+  }));
+}

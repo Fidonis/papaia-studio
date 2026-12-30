@@ -60,6 +60,13 @@ Sprachteil `personal` ist oder die schon personenbezogene Daten gelesen hat, bra
 für `personal` freigegeben ist. Sonst wird die Aufnahme abgelehnt und nicht an ein schwächeres
 Backend geschickt.
 
+## Vermerke per Sprache
+
+Mit der Vorlage **Vermerke per Sprache** diktieren Menschen auf der Baustelle einen Vermerk und ordnen ihn einem Kunden
+und einer Baustelle aus einer Liste zu; wie die Listen eingerichtet werden, steht in
+[dokumente.md](dokumente.md#werte-mit-einer-liste-abgleichen). Ihre Vermerke und ihr Sprachabschnitt haben die Klasse
+`personal`, daher muss die Spracherkennung für diese Klasse freigeschaltet sein.
+
 ## Vor dem Einschalten
 
 - [ ] Backend geprüft: wer es betreibt, wo, was es protokolliert und aufbewahrt,
@@ -73,6 +80,13 @@ Backend geschickt.
 - [ ] Beschäftigte informiert: wohin die Stimme geht, dass Tippen immer möglich ist, dass andere
       nicht mit aufgenommen werden dürfen.
 - [ ] Regeln für Räume, in denen andere zu hören sind.
+
+## Am gemeinsamen Terminal
+
+Sprache geht an einem Kiosk-Gerät in den Apps dieses Geräts. Solange jemand aufnimmt oder die
+Aufnahme erkannt wird, bleibt die Person angemeldet. „Person wechseln“ und das Ende der Ruhezeit
+beenden beides; ein Text, der danach noch ankommt, wird verworfen und erreicht nie die nächste
+Person (ADR-0115).
 
 ## Ausschalten
 

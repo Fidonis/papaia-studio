@@ -3,7 +3,7 @@
  * Every starter is valid (`validateScreens`), uses only synthetic content and
  * exists in German and English.
  */
-import type { ScreensV1 } from "./types.js";
+import type { ExportFile, ScreensV1 } from "./types.js";
 
 /**
  * `display` is a show-only app for a screen on the wall (ADR-0089), `voice` an
@@ -14,23 +14,34 @@ import type { ScreensV1 } from "./types.js";
  */
 export type StarterKind = "dashboard" | "form" | "checklist" | "list" | "display" | "voice" | "document" | "orders";
 
-/** Ready-made apps: every kind has one, and `lab` reads laboratory reports against the author's own limits (ADR-0103). */
-export type TemplateKind = StarterKind | "lab";
+/**
+ * Ready-made apps: every kind has one, `lab` reads laboratory reports against
+ * the author's own limits (ADR-0103), `notes` files dictated notes to a
+ * customer and a site picked from a list (ADR-0114), `acceptance` checks the
+ * acceptance routes of mineral waste with example limits (ADR-0112) and `help`
+ * answers questions at a terminal or on the phone from the wiki and keeps the
+ * ones it cannot answer (ADR-0115).
+ */
+export type TemplateKind = StarterKind | "lab" | "notes" | "acceptance" | "help";
 
 export const STARTER_KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list", "display", "voice", "document", "orders"];
-export const TEMPLATE_KINDS: readonly TemplateKind[] = [...STARTER_KINDS, "lab"];
+export const TEMPLATE_KINDS: readonly TemplateKind[] = [...STARTER_KINDS, "lab", "notes", "acceptance", "help"];
 
 export interface StarterOptions {
   /** Title of the first screen. */
   title?: string;
-  /** Alias of a model that reads images, for `document` and `lab`; default `default`. */
+  /** Alias of a model that reads images, for `document`, `lab` and `acceptance`; default `default`. */
   model?: string;
   /** For `document`: also check for hazardous waste. */
   waste?: boolean;
   /** For `document`: hand every checked delivery note over to a papaia Flow process (ADR-0104). */
   handOver?: boolean;
+  /** For `document`: a booking proposal of the checked notes as an import file for another system (ADR-0114). */
+  booking?: boolean;
   /** Language of the texts; default German. */
   locale?: "de" | "en";
+  /** For `help`: the function of a connector that answers a question from the wiki; default `wiki/answer_question`. */
+  knowledge?: { readonly connector: string; readonly tool: string };
 }
 
 type Texts = Readonly<Record<string, string>>;
@@ -233,6 +244,68 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "dg.unreadable": "Nicht lesbar",
     "col.waste_result": "Prüfung auf gefährlichen Abfall",
     "col.waste_signs": "Hinweise auf Abfall",
+    "notes.title": "Vermerke per Sprache",
+    "notes.table": "Vermerke",
+    "notes.intro": "Sagen oder schreiben Sie den Vermerk, zum Beispiel: „Kunde Musterbau, Baustelle Lindenweg, Auftrag 4711: Gerüst bleibt bis Freitag.“ Kunde und Baustelle wählen Sie aus den Vorschlägen; was in keiner Liste steht, bleibt sichtbar ohne Zuordnung.",
+    "notes.saved": "Der Vermerk ist gespeichert.",
+    "notes.list": "Vermerke nach Kunde und Baustelle",
+    "notes.lists_page": "Kunden und Baustellen",
+    "notes.lists_intro": "Diese Listen sind der Vorrat für die Vorschläge. Ist ein Warenwirtschaftssystem angebunden, liest die App die Kunden und Baustellen besser von dort.",
+    "notes.customers": "Kunden",
+    "notes.sites": "Baustellen",
+    "notes.add_customer": "Kunden eintragen",
+    "notes.add_site": "Baustelle eintragen",
+    "notes.customer_saved": "Der Kunde steht in der Liste.",
+    "notes.site_saved": "Die Baustelle steht in der Liste.",
+    "col.customer_no": "Kunden-Nr.",
+    "col.site": "Baustelle",
+    "col.site_no": "Baustellen-Nr.",
+    "col.process_no": "Vorgang oder Auftrag",
+    "col.category": "Art",
+    "col.note_text": "Vermerk",
+    "col.customer_name": "Name",
+    "col.site_name": "Bezeichnung",
+    "category.defect": "Mangel",
+    "category.agreement": "Absprache",
+    "category.material": "Material",
+    "category.other": "Sonstiges",
+    "hint.customer": "Name oder Nummer des Kunden, wie gesagt",
+    "hint.site": "Bezeichnung oder Ort der Baustelle, wie gesagt",
+    "hint.process_no": "Nur wenn eine Nummer genannt wird",
+    "hint.note_text": "Der eigentliche Vermerk, ohne Kunde und Baustelle",
+    "document.booking": "Buchungsvorschlag",
+    "document.orders": "Bestellungen",
+    "document.orders_page": "Bestellungen",
+    "document.orders_intro": "Bestellungen, die im Buchungsvorschlag über die Bestell-Nr. nachgeschlagen werden. Ist ein Warenwirtschaftssystem angebunden, liest die App sie besser von dort.",
+    "document.add_order": "Bestellung eintragen",
+    "document.order_saved": "Die Bestellung steht in der Liste.",
+    "col.order_no": "Bestell-Nr.",
+    "col.supplier_no": "Lieferanten-Nr.",
+    "col.cost_center": "Kostenstelle",
+    "hint.order_no": "Bestell- oder Auftragsnummer, wenn sie auf dem Lieferschein steht",
+    "file.note_no": "Belegnummer",
+    "file.delivered_on": "Belegdatum",
+    "file.order_no": "Bestellnummer",
+    "file.supplier_no": "Lieferant",
+    "file.cost_center": "Kostenstelle",
+    "file.weight": "Menge",
+    "file.dangerous": "Gefahrgut",
+    "file.kind": "Buchungsart",
+    "file.kind_value": "WE",
+    "file.yes": "ja",
+    "file.check": "prüfen",
+    "file.no": "nein",
+    "file.filename": "buchungsvorschlag",
+    "help.title": "Hilfe am Terminal",
+    "help.ask": "Frage stellen",
+    "help.intro": "Fragen Sie in eigenen Worten, zum Beispiel: „Wie buche ich eine Wägung?“ Die Antwort kommt aus dem Wiki, mit den Seiten, auf denen sie steht. Hilft sie nicht, geben Sie die Frage weiter: Jemand schreibt die Antwort ins Wiki.",
+    "help.table": "Weitergegebene Fragen",
+    "help.mine": "Fragen an mich",
+    "help.mine_intro": "Diese Fragen hat das Wiki nicht beantwortet. Schreiben Sie die Antwort ins Wiki und bestätigen Sie es hier.",
+    "help.assign": "Fragen zuweisen",
+    "help.answered": "Antwort steht im Wiki",
+    "col.question": "Frage",
+    "col.answered_at": "Antwort im Wiki seit",
     "lab.title": "Laborwerte prüfen",
     "lab.table": "Geprüfte Laborberichte",
     "lab.intro": "Fotografieren Sie einen Laborbericht oder wählen Sie ein PDF, und vergleichen Sie jeden Wert und jede Einheit mit dem Bericht. Diese Vorlage enthält keine Grenzwerte: Bis Sie im Baukasten eigene eintragen, ist jedes Ergebnis „nicht entscheidbar“.",
@@ -259,6 +332,45 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "light.warn": "Achtung",
     "light.bad": "Nicht eingehalten",
     "light.undecided": "Nicht entscheidbar",
+    "acc.title": "Annahme mineralischer Abfälle prüfen",
+    "acc.table": "Geprüfte Annahmen",
+    "acc.intro": "Fotografieren Sie den Laborbericht oder wählen Sie ein PDF, und vergleichen Sie jeden Wert und jede Einheit mit dem Bericht. Die App nennt den ersten passenden Annahmeweg. Über die Annahme entscheidet eine fachkundige Person.",
+    "acc.example": "Achtung: Alle Grenzwerte und der Preis dieser Vorlage sind erfundene Beispiele, keine gesetzlichen Werte. Ersetzen Sie sie im Baukasten durch Ihre eigenen, bevor sich jemand darauf verlässt.",
+    "acc.routes": "Annahmeweg (Beispielwerte)",
+    "acc.saved": "Die Prüfung ist gespeichert. Die Entscheidung über die Annahme bleibt bei Ihnen.",
+    "acc.submit": "Prüfung speichern",
+    "acc.states": "Letzte Prüfungen",
+    "acc.route.recycling": "Verwertung im eigenen Werk",
+    "acc.route.backfill": "Verfüllung der eigenen Grube",
+    "acc.route.own_landfill": "Eigene Deponie",
+    "acc.route.other_landfill": "Fremde Deponie",
+    "acc.price": "Beispiel: 48 EUR/t",
+    "col.material": "Material",
+    "col.arsenic": "Arsen",
+    "col.arsenic_unit": "Einheit Arsen",
+    "col.cadmium": "Cadmium",
+    "col.cadmium_unit": "Einheit Cadmium",
+    "col.chromium": "Chrom gesamt",
+    "col.chromium_unit": "Einheit Chrom",
+    "col.copper": "Kupfer",
+    "col.copper_unit": "Einheit Kupfer",
+    "col.nickel": "Nickel",
+    "col.nickel_unit": "Einheit Nickel",
+    "col.mercury": "Quecksilber",
+    "col.mercury_unit": "Einheit Quecksilber",
+    "col.zinc": "Zink",
+    "col.zinc_unit": "Einheit Zink",
+    "col.eox": "EOX",
+    "col.eox_unit": "Einheit EOX",
+    "col.hydrocarbons_c10": "Kohlenwasserstoffe C10–C40",
+    "col.conductivity": "Elektrische Leitfähigkeit",
+    "col.conductivity_unit": "Einheit Leitfähigkeit",
+    "col.route_result": "Ergebnis",
+    "col.route": "Annahmeweg",
+    "hint.acc_value": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+    "light.route_good": "Eigener Weg",
+    "light.route_warn": "Fremder Weg",
+    "light.route_bad": "Kein Weg passt",
   },
   en: {
     "dashboard.title": "Order overview",
@@ -457,6 +569,68 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "dg.unreadable": "Not readable",
     "col.waste_result": "Hazardous waste check",
     "col.waste_signs": "Signs of hazardous waste",
+    "notes.title": "Voice notes",
+    "notes.table": "Notes",
+    "notes.intro": "Say or write the note, for example: “Customer Musterbau, site Lindenweg, order 4711: the scaffold stays until Friday.” Choose customer and site from the suggestions; what is on no list stays visibly without a match.",
+    "notes.saved": "The note is saved.",
+    "notes.list": "Notes by customer and site",
+    "notes.lists_page": "Customers and sites",
+    "notes.lists_intro": "These lists feed the suggestions. When a business system is connected, the app should read customers and sites from there instead.",
+    "notes.customers": "Customers",
+    "notes.sites": "Sites",
+    "notes.add_customer": "Add a customer",
+    "notes.add_site": "Add a site",
+    "notes.customer_saved": "The customer is on the list.",
+    "notes.site_saved": "The site is on the list.",
+    "col.customer_no": "Customer no.",
+    "col.site": "Site",
+    "col.site_no": "Site no.",
+    "col.process_no": "Process or order",
+    "col.category": "Kind",
+    "col.note_text": "Note",
+    "col.customer_name": "Name",
+    "col.site_name": "Description",
+    "category.defect": "Defect",
+    "category.agreement": "Agreement",
+    "category.material": "Material",
+    "category.other": "Other",
+    "hint.customer": "Name or number of the customer, as said",
+    "hint.site": "Description or place of the site, as said",
+    "hint.process_no": "Only when a number is said",
+    "hint.note_text": "The note itself, without customer and site",
+    "document.booking": "Booking proposal",
+    "document.orders": "Orders",
+    "document.orders_page": "Orders",
+    "document.orders_intro": "Orders that the booking proposal looks up by their order number. When a business system is connected, the app should read them from there instead.",
+    "document.add_order": "Add an order",
+    "document.order_saved": "The order is on the list.",
+    "col.order_no": "Order no.",
+    "col.supplier_no": "Supplier no.",
+    "col.cost_center": "Cost centre",
+    "hint.order_no": "Order number, when it stands on the delivery note",
+    "file.note_no": "Document number",
+    "file.delivered_on": "Document date",
+    "file.order_no": "Order number",
+    "file.supplier_no": "Supplier",
+    "file.cost_center": "Cost centre",
+    "file.weight": "Quantity",
+    "file.dangerous": "Dangerous goods",
+    "file.kind": "Booking kind",
+    "file.kind_value": "GR",
+    "file.yes": "yes",
+    "file.check": "check",
+    "file.no": "no",
+    "file.filename": "booking-proposal",
+    "help.title": "Help at the terminal",
+    "help.ask": "Ask a question",
+    "help.intro": "Ask in your own words, for example: “How do I book a weighing?” The answer comes from the wiki, with the pages it is taken from. If it does not help, pass the question on: somebody writes the answer into the wiki.",
+    "help.table": "Questions passed on",
+    "help.mine": "Questions for me",
+    "help.mine_intro": "The wiki did not answer these questions. Write the answer into the wiki and confirm it here.",
+    "help.assign": "Assign questions",
+    "help.answered": "Answer is in the wiki",
+    "col.question": "Question",
+    "col.answered_at": "Answer in the wiki since",
     "lab.title": "Check laboratory values",
     "lab.table": "Checked laboratory reports",
     "lab.intro": "Photograph a laboratory report or choose a PDF, and compare every value and every unit with the report. This template holds no limits: until you enter your own in the builder, every result is \"not decidable\".",
@@ -483,6 +657,45 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "light.warn": "Attention",
     "light.bad": "Not within the limits",
     "light.undecided": "Not decidable",
+    "acc.title": "Check acceptance of mineral waste",
+    "acc.table": "Checked acceptances",
+    "acc.intro": "Photograph the laboratory report or choose a PDF, and compare every value and every unit with the report. The app names the first acceptance route that fits. A qualified person decides on acceptance.",
+    "acc.example": "Note: every limit and the price in this template are made-up examples, not legal values. Replace them with your own in the builder before anybody relies on them.",
+    "acc.routes": "Acceptance route (example values)",
+    "acc.saved": "The check is saved. The decision on acceptance stays with you.",
+    "acc.submit": "Save check",
+    "acc.states": "Latest checks",
+    "acc.route.recycling": "Recycling in the own plant",
+    "acc.route.backfill": "Backfilling of the own pit",
+    "acc.route.own_landfill": "Own landfill",
+    "acc.route.other_landfill": "External landfill",
+    "acc.price": "Example: 48 EUR/t",
+    "col.material": "Material",
+    "col.arsenic": "Arsenic",
+    "col.arsenic_unit": "Unit of arsenic",
+    "col.cadmium": "Cadmium",
+    "col.cadmium_unit": "Unit of cadmium",
+    "col.chromium": "Chromium, total",
+    "col.chromium_unit": "Unit of chromium",
+    "col.copper": "Copper",
+    "col.copper_unit": "Unit of copper",
+    "col.nickel": "Nickel",
+    "col.nickel_unit": "Unit of nickel",
+    "col.mercury": "Mercury",
+    "col.mercury_unit": "Unit of mercury",
+    "col.zinc": "Zinc",
+    "col.zinc_unit": "Unit of zinc",
+    "col.eox": "EOX",
+    "col.eox_unit": "Unit of EOX",
+    "col.hydrocarbons_c10": "Hydrocarbons C10–C40",
+    "col.conductivity": "Electrical conductivity",
+    "col.conductivity_unit": "Unit of conductivity",
+    "col.route_result": "Result",
+    "col.route": "Acceptance route",
+    "hint.acc_value": "The number in the result column. If it says \"< 0.1\", enter 0.1 and confirm the value. If it says \"n.d.\" without a number, the field stays empty.",
+    "light.route_good": "Own route",
+    "light.route_warn": "External route",
+    "light.route_bad": "No route fits",
   },
 };
 
@@ -849,11 +1062,11 @@ function voice(x: (key: string) => string, title: string, language: "de" | "en")
 const MORE_PAGES = ["page_2", "page_3", "page_4"] as const;
 
 /** Reads delivery notes, checks them for signs of dangerous goods and keeps what a person confirmed (ADR-0103). */
-function document(x: (key: string) => string, title: string, _locale: "de" | "en", model: string, waste: boolean, handOver: boolean): ScreensV1 {
+function document(x: (key: string) => string, title: string, _locale: "de" | "en", model: string, waste: boolean, handOver: boolean, booking = false): ScreensV1 {
   const states = { found: x("dg.found"), possible: x("dg.possible"), none: x("dg.none"), unreadable: x("dg.unreadable") };
   return {
     version: 1,
-    sources: { notes: { kind: "table", table: "delivery_notes" }, articles: { kind: "table", table: "dg_articles" } },
+    sources: { notes: { kind: "table", table: "delivery_notes" }, articles: { kind: "table", table: "dg_articles" }, ...(booking ? { orders: { kind: "table" as const, table: "orders" } } : {}) },
     tables: [
       {
         name: "delivery_notes",
@@ -862,6 +1075,7 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
         columns: [
           { name: "note_no", label: x("col.note_no"), type: "text", required: true },
           { name: "supplier", label: x("col.supplier"), type: "text" },
+          ...(booking ? [{ name: "order_no", label: x("col.order_no"), type: "text" as const }] : []),
           { name: "delivered_on", label: x("col.delivered_on"), type: "date" },
           { name: "goods", label: x("col.goods"), type: "longtext" },
           { name: "weight", label: x("col.weight"), type: "decimal" },
@@ -888,6 +1102,20 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
           { name: "un_number", label: x("col.un_number"), type: "text", required: true },
         ],
       },
+      ...(booking
+        ? [
+            {
+              name: "orders",
+              label: x("document.orders"),
+              class: "internal" as const,
+              columns: [
+                { name: "order_no", label: x("col.order_no"), type: "text" as const, required: true },
+                { name: "supplier_no", label: x("col.supplier_no"), type: "text" as const },
+                { name: "cost_center", label: x("col.cost_center"), type: "text" as const },
+              ],
+            },
+          ]
+        : []),
     ],
     screens: [
       {
@@ -901,7 +1129,7 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
             title,
             model,
             table: "delivery_notes",
-            fields: [{ column: "note_no", hint: x("hint.note_no") }, { column: "supplier" }, { column: "delivered_on" }, { column: "goods", hint: x("hint.goods") }, { column: "weight" }],
+            fields: [{ column: "note_no", hint: x("hint.note_no") }, { column: "supplier" }, ...(booking ? [{ column: "order_no", hint: x("hint.order_no") }] : []), { column: "delivered_on" }, { column: "goods", hint: x("hint.goods") }, { column: "weight" }],
             maxPages: 4,
             pageColumn: "page",
             morePageColumns: [...MORE_PAGES],
@@ -948,9 +1176,31 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
             ],
             limit: 10,
           },
-          { id: "notes-table", type: "table", source: "notes", title: x("document.table"), columns: [{ field: "note_no" }, { field: "supplier" }, { field: "delivered_on" }, { field: "weight" }, { field: "dg_result" }, { field: "dg_signs" }, ...(waste ? [{ field: "waste_result" }, { field: "waste_signs" }] : [])], search: true, pageSize: 25 },
+          {
+            id: "notes-table",
+            type: "table",
+            source: "notes",
+            title: x("document.table"),
+            columns: [{ field: "note_no" }, { field: "supplier" }, { field: "delivered_on" }, { field: "weight" }, { field: "dg_result" }, { field: "dg_signs" }, ...(waste ? [{ field: "waste_result" }, { field: "waste_signs" }] : [])],
+            search: true,
+            pageSize: 25,
+            ...(booking ? { export: true, file: bookingFile(x) } : {}),
+          },
         ],
       },
+      ...(booking
+        ? [
+            {
+              id: "orders",
+              title: x("document.orders_page"),
+              blocks: [
+                { id: "orders-intro", type: "text" as const, text: x("document.orders_intro") },
+                { id: "orders-form", type: "form" as const, width: "half" as const, table: "orders", title: x("document.add_order"), fields: [{ column: "order_no" }, { column: "supplier_no" }, { column: "cost_center" }], successMessage: x("document.order_saved") },
+                { id: "orders-table", type: "table" as const, width: "half" as const, source: "orders", title: x("document.orders"), search: true, pageSize: 25 },
+              ],
+            },
+          ]
+        : []),
       {
         id: "articles",
         title: x("document.articles_page"),
@@ -962,6 +1212,135 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
       },
     ],
     labels: { dg_result: states, ...(waste ? { waste_result: states } : {}) },
+  };
+}
+
+/**
+ * A booking proposal for the business system (ADR-0114): every saved note was
+ * compared and confirmed by a person; the file flags dangerous goods and takes
+ * supplier and cost centre from the order with the same number.
+ */
+function bookingFile(x: (key: string) => string): ExportFile {
+  return {
+    label: x("document.booking"),
+    filename: x("file.filename"),
+    columns: [
+      { header: x("file.note_no"), field: "note_no" },
+      { header: x("file.delivered_on"), field: "delivered_on" },
+      { header: x("file.order_no"), field: "order_no" },
+      { header: x("file.supplier_no"), lookup: "supplier_no" },
+      { header: x("file.cost_center"), lookup: "cost_center" },
+      { header: x("file.weight"), field: "weight" },
+      { header: x("file.dangerous"), field: "dg_result", map: { found: x("file.yes"), possible: x("file.check"), unreadable: x("file.check"), none: x("file.no") } },
+      { header: x("file.kind"), value: x("file.kind_value") },
+    ],
+    delimiter: ";",
+    decimal: ",",
+    dateFormat: "dd.mm.yyyy",
+    encoding: "cp1252",
+    lookup: { source: "orders", field: "order_no", column: "order_no" },
+  };
+}
+
+/**
+ * Notes dictated on site and filed to a customer and a site (ADR-0114). Customer
+ * and site are matched against lists; the person picks a suggestion, and what is
+ * on no list stays visibly without a match. A note may name people: the table
+ * and the spoken words are personal data.
+ */
+function notes(x: (key: string) => string, title: string, _locale: "de" | "en", model: string): ScreensV1 {
+  const categories = [x("category.defect"), x("category.agreement"), x("category.material"), x("category.other")];
+  return {
+    version: 1,
+    sources: { notes: { kind: "table", table: "site_notes" }, customers: { kind: "table", table: "customers" }, sites: { kind: "table", table: "sites" } },
+    tables: [
+      {
+        name: "site_notes",
+        label: x("notes.table"),
+        class: "personal",
+        columns: [
+          { name: "customer", label: x("col.customer"), type: "text", required: true },
+          { name: "customer_no", label: x("col.customer_no"), type: "text" },
+          { name: "site", label: x("col.site"), type: "text" },
+          { name: "site_no", label: x("col.site_no"), type: "text" },
+          { name: "process_no", label: x("col.process_no"), type: "text" },
+          { name: "category", label: x("col.category"), type: "choice", options: categories },
+          { name: "note", label: x("col.note_text"), type: "longtext", required: true, personal: true },
+        ],
+      },
+      {
+        name: "customers",
+        label: x("notes.customers"),
+        class: "internal",
+        columns: [
+          { name: "customer_no", label: x("col.customer_no"), type: "text", required: true },
+          { name: "name", label: x("col.customer_name"), type: "text", required: true },
+        ],
+      },
+      {
+        name: "sites",
+        label: x("notes.sites"),
+        class: "internal",
+        columns: [
+          { name: "site_no", label: x("col.site_no"), type: "text", required: true },
+          { name: "customer_no", label: x("col.customer_no"), type: "text", required: true },
+          { name: "name", label: x("col.site_name"), type: "text", required: true },
+        ],
+      },
+    ],
+    screens: [
+      {
+        id: "dictate",
+        title,
+        blocks: [
+          { id: "intro", type: "text", text: x("notes.intro") },
+          {
+            id: "note",
+            type: "document",
+            title,
+            model,
+            table: "site_notes",
+            input: "text",
+            fields: [
+              { column: "customer", hint: x("hint.customer"), lookup: { source: "customers", labelField: "name", keyField: "customer_no", keyColumn: "customer_no" } },
+              { column: "site", hint: x("hint.site"), lookup: { source: "sites", labelField: "name", keyField: "site_no", keyColumn: "site_no", within: { field: "customer_no", column: "customer_no" } } },
+              { column: "process_no", hint: x("hint.process_no") },
+              { column: "category" },
+              { column: "note", hint: x("hint.note_text") },
+            ],
+            successMessage: x("notes.saved"),
+          },
+        ],
+      },
+      {
+        id: "notes",
+        title: x("notes.list"),
+        blocks: [
+          {
+            id: "filter",
+            type: "filter",
+            fields: [
+              { field: "customer", control: "select" },
+              { field: "site", control: "select" },
+              { field: "category", control: "multi" },
+            ],
+          },
+          { id: "notes-table", type: "table", source: "notes", title: x("notes.table"), columns: [{ field: "customer" }, { field: "site" }, { field: "process_no" }, { field: "category" }, { field: "note" }], search: true, pageSize: 25 },
+        ],
+      },
+      {
+        id: "lists",
+        title: x("notes.lists_page"),
+        blocks: [
+          { id: "lists-intro", type: "text", text: x("notes.lists_intro") },
+          { id: "customer-form", type: "form", width: "half", table: "customers", title: x("notes.add_customer"), fields: [{ column: "customer_no" }, { column: "name" }], successMessage: x("notes.customer_saved") },
+          { id: "site-form", type: "form", width: "half", table: "sites", title: x("notes.add_site"), fields: [{ column: "site_no" }, { column: "customer_no" }, { column: "name" }], successMessage: x("notes.site_saved") },
+          { id: "customers-table", type: "table", width: "half", source: "customers", title: x("notes.customers"), search: true, pageSize: 25 },
+          { id: "sites-table", type: "table", width: "half", source: "sites", title: x("notes.sites"), search: true, pageSize: 25 },
+        ],
+      },
+    ],
+    voice: { class: "personal", dictation: true },
   };
 }
 
@@ -1052,6 +1431,139 @@ function lab(x: (key: string) => string, title: string, _locale: "de" | "en", mo
       },
     ],
     labels: { light },
+  };
+}
+
+/** Parameters of the acceptance template, the unit of their example limits, and the limits of the four routes, best first. */
+const ACCEPTANCE: readonly { readonly name: string; readonly label?: string; readonly unit?: string; readonly limits: readonly (readonly [number | undefined, number])[] }[] = [
+  { name: "arsenic", unit: "mg/kg", limits: [[undefined, 20], [undefined, 45], [undefined, 120], [undefined, 450]] },
+  { name: "lead", unit: "mg/kg", limits: [[undefined, 90], [undefined, 180], [undefined, 900], [undefined, 3500]] },
+  { name: "cadmium", unit: "mg/kg", limits: [[undefined, 1.5], [undefined, 3], [undefined, 12], [undefined, 40]] },
+  { name: "chromium", unit: "mg/kg", limits: [[undefined, 80], [undefined, 160], [undefined, 700], [undefined, 2500]] },
+  { name: "copper", unit: "mg/kg", limits: [[undefined, 50], [undefined, 110], [undefined, 450], [undefined, 1800]] },
+  { name: "nickel", unit: "mg/kg", limits: [[undefined, 60], [undefined, 130], [undefined, 550], [undefined, 1800]] },
+  { name: "mercury", unit: "mg/kg", limits: [[undefined, 0.6], [undefined, 1.5], [undefined, 6], [undefined, 25]] },
+  { name: "zinc", unit: "mg/kg", limits: [[undefined, 200], [undefined, 400], [undefined, 1800], [undefined, 7000]] },
+  { name: "pah", unit: "mg/kg", limits: [[undefined, 4], [undefined, 12], [undefined, 35], [undefined, 150]] },
+  { name: "eox", unit: "mg/kg", limits: [[undefined, 1.5], [undefined, 4], [undefined, 12], [undefined, 40]] },
+  { name: "hydrocarbons", label: "col.hydrocarbons_c10", unit: "mg/kg", limits: [[undefined, 250], [undefined, 700], [undefined, 2500], [undefined, 9000]] },
+  { name: "ph", limits: [[6.5, 11.5], [6.5, 11.5], [6, 12], [5.5, 12.5]] },
+  { name: "conductivity", unit: "µS/cm", limits: [[undefined, 600], [undefined, 1200], [undefined, 2500], [undefined, 5000]] },
+];
+const ACCEPTANCE_ROUTES = [
+  { key: "recycling", tone: "good" },
+  { key: "backfill", tone: "good" },
+  { key: "own_landfill", tone: "good" },
+  { key: "other_landfill", tone: "warn" },
+] as const;
+
+/**
+ * Checks the acceptance of mineral waste by routes in order (ADR-0112). Unlike
+ * `lab` it comes with limits, because a list of routes without any says
+ * nothing; every one of them is a made-up example, and the screen, the title
+ * of the result and the price say so. Every parameter has a field of its own
+ * for its unit, so that no value is compared in the unit of another one.
+ */
+function acceptance(x: (key: string) => string, title: string, _locale: "de" | "en", model: string): ScreensV1 {
+  const light = { good: x("light.route_good"), warn: x("light.route_warn"), bad: x("light.route_bad"), undecided: x("light.undecided") };
+  return {
+    version: 1,
+    sources: { checks: { kind: "table", table: "acceptance_checks" } },
+    tables: [
+      {
+        name: "acceptance_checks",
+        label: x("acc.table"),
+        class: "internal",
+        columns: [
+          { name: "report_no", label: x("col.report_no"), type: "text", required: true },
+          { name: "sample", label: x("col.sample"), type: "text" },
+          { name: "material", label: x("col.material"), type: "text" },
+          { name: "laboratory", label: x("col.laboratory"), type: "text" },
+          { name: "sampled_on", label: x("col.sampled_on"), type: "date" },
+          ...ACCEPTANCE.flatMap(({ name, label, unit }) => [
+            { name, label: x(label ?? `col.${name}`), type: "decimal" as const },
+            ...(unit === undefined ? [] : [{ name: `${name}_unit`, label: x(`col.${name}_unit`), type: "text" as const }]),
+          ]),
+          { name: "result", label: x("col.route_result"), type: "choice", options: ["good", "warn", "bad", "undecided"] },
+          { name: "route", label: x("col.route"), type: "text" },
+          { name: "reasons", label: x("col.reasons"), type: "longtext" },
+          { name: "full_text", label: x("col.report_text"), type: "longtext" },
+          { name: "page", label: x("col.page"), type: "photo" },
+        ],
+      },
+    ],
+    screens: [
+      {
+        id: "check",
+        title,
+        blocks: [
+          { id: "intro", type: "text", text: x("acc.intro") },
+          { id: "example", type: "text", text: x("acc.example") },
+          {
+            id: "read-report",
+            type: "document",
+            title,
+            model,
+            table: "acceptance_checks",
+            fields: [
+              { column: "report_no" },
+              { column: "sample" },
+              { column: "material" },
+              { column: "laboratory" },
+              { column: "sampled_on" },
+              ...ACCEPTANCE.flatMap(({ name, unit }) =>
+                unit === undefined ? [{ column: name }] : [{ column: name, hint: x("hint.acc_value"), unitColumn: `${name}_unit` }, { column: `${name}_unit`, hint: x("hint.lab_unit") }],
+              ),
+            ],
+            maxPages: 4,
+            pageColumn: "page",
+            textColumn: "full_text",
+            routes: {
+              title: x("acc.routes"),
+              routes: ACCEPTANCE_ROUTES.map(({ key, tone }, r) => ({
+                name: x(`acc.route.${key}`),
+                tone,
+                ...(tone === "warn" ? { price: x("acc.price") } : {}),
+                limits: ACCEPTANCE.flatMap(({ name, unit, limits }) => {
+                  const bounds = limits[r];
+                  if (bounds === undefined) return [];
+                  const [min, max] = bounds;
+                  return [{ field: name, ...(min === undefined ? {} : { min }), max, ...(unit === undefined ? {} : { unit }) }];
+                }),
+              })),
+              resultColumn: "result",
+              routeColumn: "route",
+              reasonColumn: "reasons",
+            },
+            submitLabel: x("acc.submit"),
+            successMessage: x("acc.saved"),
+          },
+        ],
+      },
+      {
+        id: "checks",
+        title: x("acc.table"),
+        blocks: [
+          {
+            id: "check-states",
+            type: "status",
+            source: "checks",
+            title: x("acc.states"),
+            labelField: "report_no",
+            valueField: "result",
+            rules: [
+              { op: "eq", value: "bad", tone: "bad", text: light.bad },
+              { op: "eq", value: "warn", tone: "warn", text: light.warn },
+              { op: "eq", value: "undecided", tone: "neutral", text: light.undecided },
+              { op: "eq", value: "good", tone: "good", text: light.good },
+            ],
+            limit: 10,
+          },
+          { id: "checks-table", type: "table", source: "checks", title: x("acc.table"), columns: [{ field: "report_no" }, { field: "sample" }, { field: "material" }, { field: "sampled_on" }, { field: "result" }, { field: "route" }, { field: "reasons" }], search: true, pageSize: 25 },
+        ],
+      },
+    ],
+    labels: { result: light },
   };
 }
 
@@ -1159,13 +1671,68 @@ function orders(x: (key: string) => string, title: string): ScreensV1 {
   };
 }
 
-const BUILDERS: Readonly<Record<TemplateKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean, handOver: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, orders, lab };
-const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", orders: "orders.title", lab: "lab.title" };
+/**
+ * Help at a terminal or on the phone (ADR-0115): the question goes to a function
+ * of the wiki that answers with its sources; a question the answer did not help
+ * with is kept, assigned to somebody who writes the answer into the wiki and
+ * confirms it. Nothing here goes to a process, so it works on a shared terminal,
+ * where Flow is closed (S9).
+ */
+function help(x: (key: string) => string, title: string, knowledge: { readonly connector: string; readonly tool: string }): ScreensV1 {
+  return {
+    version: 1,
+    sources: { wiki: { kind: "tool", connector: knowledge.connector, tool: knowledge.tool } },
+    tables: [
+      {
+        name: "questions",
+        label: x("help.table"),
+        class: "internal",
+        columns: [
+          { name: "question", label: x("col.question"), type: "longtext", required: true },
+          { name: "answered_at", label: x("col.answered_at"), type: "datetime" },
+        ],
+        assignment: { steps: [{ label: x("help.answered"), column: "answered_at" }] },
+      },
+    ],
+    screens: [
+      {
+        id: "ask",
+        title,
+        blocks: [
+          { id: "intro", type: "text", text: x("help.intro") },
+          { id: "help", type: "ask", source: "wiki", label: x("help.ask"), questionArg: "question", answerField: "answer", citationsField: "sources", unanswered: { table: "questions", column: "question" } },
+        ],
+      },
+      {
+        id: "mine",
+        title: x("help.mine"),
+        // Those who answer read the questions; a terminal that only adds them does not see this screen.
+        onlyFor: { table: "questions", right: "read" },
+        blocks: [
+          { id: "mine-intro", type: "text", text: x("help.mine_intro") },
+          { id: "my-questions", type: "assignments", table: "questions", view: "mine", title: x("help.mine"), labelColumn: "question" },
+        ],
+      },
+      {
+        id: "assign",
+        title: x("help.assign"),
+        onlyFor: { table: "questions", right: "assign" },
+        blocks: [{ id: "assign-questions", type: "assignments", table: "questions", view: "all", title: x("help.assign"), labelColumn: "question" }],
+      },
+    ],
+  };
+}
+
+const KNOWLEDGE = { connector: "wiki", tool: "answer_question" } as const;
+
+const BUILDERS: Readonly<Record<Exclude<TemplateKind, "help">, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean, handOver: boolean, booking: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, orders, lab, notes, acceptance };
+const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", orders: "orders.title", lab: "lab.title", notes: "notes.title", acceptance: "acc.title", help: "help.title" };
 
 /** A complete, valid starter app of the given kind. */
 export function starterScreens(kind: TemplateKind, opts: StarterOptions = {}): ScreensV1 {
   const texts = TEXT[opts.locale ?? "de"];
   const x = (key: string): string => texts[key] ?? key;
   const title = opts.title !== undefined && opts.title.trim() !== "" ? opts.title.trim().slice(0, 120) : x(TITLES[kind]);
-  return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default", opts.waste === true, opts.handOver === true);
+  if (kind === "help") return help(x, title, opts.knowledge ?? KNOWLEDGE);
+  return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default", opts.waste === true, opts.handOver === true, opts.booking === true);
 }

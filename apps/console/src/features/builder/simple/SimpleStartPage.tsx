@@ -38,7 +38,7 @@ import type { StartData } from "./startFromSource";
 import "../builder.css";
 import "./simple.css";
 
-const ICONS: Readonly<Record<TemplateKind | "request", IconName>> = { request: "workflow", orders: "route", dashboard: "chart-column", display: "monitor", voice: "mic", form: "clipboard-check", checklist: "list-checks", list: "table-2", document: "scan-eye", lab: "gauge" };
+const ICONS: Readonly<Record<TemplateKind | "request", IconName>> = { request: "workflow", orders: "route", dashboard: "chart-column", display: "monitor", voice: "mic", form: "clipboard-check", checklist: "list-checks", list: "table-2", document: "scan-eye", lab: "gauge", notes: "message-square", acceptance: "truck", help: "circle-help" };
 
 /** Wait after the last key before asking for similar apps. */
 const SIMILAR_DEBOUNCE_MS = 500;
@@ -89,6 +89,8 @@ export function SimpleStartPage(): ReactNode {
   const [waste, setWaste] = useState(false);
   /** Whether its checked notes go on to a process; the process may be enabled later. */
   const [handOver, setHandOver] = useState(false);
+  /** Whether the delivery-note template also offers a booking proposal file (ADR-0114). */
+  const [booking, setBooking] = useState(false);
   const tileList = useRef<HTMLUListElement>(null);
   const returnTo = useRef<string | undefined>(undefined);
   // The name follows the description until the person changes it.
@@ -129,7 +131,7 @@ export function SimpleStartPage(): ReactNode {
 
   const fromTemplate = (kind: TemplateKind): void => {
     setChosen(`template:${kind}`);
-    create.mutate({ description: "", template: kind, ...(kind === "document" ? { waste, handOver } : {}), defaultName: templateName(kind, locale) });
+    create.mutate({ description: "", template: kind, ...(kind === "document" ? { waste, handOver, booking } : {}), defaultName: templateName(kind, locale) });
   };
 
   const submit = (event: SubmitEvent): void => {
@@ -307,6 +309,7 @@ export function SimpleStartPage(): ReactNode {
                 </button>
                 {kind === "document" ? <Checkbox label={t("simple.start.templateWaste")} checked={waste} disabled={busy} onChange={setWaste} /> : null}
                 {kind === "document" ? <Checkbox label={t("simple.start.templateHandOver")} checked={handOver} disabled={busy} onChange={setHandOver} /> : null}
+                {kind === "document" ? <Checkbox label={t("simple.start.templateBooking")} checked={booking} disabled={busy} onChange={setBooking} /> : null}
               </li>
             ))}
           </ul>

@@ -34,6 +34,7 @@ from papaia_studio_core.classes import DataClass
 from papaia_studio_gateway.attachments import AttachmentRecord
 from papaia_studio_gateway.documents import (
     MAX_DOCUMENT_BYTES,
+    MAX_DOCUMENT_FIELDS,
     DocumentAnswerError,
     DocumentField,
     Page,
@@ -536,6 +537,7 @@ async def test_pages_that_are_too_large_together(desk: Harness, eyes: Any) -> No
         {"attachments": ["00000000-0000-4000-8000-000000000001"] * 2},
         {"fields": []},
         {"fields": [FIELDS[0], FIELDS[0]]},
+        {"fields": [{**FIELDS[0], "name": f"f{n}"} for n in range(MAX_DOCUMENT_FIELDS + 1)]},
         {"fields": [{**FIELDS[0], "type": "photo"}]},
         {"checks": ["something"]},
         {"checks": ["dangerous_goods", "dangerous_goods"]},
@@ -768,7 +770,7 @@ def test_joined_lines_have_the_limit_of_a_page() -> None:
     ],
 )
 def test_no_text_holds_up_the_gateway(kind: str, value: Any, text: str) -> None:
-    fields = [_spec(name=f"f{i}", type=kind) for i in range(40)]
+    fields = [_spec(name=f"f{i}", type=kind) for i in range(MAX_DOCUMENT_FIELDS)]
     values = {f.name: value for f in fields}
     answer = json.dumps({"pages": [text] * 8, "complete": True, "fields": values})
     started = time.process_time()

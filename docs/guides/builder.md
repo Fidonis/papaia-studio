@@ -384,6 +384,16 @@ it the app still works: it says that speech recognition is not set up, and peopl
 
 These are web apps: people add them from the browser, not from an app store.
 
+## Help at the terminal or on the phone
+
+The template **Help at the terminal** asks a function of the wiki integration and shows the answer with
+its sources. In the question box you can name a table and a text column for questions **nobody could
+answer**: the person then passes the question on with a button, and only the question is stored. The
+template keeps them in "Questions passed on"; whoever may assign gives each one to somebody, who sees
+it under "Questions for me" and in "My tasks", writes the answer into the wiki and confirms it. Pick the
+integration function in the source of the question box. For a shared terminal see
+[kiosk.md](kiosk.md#help-at-the-terminal).
+
 ## Reading documents and checking them for dangerous goods
 
 The building block **Read document** lets people photograph a paper or choose a PDF. A model copies the
@@ -409,7 +419,14 @@ and only then save. The quickest start is the template **Check a delivery note**
    or another unit gives *not decidable*, never a good result. So does a yes/no, or a choice that is not in the text
    word for word, until somebody has pressed **Value is right** or changed it. The limits are yours; papaia Studio delivers none. The template
    **Check laboratory values** has the fields ready and waits for your rules.
-8. **What is read.** Instead of a page, people can type a sentence such as "rubble for the north site, number
+8. **Acceptance routes.** Instead of one traffic light, list the routes a material can take, best first, for example
+   own recycling, backfilling, own landfill and an external landfill with a price. Each route gets a highest or lowest
+   value per parameter; a new route starts as a copy of the one before. The app names the first route whose limits
+   all hold and the values that rule out the better ones. A missing or unconfirmed value stops the check: *not
+   decidable*. Limits and routes cannot be on together. The template **Check acceptance of mineral waste** comes with
+   made-up example limits, marked as such; a qualified person replaces them before anybody relies on the app
+   ([ADR-0112](../adr/0112-acceptance-routes-checked-in-order.md)).
+9. **What is read.** Instead of a page, people can type a sentence such as "rubble for the north site, number
    plate …" and get a draft of the fields. They can dictate it when dictation is switched on in the voice settings.
 
 Each check has four results: *signs found*, *possible*, *no indication found* and *not readable*. **It never
