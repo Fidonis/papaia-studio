@@ -23,7 +23,7 @@ describe("storage budgets", () => {
   it("shows use against the limit that applies and saves file budgets in bytes", async () => {
     const { calls } = renderWithProviders(<QuotasPanel />, {
       session: ADMIN,
-      routes: { "GET /api/v1/quotas": QUOTAS, "PUT /api/v1/quotas/{quota_id}": QUOTAS[2] },
+      routes: { "GET /api/v1/quotas": QUOTAS, "PUT /api/v1/quotas/file_bytes%3Aapp%3Aa1": QUOTAS[2], "DELETE /api/v1/quotas/file_bytes%3Aapp%3Aa1": () => new Response(null, { status: 204 }) },
     });
     const table = await screen.findByRole("table");
     const rows = within(table).getAllByRole("row");
@@ -47,6 +47,9 @@ describe("storage budgets", () => {
     expect(within(entries).queryByRole("button", { name: /to the default/u })).toBeNull();
     await userEvent.click(within(files).getByRole("button", { name: "Reset receipts to the default" }));
     await waitFor(() => { expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("/api/v1/quotas/file_bytes%3Aapp%3Aa1"))).toBe(true); });
+    // The answer has no body: no error, and the list is read again.
+    await waitFor(() => { expect(calls.filter((c) => c.method === "GET" && c.url.includes("/api/v1/quotas")).length).toBeGreaterThan(2); });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("gives small files in kilobytes instead of 0 MB", async () => {

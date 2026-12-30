@@ -165,15 +165,16 @@ async def test_the_gateway_reports_what_each_app_keeps() -> None:
 async def test_a_write_marks_its_tenant_for_the_next_quick_report() -> None:
     h = await _harness()
     try:
-        assert h.gateway.rpc.storage.take_changed() == set()
+        await h.gateway.report_changed_storage()
+        assert h.control_plane.storage_reports == []  # nothing written, nothing sent
         assert (await _upload(h, PDF)).status_code == 201
-        changed = h.gateway.rpc.storage.take_changed()
-        assert changed == {TENANT}
+        await h.gateway.report_changed_storage()
+        ((tenant, report),) = h.control_plane.storage_reports
+        assert tenant == TENANT
+        assert report["apps"] == [{"app_id": "app-1", "store_rows": 0, "file_bytes": len(PDF)}]
         assert h.gateway.rpc.storage.take_changed() == set()
-        await h.gateway.report_storage_usage(sorted(changed))
-        assert [tenant for tenant, _ in h.control_plane.storage_reports] == [TENANT]
         h.gateway.rpc.storage.forget(TENANT, "app-1")
-        assert h.gateway.rpc.storage.take_changed() == {TENANT}
+        assert h.gateway.rpc.storage.take_changed() == {(TENANT, "app-1")}
     finally:
         await _close(h)
 

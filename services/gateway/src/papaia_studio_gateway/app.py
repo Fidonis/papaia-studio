@@ -32,7 +32,7 @@ import asyncio
 import contextlib
 import json
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
@@ -715,9 +715,9 @@ class Gateway:
             )
         return found
 
-    async def report_storage_usage(self, tenants: Iterable[str] | None = None) -> None:
+    async def report_storage_usage(self) -> None:
         """Tell the control plane what each app keeps, for the quotas page."""
-        for tenant in self.state.tenants() if tenants is None else tenants:
+        for tenant in self.state.tenants():
             apps = await self.storage_usage(tenant)
             if not apps:
                 continue
@@ -725,6 +725,30 @@ class Gateway:
                 await self.control_plane.report_storage_usage(tenant, apps)
             except ControlPlaneError:
                 _LOG.warning("storage usage report failed")
+                return
+
+    async def report_changed_storage(self) -> None:
+        """Report only the apps that stored or deleted something since the last report.
+
+        Counts their own tables and files, not every app of the organisation;
+        apps whose report fails are kept for the next one.
+        """
+        changed = self.rpc.storage.take_changed()
+        by_tenant: dict[str, list[str]] = {}
+        for tenant, app_id in sorted(changed):
+            by_tenant.setdefault(tenant, []).append(app_id)
+        attachments = self.rpc.attachments
+        for tenant, app_ids in by_tenant.items():
+            apps = []
+            for app_id in app_ids:
+                rows = 0 if self.store is None else await self.store.row_count(tenant, app_id)
+                files = 0 if attachments is None else await attachments.usage(tenant, app_id)
+                apps.append({"app_id": app_id, "store_rows": rows, "file_bytes": files})
+            try:
+                await self.control_plane.report_storage_usage(tenant, apps)
+            except ControlPlaneError:
+                _LOG.warning("storage usage report failed")
+                self.rpc.storage.changed_again(changed)
                 return
 
     async def report_file_safety(self) -> None:
@@ -795,9 +819,7 @@ class Gateway:
 
                 async def report_changed_storage() -> None:
                     # Within a minute of a write, not only with the next usage report.
-                    changed = self.rpc.storage.take_changed()
-                    if changed:
-                        await self.report_storage_usage(sorted(changed))
+                    await self.report_changed_storage()
 
                 jobs.append((STORAGE_REPORT_SECONDS, report_changed_storage, "storage-report"))
             if self.store is not None:

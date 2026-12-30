@@ -140,6 +140,30 @@ export function attachmentCell(column: Column, value: unknown, name: string, lab
   return undefined;
 }
 
+/**
+ * At most this many `files.info` calls at once: a table page of 25 entries with
+ * file columns would otherwise send more requests at once than the shell's
+ * bridge takes (32 in flight), and the refused ones count as security events.
+ */
+const FILE_INFO_AT_ONCE = 4;
+let fileInfoRunning = 0;
+const fileInfoWaiting: (() => void)[] = [];
+
+async function fewAtOnce<T>(work: () => Promise<T>): Promise<T> {
+  if (fileInfoRunning >= FILE_INFO_AT_ONCE) {
+    await new Promise<void>((resolve) => {
+      fileInfoWaiting.push(resolve);
+    });
+  }
+  fileInfoRunning += 1;
+  try {
+    return await work();
+  } finally {
+    fileInfoRunning -= 1;
+    fileInfoWaiting.shift()?.();
+  }
+}
+
 interface FileEntryState {
   readonly status: "loading" | "ready" | "failed";
   readonly file?: StoredFile;
@@ -163,7 +187,7 @@ export class FileEntry extends Component<{ readonly id: string; readonly label: 
 
   private async load(): Promise<void> {
     try {
-      const file = await this.props.env.hub.client.files.info(this.props.id);
+      const file = await fewAtOnce(() => this.props.env.hub.client.files.info(this.props.id));
       if (this.mounted) this.setState({ status: "ready", file });
     } catch (error) {
       if (isKilled(error)) this.props.env.killed();

@@ -164,6 +164,33 @@ describe("file columns", () => {
     expect(update).toHaveBeenCalledWith("contracts", { id: row.id }, expect.objectContaining({ title: "Frame contract", document: other }));
   });
 
+  it("table: asks for at most four files at once", async () => {
+    const withTable = screens();
+    withTable.sources = { contracts: { kind: "table", table: "contracts" } };
+    withTable.screens[0]?.blocks.push({ id: "t", type: "table", source: "contracts", columns: [{ field: "document" }, { field: "title" }] } as never);
+    const client = sampleClient(withTable);
+    const rows = Array.from({ length: 12 }, (_, i) => ({ id: `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`, title: `c${String(i)}`, document: `00000000-0000-4000-8000-0000000002${String(i).padStart(2, "0")}` }));
+    vi.spyOn(client.store, "query").mockResolvedValue({ rows, nextPageToken: null });
+    let running = 0;
+    let most = 0;
+    vi.spyOn(client.files, "info").mockImplementation(async (id: string) => {
+      running += 1;
+      most = Math.max(most, running);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      running -= 1;
+      return { attachmentId: id, name: `${id.slice(-2)}.pdf`, bytes: 10, mime: "application/pdf", status: "clean" };
+    });
+    handle = renderApp(root, withTable, { client, locale: "en" });
+    for (let i = 0; i < 20 && block("t").querySelectorAll(".pb-file-name").length < 12; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await flush();
+    }
+    expect(block("t").querySelectorAll(".pb-file-name")).toHaveLength(12);
+    expect(most).toBeLessThanOrEqual(4);
+    // A file column in front stands in the row heading with its name, never the word "File".
+    expect(block("t").querySelector("th[scope=row] .pb-file-name")).not.toBeNull();
+  });
+
   it("form: a full storage budget says so instead of too many requests", async () => {
     const client = sampleClient(screens());
     vi.spyOn(client.store, "insert").mockRejectedValue(Object.assign(new Error("full"), { code: "quota_exceeded", messageKey: "gateway.storage_quota_exceeded" }));

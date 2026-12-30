@@ -590,7 +590,11 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     }
     return html`<tr role="row">
       ${columns.map((c, i) => {
-        if (i > 0 && c.column?.type === "file") return html`<td role="cell" data-label=${c.label}>${this.cell(row, c)}</td>`;
+        if (c.column?.type === "file") {
+          return i === 0
+            ? html`<th scope="row" role="rowheader" data-label=${c.label}>${this.cell(row, c)}</th>`
+            : html`<td role="cell" data-label=${c.label}>${this.cell(row, c)}</td>`;
+        }
         const numeric = this.numeric(c);
         const text = this.text(row, c);
         // "INV-00251" and "C-0036" stay on one line.
