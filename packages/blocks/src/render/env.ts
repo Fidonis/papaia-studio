@@ -157,7 +157,7 @@ export interface Env {
   readonly voice: VoicePort;
   /** A block reads a source again on its own: the note about the last refresh follows the outcome. */
   reread(): void;
-  /** Short message for the app-wide polite live region. */
+  /** Short message for the app-wide polite live region; it is cleared after a few seconds, `""` clears it at once. */
   announce(message: string): void;
   /** The whole app was switched off (kill switch): every block stops writing. */
   killed(): void;
