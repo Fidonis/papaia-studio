@@ -46,6 +46,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A confirmed step whose hand-over did not start** no longer says "handed over": the message names the
+  confirmed step and why nothing went on (ADR-0113).
 - **Speaking at a shared terminal:** a recording counts as activity, so nobody is signed out while
   speaking, and "Switch person" drops a recording, its recognition and anything read aloud before the
   next person signs in (ADR-0115).

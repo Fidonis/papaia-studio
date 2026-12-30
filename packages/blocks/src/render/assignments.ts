@@ -233,7 +233,7 @@ export class Assignments extends Component<Props, State> {
   }
 
   /** Runs one write; a refusal is told, and the list shows what is true now. */
-  private async write(id: string, action: () => Promise<StoreCountResult>, done: string): Promise<void> {
+  private async write(id: string, action: () => Promise<StoreCountResult>, done: string, confirmedOnly = done): Promise<void> {
     const { env, block } = this.props;
     if (this.state.busy !== undefined || env.isKilled || env.editor) return;
     this.setState({ busy: id, message: undefined, warned: undefined });
@@ -242,7 +242,7 @@ export class Assignments extends Component<Props, State> {
       const { count, handovers } = await action();
       // A confirmation that goes on to a process says what became of the start (ADR-0113).
       const missed = handovers?.find((h) => h.status !== "started");
-      message = count === 0 ? { kind: "problem", text: env.t("assign.changed_meanwhile") } : missed === undefined ? { kind: "success", text: done } : { kind: "problem", text: `${done} ${outcomeText(missed, env.t)}` };
+      message = count === 0 ? { kind: "problem", text: env.t("assign.changed_meanwhile") } : missed === undefined ? { kind: "success", text: done } : { kind: "problem", text: `${confirmedOnly} ${outcomeText(missed, env.t)}` };
       if (count > 0) this.setState((state) => ({ photos: Object.fromEntries(Object.entries(state.photos).filter(([key]) => key !== id)) }));
     } catch (error) {
       if (isKilled(error)) env.killed();
@@ -258,8 +258,10 @@ export class Assignments extends Component<Props, State> {
     const set: Row = { [step.column]: new Date().toISOString(), ...(step.photo === undefined || photo === undefined ? {} : { [step.photo]: photo }) };
     // Only while the step is open: pressing twice, or again after a lost answer, never changes the first time.
     const where: Where = { id, _assigned: "me", [step.column]: { is_null: true } };
-    const done = step.process === undefined ? env.t("assign.confirmed", { name, step: step.label }) : env.t("assign.handover.done", { name, step: step.label });
-    void this.write(id, () => env.hub.client.store.update(block.table, where, set), done);
+    const confirmed = env.t("assign.confirmed", { name, step: step.label });
+    const done = step.process === undefined ? confirmed : env.t("assign.handover.done", { name, step: step.label });
+    // A step whose hand-over did not start was confirmed, not handed over.
+    void this.write(id, () => env.hub.client.store.update(block.table, where, set), done, confirmed);
   }
 
   /** Hands a confirmation over once more; the platform starts at most one process for it. */

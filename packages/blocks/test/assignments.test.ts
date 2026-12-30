@@ -219,7 +219,9 @@ describe("confirmations handed over to a process (ADR-0113)", () => {
     mount("mine", [order({ accepted_at: AT })], {}, { update: () => Promise.resolve({ count: 1, handovers: [open] }) });
     await flush();
     await press("Done: Example Ltd");
-    expect(root.querySelector('[role="alert"]')?.textContent).toContain("“Example Ltd”: Done, handed over.");
+    const alert = root.querySelector('[role="alert"]')?.textContent ?? "";
+    expect(alert).toContain("“Example Ltd”: Done.");
+    expect(alert).not.toContain("handed over.");
   });
 
   it("offers the person who confirmed to hand it over again, and nobody else", async () => {
