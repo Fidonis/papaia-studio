@@ -690,3 +690,10 @@ async def test_an_entry_can_be_assigned_often_but_not_without_end(
 
 def test_the_limit_of_assignments_is_far_above_daily_use() -> None:
     assert MAX_ASSIGNMENT_STEPS >= 500
+
+
+def test_assigning_an_entry_writes_an_audit_line() -> None:
+    """An assignment is a write on the row and leaves a ``papaia.audit/1`` line (ADR-0081)."""
+    from papaia_studio_gateway.rpc import _STORE_EFFECTS  # noqa: PLC0415
+
+    assert _STORE_EFFECTS["store.assign"] == "write"

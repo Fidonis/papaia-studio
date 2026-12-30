@@ -208,6 +208,8 @@ STEP_UP_RULES = _rules(
         ("POST", rf"apps/{_ID}/releases/{_ID}:(?:promote|rollback|restore)"),
         ("POST", rf"reviews/{_ID}:approve"),
         ("POST", rf"reviews/{_ID}:reassign"),
+        # Handing one's decision to another person is a reassignment too.
+        ("POST", rf"reviews/{_ID}:delegate"),
         ("POST", rf"policies/{_ID}:approve"),
         ("POST", rf"connectors/{_ID}/tools/{_ID}:approve-change"),
         ("POST", rf"subjects/requests/{_ID}:approve(?:-erasure|-export)?"),

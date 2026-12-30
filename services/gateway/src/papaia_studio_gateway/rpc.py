@@ -632,6 +632,18 @@ class _Export(_Strict):
     csv: _CsvLayout | None = None
 
 
+def _app_text_in_export(params: _Export) -> bool:
+    """Whether a table export carries text the app wrote rather than stored values."""
+    meta = params.meta
+    csv = params.csv
+    return bool(
+        params.title
+        or params.filename
+        or (meta is not None and (meta.title or meta.description or meta.fields))
+        or (csv is not None and (csv.headers or csv.labels))
+    )
+
+
 class _Egress(_Strict):
     # Enums arrive as JSON strings; strict mode would demand enum instances.
     channel: Annotated[EgressChannel, Field(strict=False)]
@@ -2271,6 +2283,12 @@ class RpcService:
         frame = call.frame
         if frame is None:  # pragma: no cover - every handler runs with a frame
             raise RpcError.gateway(ErrorCode.INTERNAL, "call without frame")
+        if label.readers - frame.label.readers and call.manifest.spec.offline is not None:
+            # An entry queued offline keeps only the class of its frame; a later
+            # flush cannot restore reader clauses (ADR-0057: a queued row never
+            # carries a lower label than the frame that produced it). An app that
+            # queues entries therefore never reads group-restricted data.
+            raise error_for_reason(ReasonCode.OFFLINE_NOT_ALLOWED)
         expires = (
             frame.expires_at
             if frame.explicit
@@ -4599,6 +4617,10 @@ class RpcService:
             except StoreParamError as exc:
                 raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
             self._note_withheld(call, selected.withheld)
+            # What the frame had seen before this export: the bound of every text the
+            # app itself writes into the file (title, description, header names,
+            # value labels, file name).
+            frame = call.label
             rows, truncated = selected.rows, selected.truncated
             # The file's size, its row count and whether the class rule below
             # refuses it all depend on every visible row the filter was
@@ -4607,6 +4629,11 @@ class RpcService:
             # rows, so the class rule applies to their label.
             await self._raise(call, selected.probe_label)
             label = selected.label
+            if _app_text_in_export(params):
+                # App-written text may carry anything the frame has seen (ADR-0114:
+                # a file takes the class of the frame); only stored rows alone keep
+                # the label of the rows.
+                label = label.join(frame)
         else:
             rows = params.rows or []
             if len(rows) > self._settings.export_max_rows:
@@ -6144,6 +6171,8 @@ def _egress_refused(exc: EgressNotAllowedError) -> RpcError:
 _STORE_EFFECTS: dict[str, Effect] = {
     "store.insert": "write",
     "store.update": "write",
+    #: Assigning an entry and taking it back is a write on the row (ADR-0081, every write).
+    "store.assign": "write",
     "store.delete": "delete",
 }
 #: Failures of the gateway or the target (``result: error``); every other refusal is ``denied``.

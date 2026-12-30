@@ -753,7 +753,10 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
             setInfoOpen(true);
           }}
           {...(kiosk === null
-            ? { renderFavourite: (withLabel: boolean) => <FavouriteButton appId={launch.app_id} appName={launch.name} favourites={favourites} withLabel={withLabel} /> }
+            ? {
+                renderFavourite: (withLabel: boolean) => <FavouriteButton appId={launch.app_id} appName={launch.name} favourites={favourites} withLabel={withLabel} />,
+                securityPath: `/apps/${encodeURIComponent(launch.app_id)}/security`,
+              }
             : { onSwitchPerson: switchPerson })}
         />
       )}

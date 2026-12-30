@@ -11,6 +11,7 @@ import { handoverDe } from "../features/handover/i18n/de";
 import { deputiesDe } from "../features/deputies/i18n/de";
 import { processesDe } from "../features/processes/i18n/de";
 import { sharingDe } from "../features/myapps/i18n/de";
+import { securitySheetDe } from "../features/security/i18n/de";
 import { inboxDe } from "../features/inbox/i18n/de";
 import { kioskDe } from "../features/kiosk/i18n/de";
 import { deviceDe } from "../features/runner/i18n/de";
@@ -25,6 +26,7 @@ export const release02De = {
   processes: processesDe,
   handover: handoverDe,
   sharing: sharingDe,
+  securitySheet: securitySheetDe,
   inbox: inboxDe,
   kiosk: kioskDe,
   device: deviceDe,

@@ -15146,6 +15146,177 @@
         "title": "SecurityEventOut",
         "type": "object"
       },
+      "SecuritySheetOut": {
+        "description": "The security and data-protection sheet of an app's current release.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "app_name": {
+            "title": "App Name",
+            "type": "string"
+          },
+          "approvals": {
+            "items": {
+              "$ref": "#/components/schemas/SheetApprovalOut"
+            },
+            "title": "Approvals",
+            "type": "array"
+          },
+          "connector_count": {
+            "title": "Connector Count",
+            "type": "integer"
+          },
+          "connectors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Connectors",
+            "type": "array"
+          },
+          "data_class": {
+            "enum": [
+              "public",
+              "internal",
+              "partner_contact",
+              "personal",
+              "employee",
+              "confidential",
+              "special",
+              "professional_secret"
+            ],
+            "title": "Data Class",
+            "type": "string"
+          },
+          "data_leaves_infrastructure": {
+            "title": "Data Leaves Infrastructure",
+            "type": "boolean"
+          },
+          "data_sheet": {
+            "$ref": "#/components/schemas/ReviewDataSheetOut"
+          },
+          "egress": {
+            "items": {
+              "$ref": "#/components/schemas/SheetEgressOut"
+            },
+            "title": "Egress",
+            "type": "array"
+          },
+          "exports": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Exports",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "media": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Media",
+            "type": "array"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewModelOut"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "offline_tables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Offline Tables",
+            "type": "array"
+          },
+          "personal_data": {
+            "title": "Personal Data",
+            "type": "boolean"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "reach": {
+            "title": "Reach",
+            "type": "string"
+          },
+          "release_number": {
+            "title": "Release Number",
+            "type": "integer"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "team": {
+            "title": "Team",
+            "type": "string"
+          },
+          "view": {
+            "enum": [
+              "user",
+              "full"
+            ],
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "app_id",
+          "app_name",
+          "team",
+          "release_number",
+          "released_at",
+          "purpose",
+          "data_class",
+          "personal_data",
+          "reach",
+          "data_sheet",
+          "models",
+          "data_leaves_infrastructure",
+          "connector_count",
+          "egress",
+          "exports",
+          "offline_tables",
+          "media",
+          "approvals",
+          "generated_at"
+        ],
+        "title": "SecuritySheetOut",
+        "type": "object"
+      },
       "SetupOut": {
         "description": "State of the three setup steps.",
         "properties": {
@@ -15532,6 +15703,79 @@
           "from_release"
         ],
         "title": "SharesOut",
+        "type": "object"
+      },
+      "SheetApprovalOut": {
+        "description": "One approval of a version of the app.",
+        "properties": {
+          "approver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approver"
+          },
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "release_number": {
+            "title": "Release Number",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "self_approval": {
+            "default": false,
+            "title": "Self Approval",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "release_number",
+          "role",
+          "decided_at"
+        ],
+        "title": "SheetApprovalOut",
+        "type": "object"
+      },
+      "SheetEgressOut": {
+        "description": "One channel data may leave the app through; targets only in the full view.",
+        "properties": {
+          "channel": {
+            "enum": [
+              "workflow",
+              "mail",
+              "web_search",
+              "flow"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "targets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "channel",
+          "count"
+        ],
+        "title": "SheetEgressOut",
         "type": "object"
       },
       "SimilarAppOut": {
@@ -23978,6 +24222,50 @@
           }
         },
         "summary": "Withdraw",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/security-sheet": {
+      "get": {
+        "description": "Security and data-protection sheet of the app's current release.\n\nOwners, compliance readers and administrators get the full view; people who\nmay open the app get the user view; everyone else gets the 404 of an\nunknown app.",
+        "operationId": "get_security_sheet_api_v1_apps__app_id__security_sheet_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecuritySheetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Security Sheet",
         "tags": [
           "apps"
         ]

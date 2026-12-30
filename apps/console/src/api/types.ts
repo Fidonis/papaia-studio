@@ -204,6 +204,8 @@ export type RuleApprover = Schemas["RuleApproverOut"];
 export type VersionApproval = Schemas["ApprovalOut"];
 export type ReviewSummary = Schemas["ReviewOut"];
 export type ReviewDiff = Schemas["ReviewDiffOut"];
+/** The security sheet of an app's current release (user or full view). */
+export type SecuritySheet = Schemas["SecuritySheetOut"];
 /** A review with its capability diff and findings (two server answers, fetched together). */
 export interface ReviewDetail {
   readonly review: ReviewSummary;

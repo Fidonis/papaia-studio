@@ -37,7 +37,7 @@ import { useI18n } from "../../i18n";
 import "./reviews.css";
 import { ReassignReview } from "./ReassignReview";
 import { ProcessesSection } from "../processes/ProcessesSection";
-import { rightsWords } from "../builder/shareText";
+import { DataSheetTables } from "../../components/DataSheetTables";
 import { type Decision, ReviewDecisionDialog } from "./ReviewDecisionDialog";
 import { CatalogOriginBlock } from "../appcatalog/CatalogOrigin";
 
@@ -182,71 +182,15 @@ function CodeChanges({ reviewId }: { readonly reviewId: string }): ReactNode {
   );
 }
 
-type ReviewGrant = NonNullable<ReviewDetail["diff"]["data_sheet"]>["tables"][number]["grants"][number];
-
-/**
- * The release's tables in words: class, personal columns, who may do what and
- * how long entries are kept (usability review). The identifiers stay in the
- * change list and the code.
- */
+/** The release's tables in words (usability review); the same view as the app's security sheet. */
 function DataSheetCard({ detail }: { readonly detail: ReviewDetail }): ReactNode {
-  const tr = useI18n();
-  const { t, tp, label } = tr;
+  const { t } = useI18n();
   const sheet = detail.diff.data_sheet;
   if (sheet == null) return null;
-  const who = (g: ReviewGrant): string =>
-    g.who === "owner" ? t("manifestForm.storage.grants.owner") : g.who === "audience" ? t("manifestForm.storage.grants.audience") : (g.label ?? t("review.sheet.group", { group: g.group ?? "" }));
   return (
     <section aria-labelledby="review-sheet" className="card stack-sm">
       <h2 id="review-sheet">{t("review.sheet.title")}</h2>
-      <dl className="dl">
-        <div className="dl__row">
-          <dt>{t("review.sheet.retention")}</dt>
-          <dd>{sheet.retention_days == null ? t("dataSheet.notSet") : tp("dataSheet.days", sheet.retention_days)}</dd>
-        </div>
-      </dl>
-      {sheet.tables.length === 0 ? (
-        <p className="meta">{t("review.sheet.noTables")}</p>
-      ) : (
-        sheet.tables.map((table) => (
-          <div key={table.name} className="stack-sm">
-            <h3>
-              {t("review.sheet.table", { name: table.name })} <span className="meta">{tp("review.sheet.tableFacts", table.columns, { class: label("dataClass", table.data_class) })}</span>
-            </h3>
-            <dl className="dl">
-              <div className="dl__row">
-                <dt>{t("review.sheet.personal")}</dt>
-                <dd>{table.personal_columns.length === 0 ? t("dataSheet.none") : table.personal_columns.join(", ")}</dd>
-              </div>
-              {/* The author's word that data is not about people: the reviewer judges it (N1, ADR-0061). */}
-              {(table.not_personal ?? []).length === 0 ? null : (
-                <div className="dl__row">
-                  <dt>{t("review.sheet.notPersonal")}</dt>
-                  <dd>
-                    <ul className="desk-models">
-                      {(table.not_personal ?? []).map((d) => (
-                        <li key={d.column ?? ""}>{d.column == null ? t("review.sheet.notPersonalTable", { reason: d.reason }) : t("review.sheet.notPersonalColumn", { column: d.column, reason: d.reason })}</li>
-                      ))}
-                    </ul>
-                  </dd>
-                </div>
-              )}
-              <div className="dl__row">
-                <dt>{t("review.sheet.rights")}</dt>
-                <dd>
-                  <ul className="desk-models">
-                    {table.grants.map((g) => (
-                      <li key={`${g.who}-${g.group ?? ""}`}>
-                        {who(g)}: {rightsWords(tr, g.operations, g.rows, g.assign ?? false)}
-                      </li>
-                    ))}
-                  </ul>
-                </dd>
-              </div>
-            </dl>
-          </div>
-        ))
-      )}
+      <DataSheetTables sheet={sheet} />
     </section>
   );
 }

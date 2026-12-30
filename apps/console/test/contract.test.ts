@@ -176,6 +176,7 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   promoteRelease: (a) => a.promoteRelease(ARG, ARG),
   rollbackRelease: (a) => a.rollbackRelease(ARG, ARG),
   restoreRelease: (a) => a.restoreRelease(ARG, ARG),
+  appSecuritySheet: (a) => a.appSecuritySheet(ARG),
   compareReleases: (a) => a.compareReleases(ARG, ARG, ARG),
   withdrawRelease: (a) => a.withdrawRelease(ARG, ARG),
   appDataFlows: (a) => a.appDataFlows(ARG),

@@ -1101,3 +1101,24 @@ async def test_without_clearance_levels_the_derived_clearance_decides(
     ).json()
     assert refused["error"]["reason_codes"] == ["ifc_store_above_clearance"]
     assert (await _ok(h, "store.query", {"table": "requests"}))["rows"] == []
+
+
+async def test_app_text_in_a_table_export_takes_the_frame_label(store_harness: Harness) -> None:
+    """Stored rows keep their label; text the app writes into the file carries the frame's."""
+    h = store_harness
+    await h.login()
+    await _ok(h, "store.insert", {"table": "requests", "rows": [{"title": "plain"}]})
+    await h.raise_label(DataClass.CONFIDENTIAL)  # the frame saw confidential data
+    # The rows alone: decided on their own label, as before.
+    await _ok(h, "export.create", {"format": "csv", "table": "requests", "columns": ["title"]})
+    for extra in (
+        {"meta": {"description": "anything the frame has seen"}},
+        {"meta": {"fields": {"k": "v"}}},
+        {"csv": {"headers": ["anything the frame has seen"]}},
+        {"csv": {"labels": {"title": {"plain": "anything the frame has seen"}}}},
+        {"filename": "anything-the-frame-has-seen"},
+    ):
+        params = {"format": "csv", "table": "requests", "columns": ["title"], **extra}
+        response = (await h.rpc("export.create", params)).json()
+        assert response.get("error", {}).get("code") == "data_class", (extra, response)
+        assert "ifc_export_label" in response["error"]["reason_codes"]

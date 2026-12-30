@@ -80,6 +80,14 @@ pages:
     kinds: [tabelle]
     needs_neighbours: false
     person: anna
+  # The app's security sheet: short for users, full for owners and reviewers.
+  - module: studio
+    path: "/apps/{app_id}/security"
+    target: app
+    title_key: security_sheet.title
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
 
   # --- building ----------------------------------------------------------------
   - module: studio

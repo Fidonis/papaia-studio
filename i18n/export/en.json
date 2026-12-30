@@ -16105,6 +16105,266 @@
     "kind": "text"
   },
   {
+    "key": "features/security/i18n:securitySheet.approvalBy",
+    "text": "by {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalLine",
+    "text": "Version {version}: approved on {when} ({role})",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalsNone",
+    "text": "No approval by a reviewer recorded.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.approvalsTitle",
+    "text": "Checked and approved",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.dataClass",
+    "text": "Highest data class",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.dataTitle",
+    "text": "Which data",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceMedia",
+    "text": "Photos and recordings are only made when you agree.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceNone",
+    "text": "The app keeps no entries on your device.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceOffline",
+    "text": "New entries in {tables} can wait encrypted on the device while offline until they are sent.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.deviceTitle",
+    "text": "What stays on the device",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.download",
+    "text": "Save as file",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.flow",
+    "text": "Hand-over to processes in Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.mail",
+    "text": "Email to fixed recipients",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.web_search",
+    "text": "Web search",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egress.workflow",
+    "text": "Hand-over to workflows",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.egressCount",
+    "text": "{what}: {count}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.exportsNone",
+    "text": "No export.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.exportsTitle",
+    "text": "Export",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.fullNote",
+    "text": "You see the full sheet because you are responsible for the app or review it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.generated",
+    "text": "As of {when}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.groups",
+    "text": "Groups",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.intro",
+    "text": "What {app} does with data. The details are generated from the approved version {version} and the platform's settings, not from free text.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.leaves",
+    "text": "At least one model that receives the app's data runs outside your own infrastructure or has no known location. The administration sets up models.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.menu",
+    "text": "Security & data protection",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelWithData",
+    "text": "receives the app's data",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelWithoutData",
+    "text": "receives text only, without the app's data",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelsNone",
+    "text": "The app uses no language model.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.modelsTitle",
+    "text": "Language models",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.noVersion",
+    "text": "This app has no approved version yet, or you may not open it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.outsideNone",
+    "text": "The app passes no data on to other places.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.outsideTitle",
+    "text": "Passing data on",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.personalNo",
+    "text": "The app processes no personal data.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.personalYes",
+    "text": "The app processes personal data.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.print",
+    "text": "Print",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.purposeMissing",
+    "text": "No purpose given.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.purposeTitle",
+    "text": "Purpose",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.reach",
+    "text": "Audience",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.runsText",
+    "text": "On your company's own infrastructure, isolated in its own area of the browser. The app reaches data only through the platform, which checks every request.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.runsTitle",
+    "text": "Where the app runs",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.selfApproval",
+    "text": "self-approved",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesCount.one",
+    "text": "One connected source",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesCount.other",
+    "text": "{count} connected sources",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesNone",
+    "text": "No connected sources.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.sourcesTitle",
+    "text": "Integrations",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.staysInside",
+    "text": "The models run in your own infrastructure.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.tablesNoneForYou",
+    "text": "No table you have access to.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.tablesTitle",
+    "text": "Tables and who sees which entries",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.targets",
+    "text": "Targets: {targets}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.title",
+    "text": "Security & data protection",
+    "kind": "title"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.titleNamed",
+    "text": "Security & data protection: {app}",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.userNote",
+    "text": "You see what concerns you. People responsible for the app and reviewers also see groups, sources and names.",
+    "kind": "text"
+  },
+  {
+    "key": "features/security/i18n:securitySheet.usersTitle",
+    "text": "Who uses the app",
+    "kind": "title"
+  },
+  {
     "key": "features/tour/i18n:tour.back",
     "text": "Back",
     "kind": "text"

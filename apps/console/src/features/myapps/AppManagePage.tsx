@@ -579,6 +579,9 @@ export function AppManageView({ app }: { readonly app: AppSummary }): ReactNode 
                 {t("browse.open")}
               </LinkButton>
             ) : null}
+            <LinkButton to={`/apps/${encodeURIComponent(app.id)}/security`} icon="shield-check">
+              {t("securitySheet.menu")}
+            </LinkButton>
             <LinkButton to={builderPath(app.id)} variant="primary" icon="pencil">
               {t("myApps.edit")}
             </LinkButton>

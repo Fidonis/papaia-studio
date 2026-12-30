@@ -418,3 +418,65 @@ async def test_kiosk_refuses_apps_outside_the_device(
     body = response.json()
     assert body["ok"] is False
     assert "kiosk_not_allowed" in body["error"]["reason_codes"]
+
+
+@respx.mock(assert_all_called=False)
+async def test_kiosk_session_reaches_only_the_gateway_routes_of_its_apps(
+    kiosk: Harness, respx_mock: respx.MockRouter
+) -> None:
+    """Deny by default below ``/gw/v1/``: no device approval, builder or admin at a terminal."""
+    idp = FakeIdp(respx_mock)
+    await _kiosk_login(kiosk, idp)
+    csrf = kiosk.client.cookies.get("__Host-ty_csrf") or ""
+    headers = {CSRF_HEADER: csrf, "Origin": PUBLIC_URL}
+    for method, path in (
+        ("GET", "/gw/v1/oauth/device"),
+        ("POST", "/gw/v1/oauth/device"),
+        ("GET", "/gw/v1/oauth/grants"),
+        ("POST", "/gw/v1/builder/chat"),
+        ("POST", "/gw/v1/builder/proposals:apply"),
+        ("GET", "/gw/v1/admin/decisions"),
+        ("POST", "/gw/v1/assistant/drafts:open"),
+        ("GET", "/gw/v1/tasks/t-1"),
+        ("POST", "/gw/v1/builder/knowledge-hints"),
+    ):
+        before = len(kiosk.sink.events("kiosk_route_refused"))
+        response = await kiosk.client.request(method, path, headers=headers, json={})
+        # Refused with 403: the terminal stays signed in, the route is never served.
+        assert response.status_code == 403, (path, response.status_code)  # noqa: PLR2004
+        assert len(kiosk.sink.events("kiosk_route_refused")) > before, path
+    # The session itself stays: what the terminal needs still works.
+    assert (await kiosk.client.get("/gw/v1/session")).status_code == 200
+    assert kiosk.sessions._rows
+
+
+def test_kiosk_gateway_allowlist() -> None:
+    from papaia_studio_gateway.kiosk import kiosk_gateway_route_allowed  # noqa: PLC0415
+
+    for path in (
+        "/gw/v1/rpc",
+        "/gw/v1/frames",
+        "/gw/v1/session",
+        "/gw/v1/halt",
+        "/gw/v1/attachments/abc",
+        "/gw/v1/exports/d-1",
+        "/gw/v1/auth/logout",
+        "/gw/v1/kiosk/device",
+        "/api/v1/me",
+        "/a/kpi/",
+    ):
+        assert kiosk_gateway_route_allowed(path), path
+    for path in (
+        "/gw/v1/oauth/device",
+        "/gw/v1/oauth/grants/g-1",
+        "/gw/v1/builder/chat",
+        "/gw/v1/admin/freezes/x:lift",
+        "/gw/v1/assistant/drafts:open",
+        "/gw/v1/handovers/h:open",
+        "/gw/v1/me/tasks",
+        "/gw/v1/tasks/t-1",
+        "/gw/v1/flow/processes",
+        "/gw/v1/build-requests",
+        "/gw/v1/rpc/../oauth/device",
+    ):
+        assert not kiosk_gateway_route_allowed(path), path

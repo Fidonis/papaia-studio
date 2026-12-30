@@ -1,0 +1,66 @@
+/** Deutsche Texte des Sicherheitsblatts einer App (`securitySheet.*`). */
+export const securitySheetDe = {
+  menu: "Sicherheit & Datenschutz",
+  title: "Sicherheit & Datenschutz",
+  titleNamed: "Sicherheit & Datenschutz: {app}",
+  intro:
+    "Was {app} mit Daten macht. Die Angaben entstehen aus der freigegebenen Version {version} und den Einstellungen der Plattform, nicht aus einem frei geschriebenen Text.",
+  generated: "Stand: {when}",
+  print: "Drucken",
+  download: "Als Datei speichern",
+  noVersion:
+    "Für diese App ist noch keine Version freigegeben, oder Sie dürfen sie nicht öffnen.",
+  fullNote:
+    "Sie sehen das vollständige Blatt, weil Sie für die App verantwortlich sind oder sie prüfen.",
+  userNote:
+    "Sie sehen, was Sie betrifft. Verantwortliche und Prüfende sehen zusätzlich Gruppen, Quellen und Namen.",
+  purposeTitle: "Wofür",
+  purposeMissing: "Kein Zweck angegeben.",
+  dataTitle: "Welche Daten",
+  dataClass: "Höchste Datenklasse",
+  personalYes: "Die App verarbeitet personenbezogene Daten.",
+  personalNo: "Die App verarbeitet keine personenbezogenen Daten.",
+  tablesTitle: "Tabellen und wer welche Einträge sieht",
+  tablesNoneForYou: "Keine Tabelle, auf die Sie Zugriff haben.",
+  usersTitle: "Wer die App nutzt",
+  reach: "Nutzerkreis",
+  groups: "Gruppen",
+  modelsTitle: "Modelle",
+  modelsNone: "Die App nutzt kein Modell.",
+  modelWithData: "erhält Daten der App",
+  modelWithoutData: "erhält nur Text ohne Daten der App",
+  staysInside: "Die Modelle laufen in der eigenen Infrastruktur.",
+  leaves:
+    "Mindestens ein Modell, das Daten der App erhält, läuft außerhalb der eigenen Infrastruktur oder hat keinen bekannten Standort. Die Verwaltung richtet Modelle ein.",
+  outsideTitle: "Weitergabe",
+  outsideNone: "Die App gibt keine Daten an andere Stellen weiter.",
+  egress: {
+    mail: "E-Mail an festgelegte Empfänger",
+    flow: "Übergabe an Prozesse in Flow",
+    workflow: "Übergabe an Abläufe",
+    web_search: "Websuche",
+  },
+  egressCount: "{what}: {count}",
+  targets: "Ziele: {targets}",
+  sourcesTitle: "Anbindungen",
+  sourcesNone: "Keine angebundenen Quellen.",
+  sourcesCount: {
+    one: "Eine angebundene Quelle",
+    other: "{count} angebundene Quellen",
+  },
+  exportsTitle: "Export",
+  exportsNone: "Kein Export.",
+  runsTitle: "Wo die App läuft",
+  runsText:
+    "Auf der eigenen Infrastruktur Ihres Unternehmens, abgeschottet in einem eigenen Bereich des Browsers. Die App erreicht Daten nur über die Plattform, die jede Anfrage prüft.",
+  deviceTitle: "Was auf dem Gerät bleibt",
+  deviceNone: "Die App legt keine Einträge auf Ihrem Gerät ab.",
+  deviceOffline:
+    "Neue Einträge in {tables} können ohne Verbindung verschlüsselt auf dem Gerät warten, bis sie gesendet sind.",
+  deviceMedia: "Fotos und Aufnahmen entstehen nur, wenn Sie zustimmen.",
+  approvalsTitle: "Geprüft und freigegeben",
+  approvalsNone: "Keine Freigabe durch eine prüfende Person aufgezeichnet.",
+  approvalLine: "Version {version}: freigegeben am {when} ({role})",
+  approvalBy: "von {name}",
+  selfApproval: "selbst freigegeben",
+} as const;
