@@ -268,3 +268,24 @@ async def test_an_unknown_route_is_the_not_found_state_in_the_frame(routed: Harn
     assert _header(response.text)[1] == "Nicht gefunden oder nicht erlaubt"
     head = await routed.client.head("/does-not-exist", headers=HTML)
     assert head.status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/build/catalog", "/Build/Catalog", "/build/catalog/"])
+async def test_the_ready_made_apps_page_loads_directly_for_a_builder(
+    routed: Harness, control_plane: FakeControlPlane, path: str
+) -> None:
+    """A reload of "Fertige Apps" is its own page, never the builder of a draft "catalog"."""
+    await routed.login(PERSON)
+    response = await routed.client.get(path, headers=HTML)
+    assert response.status_code == 200, response.text[:300]
+    assert _header(response.text)[1] == "Fertige Apps"
+    # Nobody is asked about an app or draft called "catalog".
+    assert not [p for p in control_plane.seen_paths if "catalog" in p and "/apps/" in p]
+    head = await routed.client.head(path, headers=HTML)
+    assert head.status_code == 200
+
+
+async def test_the_ready_made_apps_page_needs_the_build_level(routed: Harness) -> None:
+    await routed.login(default_identity(roles=frozenset({"employee"}), qualification=None))
+    response = await routed.client.get("/build/catalog", headers=HTML)
+    assert response.status_code == 403

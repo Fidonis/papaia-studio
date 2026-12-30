@@ -134,6 +134,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Files in apps:** `studio.files.pick` reaches the shell's file dialog; the app frame forwarded every other device hook but
+  this one, so a running app got `unsupported`. Every hook of the bridge is now forwarded by type.
+- **File columns in tables** show name, size, check state and a download instead of the word "File", and a file can be
+  replaced while an entry is edited.
+- **A full storage budget** says so in apps ("This app has reached the storage …") instead of "Too many requests"; the
+  file refusals of the gateway have their own messages in blocks.
+- **Security events:** a file refused by the virus scanner is named "Harmful file refused" under the new category
+  "Harmful file" instead of its raw kind under "Other".
+- **Quotas page:** storage use follows within a minute of a write instead of with the 15-minute usage report, small files
+  show in kilobytes instead of "0 MB", and "Reset to default" removes an app's own storage limit
+  (`DELETE /api/v1/quotas/{id}`).
 - **Ready-made apps page** opens when its address is loaded directly or reloaded; the gateway no longer reads `/build/catalog` as a draft.
 - **The submit dialog opens again after a sign-in asked for by the deputy choice:** choosing the deputy inside the
   dialog may need a fresh sign-in; the dialog now keeps its step for the way back in the simple and the code builder.

@@ -19,7 +19,7 @@ import type { SubmitResult } from "@papaia-studio/sdk";
 
 import type { Column, FormBlock, FormField } from "../types.js";
 import { draftFromWords, withoutFullStop } from "./commands.js";
-import { isUnanswered, outcomeText, processRequest, refusedOutcome } from "./entries.js";
+import { FileEntry, isUnanswered, outcomeText, processRequest, refusedOutcome } from "./entries.js";
 import { html, tableByName, uid, type Env } from "./env.js";
 import { errorKey, fileSize, isKilled } from "./format.js";
 import type { MessageKey } from "./i18n.js";
@@ -382,7 +382,8 @@ export class Form extends Component<Props, State> {
       <button type="button" class="pb-button" id=${this.fieldId(name)} aria-describedby=${describedBy} aria-invalid=${errorId === undefined ? undefined : "true"} disabled=${this.locked() || env.isKilled} onClick=${() => void this.pick(name)}>
         ${env.t(has ? "form.file_repick" : "form.file_pick")}
       </button>
-      <span class="pb-photo-status" id=${statusId}>${has ? (shown === undefined ? env.t("value.file") : `${shown.name}, ${fileSize(shown.bytes, env.locale)}`) : env.t("form.file_none")}</span>
+      <span class="pb-photo-status" id=${statusId}>${has ? (shown === undefined ? "" : `${shown.name}, ${fileSize(shown.bytes, env.locale)}`) : env.t("form.file_none")}</span>
+      ${has && shown === undefined && typeof value === "string" ? html`<${FileEntry} key=${value} id=${value} label=${bound.label} env=${env} />` : null}
       ${has
         ? html`<button type="button" class="pb-button pb-button-quiet" disabled=${this.locked()} onClick=${() => {
             this.set(name, "");

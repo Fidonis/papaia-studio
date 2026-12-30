@@ -130,6 +130,82 @@ describe("file columns", () => {
     expect([...list.querySelectorAll("button")].some((b) => b.textContent.trim() === "Download")).toBe(false);
   });
 
+  it("table: shows name, size and a download, and replaces the file while editing", async () => {
+    const withTable = screens();
+    withTable.sources = { contracts: { kind: "table", table: "contracts" } };
+    withTable.screens[0]?.blocks.push({ id: "t", type: "table", source: "contracts", editable: true });
+    const checked = validateScreens(withTable);
+    if (!checked.ok) throw new Error(JSON.stringify(checked.errors));
+    const client = sampleClient(withTable);
+    const row = { id: "00000000-0000-4000-8000-0000000000aa", title: "Frame contract", document: ID };
+    vi.spyOn(client.store, "query").mockResolvedValue({ rows: [row], nextPageToken: null });
+    vi.spyOn(client.files, "info").mockResolvedValue({ attachmentId: ID, name: "Vertrag.pdf", bytes: 2_500_000, mime: "application/pdf", status: "clean" });
+    const open = vi.spyOn(client.files, "open").mockResolvedValue({ name: "Vertrag.pdf", bytes: 2_500_000, mime: "application/pdf" });
+    const other = "00000000-0000-4000-8000-000000000043";
+    vi.spyOn(client.files, "pick").mockResolvedValue({ attachmentId: other, name: "Neu.pdf", bytes: 2_048, mime: "application/pdf", status: "clean" });
+    const update = vi.spyOn(client.store, "update").mockResolvedValue({ updated: 1 } as never);
+    handle = renderApp(root, withTable, { client, locale: "en" });
+    await flush();
+    await flush();
+    const table = block("t");
+    expect(table.querySelector(".pb-file-name")?.textContent).toBe("Vertrag.pdf");
+    expect(table.textContent).toContain("2.4 MB");
+    expect(table.textContent).not.toMatch(/^File$/mu);
+    button(table, "Download").click();
+    await flush();
+    expect(open).toHaveBeenCalledWith(ID);
+    button(table, "Edit").click();
+    await flush();
+    button(table, "Choose another file").click();
+    await flush();
+    expect(table.textContent).toContain("Neu.pdf");
+    button(table, "Save").click();
+    await flush();
+    expect(update).toHaveBeenCalledWith("contracts", { id: row.id }, expect.objectContaining({ title: "Frame contract", document: other }));
+  });
+
+  it("table: asks for at most four files at once", async () => {
+    const withTable = screens();
+    withTable.sources = { contracts: { kind: "table", table: "contracts" } };
+    withTable.screens[0]?.blocks.push({ id: "t", type: "table", source: "contracts", columns: [{ field: "document" }, { field: "title" }] } as never);
+    const client = sampleClient(withTable);
+    const rows = Array.from({ length: 12 }, (_, i) => ({ id: `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`, title: `c${String(i)}`, document: `00000000-0000-4000-8000-0000000002${String(i).padStart(2, "0")}` }));
+    vi.spyOn(client.store, "query").mockResolvedValue({ rows, nextPageToken: null });
+    let running = 0;
+    let most = 0;
+    vi.spyOn(client.files, "info").mockImplementation(async (id: string) => {
+      running += 1;
+      most = Math.max(most, running);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      running -= 1;
+      return { attachmentId: id, name: `${id.slice(-2)}.pdf`, bytes: 10, mime: "application/pdf", status: "clean" };
+    });
+    handle = renderApp(root, withTable, { client, locale: "en" });
+    for (let i = 0; i < 20 && block("t").querySelectorAll(".pb-file-name").length < 12; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await flush();
+    }
+    expect(block("t").querySelectorAll(".pb-file-name")).toHaveLength(12);
+    expect(most).toBeLessThanOrEqual(4);
+    // A file column in front stands in the row heading with its name, never the word "File".
+    expect(block("t").querySelector("th[scope=row] .pb-file-name")).not.toBeNull();
+  });
+
+  it("form: a full storage budget says so instead of too many requests", async () => {
+    const client = sampleClient(screens());
+    vi.spyOn(client.store, "insert").mockRejectedValue(Object.assign(new Error("full"), { code: "quota_exceeded", messageKey: "gateway.storage_quota_exceeded" }));
+    await mount(client);
+    const form = block("f");
+    const title = form.querySelector<HTMLInputElement>("input[type=text]");
+    if (title === null) throw new Error("no title");
+    title.value = "Frame contract";
+    title.dispatchEvent(new Event("input", { bubbles: true }));
+    form.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    expect(form.textContent).toContain("This app has reached the storage its administrators allow.");
+    expect(form.textContent).not.toContain("Too many requests");
+  });
+
   it("formats sizes in the notation of the language", () => {
     expect(fileSize(512, "en")).toBe("512 B");
     expect(fileSize(1_572_864, "de")).toBe("1,5 MB");

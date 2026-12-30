@@ -18,6 +18,7 @@ import { dailyBuckets } from "../../src/features/admin/shared/charts";
 import { classRank, isRiskyFlow, isSensitive, maxClass } from "../../src/features/admin/shared/classes";
 import { csvCell, safeFileName, toCsv } from "../../src/features/admin/shared/download";
 import { toYaml, toYamlStream } from "../../src/features/admin/shared/yaml";
+import { createTranslator } from "../../src/i18n";
 import { parseList } from "../../src/features/admin/shared/people";
 
 describe("CSV export", () => {
@@ -88,6 +89,8 @@ describe("security events", () => {
     expect(categoryOf("ifc_something_new")).toBe("flow");
     expect(categoryOf("anomaly.rows")).toBe("anomaly");
     expect(categoryOf("csrf_failure")).toBe("auth");
+    expect(categoryOf("file_infected")).toBe("malware");
+    expect(createTranslator("de").label("adminArea.security.kinds", "file_infected")).toBe("Schädliche Datei abgelehnt");
     expect(categoryOf("whatever")).toBe("other");
   });
 

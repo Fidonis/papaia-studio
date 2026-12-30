@@ -5215,6 +5215,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.security.categories.malware",
+    "text": "Schädliche Datei",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.security.categories.other",
     "text": "Sonstiges",
     "kind": "text"
@@ -5355,6 +5360,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.security.explain.malware",
+    "text": "Der Virenscanner hat in einer Datei, die jemand in einer App ausgewählt hat, schädlichen Inhalt gefunden. Die Datei wurde nicht gespeichert; prüfen Sie das Gerät der Person.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.security.explain.other",
     "text": "Ein sonstiges sicherheitsrelevantes Ereignis.",
     "kind": "text"
@@ -5437,6 +5447,11 @@
   {
     "key": "features/admin/i18n:adminArea.security.kinds.deny_burst",
     "text": "Viele Verweigerungen in kurzer Zeit",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.security.kinds.file_infected",
+    "text": "Schädliche Datei abgelehnt",
     "kind": "text"
   },
   {
@@ -22985,6 +23000,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.admin.quotas.kilobytes",
+    "text": "{size} KB",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.admin.quotas.kind",
     "text": "Art",
     "kind": "text"
@@ -23042,6 +23062,16 @@
   {
     "key": "i18n:base.admin.quotas.periods.total",
     "text": "insgesamt je App",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.reset",
+    "text": "Auf Standard zurücksetzen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.quotas.resetFor",
+    "text": "{target} auf den Standard zurücksetzen",
     "kind": "text"
   },
   {

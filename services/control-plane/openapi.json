@@ -28880,6 +28880,40 @@
       }
     },
     "/api/v1/quotas/{quota_id}": {
+      "delete": {
+        "description": "Remove a budget: a storage budget returns to the default, an LLM budget to none.\n\nRemoving a budget that is not set is no error (ADR-0118).",
+        "operationId": "delete_quota_api_v1_quotas__quota_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "quota_id",
+            "required": true,
+            "schema": {
+              "title": "Quota Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Quota",
+        "tags": [
+          "quotas"
+        ]
+      },
       "put": {
         "description": "Set a budget (``null`` removes it).\n\nIds ``default_app``, ``app:<id>``, ``team:<name>`` (LLM tokens) and\n``store_rows:default_app``, ``store_rows:app:<id>``, ``file_bytes:\u2026`` (ADR-0118).",
         "operationId": "put_quota_api_v1_quotas__quota_id__put",

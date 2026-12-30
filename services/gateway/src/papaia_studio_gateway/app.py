@@ -142,6 +142,7 @@ from papaia_studio_gateway.rpc import RpcEnvelope, RpcService, browser_language
 from papaia_studio_gateway.sessions import Session, SessionStore, seal_tokens
 from papaia_studio_gateway.share_notices import StudioNotifier, is_decision_route
 from papaia_studio_gateway.state import PolicyState
+from papaia_studio_gateway.storage_budget import STORAGE_REPORT_SECONDS
 from papaia_studio_gateway.store import AppStore
 from papaia_studio_gateway.sts import TokenService
 from papaia_studio_gateway.suite_links import SuiteLinks
@@ -726,6 +727,30 @@ class Gateway:
                 _LOG.warning("storage usage report failed")
                 return
 
+    async def report_changed_storage(self) -> None:
+        """Report only the apps that stored or deleted something since the last report.
+
+        Counts their own tables and files, not every app of the organisation;
+        apps whose report fails are kept for the next one.
+        """
+        changed = self.rpc.storage.take_changed()
+        by_tenant: dict[str, list[str]] = {}
+        for tenant, app_id in sorted(changed):
+            by_tenant.setdefault(tenant, []).append(app_id)
+        attachments = self.rpc.attachments
+        for tenant, app_ids in by_tenant.items():
+            apps = []
+            for app_id in app_ids:
+                rows = 0 if self.store is None else await self.store.row_count(tenant, app_id)
+                files = 0 if attachments is None else await attachments.usage(tenant, app_id)
+                apps.append({"app_id": app_id, "store_rows": rows, "file_bytes": files})
+            try:
+                await self.control_plane.report_storage_usage(tenant, apps)
+            except ControlPlaneError:
+                _LOG.warning("storage usage report failed")
+                self.rpc.storage.changed_again(changed)
+                return
+
     async def report_file_safety(self) -> None:
         """Tell the control plane, for every tenant this gateway serves."""
         report = self.file_safety()
@@ -791,6 +816,12 @@ class Gateway:
                     await self.report_storage_usage()
 
                 jobs.append((self.config.usage_report_interval, report_usage, "usage-report"))
+
+                async def report_changed_storage() -> None:
+                    # Within a minute of a write, not only with the next usage report.
+                    await self.report_changed_storage()
+
+                jobs.append((STORAGE_REPORT_SECONDS, report_changed_storage, "storage-report"))
             if self.store is not None:
                 jobs.append(
                     (self.config.retention_interval, self.store.enforce_retention, "retention")

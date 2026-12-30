@@ -76,6 +76,9 @@ CLI_ONLY_ALLOWED = [
 #: publishing, promotion, rollback, approval, reach and owner changes,
 #: production data, kill switches and administration.
 BEARER_FORBIDDEN = [
+    # Budgets are set in the console only (ADR-0118).
+    ("PUT", "quotas/q1"),
+    ("DELETE", "quotas/store_rows:app:a1"),
     ("POST", "apps/a1/releases"),
     ("POST", "apps/a1/releases/r1:promote"),
     ("POST", "apps/a1/releases/r1:rollback"),
@@ -321,6 +324,9 @@ STEP_UP_REQUIRED = [
 ]
 
 STEP_UP_NOT_REQUIRED = [
+    # Budgets limit cost and volume, not data flows (ADR-0118).
+    ("PUT", "quotas/q1"),
+    ("DELETE", "quotas/store_rows:app:a1"),
     ("GET", "apps/a1/releases/r1"),
     ("POST", "apps/a1/releases"),
     ("POST", "reviews/rv1:reject"),

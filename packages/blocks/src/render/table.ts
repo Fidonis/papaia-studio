@@ -16,8 +16,9 @@ import type { ComponentChild } from "preact";
 
 import type { Column, ExportFile, Table as AppTable, TableAction, TableBlock } from "../types.js";
 import { measureColumn } from "./combine.js";
+import { FileEntry } from "./entries.js";
 import { cellText, fieldFormat, html, tableOfSource, uid } from "./env.js";
-import { compareValues, errorKey, formatNumber, isKilled, isNumeric, type DataRow } from "./format.js";
+import { compareValues, errorKey, fileSize, formatNumber, isKilled, isNumeric, type DataRow } from "./format.js";
 import type { MessageKey } from "./i18n.js";
 import { importRows, MOST_ENTRIES, whereOf, withoutMissing, type ImportRows } from "./import-file.js";
 import { columnInput, draftsOf, rowFromDrafts, type Draft } from "./inputs.js";
@@ -35,7 +36,15 @@ interface TableState {
   readonly query: string;
   readonly sort: { readonly field: string; readonly desc: boolean } | undefined;
   readonly page: number;
-  readonly editing: { readonly id: string; readonly drafts: Readonly<Record<string, Draft>>; readonly errors: Readonly<Record<string, string>> } | undefined;
+  readonly editing:
+    | {
+        readonly id: string;
+        readonly drafts: Readonly<Record<string, Draft>>;
+        readonly errors: Readonly<Record<string, string>>;
+        /** Files picked to replace the kept ones, by column (ADR-0117). */
+        readonly files?: Readonly<Record<string, PickedFile>>;
+      }
+    | undefined;
   readonly confirming: string | undefined;
   readonly busy: boolean;
   readonly message: string;
@@ -44,6 +53,12 @@ interface TableState {
   readonly scope: "shown" | "all";
   /** An import file waits for the person: some entries have no match in the list to look up. */
   readonly asking: { readonly made: ImportRows; readonly names: string; readonly filename: string } | undefined;
+}
+
+interface PickedFile {
+  readonly id: string;
+  readonly name: string;
+  readonly bytes: number;
 }
 
 /** Which entries a download holds: all of them, or the shown ones (`rows`, `where` of an app table). */
@@ -198,9 +213,11 @@ export class Table extends SourceBlock<TableBlock, TableState> {
       this.setState({ editing: { ...editing, errors }, failure: "form.errors" });
       return;
     }
+    // A replaced file goes in with the other values; the old one stays until retention.
+    const files = Object.fromEntries(Object.entries(editing.files ?? {}).map(([name, file]) => [name, file.id]));
     this.setState({ busy: true, failure: undefined });
     try {
-      await env.hub.client.store.update(table.name, { id: editing.id }, row);
+      await env.hub.client.store.update(table.name, { id: editing.id }, { ...row, ...files });
       this.setState({ busy: false, editing: undefined, message: env.t("table.saved") });
       env.hub.changed(table.name);
     } catch (error) {
@@ -465,13 +482,51 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     </div>`;
   }
 
+  /** The shell's file dialog for a file column of the entry being edited. */
+  private async replaceFile(column: string): Promise<void> {
+    const { env } = this.props;
+    try {
+      const file = await env.hub.client.files.pick();
+      this.setState((state) =>
+        state.editing === undefined
+          ? {}
+          : { editing: { ...state.editing, files: { ...state.editing.files, [column]: { id: file.attachmentId, name: file.name, bytes: file.bytes } } }, failure: undefined },
+      );
+      env.announce(env.t("form.file_added", { name: file.name, size: fileSize(file.bytes, env.locale) }));
+    } catch (error) {
+      const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+      if (code === "media_cancelled" || code === "cancelled") return;
+      if (isKilled(error)) env.killed();
+      this.setState({ failure: errorKey(error, "error.generic") });
+    }
+  }
+
+  /** A photo or file value: the file's name, size, check status and download; a photo as text. */
+  private cell(row: DataRow, c: ShownColumn): ComponentChild {
+    const value = row[c.field];
+    if (c.column?.type === "file" && typeof value === "string" && value !== "") {
+      return html`<${FileEntry} key=${value} id=${value} label=${c.label} env=${this.props.env} />`;
+    }
+    return this.text(row, c);
+  }
+
+  private fileEditCell(row: DataRow, c: ShownColumn, column: Column): ComponentChild {
+    const { env } = this.props;
+    const picked = this.state.editing?.files?.[column.name];
+    return html`<td role="cell" data-label=${c.label}>
+      ${picked === undefined ? this.cell(row, c) : html`<span class="pb-file-name">${picked.name}</span> <span class="pb-help">${fileSize(picked.bytes, env.locale)}</span>`}
+      <button type="button" class="pb-button" disabled=${this.state.busy || env.isKilled} aria-label=${`${c.label}: ${env.t("form.file_repick")}`} onClick=${() => void this.replaceFile(column.name)}>${env.t("form.file_repick")}</button>
+    </td>`;
+  }
+
   private editRow(row: DataRow, columns: readonly ShownColumn[]): ComponentChild {
     const { env } = this.props;
     const editing = this.state.editing;
     if (editing === undefined) return null;
     return html`<tr role="row" class="pb-row-editing">
       ${columns.map((c) => {
-        if (c.column === undefined || c.column.type === "photo" || c.column.type === "file") {
+        if (c.column?.type === "file") return this.fileEditCell(row, c, c.column);
+        if (c.column === undefined || c.column.type === "photo") {
           return html`<td role="cell" data-label=${c.label}>${this.text(row, c)}</td>`;
         }
         const column = c.column;
@@ -535,6 +590,11 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     }
     return html`<tr role="row">
       ${columns.map((c, i) => {
+        if (c.column?.type === "file") {
+          return i === 0
+            ? html`<th scope="row" role="rowheader" data-label=${c.label}>${this.cell(row, c)}</th>`
+            : html`<td role="cell" data-label=${c.label}>${this.cell(row, c)}</td>`;
+        }
         const numeric = this.numeric(c);
         const text = this.text(row, c);
         // "INV-00251" and "C-0036" stay on one line.

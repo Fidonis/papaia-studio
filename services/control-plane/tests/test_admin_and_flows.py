@@ -912,6 +912,33 @@ async def test_storage_budgets_usage_and_bundle(flow: Any) -> None:
     assert (
         by_id.get(f"app:{app['id']}") is None or by_id[f"app:{app['id']}"]["kind"] == "llm_tokens"
     )
+    # Back to the default: the app's own limit goes, the default applies again.
+    own = f"store_rows:app:{app['id']}"
+    refused = await flow.api.request(
+        "DELETE", f"/api/v1/quotas/{own}", flow.AUTHOR, claims=flow.author_claims()
+    )
+    assert refused.status_code == 403
+    for _ in range(2):  # removing it again is no error
+        removed = await flow.api.request(
+            "DELETE", f"/api/v1/quotas/{own}", ADMIN, claims=ADMIN_CLAIMS
+        )
+        assert removed.status_code == 204, removed.text
+    listed = await flow.api.request("GET", "/api/v1/quotas", ADMIN, claims=ADMIN_CLAIMS)
+    by_id = {q["id"]: q for q in listed.json()}
+    assert (by_id[own]["limit"], by_id[own]["effective_limit"]) == (None, 1_000_000)
+    bundle = await flow.api.client.get(
+        "/internal/v1/policy-bundle", params={"tenant": "acme"}, headers=INTERNAL
+    )
+    assert "store_rows" not in bundle.json()["budgets"]
+    trail = await flow.api.request(
+        "GET", "/api/v1/trail", ADMIN, claims=ADMIN_CLAIMS, params={"limit": 200}
+    )
+    removals = [
+        e["body"]["data"]
+        for e in trail.json()["items"]
+        if e["event_type"] == "quota.changed" and e["body"]["data"].get("removed") is True
+    ]
+    assert removals == [{"before": 500, "after": None, "kind": "store_rows", "removed": True}]
 
 
 async def test_a_clearance_is_removed_only_after_a_second_approval(flow: Any) -> None:

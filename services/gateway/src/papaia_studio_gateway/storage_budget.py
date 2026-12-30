@@ -22,10 +22,14 @@ from dataclasses import dataclass
 from papaia_studio_gateway.controlplane import Budgets
 from papaia_studio_gateway.errors import ErrorCode, RpcError, reason_error
 
-__all__ = ["MEASURE_TTL", "StorageMeter"]
+__all__ = ["MEASURE_TTL", "STORAGE_REPORT_SECONDS", "StorageMeter"]
 
 #: Seconds a measured count is trusted before it is counted again.
 MEASURE_TTL = 60.0
+
+#: How often the gateway tells the control plane what apps keep, after writes
+#: (ADR-0118); without writes the regular usage report suffices.
+STORAGE_REPORT_SECONDS = 60.0
 
 Measure = Callable[[str, str], Awaitable[int | None]]
 
@@ -51,6 +55,7 @@ class StorageMeter:
         self._file_bytes = file_bytes
         self._clock = clock
         self._counts: dict[tuple[str, str], _Count] = {}
+        self._changed: set[tuple[str, str]] = set()
 
     async def _count(self, tenant: str, app_id: str) -> _Count:
         key = (tenant, app_id)
@@ -78,6 +83,7 @@ class StorageMeter:
 
     def wrote(self, tenant: str, app_id: str, *, rows: int = 0, file_bytes: int = 0) -> None:
         """Raise the cached count by what this replica just stored."""
+        self._changed.add((tenant, app_id))
         count = self._counts.get((tenant, app_id))
         if count is None:
             return
@@ -87,7 +93,17 @@ class StorageMeter:
 
     def forget(self, tenant: str, app_id: str) -> None:
         """Count again on the next write (after deletes)."""
+        self._changed.add((tenant, app_id))
         self._counts.pop((tenant, app_id), None)
+
+    def take_changed(self) -> set[tuple[str, str]]:
+        """Apps (tenant, app id) that stored or deleted something since the last call."""
+        changed, self._changed = self._changed, set()
+        return changed
+
+    def changed_again(self, apps: set[tuple[str, str]]) -> None:
+        """Keep apps whose report failed for the next one."""
+        self._changed |= apps
 
 
 def _refused(what: str, used: int, added: int, limit: int) -> RpcError:
