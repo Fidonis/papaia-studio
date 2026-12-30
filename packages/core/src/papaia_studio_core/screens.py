@@ -828,6 +828,23 @@ class _Checker:
     def block_ask(self, block: Mapping[str, Any], path: list[Any]) -> None:
         source = self.source(str(block["source"]), [*path, "source"])
         self.tool_source(source, "ask_needs_tool", "A question box", [*path, "source"])
+        unanswered = block.get("unanswered")
+        if not isinstance(unanswered, Mapping):
+            return
+        # A question nobody could answer goes into a text column (ADR-0115).
+        table = str(unanswered["table"])
+        if not self.table_ref(table, [*path, "unanswered", "table"]):
+            return
+        name = str(unanswered["column"])
+        where = [*path, "unanswered", "column"]
+        column = self.columns(table).get(name)
+        if column is None:
+            self.add("unknown_column", where, f"Table {table!r} has no column {name!r}.")
+        elif column["type"] not in {"text", "longtext"}:
+            # Steps of an assignment are times, so a question never fills one.
+            self.add(
+                "question_column_type", where, f"A question needs a text column, not {name!r}."
+            )
 
     def block_workflow(self, block: Mapping[str, Any], path: list[Any]) -> None:
         for index, field in enumerate(block.get("fields") or []):

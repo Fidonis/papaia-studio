@@ -179,7 +179,7 @@ function photoColumns(block: Block): { readonly table: string; readonly columns:
   return undefined;
 }
 
-/** Table names a block uses directly (forms, checklists, lists of entries, documents, custom blocks). */
+/** Table names a block uses directly (forms, checklists, lists of entries, documents, questions left in a question box, custom blocks). */
 export function tablesOf(block: Block): string[] {
   switch (block.type) {
     case "form":
@@ -190,6 +190,8 @@ export function tablesOf(block: Block): string[] {
       return [block.table, ...(block.checks ?? []).flatMap((c) => c.articles?.table ?? [])];
     case "requests":
       return block.table === undefined ? [] : [block.table];
+    case "ask":
+      return block.unanswered === undefined ? [] : [block.unanswered.table];
     case "custom":
       return [...(block.tables ?? [])];
     default:

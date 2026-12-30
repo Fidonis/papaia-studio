@@ -8,6 +8,7 @@ import { renderApp, type AppHandle } from "../src/render/app.js";
 import { toolRows } from "../src/render/hub.js";
 import { citations, fieldText, paragraphs, safeLink } from "../src/render/knowledge.js";
 import { sampleClient } from "../src/sample.js";
+import { starterScreens } from "../src/starters.js";
 import type { ScreensV1 } from "../src/types.js";
 import { validateScreens } from "../src/validate.js";
 import { flush, referenceValidators } from "./helpers.js";
@@ -206,5 +207,136 @@ describe("documents, page and ask blocks", () => {
     await flush();
     const result = await axe.run(root, { rules: { "color-contrast": { enabled: false } } });
     expect(result.violations.map((v) => v.id)).toEqual([]);
+  });
+});
+
+describe("a question nobody could answer (ADR-0115)", () => {
+  const HELP: ScreensV1 = {
+    version: 1,
+    sources: { help: { kind: "tool", connector: "wiki", tool: "answer_question" } },
+    tables: [
+      {
+        name: "questions",
+        class: "internal",
+        columns: [
+          { name: "question", type: "longtext", required: true },
+          { name: "answered_at", type: "datetime" },
+        ],
+        assignment: { steps: [{ label: "Answer written down", column: "answered_at" }] },
+      },
+    ],
+    screens: [{ id: "ask", title: "Ask", blocks: [{ id: "help", type: "ask", source: "help", questionArg: "question", answerField: "answer", citationsField: "sources", unanswered: { table: "questions", column: "question" } }] }],
+  };
+
+  function helpClient(answer: string): { client: StudioClient; inserts: unknown[][] } {
+    const base = sampleClient(HELP);
+    const inserts: unknown[][] = [];
+    const insert = ((table: string, rows: unknown) => {
+      inserts.push([table, rows]);
+      return Promise.resolve({ ids: ["q-1"] });
+    }) as StudioClient["store"]["insert"];
+    const call = (() => Promise.resolve({ answer, sources: answer === "" ? [] : ["Wiki: Weighing"] })) as StudioClient["data"]["call"];
+    return { client: { ...base, data: { ...base.data, call }, store: { ...base.store, insert } }, inserts };
+  }
+
+  async function ask(question: string, id = "help"): Promise<HTMLElement> {
+    await flush();
+    const box = block(id);
+    const area = box.querySelector("textarea");
+    if (area === null) throw new Error("no question field");
+    area.value = question;
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush();
+    box.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    return box;
+  }
+
+  it("validates, and puts the table into the store permission", () => {
+    expect(validateScreens(HELP)).toMatchObject({ ok: true });
+    expect(referenceValidators().screens(HELP)).toBe(true);
+    expect(deriveManifestSpec(HELP).permissions).toContainEqual({ kind: "store", tables: ["questions"] });
+    const wrong = structuredClone(HELP);
+    const first = wrong.screens[0]?.blocks[0];
+    if (first?.type !== "ask") throw new Error("no ask block");
+    first.unanswered = { table: "questions", column: "answered_at" };
+    const result = validateScreens(wrong);
+    expect(result.ok ? [] : result.errors.map((e) => e.path)).toEqual(["/screens/0/blocks/0/unanswered/column"]);
+  });
+
+  it("stores only the question, on the person's press, and empties the box", async () => {
+    const fake = helpClient("");
+    handle = renderApp(root, HELP, { client: fake.client, locale: "de" });
+    const box = await ask("Wie buche ich eine Wägung?");
+    expect(box.textContent).toContain("Auf diese Frage gibt es keine Antwort.");
+    expect(fake.inserts).toEqual([]);
+    const pass = [...box.querySelectorAll("button")].find((b) => b.textContent.trim() === "Frage weitergeben");
+    if (pass === undefined) throw new Error("no button to pass the question on");
+    pass.click();
+    await flush();
+    expect(fake.inserts).toEqual([["questions", { question: "Wie buche ich eine Wägung?" }]]);
+    expect(box.textContent).toContain("Ihre Frage ist weitergegeben");
+    // Nothing of the question stays for the next person at the terminal.
+    expect(box.querySelector("textarea")?.value).toBe("");
+    expect(box.textContent).not.toContain("Wägung");
+  });
+
+  it("offers it quietly below an answer, with the question that was answered", async () => {
+    const fake = helpClient("Open the weighing screen and press Book.");
+    handle = renderApp(root, HELP, { client: fake.client, locale: "en" });
+    const box = await ask("How do I book a weighing?");
+    const area = box.querySelector("textarea");
+    if (area === null) throw new Error("no question field");
+    // A changed text in the box is not what was answered.
+    area.value = "something else";
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush();
+    const pass = [...box.querySelectorAll("button")].find((b) => b.textContent.includes("pass the question on"));
+    expect(pass?.className).toContain("pb-button-quiet");
+    pass?.click();
+    await flush();
+    expect(fake.inserts).toEqual([["questions", { question: "How do I book a weighing?" }]]);
+    const result = await axe.run(root, { rules: { "color-contrast": { enabled: false } } });
+    expect(result.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it("is not offered without a table for it", async () => {
+    handle = renderApp(root, SCREENS, { client: client().client, locale: "en" });
+    const box = await ask("Where is the total?", "ask");
+    expect(box.textContent).not.toContain("pass the question on");
+  });
+});
+
+describe("the template help at the terminal (ADR-0115)", () => {
+  it.each(["de", "en"] as const)("asks the wiki, keeps what it cannot answer, and shows a sample answer in the preview (%s)", async (locale) => {
+    const screens = starterScreens("help", { locale });
+    expect(validateScreens(screens)).toMatchObject({ ok: true });
+    expect(deriveManifestSpec(screens).permissions).toEqual([
+      { kind: "tool", connector: "wiki", tools: ["answer_question"] },
+      { kind: "store", tables: ["questions"] },
+    ]);
+    // A terminal that only adds questions sees the question box alone.
+    expect(screens.screens.map((s) => s.onlyFor)).toEqual([undefined, { table: "questions", right: "read" }, { table: "questions", right: "assign" }]);
+    // Nothing goes to a process: a shared terminal cannot reach Flow (S9).
+    expect(JSON.stringify(screens)).not.toContain("process");
+    handle = renderApp(root, screens, { client: sampleClient(screens, { locale }), locale });
+    await flush();
+    const box = block("help");
+    const area = box.querySelector("textarea");
+    if (area === null) throw new Error("no question field");
+    area.value = locale === "de" ? "Wie buche ich eine Wägung?" : "How do I book a weighing?";
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush();
+    box.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flush();
+    expect(box.querySelector(".pb-answer p")?.textContent).not.toBe("");
+    expect(box.querySelectorAll(".pb-citations li").length).toBe(2);
+    const result = await axe.run(root, { rules: { "color-contrast": { enabled: false } } });
+    expect(result.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it("asks the function the author names", () => {
+    const screens = starterScreens("help", { knowledge: { connector: "kb", tool: "ask" } });
+    expect(screens.sources?.["wiki"]).toEqual({ kind: "tool", connector: "kb", tool: "ask" });
   });
 });

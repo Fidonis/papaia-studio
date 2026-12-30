@@ -72,6 +72,7 @@ export const simpleDe = {
       acceptance: "Laborbericht mineralischer Abfälle auslesen und den ersten passenden Annahmeweg nennen. Mit Beispielgrenzwerten, die Sie ersetzen.",
       orders: "Unterwegs Aufträge erfassen, auch ohne Verbindung, zur Freigabe weitergeben und einem Fahrer zuweisen, der sie bestätigt.",
       notes: "Vermerke auf der Baustelle diktieren und einem Kunden und einer Baustelle aus einer Liste zuordnen.",
+      help: "Fragen am Terminal oder auf dem Handy aus dem Wiki beantworten, mit den Quellen. Fragen ohne Antwort gehen an jemanden, der die Antwort ins Wiki schreibt.",
     },
   },
   source: {

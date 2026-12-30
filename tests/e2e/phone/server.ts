@@ -15,8 +15,11 @@ import { fileURLToPath } from "node:url";
 
 import { createMockTransport, type MockTransport, parseMockFixtures } from "../../../packages/sdk/dist/mock/index.js";
 import { APP_HEADERS, SHELL_ORIGIN } from "../harness/config.ts";
-import { HIDDEN, ORDERS, PHONE_APP_ORIGIN, PHONE_APP_PORT, PHONE_ORIGIN, PHONE_PORT, SESSION, STOCK } from "./config.ts";
-import { labelScreens, orderRows, orderScreens } from "./screens.ts";
+import { DRIVERS, HIDDEN, ORDERS, PHONE_APP_ORIGIN, PHONE_APP_PORT, PHONE_ORIGIN, PHONE_PORT, SESSION, STOCK } from "./config.ts";
+import { driverRows, labelScreens, orderRows, orderScreens } from "./screens.ts";
+
+/** The builder's templates, as the console ships them (loaded like the e2e suite does). */
+const { starterScreens } = (await import("@papaia-studio/blocks")) as unknown as { starterScreens: (kind: string, options: { locale: "de" | "en" }) => object };
 
 type Lang = "de" | "en";
 
@@ -38,6 +41,7 @@ const APPS = [
   { ...ORDERS, name: "Aufträge für Fahrer", home_screen: { name: "Aufträge", icon: "truck", color: "teal" } },
   { ...STOCK, name: "Lagerbestand", home_screen: { icon: "boxes", color: "purple" } },
   { ...HIDDEN, name: "Geheimer Plan" },
+  { ...DRIVERS, name: "Aufträge für Fahrer", home_screen: { icon: "truck", color: "navy" } },
 ];
 
 interface Rendered {
@@ -62,20 +66,34 @@ function render(): Rendered {
 }
 
 const rendered = render();
-const transports = new Map<Lang, MockTransport>();
+const transports = new Map<string, MockTransport>();
 
-function transport(lang: Lang): MockTransport {
-  const existing = transports.get(lang);
+function transport(lang: Lang, slug: string = ORDERS.slug): MockTransport {
+  const key = `${slug}/${lang}`;
+  const existing = transports.get(key);
   if (existing !== undefined) return existing;
+  const user = { display_name: "Erika Beispiel", locale: lang === "de" ? "de-DE" : "en-GB" };
   const created = createMockTransport(
-    parseMockFixtures({
-      user: { display_name: "Erika Beispiel", locale: lang === "de" ? "de-DE" : "en-GB" },
-      app: { slug: ORDERS.slug, name: "Aufträge für Fahrer", version: "1", status: "reviewed" },
-      store: { orders: orderRows(lang) },
-      scopes: ["store:orders", "media:photo"],
-    }),
+    parseMockFixtures(
+      slug === DRIVERS.slug
+        ? {
+            user,
+            app: { slug: DRIVERS.slug, name: "Aufträge für Fahrer", version: "1", status: "reviewed", tables: { orders: ["read", "insert", "update", "assign"] } },
+            store: { orders: driverRows(lang) },
+            people: [
+              { ref: "p-1", name: "Erika Beispiel" },
+              { ref: "p-2", name: "Max Mustermann" },
+            ],
+          }
+        : {
+            user,
+            app: { slug: ORDERS.slug, name: "Aufträge für Fahrer", version: "1", status: "reviewed" },
+            store: { orders: orderRows(lang) },
+            scopes: ["store:orders", "media:photo"],
+          },
+    ),
   );
-  transports.set(lang, created);
+  transports.set(key, created);
   return created;
 }
 
@@ -122,7 +140,7 @@ function launch(app: (typeof APPS)[number], lang: Lang): unknown {
     release_number: 1,
     digest: "0".repeat(64),
     entry: "index.html",
-    bundle_path: `/p/${app.slug === STOCK.slug ? "labels" : lang}/index.html`,
+    bundle_path: `/p/${app.slug === STOCK.slug ? "labels" : app.slug === DRIVERS.slug ? `starter-${lang}` : lang}/index.html`,
     bundle_url: null,
     frame_policy: { sandbox: "allow-scripts", allow: "", referrer_policy: "no-referrer", csp_connect_src: "'none'", network: "none" },
     granted_scopes: ["store:orders", "media:photo"],
@@ -148,8 +166,24 @@ async function body(req: IncomingMessage): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
+/** The gateway's manifest of an address (ADR-0115): no session, the address says everything. */
+function addressedManifest(query: URLSearchParams): unknown {
+  const app = APPS.find((known) => known.id === query.get("app"));
+  const entry = app === undefined ? undefined : rendered.apps[app.id];
+  const look = entry?.look as Readonly<Record<string, string>> | undefined;
+  if (app === undefined || look === undefined || [...query.keys()].length !== 5) return undefined;
+  const same = query.get("slug") === app.slug && ["name", "icon", "color"].every((key) => query.get(key) === look[key]);
+  return same ? entry?.manifest : undefined;
+}
+
 async function api(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
   const lang = sessionOf(req);
+  if (path === "/gw/v1/home-screen-manifest") {
+    const found = addressedManifest(new URL(req.url ?? "/", PHONE_ORIGIN).searchParams);
+    if (found === undefined) send(res, 404, "text/plain", "not found");
+    else json(res, 200, found, "application/manifest+json");
+    return;
+  }
   if (path === "/config.json") {
     json(res, 200, { usercontentOrigin: PHONE_APP_ORIGIN, defaultLocale: "de", gatewayBase: "/gw", apiBase: "/api/v1", csrfCookie: "ty_csrf" });
     return;
@@ -193,8 +227,9 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
     return;
   }
   if (path === "/gw/v1/rpc") {
-    const call = JSON.parse((await body(req)).toString("utf8")) as { id: string; method: Parameters<MockTransport["call"]>[0]["method"]; params: Record<string, unknown> };
-    json(res, 200, await transport(lang).call({ id: call.id, method: call.method, params: call.params, app: { appId: ORDERS.id, appSlug: ORDERS.slug, version: "1" } }, new AbortController().signal));
+    const call = JSON.parse((await body(req)).toString("utf8")) as { id: string; app_slug?: string; method: Parameters<MockTransport["call"]>[0]["method"]; params: Record<string, unknown> };
+    const own = call.app_slug === DRIVERS.slug ? DRIVERS : ORDERS;
+    json(res, 200, await transport(lang, own.slug).call({ id: call.id, method: call.method, params: call.params, app: { appId: own.id, appSlug: own.slug, version: "1" } }, new AbortController().signal));
     return;
   }
   json(res, 404, { type: "about:blank", title: "Not found", status: 404, code: "not_found" }, "application/problem+json");
@@ -228,13 +263,14 @@ async function appHost(req: IncomingMessage, res: ServerResponse): Promise<void>
   const path = rest.join("/");
   const headers = { ...APP_HEADERS, "Content-Security-Policy": (APP_HEADERS["Content-Security-Policy"] ?? "").replace(SHELL_ORIGIN, PHONE_ORIGIN) };
   if (path === "app.screens.js") {
-    send(res, 200, "text/javascript; charset=utf-8", `export default ${JSON.stringify(lang === "labels" ? labelScreens() : orderScreens(lang === "en" ? "en" : "de"))};\n`, headers);
+    const starter = lang.startsWith("starter-") ? starterScreens("orders", { locale: lang.endsWith("en") ? "en" : "de" }) : undefined;
+    send(res, 200, "text/javascript; charset=utf-8", `export default ${JSON.stringify(starter ?? (lang === "labels" ? labelScreens() : orderScreens(lang === "en" ? "en" : "de")))};\n`, headers);
     return;
   }
   const found = await file(TEMPLATE, path);
   if (found === undefined) send(res, 404, "text/plain", "not found", headers);
   // The builder writes the language of the author into the page.
-  else if (path === "index.html") send(res, 200, TYPES[".html"] ?? "text/html", found.toString("utf8").replace('lang="de"', `lang="${lang === "en" ? "en" : "de"}"`), headers);
+  else if (path === "index.html") send(res, 200, TYPES[".html"] ?? "text/html", found.toString("utf8").replace('lang="de"', `lang="${lang.endsWith("en") ? "en" : "de"}"`), headers);
   else send(res, 200, TYPES[extname(path)] ?? "application/octet-stream", found, headers);
 }
 

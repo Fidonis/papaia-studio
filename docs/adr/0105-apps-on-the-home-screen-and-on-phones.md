@@ -8,6 +8,10 @@ informed: console, blocks, gateway and control-plane maintainers, operators thro
 
 # Apps on the home screen, and block apps made for phones
 
+> Amended by [ADR-0115](0115-voice-and-help-at-a-shared-terminal-and-a-manifest-by-address.md): the
+> console links a manifest read from its address, without a session, because WebKit reads manifests
+> without cookies. The route described below stays.
+
 ## Context and problem statement
 
 People use apps of Studio on phones: drivers record orders, somebody photographs a delivery note.

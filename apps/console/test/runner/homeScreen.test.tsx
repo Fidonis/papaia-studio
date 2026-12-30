@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe("links of the document", () => {
-  it("name the app only while it is open, and the manifest is read with the session", async () => {
+  it("name the app only while it is open, and the manifest's address says what it holds", async () => {
     const page = document.createElement("link");
     page.rel = "manifest";
     page.href = "/manifest.webmanifest";
@@ -45,8 +45,11 @@ describe("links of the document", () => {
     await screen.findByTitle("App: Purchase requests");
     const [link, ...more] = manifestLinks();
     expect(more).toEqual([]);
-    expect(link?.getAttribute("href")).toBe("/api/v1/apps/app-123/manifest.webmanifest");
-    expect(link?.getAttribute("crossorigin")).toBe("use-credentials");
+    const href = new URL(link?.getAttribute("href") ?? "", "https://studio.example.com");
+    expect(href.pathname).toBe("/gw/v1/home-screen-manifest");
+    expect(Object.fromEntries(href.searchParams)).toEqual({ app: "app-123", slug: LAUNCH.slug, name: "Purchases", icon: "inbox", color: "teal" });
+    // WebKit reads it without the session anyway (ADR-0115); the answer is the same for everyone.
+    expect(link?.hasAttribute("crossorigin")).toBe(false);
     expect(document.head.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href")).toBe("/gw/v1/home-screen-icons/inbox-teal-180.png");
     expect(document.head.querySelector('meta[name="apple-mobile-web-app-title"]')?.getAttribute("content")).toBe("Purchases");
     unmount();

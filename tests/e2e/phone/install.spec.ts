@@ -50,19 +50,18 @@ test.describe("installation as Chromium judges it", () => {
     expect(JSON.parse(stock.manifest.data ?? "{}")).toMatchObject({ name: "Lagerbestand", scope: "/a/orders-stock/" });
   });
 
-  test("without the session Chromium gets no manifest", async () => {
+  test("the manifest needs no session and says only what its address says", async () => {
     const page = await context.newPage();
     await open(page, "de");
-    await page.locator('link[rel="manifest"]').evaluate((link) => {
-      const plain = document.createElement("link");
-      plain.rel = "manifest";
-      plain.href = (link as HTMLLinkElement).href;
-      link.replaceWith(plain);
-    });
-    // What is left is the address of the page, not the app: no name, no symbol, nothing to install.
-    await expect.poll(async () => (await judged(page)).errors).not.toEqual([]);
-    const { manifest, id } = await judged(page);
-    expect(manifest.data ?? "").toBe("");
-    expect(id).not.toBe(`${PHONE_ORIGIN}/run/${ORDERS.id}`);
+    const href = await page.locator('link[rel="manifest"]').evaluate((link) => (link as HTMLLinkElement).href);
+    expect(await page.locator('link[rel="manifest"]').getAttribute("crossorigin")).toBeNull();
+    // Read without any cookie, as WebKit does (ADR-0115).
+    const plain = await context.request.fetch(href, { headers: { cookie: "" } });
+    expect(plain.status()).toBe(200);
+    expect(await plain.json()).toMatchObject({ id: `/run/${ORDERS.id}`, name: "Aufträge", scope: "/a/orders/" });
+    // Another name in the address is another manifest of nothing: an unknown app answers 404.
+    const unknown = new URL(href);
+    unknown.searchParams.set("app", "8d6f1c2e-0000-4000-8000-0000000000ff");
+    expect((await context.request.fetch(unknown.href)).status()).toBe(404);
   });
 });

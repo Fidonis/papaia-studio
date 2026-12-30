@@ -852,6 +852,13 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
           if (checkSource(`${path}/source`, block.source) && sources[block.source]?.kind !== "tool") {
             add(`${path}/source`, "a question box needs a tool source; data views and tables take no input");
           }
+          if (block.unanswered !== undefined) {
+            // The question goes into a text column; steps of an assignment are times, so it never fills one.
+            const table = checkTable(`${path}/unanswered/table`, block.unanswered.table);
+            const column = table === undefined ? undefined : columnOf(table, block.unanswered.column);
+            if (table !== undefined && column === undefined) add(`${path}/unanswered/column`, `the table "${table.name}" has no column "${block.unanswered.column}"`);
+            else if (column !== undefined && !["text", "longtext"].includes(column.type)) add(`${path}/unanswered/column`, `"${column.name}" is ${column.type}; a question needs text or longtext`);
+          }
           break;
         case "workflow":
           (block.fields ?? []).forEach((field, f) => {

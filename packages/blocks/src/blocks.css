@@ -1615,6 +1615,18 @@ textarea.pb-input {
   justify-self: start;
 }
 
+/* Passing an unanswered question on (ADR-0115): below the answer, never instead of it. */
+.pb-ask-pass {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.pb-ask-pass .pb-button {
+  justify-self: start;
+  white-space: normal;
+}
+
 .pb-citations li {
   padding: 0.125rem 0;
   color: var(--pb-text-muted);
