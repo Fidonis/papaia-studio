@@ -1,6 +1,11 @@
 /**
  * Blocks over connector tools (ADR-0070): documents, page and ask.
  *
+ * A question box may keep a question the answer did not help with in an app
+ * table (`unanswered`, ADR-0115). Only the person decides that, with a button;
+ * only the question is stored, and the box is empty afterwards, so that the
+ * next person at a shared terminal sees neither question nor answer.
+ *
  * Every call goes through the SDK and the gateway (`data.call`), which checks
  * the manifest permission, the person's rights and the data class. Results are
  * shown as text only: nothing from a source is ever parsed as HTML, and links
@@ -191,10 +196,14 @@ interface AskState {
   readonly status: "idle" | "loading" | "ready" | "error";
   readonly answer: DataRow | undefined;
   readonly error: MessageKey | undefined;
+  /** The question that was answered, as it was asked; what is passed on. */
+  readonly asked: string;
+  readonly passing: "idle" | "busy" | "done" | "error";
+  readonly passError: MessageKey | undefined;
 }
 
 export class Ask extends Component<{ readonly block: AskBlock; readonly env: Env }, AskState> {
-  override state: AskState = { question: "", status: "idle", answer: undefined, error: undefined };
+  override state: AskState = { question: "", status: "idle", answer: undefined, error: undefined, asked: "", passing: "idle", passError: undefined };
   private readonly ids = { title: uid("ask"), input: uid("ask-input") };
   private generation = 0;
 
@@ -208,7 +217,7 @@ export class Ask extends Component<{ readonly block: AskBlock; readonly env: Env
     const question = this.state.question.trim();
     if (question === "" || env.editor || env.isKilled) return;
     const generation = ++this.generation;
-    this.setState({ status: "loading", error: undefined });
+    this.setState({ status: "loading", error: undefined, asked: question, passing: "idle", passError: undefined });
     env.hub.callTool(block.source, { [block.questionArg]: question }).then(
       (rows) => {
         if (generation === this.generation) this.setState({ status: "ready", answer: rows[0], error: undefined });
@@ -221,6 +230,38 @@ export class Ask extends Component<{ readonly block: AskBlock; readonly env: Env
     );
   };
 
+  /** Keeps the question in the app table and empties the box (ADR-0115). */
+  private passOn = async (): Promise<void> => {
+    const { block, env } = this.props;
+    const target = block.unanswered;
+    const question = this.state.asked;
+    if (target === undefined || question === "" || env.editor || env.isKilled || this.state.passing === "busy") return;
+    const generation = this.generation;
+    this.setState({ passing: "busy", passError: undefined });
+    try {
+      await env.hub.client.store.insert(target.table, { [target.column]: question });
+      if (generation !== this.generation) return;
+      this.setState({ question: "", status: "idle", answer: undefined, asked: "", passing: "done" });
+      env.hub.changed(target.table);
+    } catch (error) {
+      if (isKilled(error)) env.killed();
+      if (generation === this.generation) this.setState({ passing: "error", passError: errorKey(error, "error.save") });
+    }
+  };
+
+  /** The offer to pass the question on, after an answer that may not have helped. */
+  private passOffer(answered: boolean): ComponentChild {
+    const { block, env } = this.props;
+    if (block.unanswered === undefined) return null;
+    const busy = this.state.passing === "busy";
+    return html`<div class="pb-ask-pass">
+      ${this.state.passing === "error" ? html`<${Failure} env=${env} error=${this.state.passError ?? "error.save"} />` : null}
+      <button type="button" class=${`pb-button${answered ? " pb-button-quiet" : " pb-button-primary"}`} disabled=${busy || env.isKilled} onClick=${() => void this.passOn()}>
+        ${answered ? env.t("ask.not_helped") : env.t("ask.pass_on")}
+      </button>
+    </div>`;
+  }
+
   override render(): ComponentChild {
     const { block, env } = this.props;
     const answer = paragraphs(fieldText(this.state.answer, block.answerField, env));
@@ -231,14 +272,16 @@ export class Ask extends Component<{ readonly block: AskBlock; readonly env: Env
     else if (this.state.status === "ready")
       result =
         answer.length === 0
-          ? html`<${Empty} text=${env.t("ask.none")} />`
+          ? html`<${Empty} text=${env.t("ask.none")} />${this.passOffer(false)}`
           : html`<div class="pb-answer">
-              ${answer.map((p) => html`<p>${p}</p>`)}
-              ${sources.length === 0
-                ? null
-                : html`<p class="pb-doc-meta">${env.t("ask.sources")}</p>
-                    <ul class="pb-citations">${sources.map((s) => html`<li>${s}</li>`)}</ul>`}
-            </div>`;
+                ${answer.map((p) => html`<p>${p}</p>`)}
+                ${sources.length === 0
+                  ? null
+                  : html`<p class="pb-doc-meta">${env.t("ask.sources")}</p>
+                      <ul class="pb-citations">${sources.map((s) => html`<li>${s}</li>`)}</ul>`}
+              </div>
+              ${this.passOffer(true)}`;
+    else if (this.state.passing === "done") result = html`<p class="pb-status pb-status-success">${env.t("ask.passed_on")}</p>`;
     return html`<section class="pb-card pb-ask" aria-labelledby=${this.ids.title}>
       <${env.heading(1)} class="pb-card-title" id=${this.ids.title}>${block.label ?? env.t("ask.title")}<//>
       <form class="pb-ask-form" onSubmit=${this.submit}>

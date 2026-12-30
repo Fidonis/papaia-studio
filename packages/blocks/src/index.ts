@@ -9,6 +9,7 @@
  */
 export type {
   AskBlock,
+  AskUnanswered,
   Block,
   BlockType,
   ChartAggregate,

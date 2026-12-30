@@ -72,6 +72,7 @@ export const simpleEn: Widen<typeof simpleDe> = {
       document: "Check a delivery note: read it, compare it and look for dangerous goods.",
       lab: "Read a laboratory report and compare its values with your own limits. You enter the limits yourself.",
       orders: "Record orders on the road, also without a connection, pass them on for approval, and give them to a driver who confirms them.",
+      help: "Answer questions at a terminal or on the phone from the wiki, with its sources. Questions it cannot answer go to somebody who writes the answer into the wiki.",
     },
   },
   source: {

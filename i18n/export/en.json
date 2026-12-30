@@ -12220,6 +12220,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templates.help",
+    "text": "Answer questions at a terminal or on the phone from the wiki, with its sources. Questions it cannot answer go to somebody who writes the answer into the wiki.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templates.lab",
     "text": "Read a laboratory report and compare its values with your own limits. You enter the limits yourself.",
     "kind": "text"

@@ -31,6 +31,7 @@ import {
   type ChecklistBlock,
   type Column,
   type AskBlock,
+  type AskUnanswered,
   type CustomBlock,
   type DocumentArticles,
   type DocumentBlock,
@@ -218,8 +219,9 @@ const CASES: [string, Schema, Record<string, string>][] = [
   [
     "AskBlock",
     def("AskBlock"),
-    { id: "required", type: "required", width: "optional", source: "required", label: "optional", questionArg: "required", answerField: "required", citationsField: "optional" } satisfies Keys<AskBlock>,
+    { id: "required", type: "required", width: "optional", source: "required", label: "optional", questionArg: "required", answerField: "required", citationsField: "optional", unanswered: "optional" } satisfies Keys<AskBlock>,
   ],
+  ["AskUnanswered", prop(def("AskBlock"), "unanswered"), { table: "required", column: "required" } satisfies Keys<AskUnanswered>],
   ["WorkflowBlock", def("WorkflowBlock"), { id: "required", type: "required", width: "optional", target: "required", title: "optional", label: "optional", fields: "optional", successMessage: "optional" } satisfies Keys<WorkflowBlock>],
   ["WorkflowField", items(def("WorkflowBlock"), "fields"), { name: "required", label: "optional", type: "required", required: "optional", options: "optional" } satisfies Keys<WorkflowField>],
   ["RequestsBlock", def("RequestsBlock"), { id: "required", type: "required", width: "optional", target: "required", title: "optional", table: "optional", labelColumn: "optional", columns: "optional" } satisfies Keys<RequestsBlock>],

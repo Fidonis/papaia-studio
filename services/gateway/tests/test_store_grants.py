@@ -174,3 +174,28 @@ async def test_a_grant_to_everybody_is_for_people_only(
         assert body["ok"] is False
         assert body["error"]["code"] != "unavailable"
     await h.client.aclose()
+
+
+async def test_at_a_terminal_a_group_grant_lets_people_leave_a_question() -> None:
+    """Help at the terminal (ADR-0115): a question is an insert under a group grant, the
+    assignment happens on a person's own device; a terminal reaches neither."""
+    h = await _harness(
+        [
+            {"who": {"kind": "owner"}, "read": True, "insert": True, "update": True},
+            {"who": {"kind": "group", "id": "werk", "label": "Werk"}, "insert": True},
+        ]
+    )
+    session = await h.login(default_identity(sub="u-ben", groups=frozenset({"werk"})))
+    device = KioskInfo("6f1c2b9e-1111-4c4c-8888-0123456789ab", "T", 60, 30, False, frozenset())
+    await h.sessions.create(dataclasses.replace(session, kind="kiosk", kiosk=device))
+    body = (await h.rpc("store.insert", {"table": "requests", "rows": [{"title": "x"}]})).json()
+    # Past the rights check: this harness has no storage.
+    assert body["error"]["code"] == "unavailable"
+    for method, params in (
+        ("store.assign", {"table": "requests", "id": "6f1c2b9e-1111-4c4c-8888-0123456789ab"}),
+        ("store.assignments", {"table": "requests", "ids": []}),
+    ):
+        refused = (await h.rpc(method, params)).json()
+        assert refused["ok"] is False
+        assert "kiosk_not_allowed" in str(refused["error"]), (method, refused)
+    await h.client.aclose()

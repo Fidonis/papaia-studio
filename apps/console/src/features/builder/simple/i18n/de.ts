@@ -69,6 +69,7 @@ export const simpleDe = {
       document: "Lieferschein prüfen: auslesen, vergleichen und auf Gefahrgut achten.",
       lab: "Laborbericht auslesen und Werte mit eigenen Grenzwerten vergleichen. Grenzwerte tragen Sie selbst ein.",
       orders: "Unterwegs Aufträge erfassen, auch ohne Verbindung, zur Freigabe weitergeben und einem Fahrer zuweisen, der sie bestätigt.",
+      help: "Fragen am Terminal oder auf dem Handy aus dem Wiki beantworten, mit den Quellen. Fragen ohne Antwort gehen an jemanden, der die Antwort ins Wiki schreibt.",
     },
   },
   source: {

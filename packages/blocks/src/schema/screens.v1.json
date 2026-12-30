@@ -1376,6 +1376,25 @@
           "minLength": 1,
           "maxLength": 128,
           "description": "Field with a list of sources (strings or objects with a title)."
+        },
+        "unanswered": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Where the person can leave a question the answer did not help with: an app table and its text column (ADR-0115).",
+          "properties": {
+            "table": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            },
+            "column": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            }
+          },
+          "required": [
+            "table",
+            "column"
+          ]
         }
       },
       "required": [
