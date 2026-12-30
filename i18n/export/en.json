@@ -10460,6 +10460,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.betterOptions.neutral",
+    "text": "no rating, only higher or lower",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.betterOptions.up",
     "text": "a higher value",
     "kind": "text"

@@ -199,6 +199,10 @@ Alles hier geht ohne Code, mit Bausteinen im Baukasten. Beginnen Sie auf der Sei
   ganz, und die App sagt das. Fehlen frühere Werte, steht dort „kein Vergleich“. Ein Vergleich nach
   Tagen braucht eine Uhrzeit im Datumsfeld: Ohne sie zeigt die App heute und den ganzen gestrigen Tag
   nebeneinander und wertet nicht.
+- **Besser ist** sagt, welche Richtung einer Kennzahl als Verbesserung gilt: ein höherer Wert, ein niedrigerer
+  Wert oder keine Wertung. Ohne Wertung sagt der Vergleich nur „höher“ oder „niedriger“ und der Zielwert nur den
+  Abstand. Solange Sie nichts wählen, hat eine Kennzahl, deren Feld oder Bezeichnung Kosten oder Ausgaben nennt
+  („Materialkosten“, `reise_aufwand`), keine Wertung; jede andere zählt einen höheren Wert als besser.
 - **Die große Zahl zählt alles**, nicht nur den Zeitraum des Vergleichs. Vergleich und
   Verlaufslinie nennen ihre Zeiträume; ein Filter auf ihr eigenes Datum ändert sie nicht, andere
   Filter schon.
@@ -223,9 +227,18 @@ Alles hier geht ohne Code, mit Bausteinen im Baukasten. Beginnen Sie auf der Sei
   unvollständig ist, sagt der Baustein das. Bitten Sie bei großen Quellen außerhalb der App den
   Dateneigentümer um eine Datensicht, die schon zusammenzählt, oder nutzen Sie eine Kennzahl aus
   papaia Data.
-- **Ein Filter ist kein Schutz.** Der Browser hat alle Einträge schon erhalten, und ein Export
-  enthält sie alle. Was jemand nicht sehen darf, müssen die Datensicht, die Rechte der Tabelle oder
-  die Anbindung zurückhalten.
+- **Als CSV herunterladen** schreibt die Tabelle so, wie sie angezeigt wird: die Spaltenbezeichnungen als
+  Überschriften, die Bezeichnungen für Werte statt Kürzeln, Zahlen und Datum in der Schreibweise der Sprache (auf
+  Deutsch mit Semikolon, Dezimalkomma und TT.MM.JJJJ), in UTF-8 mit Byte-Order-Mark, sodass eine
+  Tabellenkalkulation die Datei per Doppelklick richtig öffnet. Negative Zahlen bleiben Zahlen. Apps und Systeme,
+  die das Rohformat brauchen, rufen `export.create` ohne Layout auf.
+- **Suche und Filter bestimmen, was in die Datei kommt.** Blenden sie Einträge aus, fragt die Tabelle neben ihren
+  Knöpfen, welche Einträge in die Datei kommen: nur die angezeigten (voreingestellt) oder alle. Das gilt für den
+  Download und für eine Importdatei. Bis zu 1.000 angezeigte Einträge einer App-Tabelle lassen sich einzeln
+  wählen; bei mehr grenzen Sie die Suche weiter ein oder nehmen alle.
+- **Ein Filter ist kein Schutz.** Der Browser hat alle Einträge schon erhalten, und ein Download aller Einträge
+  enthält sie alle. Was jemand nicht sehen darf, müssen die Datensicht, die Rechte der Tabelle oder die Anbindung
+  zurückhalten.
 
 ## Eine Anzeige-App bauen
 

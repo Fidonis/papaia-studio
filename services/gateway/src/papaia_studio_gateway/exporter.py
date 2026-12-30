@@ -5,11 +5,13 @@ sandbox); they ask the gateway, which applies the export policy of the data
 class and renders the file. The shell then hands the session-bound download
 link to the user (PROTOCOL.md section 4.3).
 
-**Formula and CSV injection.** A cell value that a spreadsheet would interpret
+**Formula and CSV injection.** A text value that a spreadsheet would interpret
 as a formula (``=``, ``+``, ``-``, ``@``, tab or carriage return at the start)
 is prefixed with an apostrophe in every format, and XLSX cells are written as
 explicit strings, so an exported value can never run as a formula on the
-recipient's machine (OWASP "CSV injection").
+recipient's machine (OWASP "CSV injection"). A number is no text: a JSON
+number, or a value of a column the app declares as a number, is written as
+plain digits, so ``-12.5`` stays a negative number in a spreadsheet.
 
 **Metadata.** XLSX files get a second sheet and PDFs a cover page with app,
 release, data class, row count, time of export and the app's description
@@ -18,9 +20,11 @@ is the file name and the access log.
 
 **Import files** (ADR-0114). A CSV export may carry :class:`CsvOptions`: the
 layout another system expects (separator, decimal sign, date format,
-encoding, header row and its names). Values are formatted by the type the app
-declares for the column; a number or date written this way is never taken for
-a formula, every text still is escaped. The options follow the vocabulary of
+encoding, header row and its names, and the texts that stand for stored
+values). Values are formatted by the type the app declares for the column; a
+number or date written this way is never taken for a formula, every text still
+is escaped. The table block writes its CSV download the same way, in the
+notation of the person's language. The options follow the vocabulary of
 file data sources (``delimiter``, ``decimal``, ``encoding``), so an import file
 and a file view describe a file the same way.
 """
@@ -188,15 +192,41 @@ class CsvOptions:
     header: bool = True
     headers: Sequence[str] | None = None
     types: Mapping[str, str] = field(default_factory=dict)
+    #: What a person reads instead of a stored value, by column: ``{"state": {"ok": "Fine"}}``.
+    labels: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
 
 
-def _write_xlsx_cell(cell: Cell | MergedCell, value: Any) -> None:
+def _typed_number(value: Any, kind: str | None) -> str | None:
+    """A number as plain digits when it is one: a JSON number or a value of a number column.
+
+    A text of a column without the type ``number`` is never taken for a number,
+    however it looks: ``-1`` typed into a text field is escaped like any text.
+    """
+    if isinstance(value, bool):
+        return None
+    if kind == "number" or isinstance(value, int | float | Decimal):
+        return _number_text(value, ".")
+    return None
+
+
+def _plain_cell(value: Any, kind: str | None) -> str:
+    """One cell of a CSV or PDF without a layout: numbers plain, every text escaped."""
+    number = _typed_number(value, kind)
+    if number is not None:
+        return number
+    return escape_formula(_cell_text(value))
+
+
+def _write_xlsx_cell(cell: Cell | MergedCell, value: Any, kind: str | None = None) -> None:
     if not isinstance(cell, Cell):  # pragma: no cover - the exporter never merges cells
         raise TypeError("cannot write into a merged cell")
+    number = _typed_number(value, kind) if not isinstance(value, int | float) else None
     if isinstance(value, bool) or value is None:
         cell.value = _cell_text(value) if value is not None else None
     elif isinstance(value, int | float):
         cell.value = value
+    elif number is not None:
+        cell.value = Decimal(number)
     else:
         text = escape_formula(_cell_text(value))[:_MAX_CELL]
         cell.value = text
@@ -205,7 +235,11 @@ def _write_xlsx_cell(cell: Cell | MergedCell, value: Any) -> None:
 
 
 def _render_xlsx(
-    columns: Sequence[str], rows: Sequence[Mapping[str, Any]], meta: ExportMeta, truncated: bool
+    columns: Sequence[str],
+    rows: Sequence[Mapping[str, Any]],
+    meta: ExportMeta,
+    truncated: bool,
+    types: Mapping[str, str],
 ) -> bytes:
     workbook = Workbook()
     sheet = workbook.active
@@ -216,7 +250,9 @@ def _render_xlsx(
         _write_xlsx_cell(sheet.cell(row=1, column=index), name)
     for row_index, row in enumerate(rows, start=2):
         for col_index, name in enumerate(columns, start=1):
-            _write_xlsx_cell(sheet.cell(row=row_index, column=col_index), row.get(name))
+            _write_xlsx_cell(
+                sheet.cell(row=row_index, column=col_index), row.get(name), types.get(name)
+            )
     if meta.watermark:
         # Also in the document properties, which survive copying the data sheet.
         workbook.properties.identifier = meta.watermark[:255]
@@ -230,33 +266,32 @@ def _render_xlsx(
     return buffer.getvalue()
 
 
-def _render_csv(columns: Sequence[str], rows: Sequence[Mapping[str, Any]]) -> bytes:
+def _render_csv(
+    columns: Sequence[str], rows: Sequence[Mapping[str, Any]], types: Mapping[str, str]
+) -> bytes:
     buffer = io.StringIO()
     writer = csv.writer(buffer, quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
     writer.writerow([escape_formula(c) for c in columns])
     for row in rows:
-        writer.writerow([escape_formula(_cell_text(row.get(c))) for c in columns])
+        writer.writerow([_plain_cell(row.get(c), types.get(c)) for c in columns])
     # UTF-8 with BOM: spreadsheet applications otherwise guess a legacy encoding.
     return buffer.getvalue().encode("utf-8-sig")
 
 
 def _number_text(value: Any, decimal: str) -> str | None:
     """A number as plain digits with the decimal sign, or ``None`` when it is none."""
-    if isinstance(value, bool):
+    if isinstance(value, bool) or not isinstance(value, int | float | str | Decimal):
         return None
     if isinstance(value, int):
         return str(value)
-    if isinstance(value, float | str):
-        text = repr(value) if isinstance(value, float) else value.strip()
-        try:
-            number = Decimal(text)
-        except InvalidOperation:
-            return None
-        if not number.is_finite() or (isinstance(value, str) and not _PLAIN_NUMBER.match(text)):
-            return None
-        plain = format(number, "f")
-        return plain.replace(".", decimal)
-    return None
+    text = repr(value) if isinstance(value, float) else str(value).strip()
+    try:
+        number = value if isinstance(value, Decimal) else Decimal(text)
+    except InvalidOperation:
+        return None
+    if not number.is_finite() or (isinstance(value, str) and not _PLAIN_NUMBER.match(text)):
+        return None
+    return format(number, "f").replace(".", decimal)
 
 
 def _date_text(value: Any, kind: str, pattern: str) -> str | None:
@@ -272,9 +307,17 @@ def _date_text(value: Any, kind: str, pattern: str) -> str | None:
     return moment.strftime(f"{pattern} %H:%M")
 
 
-def _import_cell(value: Any, kind: str | None, options: CsvOptions) -> str:
+def _import_cell(
+    value: Any, kind: str | None, options: CsvOptions, column: str | None = None
+) -> str:
     """One cell of an import file: typed values formatted, texts escaped."""
-    if kind == "number":
+    labels = options.labels.get(column) if column is not None else None
+    if labels is not None and value is not None and _cell_text(value) in labels:
+        return escape_formula(labels[_cell_text(value)])[:_MAX_CELL]
+    if kind == "number" or (
+        kind is None and isinstance(value, int | float | Decimal) and not isinstance(value, bool)
+    ):
+        # A JSON number is a number, also in a column without a type.
         number = _number_text(value, options.decimal)
         if number is not None:
             return number
@@ -309,12 +352,18 @@ def _render_import_csv(
         names = options.headers if options.headers is not None else columns
         writer.writerow([escape_formula(str(name)) for name in names])
     for row in rows:
-        writer.writerow([_import_cell(row.get(c), options.types.get(c), options) for c in columns])
+        writer.writerow(
+            [_import_cell(row.get(c), options.types.get(c), options, c) for c in columns]
+        )
     return _encode(buffer.getvalue(), options.encoding)
 
 
 def _render_pdf(
-    columns: Sequence[str], rows: Sequence[Mapping[str, Any]], meta: ExportMeta, truncated: bool
+    columns: Sequence[str],
+    rows: Sequence[Mapping[str, Any]],
+    meta: ExportMeta,
+    truncated: bool,
+    types: Mapping[str, str],
 ) -> bytes:
     buffer = io.BytesIO()
     styles = getSampleStyleSheet()
@@ -349,7 +398,13 @@ def _render_pdf(
             canvas.drawString(doc.leftMargin, 6 * mm, watermark[:200])
             canvas.restoreState()
 
-    data = [[para(c) for c in columns]] + [[para(row.get(c)) for c in columns] for row in rows]
+    def number_or_para(value: Any, kind: str | None) -> Paragraph:
+        number = _typed_number(value, kind)
+        return para(value) if number is None else Paragraph(number, small)
+
+    data = [[para(c) for c in columns]] + [
+        [number_or_para(row.get(c), types.get(c)) for c in columns] for row in rows
+    ]
     if columns:
         width = document.width / len(columns)
         table = LongTable(data, colWidths=[width] * len(columns), repeatRows=1)
@@ -495,8 +550,15 @@ def render(
     filename: str,
     truncated: bool = False,
     csv_options: CsvOptions | None = None,
+    types: Mapping[str, str] | None = None,
 ) -> ExportDocument:
-    """Render ``rows`` (restricted to ``columns``) in ``fmt``."""
+    """Render ``rows`` (restricted to ``columns``) in ``fmt``.
+
+    ``types`` names the declared kind of a column (``number`` …) for an export
+    without ``csv_options``: its numbers are written as numbers, also when the
+    store hands them over as text.
+    """
+    declared = types or {}
     if csv_options is not None:
         if fmt != "csv":
             raise ValueError("csv options belong to a csv export")
@@ -504,11 +566,11 @@ def render(
         media_type = f"text/csv; charset={CSV_ENCODINGS[csv_options.encoding]}"
         return ExportDocument(filename, media_type, content, replaced)
     if fmt == "xlsx":
-        content = _render_xlsx(columns, rows, meta, truncated)
+        content = _render_xlsx(columns, rows, meta, truncated, declared)
     elif fmt == "csv":
-        content = _render_csv(columns, rows)
+        content = _render_csv(columns, rows, declared)
     elif fmt == "pdf":
-        content = _render_pdf(columns, rows, meta, truncated)
+        content = _render_pdf(columns, rows, meta, truncated, declared)
     else:
         raise ValueError("unsupported export format")
     return ExportDocument(filename, MEDIA_TYPES[fmt], content)

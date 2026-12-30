@@ -543,7 +543,7 @@ export const simpleEn: Widen<typeof simpleDe> = {
     target: "Target value",
     targetHint: "Leave empty when there is no target.",
     better: "Better is",
-    betterOptions: { up: "a higher value", down: "a lower value" },
+    betterOptions: { up: "a higher value", down: "a lower value", neutral: "no rating, only higher or lower" },
     compare: "Comparison",
     compareHint: "Compares up to the same point in time, for example the 1st to 12th with the 1st to 12th of last month. For a comparison by day the field needs a time as well. The large figure still counts all periods. A filter on this date does not change the comparison.",
     compareNone: "No comparison",
