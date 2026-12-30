@@ -1,0 +1,48 @@
+[
+  {
+    "language": "de",
+    "text": "Kunde Musterbau, Baustelle Lindenweg, Auftrag 4711: Das Gerüst bleibt bis Freitag stehen, Abbau erst nach der Abnahme.",
+    "fields": {
+      "customer": "Musterbau",
+      "site": "Lindenweg",
+      "process_no": "4711",
+      "category": "Absprache",
+      "note": "Das Gerüst bleibt bis Freitag stehen, Abbau erst nach der Abnahme."
+    }
+  },
+  {
+    "language": "de",
+    "text": "Kunde Beispiel Wohnbau, Baustelle Am Hafen: Riss im Estrich im zweiten Obergeschoss, bitte vor dem Verlegen prüfen.",
+    "fields": {
+      "customer": "Beispiel Wohnbau",
+      "site": "Am Hafen",
+      "process_no": null,
+      "category": "Mangel",
+      "note": "Riss im Estrich im zweiten Obergeschoss, bitte vor dem Verlegen prüfen."
+    }
+  },
+  {
+    "language": "de",
+    "text": "Kunde Musterbau, Baustelle Lindenweg, Auftrag 4720: Es fehlen zwölf Kantensteine, Nachlieferung am Montag.",
+    "fields": {
+      "customer": "Musterbau",
+      "site": "Lindenweg",
+      "process_no": "4720",
+      "category": "Material",
+      "note": "Es fehlen zwölf Kantensteine, Nachlieferung am Montag."
+    }
+  },
+  {"language": "de", "text": "Hilfe", "fields": null},
+  {
+    "language": "en",
+    "text": "Customer Musterbau, site Lindenweg, order 4711: the scaffold stays until Friday, it comes down after the inspection.",
+    "fields": {
+      "customer": "Musterbau",
+      "site": "Lindenweg",
+      "process_no": "4711",
+      "category": "Agreement",
+      "note": "the scaffold stays until Friday, it comes down after the inspection."
+    }
+  },
+  {"language": "en", "text": "Help", "fields": null}
+]

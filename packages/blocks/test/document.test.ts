@@ -384,12 +384,15 @@ describe("when nothing can be read", () => {
     ["gateway.document_no_image_model", "method_not_allowed", "cannot read images"],
     ["gateway.document_failed", "unavailable", "could not be read"],
     ["gateway.document_too_long", "payload_too_large", "more text than can be read"],
-    ["policy.class_policy", "data_class", "not allowed"],
-  ])("keeps the pages and the fields after %s", async (key, code, text) => {
+    ["policy.class_policy", "data_class", "may not read data of this kind"],
+  ])("keeps the pages and the fields after %s and says why where the fields begin", async (key, code, text) => {
     const fakes = fakeClient({ reading: failure(code, key) });
     open(fakes);
     await click("Read document");
-    expect(root.querySelector(".pb-document [role=alert]")?.textContent).toContain(text);
+    // The reason stands in place of "fill in the fields yourself", where the focus goes, and only there.
+    expect(root.querySelector(".pb-document-lead")?.textContent).toContain(text);
+    expect(document.activeElement?.className).toContain("pb-document-lead");
+    expect(root.querySelector(".pb-document [role=alert]")?.textContent ?? "").not.toContain(text);
     expect(root.querySelector("img")).not.toBeNull();
     await click("Read again");
     expect(fakes.captureDocument).toHaveBeenCalledOnce();
@@ -555,8 +558,19 @@ describe("a dictated or typed text", () => {
     await say(words);
     await submit();
     expect(root.querySelector("details")?.textContent).toContain(words);
+    expect(root.querySelector(".pb-document-lead")?.textContent).toContain("could not be read");
     await click("Read again");
     expect(fakes.read.mock.calls[1]?.[0]).toMatchObject({ text: words });
+  });
+
+  it("says plainly that the model may not read the dictated text, instead of falling back quietly", async () => {
+    const fakes = fakeClient({ reading: failure("data_class", "gateway.ifc_llm_label") });
+    start(fakes, TEXT_BLOCK);
+    await say(words);
+    await submit();
+    const lead = root.querySelector(".pb-document-lead")?.textContent ?? "";
+    expect(lead).toBe("The model of this app may not read data of this kind. Please fill in the fields yourself.");
+    expect(root.querySelector("details")?.textContent).toContain(words);
   });
 
   it("stands next to the pages when the app allows both", async () => {

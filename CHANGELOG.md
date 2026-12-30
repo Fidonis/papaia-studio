@@ -46,6 +46,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A refused reading says why:** when the model of a document block may not take the data class of the app (for
+  example a dictated note into a personal table), the block says so in one sentence where the fields begin, instead of
+  only asking to fill them in.
+- **The suite test stack shows every template's case without manual steps:** `make suite-test-up` pairs the gateway
+  with the stand-in for papaia Flow at the development identity provider; the stand-in offers the guide's example
+  workflows, among them `driver-order-done` with its notes; the model stand-in reads all parameters of the acceptance
+  template from four new test reports (one per result) and fills the voice-notes template from known dictations, and
+  the platform catalog lets it take personal data. `make suite-demo-up` adds the speech stand-in with those
+  dictations, a wiki stand-in for "Help at the terminal" and a seed that pins its tool, enables the workflows and
+  publishes the app that decides Flow's tasks. Test only.
 - **Speaking at a shared terminal:** a recording counts as activity, so nobody is signed out while
   speaking, and "Switch person" drops a recording, its recognition and anything read aloud before the
   next person signs in (ADR-0115).

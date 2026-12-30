@@ -1,9 +1,13 @@
 /** Acceptance routes checked in order (ADR-0112). Every limit here is made up. */
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import type { LimitValue } from "../src/checks/limits.js";
 import { judgeRoutes } from "../src/checks/routes.js";
+import { starterScreens } from "../src/starters.js";
 import type { AcceptanceRoute } from "../src/types.js";
+import { readJson, REPO_ROOT } from "./helpers.js";
 
 const ROUTES: readonly AcceptanceRoute[] = [
   { name: "Recycling", tone: "good", limits: [{ field: "lead", max: 100, unit: "mg/kg" }, { field: "zinc", max: 300, unit: "mg/kg" }, { field: "ph", min: 6, max: 12 }] },
@@ -94,5 +98,36 @@ describe("acceptance routes", () => {
   it("never fits a route without limits, and is undecided without routes", () => {
     expect(judgeRoutes([{ name: "Anything", tone: "good", limits: [] }], {}).state).toBe("undecided");
     expect(judgeRoutes([], { lead: mg(1) })).toEqual({ state: "undecided", verdicts: [], missing: [] });
+  });
+});
+
+describe("the acceptance reports of the test set, with the template's example routes", () => {
+  interface Report {
+    readonly id: string;
+    readonly kind: string;
+    readonly light: string;
+    readonly fields: Readonly<Record<string, string | number | null>>;
+  }
+  const reports = (readJson(join(REPO_ROOT, "tests", "document-check", "cases.json")) as readonly Report[]).filter((c) => c.kind === "acceptance");
+  const block = starterScreens("acceptance", { locale: "de" })
+    .screens.flatMap((s) => s.blocks)
+    .find((b) => b.type === "document");
+  const routes = block?.type === "document" ? (block.routes?.routes ?? []) : [];
+
+  it.each(reports.map((r) => [r.id, r] as const))("%s", (_, report) => {
+    const values: Record<string, LimitValue> = {};
+    for (const [name, value] of Object.entries(report.fields)) {
+      if (name.endsWith("_unit")) continue;
+      const unit = report.fields[`${name}_unit`];
+      values[name] = { value: typeof value === "number" ? value : null, ...(typeof unit === "string" ? { unit } : {}) };
+    }
+    const result = judgeRoutes(routes, values);
+    expect(result.state).toBe(report.light);
+    // The other landfill comes with its price.
+    if (result.state === "warn") expect(result.route?.price).toBeTruthy();
+  });
+
+  it("shows all four results", () => {
+    expect(new Set(reports.map((r) => r.light))).toEqual(new Set(["good", "warn", "bad", "undecided"]));
   });
 });

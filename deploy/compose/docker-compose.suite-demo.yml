@@ -1,0 +1,78 @@
+# Suite demo overlay: every customer case of the templates end to end, without
+# a model, a speech model, a wiki or papaia Flow. On top of the suite test and
+# the speech test overlay:
+#
+#   deploy/compose/suite-double/prepare.sh
+#   docker compose -f docker-compose.yml -f docker-compose.suite-test.yml \
+#     -f docker-compose.speech-test.yml -f docker-compose.suite-demo.yml \
+#     --profile dev --profile builder up -d --wait
+#
+# `make suite-demo-up` does the same and then `make suite-demo-seed`. What
+# changes against the two overlays:
+#
+# - The catalog seed is suite-double/catalog: the model aliases `vision-stub`
+#   (pictures and dictated texts, tests/document-check/stub.py) and
+#   `speech-test`, and the connector `wiki`.
+# - `wiki-stub` stands in for the wiki of "Help at the terminal"
+#   (suite-double/wiki.py): a few made-up answers with their pages, an empty
+#   answer for every other question.
+# - The speech stand-in answers recordings with the dictations of
+#   tests/document-check/dictations.json in turn; the model stand-in knows
+#   them and fills the fields of the template "notes".
+#
+# The seed (tests/e2e/suite/demo.seed.ts) pins the wiki's tool, enables the
+# workflows of the templates and publishes the app that decides Flow's tasks.
+# Synthetic people and data only. Test only: never a deployment.
+
+services:
+  control-plane:
+    volumes:
+      - ./suite-double/catalog:/etc/papaia-studio/catalog-seed:ro
+
+  migrate:
+    volumes:
+      - ./suite-double/catalog:/etc/papaia-studio/catalog-seed:ro
+
+  speech-stub:
+    environment:
+      SPEECH_STUB_TEXTS_FILE: /texts/dictations.json
+    volumes:
+      - ../../tests/document-check/dictations.json:/texts/dictations.json:ro
+
+  wiki-stub:
+    profiles: [dev]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.3.0}
+    entrypoint: ["python", "/double/wiki.py"]
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    init: true
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+    environment:
+      WIKI_GATEWAY_ISSUER: ${PAPAIA_STUDIO_PUBLIC_URL}
+      WIKI_GATEWAY_JWKS_URL: http://gateway:8080/.well-known/jwks.json
+      WIKI_AUDIENCE: wiki-stub
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./suite-double/wiki.py:/double/wiki.py:ro
+      - ./suite-double/wiki-tools.json:/double/wiki-tools.json:ro
+    # The gateway reaches it and it reads the gateway's keys; nothing outside.
+    networks: [connectors]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8091/healthz', timeout=3).status == 200 else 1)"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 128M}

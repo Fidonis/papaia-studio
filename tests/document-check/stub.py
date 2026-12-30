@@ -9,6 +9,10 @@ about how well any model reads.**
 
 ``--pages <folder>`` adds the drawn pages of the PDFs (``render.mjs``). An
 unknown picture gets the pages of ``--unknown`` (default ``01-de-paint``).
+
+A dictated text (a request without pictures, ``documents.read`` with ``text``)
+is looked up in ``dictations.json``: a known text gets its fields, any other
+text only the field ``note``, with the whole text, and nothing else.
 """
 
 from __future__ import annotations
@@ -38,6 +42,18 @@ _TEMPLATE = {
     "weight": "weight_kg",
 }
 _FIELD = re.compile(r'^- "([a-z][a-z0-9_]*)": ', re.MULTILINE)
+#: The quoted text of a request for a dictated text: the last line after "Text:".
+_TEXT = re.compile(r"^Text:\n(.+)\Z", re.MULTILINE | re.DOTALL)
+
+
+def _folded(text: str) -> str:
+    return " ".join(re.sub(r"[^\w]+", " ", text.casefold()).split())
+
+
+def _dictations() -> dict[str, dict[str, Any]]:
+    """The fields of every known dictation, by its folded text."""
+    entries = json.loads((HERE / "dictations.json").read_text("utf-8"))
+    return {_folded(e["text"]): e["fields"] for e in entries if e["fields"] is not None}
 
 
 def _thumb(data: bytes) -> list[int]:
@@ -54,6 +70,7 @@ class Stub:
 
     def __init__(self, pages: Path | None = None, unknown: str = "01-de-paint") -> None:
         self.cases = {c.id: c for c in CASES}
+        self.dictations = _dictations()
         self.unknown = unknown
         self.known: list[tuple[str, int, list[int]]] = []
         for case in CASES:
@@ -75,9 +92,25 @@ class Stub:
             return self.cases[self.unknown], 1
         return self.cases[best[0]], best[1]
 
+    def fill(self, order: str, rules: str) -> dict[str, Any]:
+        """The answer to a dictated text: the fields of a known one, else only the note."""
+        quoted = _TEXT.search(order)
+        said = str(json.loads(quoted.group(1))) if quoted is not None else ""
+        names = _FIELD.findall(order)
+        known = self.dictations.get(_folded(said))
+        if known is None:
+            known = {"note": said} if said else {}
+        content: dict[str, Any] = {"fields": {name: known.get(name) for name in names}}
+        for check in ("dangerous_goods", "hazardous_waste"):
+            if f'- "{check}":' in rules:
+                content[check] = "unclear"
+        return content
+
     def answer(self, request: dict[str, Any]) -> dict[str, Any]:
         """The chat completion for one ``document.read`` request."""
         rules, order = request["messages"]
+        if isinstance(order["content"], str):
+            return self._completion(request, self.fill(order["content"], rules["content"]), 0)
         text, *images = order["content"]
         shown = [
             self.recognise(base64.b64decode(i["image_url"]["url"].split(",", 1)[1])) for i in images
@@ -95,6 +128,10 @@ class Stub:
         for check in ("dangerous_goods", "hazardous_waste"):
             if f'- "{check}":' in rules["content"]:
                 content[check] = "yes" if shown[0][0].dangerous else "no"
+        return self._completion(request, content, len(images))
+
+    @staticmethod
+    def _completion(request: dict[str, Any], content: dict[str, Any], images: int) -> dict[str, Any]:
         return {
             "object": "chat.completion",
             "model": request["model"],
@@ -108,7 +145,7 @@ class Stub:
                     },
                 }
             ],
-            "usage": {"prompt_tokens": 1000 * len(images), "completion_tokens": 300},
+            "usage": {"prompt_tokens": 1000 * max(images, 1), "completion_tokens": 300},
         }
 
 

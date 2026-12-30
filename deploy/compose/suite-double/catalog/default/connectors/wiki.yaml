@@ -1,0 +1,11 @@
+# Stand-in for the wiki of the template "Help at the terminal"
+# (suite-double/wiki.py, docker-compose.suite-demo.yml). It knows a few made-up
+# answers and nothing else. Its tool is pinned by `make suite-demo-seed`.
+---
+name: wiki
+url: http://wiki-stub:8091/mcp
+transport: streamable_http
+auth_mode: gateway_sts
+audience: wiki-stub
+location: local
+processor_agreement: true
