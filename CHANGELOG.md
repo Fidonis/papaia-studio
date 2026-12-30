@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **Personal data is never lowered without a reason:** in the simple builder a column whose name names people is marked
+  personal when it is added or renamed (as it already was at the start), and the table's protection level shows the
+  class it counts with. Removing the mark, or lowering a table from "personal" or above, asks for a short reason first.
+  The reason goes into the manifest as `not_personal` on the column or table, onto the review's data sheet and into the
+  `release.requested` trail event, so reviewers and data owners see it also for private apps without a review. A column
+  that names people and is neither marked nor declared keeps the app from being submitted. The class itself is never
+  lowered automatically (ADR-0061, amendment 2026-12-30).
 - **A copy of refused work is reviewed before use:** a copy of an app whose latest decision was a rejection goes live
   only after a review, also under "live first", until a version of the copy is approved. A copy of a version that met
   its requirement is not affected.
@@ -61,6 +68,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The submit dialog opens again after a sign-in asked for by the deputy choice:** choosing the deputy inside the
+  dialog may need a fresh sign-in; the dialog now keeps its step for the way back in the simple and the code builder.
+- **The group simulation says why a permission could not be checked:** each row names the reason. An app that is not
+  shared with the administrator, which the gateway cannot look up with their account, points to the check of single
+  people. "1 permission" is written in the singular.
+- **The review page stays true after the decision:** an approved review says whether the version runs or waits for
+  the app's owners instead of promising a preview, and the reason hint of an approval asks about code changes, as its
+  introduction does. The audit log's detail lists the items of a list (such as the declarations above) line by line.
+- **Field types and money:** "Anzahl Tage" becomes a whole number and "Auftragseingang" an amount; amount columns of a
+  new app start with the currency format (EUR unless the name names another currency), so amounts show € and two
+  decimals.
+- **Small texts:** the question about entries without a match in an import file asks in the conditional ("würden …
+  leer bleiben"), and a similar app whose description only repeats its name is listed once.
 - **The table download opens right in a spreadsheet:** "Download as CSV" writes the column labels, the names for
   values instead of codes, and numbers and dates in the notation of the language (in German with semicolon, decimal
   comma and `dd.mm.yyyy`), in UTF-8 with a byte order mark. It uses the layout of import files (ADR-0114), which now
