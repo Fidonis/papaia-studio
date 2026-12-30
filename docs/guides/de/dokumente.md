@@ -134,6 +134,32 @@ abgelehnt wird.
 - Sie sagt nie, dass kein Gefahrgut dabei ist. Sie ersetzt weder die vorgeschriebenen Kontrollen noch die dafür
   ausgebildete Person.
 
+## Annahmewege und lange Laborberichte
+
+Eine App kann statt einer einzelnen Ampel nennen, **wohin ein Material darf**: Wer die App baut, legt im Baukasten
+Annahmewege an, den besten zuerst (zum Beispiel eigene Verwertung, Verfüllung, eigene Deponie, eine fremde Deponie mit
+Preis), jeder mit einem Höchst- oder Mindestwert je Parameter. Die App nennt den ersten Weg, dessen Grenzwerte alle
+eingehalten sind, die Werte, an denen die besseren Wege scheitern, und den Preis. Die Entscheidung dahinter steht in
+[ADR-0112](../../adr/0112-acceptance-routes-checked-in-order.md).
+
+- **Ein fehlender oder nicht bestätigter Wert hält die Prüfung an.** Das Ergebnis ist „nicht entscheidbar“ mit der
+  Liste der fehlenden Werte, bis eine Person sie einträgt oder bestätigt. Ein späterer Weg wird nie genannt, solange ein
+  besserer noch passen kann.
+- **Einheiten werden verglichen, nie umgerechnet.** Jede Zahl bekommt ein Feld für ihre Einheit. Mehrere Zahlen dürfen
+  sich ein Einheitenfeld nur teilen, wenn der Bericht für alle dieselbe Einheit druckt; sonst würde ein Wert in g/kg mit
+  einem Grenzwert in mg/kg verglichen.
+- **Werte unter der Bestimmungsgrenze** („< 0,1“) sind für die App kein Wert. Bei einem Höchstwert darf die Person die
+  Bestimmungsgrenze eintragen und bestätigen; der echte Wert liegt darunter. Ein Mindestwert lässt sich so nicht
+  entscheiden.
+- **Nichts wird automatisch angenommen.** Das Ergebnis ist ein Vorschlag für eine fachkundige Person, und die Seite
+  sagt das.
+- Die Vorlage „Annahme mineralischer Abfälle prüfen“ bringt **erfundene Beispielgrenzwerte** mit. Das sind keine
+  gesetzlichen Werte. Eine fachkundige Person ersetzt sie durch die Werte Ihrer eigenen Genehmigungen, bevor sich jemand
+  auf die App verlässt.
+- Ein Auslesen nimmt bis zu 56 Felder: etwa 25 Parameter mit je einem Einheitenfeld, mehr mit geteilten
+  Einheitenfeldern. Ein langer Bericht mit mehreren Seiten braucht Platz für die Antwort: Erhöhen Sie
+  `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS`, wenn „Mehr Text, als auf einmal gelesen werden kann“ erscheint.
+
 ## Diktierter oder getippter Text
 
 Apps können Felder auch aus einem Satz ausfüllen. Dafür braucht es kein Modell, das Bilder liest. Der Text geht an

@@ -62,7 +62,9 @@ __all__ = [
 MAX_DOCUMENT_PAGES: Final = 8
 #: All pages together. A page of 2048 pixels takes about 0.5 to 1 MB.
 MAX_DOCUMENT_BYTES: Final = 12 * 1024 * 1024
-MAX_DOCUMENT_FIELDS: Final = 40
+#: Fields of one reading: a laboratory report has some forty values and fields for their
+#: units (ADR-0112). The block format and the SDK name the same limit.
+MAX_DOCUMENT_FIELDS: Final = 56
 #: A dictated or typed text, as long as one page.
 MAX_DOCUMENT_TEXT: Final = 12_000
 #: Eight pages stay below the longest text an app table stores (100,000 characters).

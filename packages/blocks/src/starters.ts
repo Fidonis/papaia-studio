@@ -15,19 +15,21 @@ import type { ExportFile, ScreensV1 } from "./types.js";
 export type StarterKind = "dashboard" | "form" | "checklist" | "list" | "display" | "voice" | "document" | "orders";
 
 /**
+/**
  * Ready-made apps: every kind has one, `lab` reads laboratory reports against
- * the author's own limits (ADR-0103) and `notes` files dictated notes to a
- * customer and a site picked from a list (ADR-0114).
+ * the author's own limits (ADR-0103), `notes` files dictated notes to a
+ * customer and a site picked from a list (ADR-0114) and `acceptance` checks the
+ * acceptance routes of mineral waste with example limits (ADR-0112).
  */
-export type TemplateKind = StarterKind | "lab" | "notes";
+export type TemplateKind = StarterKind | "lab" | "notes" | "acceptance";
 
 export const STARTER_KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list", "display", "voice", "document", "orders"];
-export const TEMPLATE_KINDS: readonly TemplateKind[] = [...STARTER_KINDS, "lab", "notes"];
+export const TEMPLATE_KINDS: readonly TemplateKind[] = [...STARTER_KINDS, "lab", "notes", "acceptance"];
 
 export interface StarterOptions {
   /** Title of the first screen. */
   title?: string;
-  /** Alias of a model that reads images, for `document` and `lab`; default `default`. */
+  /** Alias of a model that reads images, for `document`, `lab` and `acceptance`; default `default`. */
   model?: string;
   /** For `document`: also check for hazardous waste. */
   waste?: boolean;
@@ -317,6 +319,45 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "light.warn": "Achtung",
     "light.bad": "Nicht eingehalten",
     "light.undecided": "Nicht entscheidbar",
+    "acc.title": "Annahme mineralischer Abfälle prüfen",
+    "acc.table": "Geprüfte Annahmen",
+    "acc.intro": "Fotografieren Sie den Laborbericht oder wählen Sie ein PDF, und vergleichen Sie jeden Wert und jede Einheit mit dem Bericht. Die App nennt den ersten passenden Annahmeweg. Über die Annahme entscheidet eine fachkundige Person.",
+    "acc.example": "Achtung: Alle Grenzwerte und der Preis dieser Vorlage sind erfundene Beispiele, keine gesetzlichen Werte. Ersetzen Sie sie im Baukasten durch Ihre eigenen, bevor sich jemand darauf verlässt.",
+    "acc.routes": "Annahmeweg (Beispielwerte)",
+    "acc.saved": "Die Prüfung ist gespeichert. Die Entscheidung über die Annahme bleibt bei Ihnen.",
+    "acc.submit": "Prüfung speichern",
+    "acc.states": "Letzte Prüfungen",
+    "acc.route.recycling": "Verwertung im eigenen Werk",
+    "acc.route.backfill": "Verfüllung der eigenen Grube",
+    "acc.route.own_landfill": "Eigene Deponie",
+    "acc.route.other_landfill": "Fremde Deponie",
+    "acc.price": "Beispiel: 48 EUR/t",
+    "col.material": "Material",
+    "col.arsenic": "Arsen",
+    "col.arsenic_unit": "Einheit Arsen",
+    "col.cadmium": "Cadmium",
+    "col.cadmium_unit": "Einheit Cadmium",
+    "col.chromium": "Chrom gesamt",
+    "col.chromium_unit": "Einheit Chrom",
+    "col.copper": "Kupfer",
+    "col.copper_unit": "Einheit Kupfer",
+    "col.nickel": "Nickel",
+    "col.nickel_unit": "Einheit Nickel",
+    "col.mercury": "Quecksilber",
+    "col.mercury_unit": "Einheit Quecksilber",
+    "col.zinc": "Zink",
+    "col.zinc_unit": "Einheit Zink",
+    "col.eox": "EOX",
+    "col.eox_unit": "Einheit EOX",
+    "col.hydrocarbons_c10": "Kohlenwasserstoffe C10–C40",
+    "col.conductivity": "Elektrische Leitfähigkeit",
+    "col.conductivity_unit": "Einheit Leitfähigkeit",
+    "col.route_result": "Ergebnis",
+    "col.route": "Annahmeweg",
+    "hint.acc_value": "Die Zahl aus der Spalte Ergebnis. Steht dort „< 0,1“, tragen Sie 0,1 ein und bestätigen den Wert. Steht dort „n. n.“ ohne Zahl, bleibt das Feld leer.",
+    "light.route_good": "Eigener Weg",
+    "light.route_warn": "Fremder Weg",
+    "light.route_bad": "Kein Weg passt",
   },
   en: {
     "dashboard.title": "Order overview",
@@ -593,6 +634,45 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "light.warn": "Attention",
     "light.bad": "Not within the limits",
     "light.undecided": "Not decidable",
+    "acc.title": "Check acceptance of mineral waste",
+    "acc.table": "Checked acceptances",
+    "acc.intro": "Photograph the laboratory report or choose a PDF, and compare every value and every unit with the report. The app names the first acceptance route that fits. A qualified person decides on acceptance.",
+    "acc.example": "Note: every limit and the price in this template are made-up examples, not legal values. Replace them with your own in the builder before anybody relies on them.",
+    "acc.routes": "Acceptance route (example values)",
+    "acc.saved": "The check is saved. The decision on acceptance stays with you.",
+    "acc.submit": "Save check",
+    "acc.states": "Latest checks",
+    "acc.route.recycling": "Recycling in the own plant",
+    "acc.route.backfill": "Backfilling of the own pit",
+    "acc.route.own_landfill": "Own landfill",
+    "acc.route.other_landfill": "External landfill",
+    "acc.price": "Example: 48 EUR/t",
+    "col.material": "Material",
+    "col.arsenic": "Arsenic",
+    "col.arsenic_unit": "Unit of arsenic",
+    "col.cadmium": "Cadmium",
+    "col.cadmium_unit": "Unit of cadmium",
+    "col.chromium": "Chromium, total",
+    "col.chromium_unit": "Unit of chromium",
+    "col.copper": "Copper",
+    "col.copper_unit": "Unit of copper",
+    "col.nickel": "Nickel",
+    "col.nickel_unit": "Unit of nickel",
+    "col.mercury": "Mercury",
+    "col.mercury_unit": "Unit of mercury",
+    "col.zinc": "Zinc",
+    "col.zinc_unit": "Unit of zinc",
+    "col.eox": "EOX",
+    "col.eox_unit": "Unit of EOX",
+    "col.hydrocarbons_c10": "Hydrocarbons C10–C40",
+    "col.conductivity": "Electrical conductivity",
+    "col.conductivity_unit": "Unit of conductivity",
+    "col.route_result": "Result",
+    "col.route": "Acceptance route",
+    "hint.acc_value": "The number in the result column. If it says \"< 0.1\", enter 0.1 and confirm the value. If it says \"n.d.\" without a number, the field stays empty.",
+    "light.route_good": "Own route",
+    "light.route_warn": "External route",
+    "light.route_bad": "No route fits",
   },
 };
 
@@ -1331,6 +1411,139 @@ function lab(x: (key: string) => string, title: string, _locale: "de" | "en", mo
   };
 }
 
+/** Parameters of the acceptance template, the unit of their example limits, and the limits of the four routes, best first. */
+const ACCEPTANCE: readonly { readonly name: string; readonly label?: string; readonly unit?: string; readonly limits: readonly (readonly [number | undefined, number])[] }[] = [
+  { name: "arsenic", unit: "mg/kg", limits: [[undefined, 20], [undefined, 45], [undefined, 120], [undefined, 450]] },
+  { name: "lead", unit: "mg/kg", limits: [[undefined, 90], [undefined, 180], [undefined, 900], [undefined, 3500]] },
+  { name: "cadmium", unit: "mg/kg", limits: [[undefined, 1.5], [undefined, 3], [undefined, 12], [undefined, 40]] },
+  { name: "chromium", unit: "mg/kg", limits: [[undefined, 80], [undefined, 160], [undefined, 700], [undefined, 2500]] },
+  { name: "copper", unit: "mg/kg", limits: [[undefined, 50], [undefined, 110], [undefined, 450], [undefined, 1800]] },
+  { name: "nickel", unit: "mg/kg", limits: [[undefined, 60], [undefined, 130], [undefined, 550], [undefined, 1800]] },
+  { name: "mercury", unit: "mg/kg", limits: [[undefined, 0.6], [undefined, 1.5], [undefined, 6], [undefined, 25]] },
+  { name: "zinc", unit: "mg/kg", limits: [[undefined, 200], [undefined, 400], [undefined, 1800], [undefined, 7000]] },
+  { name: "pah", unit: "mg/kg", limits: [[undefined, 4], [undefined, 12], [undefined, 35], [undefined, 150]] },
+  { name: "eox", unit: "mg/kg", limits: [[undefined, 1.5], [undefined, 4], [undefined, 12], [undefined, 40]] },
+  { name: "hydrocarbons", label: "col.hydrocarbons_c10", unit: "mg/kg", limits: [[undefined, 250], [undefined, 700], [undefined, 2500], [undefined, 9000]] },
+  { name: "ph", limits: [[6.5, 11.5], [6.5, 11.5], [6, 12], [5.5, 12.5]] },
+  { name: "conductivity", unit: "µS/cm", limits: [[undefined, 600], [undefined, 1200], [undefined, 2500], [undefined, 5000]] },
+];
+const ACCEPTANCE_ROUTES = [
+  { key: "recycling", tone: "good" },
+  { key: "backfill", tone: "good" },
+  { key: "own_landfill", tone: "good" },
+  { key: "other_landfill", tone: "warn" },
+] as const;
+
+/**
+ * Checks the acceptance of mineral waste by routes in order (ADR-0112). Unlike
+ * `lab` it comes with limits, because a list of routes without any says
+ * nothing; every one of them is a made-up example, and the screen, the title
+ * of the result and the price say so. Every parameter has a field of its own
+ * for its unit, so that no value is compared in the unit of another one.
+ */
+function acceptance(x: (key: string) => string, title: string, _locale: "de" | "en", model: string): ScreensV1 {
+  const light = { good: x("light.route_good"), warn: x("light.route_warn"), bad: x("light.route_bad"), undecided: x("light.undecided") };
+  return {
+    version: 1,
+    sources: { checks: { kind: "table", table: "acceptance_checks" } },
+    tables: [
+      {
+        name: "acceptance_checks",
+        label: x("acc.table"),
+        class: "internal",
+        columns: [
+          { name: "report_no", label: x("col.report_no"), type: "text", required: true },
+          { name: "sample", label: x("col.sample"), type: "text" },
+          { name: "material", label: x("col.material"), type: "text" },
+          { name: "laboratory", label: x("col.laboratory"), type: "text" },
+          { name: "sampled_on", label: x("col.sampled_on"), type: "date" },
+          ...ACCEPTANCE.flatMap(({ name, label, unit }) => [
+            { name, label: x(label ?? `col.${name}`), type: "decimal" as const },
+            ...(unit === undefined ? [] : [{ name: `${name}_unit`, label: x(`col.${name}_unit`), type: "text" as const }]),
+          ]),
+          { name: "result", label: x("col.route_result"), type: "choice", options: ["good", "warn", "bad", "undecided"] },
+          { name: "route", label: x("col.route"), type: "text" },
+          { name: "reasons", label: x("col.reasons"), type: "longtext" },
+          { name: "full_text", label: x("col.report_text"), type: "longtext" },
+          { name: "page", label: x("col.page"), type: "photo" },
+        ],
+      },
+    ],
+    screens: [
+      {
+        id: "check",
+        title,
+        blocks: [
+          { id: "intro", type: "text", text: x("acc.intro") },
+          { id: "example", type: "text", text: x("acc.example") },
+          {
+            id: "read-report",
+            type: "document",
+            title,
+            model,
+            table: "acceptance_checks",
+            fields: [
+              { column: "report_no" },
+              { column: "sample" },
+              { column: "material" },
+              { column: "laboratory" },
+              { column: "sampled_on" },
+              ...ACCEPTANCE.flatMap(({ name, unit }) =>
+                unit === undefined ? [{ column: name }] : [{ column: name, hint: x("hint.acc_value"), unitColumn: `${name}_unit` }, { column: `${name}_unit`, hint: x("hint.lab_unit") }],
+              ),
+            ],
+            maxPages: 4,
+            pageColumn: "page",
+            textColumn: "full_text",
+            routes: {
+              title: x("acc.routes"),
+              routes: ACCEPTANCE_ROUTES.map(({ key, tone }, r) => ({
+                name: x(`acc.route.${key}`),
+                tone,
+                ...(tone === "warn" ? { price: x("acc.price") } : {}),
+                limits: ACCEPTANCE.flatMap(({ name, unit, limits }) => {
+                  const bounds = limits[r];
+                  if (bounds === undefined) return [];
+                  const [min, max] = bounds;
+                  return [{ field: name, ...(min === undefined ? {} : { min }), max, ...(unit === undefined ? {} : { unit }) }];
+                }),
+              })),
+              resultColumn: "result",
+              routeColumn: "route",
+              reasonColumn: "reasons",
+            },
+            submitLabel: x("acc.submit"),
+            successMessage: x("acc.saved"),
+          },
+        ],
+      },
+      {
+        id: "checks",
+        title: x("acc.table"),
+        blocks: [
+          {
+            id: "check-states",
+            type: "status",
+            source: "checks",
+            title: x("acc.states"),
+            labelField: "report_no",
+            valueField: "result",
+            rules: [
+              { op: "eq", value: "bad", tone: "bad", text: light.bad },
+              { op: "eq", value: "warn", tone: "warn", text: light.warn },
+              { op: "eq", value: "undecided", tone: "neutral", text: light.undecided },
+              { op: "eq", value: "good", tone: "good", text: light.good },
+            ],
+            limit: 10,
+          },
+          { id: "checks-table", type: "table", source: "checks", title: x("acc.table"), columns: [{ field: "report_no" }, { field: "sample" }, { field: "material" }, { field: "sampled_on" }, { field: "result" }, { field: "route" }, { field: "reasons" }], search: true, pageSize: 25 },
+        ],
+      },
+    ],
+    labels: { result: light },
+  };
+}
+
 /**
  * Usable at once: until the administration enables the process, an entry is
  * saved and waits in the list; from then on it can be handed over there.
@@ -1429,8 +1642,8 @@ function orders(x: (key: string) => string, title: string): ScreensV1 {
   };
 }
 
-const BUILDERS: Readonly<Record<TemplateKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean, handOver: boolean, booking: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, orders, lab, notes };
-const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", orders: "orders.title", lab: "lab.title", notes: "notes.title" };
+const BUILDERS: Readonly<Record<TemplateKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean, handOver: boolean, booking: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, orders, lab, notes, acceptance };
+const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", orders: "orders.title", lab: "lab.title", notes: "notes.title", acceptance: "acc.title" };
 
 /** A complete, valid starter app of the given kind. */
 export function starterScreens(kind: TemplateKind, opts: StarterOptions = {}): ScreensV1 {

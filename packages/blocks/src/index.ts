@@ -32,6 +32,7 @@ export type {
   DocumentField,
   DocumentInput,
   DocumentLimits,
+  DocumentRoutes,
   DocumentsBlock,
   ExportFile,
   FieldFormat,
@@ -61,8 +62,11 @@ export type {
   ParamBinding,
   Period,
   AssignmentsBlock,
+  AcceptanceRoute,
   AssignmentStepDef,
   RequestsBlock,
+  RouteLimit,
+  RouteTone,
   TableRight,
   Screen,
   ScreenMode,
@@ -98,6 +102,8 @@ export type { DerivedPermission, ManifestSpecPart, StoreColumnSpec, StoreColumnT
 export { checkDangerousGoods } from "./checks/dangerous-goods.js";
 export { checkHazardousWaste } from "./checks/hazardous-waste.js";
 export { judge } from "./checks/limits.js";
+export { judgeRoutes } from "./checks/routes.js";
+export type { RouteCheck, RouteVerdict, RoutesResult } from "./checks/routes.js";
 export type { CheckInput, CheckResult, CheckSign, CheckState } from "./checks/engine.js";
 export { renderApp } from "./render/app.js";
 export type { AppHandle, EditorOptions, RenderOptions } from "./render/app.js";

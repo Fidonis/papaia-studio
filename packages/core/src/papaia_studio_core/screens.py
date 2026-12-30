@@ -961,6 +961,104 @@ class _Checker:
                     f"The limits of {name!r} need one and the same unit.",
                 )
 
+    def document_routes(
+        self,
+        block: Mapping[str, Any],
+        columns: Mapping[str, Any],
+        taken: set[str],
+        path: list[Any],
+    ) -> None:
+        """Acceptance routes compare numbers in units that can be compared (ADR-0112)."""
+        routes = block.get("routes")
+        if routes is None:
+            return
+        table = str(block["table"])
+        where = [*path, "routes"]
+        self.document_result(
+            table, routes.get("resultColumn"), _LIMIT_STATES, taken, [*where, "resultColumn"]
+        )
+        for key, kind in (("routeColumn", "text"), ("reasonColumn", "longtext")):
+            self.document_column(table, routes.get(key), (kind,), taken, [*where, key])
+        if "limits" in block:
+            self.add(
+                "routes_with_limits",
+                [*path, "routes"],
+                "A block checks either limits or acceptance routes, not both.",
+            )
+        fields = {str(f["column"]): f for f in block["fields"]}
+        units: dict[str, str] = {}
+        names: set[str] = set()
+        for index, route in enumerate(routes.get("routes") or []):
+            where = [*path, "routes", "routes", index]
+            name = str(route["name"]).strip().lower()
+            if name in names:
+                self.add(
+                    "route_twice", [*where, "name"], f"The route {route['name']!r} is there twice."
+                )
+            names.add(name)
+            if not route["limits"]:
+                self.add(
+                    "route_empty",
+                    [*where, "limits"],
+                    f"The route {route['name']!r} has no limits and would take everything.",
+                )
+            seen: set[str] = set()
+            for number, limit in enumerate(route["limits"]):
+                self.route_limit(
+                    limit, fields, columns, seen=seen, units=units, where=[*where, "limits", number]
+                )
+
+    def route_limit(
+        self,
+        limit: Mapping[str, Any],
+        fields: Mapping[str, Any],
+        columns: Mapping[str, Any],
+        *,
+        seen: set[str],
+        units: dict[str, str],
+        where: list[Any],
+    ) -> None:
+        """One limit of a route: a number field once, a bound, and the unit its field reads."""
+        name = str(limit["field"])
+        if name not in fields or name not in columns:
+            self.add("route_field", [*where, "field"], f"{name!r} is no field of this block.")
+            return
+        if name in seen:
+            self.add("route_field", [*where, "field"], f"The route names {name!r} twice.")
+        seen.add(name)
+        if columns[name]["type"] not in _NUMBERS:
+            self.add(
+                "route_field",
+                [*where, "field"],
+                f"A route compares numbers, not {columns[name]['type']}.",
+            )
+        low, high = limit.get("min"), limit.get("max")
+        if low is None and high is None:
+            self.add(
+                "route_bound", where, f"The limit of {name!r} needs a highest or lowest value."
+            )
+        elif low is not None and high is not None and low > high:
+            self.add(
+                "route_bound",
+                [*where, "min"],
+                f"The lowest value of {name!r} is above its highest.",
+            )
+        unit = limit.get("unit")
+        if (unit is None) != (fields[name].get("unitColumn") is None):
+            self.add(
+                "route_unit",
+                [*where, "unit"],
+                f"{name!r} has a field for its unit; name the unit of this limit."
+                if unit is None
+                else f"No field holds the unit of {name!r} (unitColumn), so it cannot be compared.",
+            )
+        elif unit is not None and units.setdefault(name, unit) != unit:
+            self.add(
+                "route_unit",
+                [*where, "unit"],
+                f"The limits of {name!r} need one and the same unit.",
+            )
+
     def limit_value(self, rule: Mapping[str, Any], kind: str, where: list[Any]) -> None:
         """Sizes are compared for numbers only, and a value has the type of its field."""
         value = rule["value"]
@@ -1073,6 +1171,7 @@ class _Checker:
         self.document_column(
             table, limits.get("reasonColumn"), ("longtext",), taken, [*where, "reasonColumn"]
         )
+        self.document_routes(block, columns, taken, path)
         for name, column in columns.items():
             if column.get("required") and name not in taken:
                 self.add(
@@ -1397,7 +1496,7 @@ def reviewed_screen_facts(screens: bytes | None) -> dict[str, dict[str, str]]:
     """What a screens file decides beyond the looks, for the capability diff.
 
     ``handover``: ``<target>:<field of the process>`` and the columns it gets.
-    ``rule``: ``<block>:<check>`` and ``<block>:limits`` with their settings.
+    ``rule``: ``<block>:<check>``, ``<block>:limits`` and ``<block>:routes`` with their settings.
     ``reading``: ``<block>`` and what a model reads there and where it is kept.
     ``call``: the scope of a function or a process, and every way the blocks call
     it: with which values of which source, which fixed ones, which typed ones.
@@ -1432,10 +1531,11 @@ def reviewed_screen_facts(screens: bytes | None) -> dict[str, dict[str, str]]:
             continue
         for check in block.get("checks") or []:
             facts["rule"][f"{block['id']}:{check['kind']}"] = _fact(check)
-        if limits := block.get("limits"):
-            facts["rule"][f"{block['id']}:limits"] = _fact(
-                {key: value for key, value in limits.items() if key != "title"}
-            )
+        for setting in ("limits", "routes"):
+            if rules := block.get(setting):
+                facts["rule"][f"{block['id']}:{setting}"] = _fact(
+                    {key: value for key, value in rules.items() if key != "title"}
+                )
         facts["reading"][str(block["id"])] = _fact(
             {key: block[key] for key in _READING if key in block}
         )

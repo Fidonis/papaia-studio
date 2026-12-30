@@ -270,6 +270,23 @@ export interface DocumentLimits {
   readonly reasonColumn?: string | undefined;
 }
 export const MAX_LIMITS = 40;
+/** Own routes are good, a route outside the company is a warning (ADR-0112). */
+export type RouteTone = "good" | "warn";
+export const ROUTE_TONES: readonly RouteTone[] = ["good", "warn"];
+/** A limit of a route: the value lies between `min` and `max`, both included. */
+export interface RouteLimit { readonly field: string; readonly max?: number | undefined; readonly min?: number | undefined; readonly unit?: string | undefined }
+export interface AcceptanceRoute { readonly name: string; readonly tone: RouteTone; readonly price?: string | undefined; readonly limits: readonly RouteLimit[] }
+/** Acceptance routes checked in order; the first one whose limits all hold is named. */
+export interface DocumentRoutes {
+  readonly title?: string | undefined;
+  readonly routes: readonly AcceptanceRoute[];
+  readonly resultColumn?: string | undefined;
+  readonly routeColumn?: string | undefined;
+  readonly reasonColumn?: string | undefined;
+}
+export const MAX_ROUTES = 8;
+/** Fields one document block reads at most, as the gateway takes them. */
+export const MAX_DOCUMENT_FIELDS = 56;
 export type DocumentInput = "document" | "text" | "both";
 export const DOCUMENT_INPUTS: readonly DocumentInput[] = ["document", "text", "both"];
 /** Reads a photographed document, a PDF or a dictated text into the columns of a table (ADR-0103). */
@@ -287,6 +304,7 @@ export interface DocumentBlock extends BlockBase {
   readonly input?: DocumentInput | undefined;
   readonly checks?: readonly DocumentCheck[] | undefined;
   readonly limits?: DocumentLimits | undefined;
+  readonly routes?: DocumentRoutes | undefined;
   readonly submitLabel?: string | undefined;
   readonly successMessage?: string | undefined;
   /** Hands every saved entry over to a process (ADR-0104). */
@@ -764,7 +782,7 @@ export function withoutColumn(block: Block, name: string, column: string): Block
     const gone = (c: string | undefined): string | undefined => (c === column ? undefined : c);
     const fields = block.fields.filter((f) => f.column !== column);
     const more = block.morePageColumns?.filter((c) => c !== column);
-    const { limits, process } = block;
+    const { limits, routes, process } = block;
     return compact({
       ...block,
       ...(fields.length === 0 ? {} : withFields(block, fields)),
@@ -773,6 +791,7 @@ export function withoutColumn(block: Block, name: string, column: string): Block
       textColumn: gone(block.textColumn),
       checks: block.checks?.map((c) => compact({ ...c, resultColumn: gone(c.resultColumn), signsColumn: gone(c.signsColumn) })),
       ...(limits === undefined || (limits.resultColumn !== column && limits.reasonColumn !== column) ? {} : { limits: compact({ ...limits, resultColumn: gone(limits.resultColumn), reasonColumn: gone(limits.reasonColumn) }) }),
+      ...(routes === undefined || ![routes.resultColumn, routes.routeColumn, routes.reasonColumn].includes(column) ? {} : { routes: compact({ ...routes, resultColumn: gone(routes.resultColumn), routeColumn: gone(routes.routeColumn), reasonColumn: gone(routes.reasonColumn) }) }),
       ...(process === undefined ? {} : { process: { ...process, fields: process.fields.filter((f) => f.column !== column) } }),
     });
   }
@@ -951,7 +970,8 @@ export const LIMIT_RESULTS = ["good", "warn", "bad", "undecided"] as const;
 
 /** Columns of a document block that are filled by the block itself, not read from the document. */
 export function ownColumns(block: DocumentBlock): ReadonlySet<string> {
-  return new Set([block.pageColumn, ...(block.morePageColumns ?? []), block.textColumn, block.limits?.resultColumn, block.limits?.reasonColumn, ...(block.checks ?? []).flatMap((c) => [c.resultColumn, c.signsColumn])].flatMap((c) => c ?? []));
+  const { limits, routes } = block;
+  return new Set([block.pageColumn, ...(block.morePageColumns ?? []), block.textColumn, limits?.resultColumn, limits?.reasonColumn, routes?.resultColumn, routes?.routeColumn, routes?.reasonColumn, ...(block.checks ?? []).flatMap((c) => [c.resultColumn, c.signsColumn])].flatMap((c) => c ?? []));
 }
 
 /** Names and labels of what the switches of a document block add to its table. */
@@ -963,6 +983,7 @@ export interface DocumentTexts {
   readonly results: Readonly<Record<(typeof CHECK_RESULTS)[number], string>>;
   readonly limit: { readonly result: string; readonly reason: string };
   readonly limitResults: Readonly<Record<(typeof LIMIT_RESULTS)[number], string>>;
+  readonly route: { readonly result: string; readonly route: string; readonly reason: string };
 }
 
 /** A free column of `type` in the table of `block`, or a new one. A field of the document gives its place up only when others remain. */
@@ -1060,17 +1081,58 @@ export function limitDocument(screens: Screens, blockId: string, on: boolean, te
 export function withFields(block: DocumentBlock, fields: readonly DocumentField[]): Partial<DocumentBlock> {
   const names = new Set(fields.map((f) => f.column));
   const kept = fields.map((f) => (f.unitColumn === undefined || names.has(f.unitColumn) ? f : compact({ ...f, unitColumn: undefined })));
-  if (block.limits === undefined) return { fields: kept };
   const units = new Set(kept.filter((f) => f.unitColumn !== undefined).map((f) => f.column));
-  const rules = block.limits.rules.filter((r) => names.has(r.field)).map((r) => (units.has(r.field) ? r : compact({ ...r, unit: undefined })));
-  return { fields: kept, limits: { ...block.limits, rules } };
+  const fit = <T extends { readonly field: string; readonly unit?: string | undefined }>(list: readonly T[]): T[] => list.filter((r) => names.has(r.field)).map((r) => (units.has(r.field) ? r : compact({ ...r, unit: undefined })));
+  return {
+    fields: kept,
+    ...(block.limits === undefined ? {} : { limits: { ...block.limits, rules: fit(block.limits.rules) } }),
+    ...(block.routes === undefined ? {} : { routes: { ...block.routes, routes: block.routes.routes.map((r) => ({ ...r, limits: fit(r.limits) })) } }),
+  };
 }
 
-/** Names the field that holds the unit of `column`, or none; its limits then carry a unit or lose it. */
+/** Names the field that holds the unit of `column`, or none; its limits and those of the routes then carry a unit or lose it. */
 export function withUnit(block: DocumentBlock, column: string, unitColumn: string | undefined, unit: string): Partial<DocumentBlock> {
   const fields = block.fields.map((f) => (f.column === column ? compact({ ...f, unitColumn }) : f));
-  if (block.limits === undefined) return { fields };
-  return { fields, limits: { ...block.limits, rules: block.limits.rules.map((r) => (r.field === column ? compact({ ...r, unit: unitColumn === undefined ? undefined : unit }) : r)) } };
+  const set = <T extends { readonly field: string; readonly unit?: string | undefined }>(r: T): T => (r.field === column ? compact({ ...r, unit: unitColumn === undefined ? undefined : unit }) : r);
+  return {
+    fields,
+    ...(block.limits === undefined ? {} : { limits: { ...block.limits, rules: block.limits.rules.map(set) } }),
+    ...(block.routes === undefined ? {} : { routes: { ...block.routes, routes: block.routes.routes.map((r) => ({ ...r, limits: r.limits.map(set) })) } }),
+  };
+}
+
+/**
+ * Switches the acceptance routes on or off (ADR-0112). They start without a route:
+ * only the author knows them. A block checks either limits or routes.
+ */
+export function routeDocument(screens: Screens, blockId: string, on: boolean, texts: DocumentTexts): Screens {
+  const block = findBlock(screens, blockId)?.block;
+  if (block?.type !== "document") return screens;
+  if (!on) return updateBlock(screens, { ...block, routes: undefined, fields: block.fields.map((f) => compact({ ...f, unitColumn: undefined })) });
+  const bare = { ...block, limits: undefined };
+  const own = resultColumns(screens, bare, { result: texts.route.result, why: texts.route.reason }, texts.limitResults);
+  if (own === undefined) return screens;
+  const route = columnFor(own.screens, { ...bare, routes: { routes: [], resultColumn: own.result, reasonColumn: own.why } }, texts.route.route, { type: "text" });
+  if (route === undefined) return screens;
+  return updateBlock(route.screens, { ...bare, routes: { routes: [], resultColumn: own.result, routeColumn: route.name, reasonColumn: own.why } });
+}
+
+/**
+ * A new route after the others. It takes over the limits of the route before it, so that
+ * the author only changes values; the first one starts with a limit that lets nothing through.
+ */
+export function newRoute(block: DocumentBlock, columns: readonly Column[], name: string): AcceptanceRoute {
+  const last = block.routes?.routes.at(-1);
+  if (last !== undefined) return { name, tone: last.tone, limits: last.limits };
+  const first = columns.find((c) => isNumberType(c.type) && block.fields.some((f) => f.column === c.name));
+  return { name, tone: "good", limits: first === undefined ? [] : [newRouteLimit(block, first.name)] };
+}
+
+/** A limit for `field` with the unit its other limits already have; it lets nothing above 0 through until the author sets it. */
+export function newRouteLimit(block: DocumentBlock, field: string): RouteLimit {
+  const holder = block.fields.find((f) => f.column === field)?.unitColumn;
+  const unit = holder === undefined ? undefined : (block.routes?.routes.flatMap((r) => r.limits).find((l) => l.field === field)?.unit ?? "?");
+  return compact({ field, max: 0, unit });
 }
 
 /**

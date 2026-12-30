@@ -128,7 +128,9 @@ platform; never edit them by hand in a block app.
   checks?: [{kind: dangerous_goods|hazardous_waste, resultColumn?, signsColumn?,
   articles?: {table, articleColumn, unColumn}}],
   limits?: {title?, rules: [{field, op: eq|gte|lte|gt|lt, value, unit?, tone: good|warn|bad,
-  text}], resultColumn?, reasonColumn?}, submitLabel?, successMessage?}` reads a photographed
+  text}], resultColumn?, reasonColumn?}, routes?: {title?, routes: [{name, tone: good|warn,
+  price?, limits: [{field, max?, min?, unit?}]}], resultColumn?, routeColumn?, reasonColumn?},
+  submitLabel?, successMessage?}` reads a photographed
   document, a PDF or (`input`) a dictated or typed text into the columns of an app table; the
   person compares and corrects before it is saved. `model` is one of the "image models" of the
   request. `pageColumn` (photo, not for `text`) keeps the first page and
@@ -142,7 +144,11 @@ platform; never edit them by hand in a block app.
   first matching rule decides; its `resultColumn` is a `choice` with `good`, `warn`, `bad`,
   `undecided`. Take only limits the author names, never one you know or guess. Without named limits
   leave `rules` empty. A number with a printed unit gets `unitColumn` (another field) and its rules
-  the same `unit`; a good result needs a rule with `tone: good`.
+  the same `unit`; a good result needs a rule with `tone: good`. `routes` (never with `limits`)
+  are acceptance routes in order, best first: the first route whose limits all hold is named,
+  `tone: good` for an own route, `warn` for one outside the company with an optional `price` text;
+  `max` and `min` are included, `resultColumn` is as for limits and `routeColumn` a `text`. Take
+  only routes and values the author names.
 - `lookup: {source, labelField, keyField?, keyColumn?, within?: {field, column}}` of a text field
   of a `document` matches what was read against the rows of a source (customers, sites, orders):
   the person picks a suggestion, an unknown value stays without a match. `keyColumn` (text) gets

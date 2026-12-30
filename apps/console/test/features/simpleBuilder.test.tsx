@@ -268,6 +268,7 @@ describe("simple builder start page", () => {
   it.each([
     ["Check a delivery note", "document", true],
     ["Check laboratory values", "lab", false],
+    ["Check acceptance of mineral waste", "acceptance", false],
   ] as const)("creates %s, with the waste check only when it was chosen", async (name, kind, waste) => {
     const created: Draft = { ...BLOCK_DRAFT, app_id: "app-9", id: "d-9", app_name: name };
     const { calls } = renderApp("/build/new", {

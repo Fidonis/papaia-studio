@@ -12,8 +12,8 @@ import type { ColumnType } from "./model";
 
 export const STARTER_KINDS = ["dashboard", "display", "voice", "form", "checklist", "list", "document"] as const;
 export type StarterKind = (typeof STARTER_KINDS)[number];
-/** Ready-made apps: one per kind, one for drivers with its process (ADR-0104), one for laboratory reports and one for voice notes filed to a customer (ADR-0114). */
-export const TEMPLATE_KINDS = [...STARTER_KINDS, "orders", "lab", "notes"] as const;
+/** Ready-made apps: one per kind, one for drivers with its process (ADR-0104), one for laboratory reports, one for voice notes filed to a customer (ADR-0114) and one for the acceptance of mineral waste (ADR-0112). */
+export const TEMPLATE_KINDS = [...STARTER_KINDS, "orders", "lab", "notes", "acceptance"] as const;
 export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
 
 /** Keywords per kind, German and English, matched as word stems. */

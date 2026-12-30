@@ -512,6 +512,43 @@ export interface DocumentLimits {
   reasonColumn?: string;
 }
 
+/** A limit of an acceptance route: the value lies between `min` and `max`, both included. */
+export interface RouteLimit {
+  /** Column of a number field of the block. */
+  field: string;
+  /** Highest value that still fits. */
+  max?: number;
+  /** Lowest value that still fits. */
+  min?: number;
+  /** Unit of `min` and `max`; needed as soon as the field has a `unitColumn`. Never converted. */
+  unit?: string;
+}
+
+/** Own routes are `good`; a route outside the company is `warn`. */
+export type RouteTone = "good" | "warn";
+
+/** One way a material can be accepted, with the limits it has to keep. */
+export interface AcceptanceRoute {
+  name: string;
+  tone: RouteTone;
+  /** A price the person sees with the route, as written ("38 EUR/t"). */
+  price?: string;
+  limits: RouteLimit[];
+}
+
+/** Routes looked at in order; the first one whose limits all hold is named (ADR-0112). */
+export interface DocumentRoutes {
+  title?: string;
+  /** Best route first. Without a route every result is undecided. */
+  routes: AcceptanceRoute[];
+  /** A choice column with good, warn, bad and undecided as options, or a text column. */
+  resultColumn?: string;
+  /** Text column that gets the name of the route found. */
+  routeColumn?: string;
+  /** Longtext column that gets the reasons. */
+  reasonColumn?: string;
+}
+
 /** What the block reads: pages, a dictated or typed text, or either. */
 export type DocumentInput = "document" | "text" | "both";
 
@@ -538,6 +575,8 @@ export interface DocumentBlock {
   /** Each kind once. */
   checks?: DocumentCheck[];
   limits?: DocumentLimits;
+  /** Acceptance routes checked in order; not together with `limits` (ADR-0112). */
+  routes?: DocumentRoutes;
   submitLabel?: string;
   successMessage?: string;
   /** Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). */
