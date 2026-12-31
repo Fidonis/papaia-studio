@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import functools
 import hashlib
 import json
@@ -54,6 +55,7 @@ import time
 import uuid
 from collections import Counter
 from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping, Sequence
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Final, Literal
@@ -207,6 +209,7 @@ from papaia_studio_gateway.exporter import (
     safe_filename,
 )
 from papaia_studio_gateway.file_safety import (
+    CheckedFile,
     FileRefusedError,
     FileSettings,
     check_file,
@@ -297,7 +300,7 @@ from papaia_studio_gateway.speech import (
 )
 from papaia_studio_gateway.sql import UserContext
 from papaia_studio_gateway.state import PolicyState
-from papaia_studio_gateway.storage_budget import StorageMeter
+from papaia_studio_gateway.storage_budget import Reservation, StorageLedger, StorageMeter
 from papaia_studio_gateway.store import (
     ASSIGNED,
     MAX_FIGURE_QUERIES,
@@ -1170,6 +1173,7 @@ class RpcService:
         halt: HaltGuard | None = None,
         model_routes: ModelRoutes | None = None,
         scanner: FileScanner | None = None,
+        storage_ledger: StorageLedger | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._settings = settings
@@ -1205,7 +1209,10 @@ class RpcService:
         self._token_endpoints = token_endpoints
         self._outbound = outbound if outbound is not None else OutboundHostPolicy()
         self._attachments = attachments
-        self._storage = StorageMeter(rows=self._row_count, file_bytes=self._file_bytes)
+        #: Shared across replicas with a database (ADR-0118), else in memory.
+        self._storage = StorageMeter(
+            rows=self._row_count, file_bytes=self._file_bytes, ledger=storage_ledger
+        )
         self._offline = offline if offline is not None else MemoryOfflineReceipts()
         self._mailer = mailer
         self._egress_counters = (
@@ -1885,8 +1892,9 @@ class RpcService:
         """Storage budgets per app (ADR-0118)."""
         return self._storage
 
-    async def _admit_bytes(self, call: _Call, size: int) -> None:
-        await self._storage.admit_bytes(
+    def _bytes_reserved(self, call: _Call, size: int) -> AbstractAsyncContextManager[Reservation]:
+        """Bytes of one photo or file reserved under the app's file budget (ADR-0118)."""
+        return self._storage.bytes_reserved(
             call.principal.tenant, call.release.app_id, call.bundle.budgets, size
         )
 
@@ -1902,7 +1910,20 @@ class RpcService:
             raise reason_error("attachment_invalid", ErrorCode.INVALID_PARAMS, str(exc)) from exc
         # Attachments follow the app's retention (metadata.retention_days),
         # like the store rows that reference them.
-        await self._admit_bytes(call, len(clean))
+        async with self._bytes_reserved(call, len(clean)):
+            return await self._put_photo(
+                call, self._attachments, clean, (width, height), media_class
+            )
+
+    @staticmethod
+    async def _put_photo(
+        call: _Call,
+        attachments: AttachmentStore,
+        clean: bytes,
+        size: tuple[int, int],
+        media_class: DataClass,
+    ) -> AttachmentRecord:
+        width, height = size
         retention = call.manifest.metadata.retention_days
         expires = call.now + timedelta(days=retention) if retention is not None else None
         record = AttachmentRecord(
@@ -1922,8 +1943,7 @@ class RpcService:
             created_at=call.now,
             expires_at=expires,
         )
-        await self._attachments.put(record)
-        self._storage.wrote(record.tenant, record.app_id, file_bytes=record.size_bytes)
+        await attachments.put(record)
         call.result_size = len(clean)
         return record
 
@@ -1987,7 +2007,17 @@ class RpcService:
                 else ErrorCode.INVALID_PARAMS
             )
             raise reason_error(exc.reason, code, exc.detail) from exc
-        await self._admit_bytes(call, len(checked.data))
+        async with self._bytes_reserved(call, len(checked.data)):
+            return await self._put_file(call, self._attachments, checked, name, file_class)
+
+    async def _put_file(  # noqa: PLR0913 - the parts of one stored file
+        self,
+        call: _Call,
+        attachments: AttachmentStore,
+        checked: CheckedFile,
+        name: str,
+        file_class: DataClass,
+    ) -> AttachmentRecord:
         retention = call.manifest.metadata.retention_days
         expires = call.now + timedelta(days=retention) if retention is not None else None
         tenant, app_id = call.principal.tenant, call.release.app_id
@@ -2010,22 +2040,22 @@ class RpcService:
             name=download_name(name, checked.extension),
             status="clean" if self._scanner is None else "pending",
         )
-        await self._attachments.put(record)
+        await attachments.put(record)
         if self._scanner is not None:
             try:
                 result = await self._scanner.scan(checked.data)
             except ScannerLimitError as exc:
                 # Above the scanner's stream limit: refused as too large, like a file
                 # above the gateway's own limit, and never taken unscanned.
-                await self._attachments.delete_ids(tenant, app_id, [record.id], "file")
+                await attachments.delete_ids(tenant, app_id, [record.id], "file")
                 raise reason_error("file_too_large", ErrorCode.PAYLOAD_TOO_LARGE, str(exc)) from exc
             except ScannerError as exc:
-                await self._attachments.delete_ids(tenant, app_id, [record.id], "file")
+                await attachments.delete_ids(tenant, app_id, [record.id], "file")
                 raise reason_error(
                     "file_scanner_unavailable", ErrorCode.UNAVAILABLE, str(exc)
                 ) from exc
             if result.verdict == "infected":
-                await self._attachments.delete_ids(tenant, app_id, [record.id], "file")
+                await attachments.delete_ids(tenant, app_id, [record.id], "file")
                 self._security.emit(
                     "file_infected",
                     tenant=tenant,
@@ -2037,9 +2067,8 @@ class RpcService:
                     bytes=len(checked.data),
                 )
                 raise reason_error("file_infected", ErrorCode.INVALID_PARAMS)
-            await self._attachments.mark_clean(tenant, record.id, self._scanner.name)
+            await attachments.mark_clean(tenant, record.id, self._scanner.name)
             record = replace(record, status="clean", scanned_by=self._scanner.name)
-        self._storage.wrote(tenant, app_id, file_bytes=record.size_bytes)
         call.result_size = record.size_bytes
         return record
 
@@ -4376,7 +4405,7 @@ class RpcService:
             data_class=call.label.data_class,
         )
 
-    async def _store_insert(self, call: _Call, raw: dict[str, Any]) -> Any:  # noqa: PLR0912
+    async def _store_insert(self, call: _Call, raw: dict[str, Any]) -> Any:  # noqa: PLR0912, PLR0915
         params: _StoreInsert = self._parse(_StoreInsert, raw)
         scope, table = self._store_table(call, params.table)
         call.detail = True
@@ -4422,49 +4451,67 @@ class RpcService:
         if entry is not None and params.offline is not None and params.offline.label is not None:
             label = label.join(Label(self._offline_label(call, params.offline.label)))
         self._require_readable_write(call, label)
-        try:
-            if key is None:
-                ids = await store.insert(
-                    tenant=call.principal.tenant,
-                    app_id=call.release.app_id,
-                    table=table,
-                    rows=params.rows,
-                    created_by=call.pseudonym,
-                    label=label,
-                    owner_sub=call.principal.sub,
-                )
-            else:
-                # The receipt and the rows commit together (C2): a resend
-                # after a lost answer gets the first attempt's ids, no
-                # second row.
-                ids, duplicate = await store.insert_once(
-                    tenant=call.principal.tenant,
-                    app_id=call.release.app_id,
-                    table=table,
-                    rows=params.rows,
-                    created_by=call.pseudonym,
-                    label=label,
-                    owner_sub=call.principal.sub,
-                    key=key,
-                    now=call.now,
-                    only_existing=full is not None,
-                )
-                if duplicate:
-                    call.notes.append("insert_duplicate")
-                    call.result_size = len(ids)
-                    answer: dict[str, Any] = {"ids": ids, "duplicate": True}
-                    if process is not None and ids:
-                        answer["process"] = await self._hand_over(
-                            call, params, process, ids[0], fresh=False
+        tenant, app_id = call.principal.tenant, call.release.app_id
+        async with contextlib.AsyncExitStack() as stack:
+            # The rows are reserved on the count every replica shares, right before
+            # the write; a write that stores nothing gives them back (ADR-0118).
+            reservation: Reservation | None = None
+            if full is None:
+                try:
+                    reservation = await stack.enter_async_context(
+                        self._storage.rows_reserved(
+                            tenant, app_id, call.bundle.budgets, len(params.rows)
                         )
-                    return answer
-        except StoreParamError as exc:
-            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
-        except StoreFullError as exc:
-            refusal = full or reason_error("storage_quota_exceeded", ErrorCode.QUOTA_EXCEEDED)
-            raise refusal from exc
+                    )
+                except RpcError as exc:
+                    if key is None:
+                        raise
+                    full = exc
+            try:
+                if key is None:
+                    duplicate = False
+                    ids = await store.insert(
+                        tenant=tenant,
+                        app_id=app_id,
+                        table=table,
+                        rows=params.rows,
+                        created_by=call.pseudonym,
+                        label=label,
+                        owner_sub=call.principal.sub,
+                    )
+                else:
+                    # The receipt and the rows commit together (C2): a resend
+                    # after a lost answer gets the first attempt's ids, no
+                    # second row.
+                    ids, duplicate = await store.insert_once(
+                        tenant=tenant,
+                        app_id=app_id,
+                        table=table,
+                        rows=params.rows,
+                        created_by=call.pseudonym,
+                        label=label,
+                        owner_sub=call.principal.sub,
+                        key=key,
+                        now=call.now,
+                        only_existing=full is not None,
+                    )
+            except StoreParamError as exc:
+                raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
+            except StoreFullError as exc:
+                refusal = full or reason_error("storage_quota_exceeded", ErrorCode.QUOTA_EXCEEDED)
+                raise refusal from exc
+            if duplicate and reservation is not None:
+                await self._storage.unused(tenant, app_id, reservation)
+        if duplicate:
+            call.notes.append("insert_duplicate")
+            call.result_size = len(ids)
+            answer: dict[str, Any] = {"ids": ids, "duplicate": True}
+            if process is not None and ids:
+                answer["process"] = await self._hand_over(
+                    call, params, process, ids[0], fresh=False
+                )
+            return answer
         await self._observe_write(call, store, table)
-        self._storage.wrote(call.principal.tenant, call.release.app_id, rows=len(ids))
         await self._mark_attached(call, table, params.rows)
         call.result_size = len(ids)
         if process is None:
@@ -4769,7 +4816,7 @@ class RpcService:
         )
         call.result_size = written.count
         await self._drop_files(call, written.attachments)
-        self._storage.forget(call.principal.tenant, call.release.app_id)
+        await self._storage.forget(call.principal.tenant, call.release.app_id)
         return {"count": written.count}
 
     async def _admit_rows(self, call: _Call, added: int) -> None:

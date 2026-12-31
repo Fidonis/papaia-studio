@@ -79,6 +79,7 @@ from papaia_studio_gateway.secrets import SecretResolver
 from papaia_studio_gateway.sessions import MemorySessionStore, Session, seal_tokens
 from papaia_studio_gateway.speech import SpeechSettings
 from papaia_studio_gateway.state import PolicyState
+from papaia_studio_gateway.storage_budget import StorageLedger
 from papaia_studio_gateway.store import AppStore
 from papaia_studio_gateway.sts import TokenService
 from papaia_studio_gateway.token_exchange import TokenExchangeCache
@@ -830,6 +831,7 @@ def build_harness(
     *,
     mcp: McpFixture | None = None,
     store: AppStore | None = None,
+    storage_ledger: StorageLedger | None = None,
     user_bucket: BucketSpec | None = None,
     role_denylist: frozenset[str] = frozenset({"platform_admin", "iso_breakglass"}),
     environ: dict[str, str] | None = None,
@@ -930,6 +932,7 @@ def build_harness(
         audit_client="papaia-studio",
         halt=halt,
         model_routes=model_routes,
+        storage_ledger=storage_ledger,
     )
     oauth_store = MemoryOAuthStore()
     oauth = OAuthServer(

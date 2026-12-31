@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import uuid
 from collections.abc import AsyncIterator
@@ -39,7 +40,11 @@ from papaia_studio_gateway.controlplane import (
 from papaia_studio_gateway.db import create_pool, migrate
 from papaia_studio_gateway.errors import RpcError
 from papaia_studio_gateway.ifc import Label
-from papaia_studio_gateway.storage_budget import MEASURE_TTL, StorageMeter
+from papaia_studio_gateway.storage_budget import (
+    MEASURE_TTL,
+    PostgresStorageLedger,
+    StorageMeter,
+)
 from papaia_studio_gateway.store import AppStore
 from papaia_studio_gateway.web import CSRF_HEADER
 
@@ -59,7 +64,9 @@ async def _harness(store: AppStore | None = None, budgets: dict[str, Any] | None
     cp.add_release(release_doc(manifest=_manifest()))
     if budgets is not None:
         cp.bundle["budgets"] = budgets
-    h = build_harness(cp, store=store)
+    # With a database the count is shared like on several replicas (ADR-0118).
+    ledger = PostgresStorageLedger(store._pool) if store is not None else None  # noqa: SLF001
+    h = build_harness(cp, store=store, storage_ledger=ledger)
     await h.gateway.state.poll_once()
     await h.login()
     return h
@@ -126,7 +133,7 @@ async def test_the_meter_counts_again_after_its_time_and_adds_what_it_wrote() ->
     assert measured == ["a"]
     now[0] += MEASURE_TTL + 1  # counted again: the database says 8
     await meter.admit_rows("t", "a", budgets, 2)
-    meter.forget("t", "a")
+    await meter.forget("t", "a")
     await meter.admit_rows("t", "a", budgets, 1)
     assert measured == ["a", "a", "a"]
 
@@ -174,7 +181,7 @@ async def test_a_write_marks_its_tenant_for_the_next_quick_report() -> None:
         assert report["apps"] == [{"app_id": "app-1", "store_rows": 0, "file_bytes": len(PDF)}]
         assert h.gateway.rpc.storage.take_changed() == set()
         # A failed report keeps the app for the next one.
-        h.gateway.rpc.storage.forget(TENANT, "app-1")
+        await h.gateway.rpc.storage.forget(TENANT, "app-1")
         h.control_plane.fail = True
         await h.gateway.report_changed_storage()
         h.control_plane.fail = False
@@ -320,3 +327,82 @@ async def test_a_real_app_id_maps_back_from_its_schema_and_its_files(
         assert await files.usage_by_app(TENANT) == {app_id: len(PDF)}
     finally:
         await _close(h)
+
+
+# ------------------------------------------------------------------ replicas (database)
+
+
+def _replica(pool: AsyncConnectionPool[Any] | None, kept: list[int]) -> StorageMeter:
+    """One gateway replica's meter; ``kept`` is what the database holds (rows)."""
+
+    async def rows(tenant: str, app_id: str) -> int | None:
+        return kept[0]
+
+    async def file_bytes(tenant: str, app_id: str) -> int | None:
+        return 0
+
+    ledger = PostgresStorageLedger(pool) if pool is not None else None
+    return StorageMeter(rows=rows, file_bytes=file_bytes, ledger=ledger)
+
+
+async def _write_concurrently(meters: list[StorageMeter], attempts: int, kept: list[int]) -> int:
+    """Each meter tries ``attempts`` single-row writes at once; returns the stored rows."""
+    budgets = Budgets(store_rows={"a": 10})
+    stored = 0
+
+    async def write(meter: StorageMeter) -> None:
+        nonlocal stored
+        try:
+            async with meter.rows_reserved("t", "a", budgets, 1):
+                await asyncio.sleep(0)  # the insert
+                stored += 1
+                kept[0] += 1
+        except RpcError as exc:
+            assert exc.reason_codes == ("storage_quota_exceeded",)
+
+    await asyncio.gather(*(write(m) for m in meters for _ in range(attempts)))
+    return stored
+
+
+@pytest.mark.postgres
+async def test_two_replicas_writing_at_once_never_pass_the_limit(postgres_dsn: str) -> None:
+    """Security review 2026-12-30: the count every replica shares bounds concurrent writers."""
+    name = f"t_{uuid.uuid4().hex[:12]}"
+    with psycopg.connect(postgres_dsn, autocommit=True) as conn:
+        conn.execute(f'CREATE DATABASE "{name}"')
+    dsn = postgres_dsn.rsplit("/", 1)[0] + f"/{name}"
+    first, second = await create_pool(dsn, max_size=8), await create_pool(dsn, max_size=8)
+    try:
+        await migrate(first)
+        kept = [4]
+        meters = [_replica(first, kept), _replica(second, kept)]
+        assert await _write_concurrently(meters, 10, kept) == 6
+        assert kept == [10]
+        # A refused or failed write gives its reservation back.
+        with pytest.raises(RpcError):
+            async with meters[0].rows_reserved("t", "a", Budgets(store_rows={"a": 10}), 1):
+                pass
+        kept[0] = 9
+        await meters[1].forget("t", "a")  # a delete on the other replica: counted again
+        with pytest.raises(RuntimeError):
+            async with meters[0].rows_reserved("t", "a", Budgets(store_rows={"a": 10}), 1):
+                raise RuntimeError("insert failed")
+        async with meters[1].rows_reserved("t", "a", Budgets(store_rows={"a": 10}), 1) as held:
+            await meters[1].unused("t", "a", held)  # a duplicate stores nothing
+        async with meters[0].rows_reserved("t", "a", Budgets(store_rows={"a": 10}), 1):
+            pass
+        with pytest.raises(RpcError):
+            async with meters[1].rows_reserved("t", "a", Budgets(store_rows={"a": 10}), 1):
+                pass
+    finally:
+        await first.close()
+        await second.close()
+        with psycopg.connect(postgres_dsn, autocommit=True) as conn:
+            conn.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
+
+
+async def test_replicas_without_a_shared_count_overshoot() -> None:
+    """Why the count is shared: each replica alone admits up to the limit from its own copy."""
+    kept = [4]
+    meters = [_replica(None, kept), _replica(None, kept)]
+    assert await _write_concurrently(meters, 10, kept) == 12

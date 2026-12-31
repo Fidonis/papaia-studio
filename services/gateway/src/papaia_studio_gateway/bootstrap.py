@@ -154,6 +154,7 @@ from papaia_studio_gateway.share_notices import (
 )
 from papaia_studio_gateway.speech import SpeechSettings
 from papaia_studio_gateway.state import PolicyState
+from papaia_studio_gateway.storage_budget import PostgresStorageLedger
 from papaia_studio_gateway.store import AppStore
 from papaia_studio_gateway.sts import TokenService
 from papaia_studio_gateway.suite_links import SuiteLinks, SuiteTransport
@@ -631,6 +632,7 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         attachments = PostgresAttachmentStore(pool)
         offline = PostgresOfflineReceipts(pool)
         counters = PostgresEgressCounters(pool)
+        storage_ledger: PostgresStorageLedger | None = PostgresStorageLedger(pool)
         revocations = PostgresRevocationStore(pool)
         audit_outbox = PostgresAuditRecorder(pool, _audit_transport(settings))
         audit = audit_outbox
@@ -648,6 +650,7 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         attachments = MemoryAttachmentStore()
         offline = MemoryOfflineReceipts()
         counters = MemoryEgressCounters()
+        storage_ledger = None
         revocations = MemoryRevocationStore()
         _LOG.warning("no database: audit rows are kept in memory and not delivered")
         audit = MemoryAuditRecorder()
@@ -853,6 +856,7 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         confirmations=WriteConfirmations(sealed, revocations),
         halt=halt,
         model_routes=model_routes,
+        storage_ledger=storage_ledger,
         scanner=(
             ClamdScanner(
                 settings.clamav_url,
