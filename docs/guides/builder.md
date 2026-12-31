@@ -96,7 +96,9 @@ Building in LibreChat instead: see [builder-chat-clients.md](builder-chat-client
 and adapt ([ADR-0116](../adr/0116-app-catalogs-pinned-bundles-taken-over-as-drafts.md)). Studio ships the
 catalog "Fidonis Mikro-Apps": acceptance of mineral waste, delivery note with booking proposal, notes
 by voice, orders for drivers, help at the terminal, defect report, visitor registration, leave
-request with approval (a papaia Flow process), a key-figure dashboard and goods receipt.
+request with approval (a papaia Flow process), a key-figure dashboard and goods receipt. Further
+catalogs come from vendors your administrators entered; each says who signed it, and each card names
+the licence and how to reach the vendor.
 
 - Each card says who made the app, its version and what it needs in plain words: a Flow process, an
   integration, a model, personal data, photos or speech.

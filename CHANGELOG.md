@@ -9,6 +9,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **Remote app catalogs are signed and verified before they show (ADR-0119):** a catalog source names its
+  publisher and one to eight Ed25519 public keys (with an optional last valid day), approved with four eyes. The
+  gateway fetches `index.json` and `index.json.sig` over https only (operator host list, no redirects, no private
+  addresses unless the source allows them, peer address checked, ETag, size caps), checks the signature before any
+  bundle and each bundle's SHA-256; the control plane verifies again, refuses older serials (`catalog_rollback`) and
+  the built-in id, and keeps the last verified copy when a fetch fails. Removing or expiring a key withdraws its
+  copies at once. Cards show `license` (`included`/`commercial`) and the vendor contact; an optional licence key
+  (secret reference) is sent as bearer token to that source only. Administrators fetch now
+  (`POST /api/v1/app-catalog/sources/{key}:refresh`) or import a signed catalog file
+  (`POST /api/v1/app-catalog/sources/{key}:import`, step-up). `templates/scripts/app_catalog_publish.py` creates keys,
+  signs, verifies and packs catalogs; guides in English and German. Migration 0042; trail event `app_catalog.updated`.
 - **Every app has a storage budget (ADR-0118):** stored entries and bytes of photos and files per app, 1,000,000 entries
   and 1 GiB by default, set per app or as a new default on the quotas page (`store_rows:…`, `file_bytes:…` on
   `PUT /api/v1/quotas/{id}`). The gateway refuses inserts and uploads above the limit with `quota_exceeded`
