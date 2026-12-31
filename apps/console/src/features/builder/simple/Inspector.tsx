@@ -302,7 +302,19 @@ function ChartInspector({ block }: { readonly block: ChartBlock }): ReactNode {
             <FieldPicker id={fieldId(block.id, "y")} sourceId={block.source} only="number" label={t("simple.inspector.valueField")} value={block.y} emptyLabel={t("simple.inspector.chooseField")} onChange={(v) => { patch(t("simple.inspector.valueField"), { y: v }); }} />
           )}
           {aggregate === "count" ? null : <FieldFormatChoice name={block.y} />}
-          {round ? null : (
+          {/* Plan beside actual, with the deviation (usability review): only without a split. */}
+          {aggregate === "count" || round || chart === "stacked_bar" || block.series !== undefined ? null : (
+            <FieldPicker id={fieldId(block.id, "plan")} sourceId={block.source} only="number" label={t("simple.inspector.planField")} hint={t("simple.inspector.planHint")} value={block.plan} emptyLabel={t("simple.inspector.planNone")} onChange={(v) => { patch(t("simple.inspector.planField"), { plan: v }); }} />
+          )}
+          {block.plan === undefined || aggregate === "count" || round ? null : (
+            <SelectField
+              label={t("simple.inspector.better")}
+              value={block.better ?? betterOf({ field: block.y, label: block.title }, sourceFields(screens, block.source).find((f) => f.name === block.y)?.label)}
+              options={(["up", "down", "neutral"] as const).map((b) => ({ value: b, label: t(`simple.inspector.betterOptions.${b}`) }))}
+              onChange={(v) => { patch(t("simple.inspector.better"), { better: v }); }}
+            />
+          )}
+          {round || block.plan !== undefined ? null : (
             <FieldPicker id={fieldId(block.id, "series")} sourceId={block.source} label={t("simple.inspector.series")} hint={t("simple.inspector.seriesHint")} value={block.series} emptyLabel={t("simple.inspector.seriesNone")} onChange={(v) => { patch(t("simple.inspector.series"), { series: v }); }} />
           )}
           <SelectField

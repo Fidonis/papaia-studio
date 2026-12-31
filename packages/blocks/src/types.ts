@@ -6,6 +6,7 @@
  * required list and enum below with the schema, so the two cannot drift apart
  * silently.
  */
+import type { Better } from "./better.js";
 
 /** Share of the 12-column grid: 12, 6, 4 or 3 columns. */
 export type Width = "full" | "half" | "third" | "quarter";
@@ -193,6 +194,10 @@ export interface ChartBlock {
   limit?: number;
   /** Choosing a category sets the screen's filter for `x`. */
   drill?: boolean;
+  /** Field with the planned value: a second data set beside the actual one (`y`), with the deviation. */
+  plan?: string;
+  /** Which deviation from plan counts as an improvement; left out as for a key figure (`betterOf`). */
+  better?: Better;
 }
 
 export interface TableColumnRef {

@@ -165,7 +165,7 @@ const CASES: [string, Schema, Record<string, string>][] = [
   [
     "ChartBlock",
     def("ChartBlock"),
-    { id: "required", type: "required", width: "optional", source: "required", title: "optional", chart: "optional", x: "required", y: "optional", aggregate: "optional", series: "optional", dateGroup: "optional", limit: "optional", drill: "optional" } satisfies Keys<ChartBlock>,
+    { id: "required", type: "required", width: "optional", source: "required", title: "optional", chart: "optional", x: "required", y: "optional", aggregate: "optional", series: "optional", dateGroup: "optional", limit: "optional", drill: "optional", plan: "optional", better: "optional" } satisfies Keys<ChartBlock>,
   ],
   [
     "TableBlock",

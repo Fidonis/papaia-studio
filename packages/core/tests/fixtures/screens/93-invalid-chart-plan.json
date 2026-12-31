@@ -1,0 +1,84 @@
+{
+  "description": "A plan stands beside a sum of y without series; its field must be a number.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "costs": {
+        "kind": "table",
+        "table": "costs"
+      }
+    },
+    "tables": [
+      {
+        "name": "costs",
+        "label": "Costs",
+        "columns": [
+          {
+            "name": "month",
+            "type": "date"
+          },
+          {
+            "name": "actual",
+            "type": "decimal"
+          },
+          {
+            "name": "plan",
+            "type": "decimal"
+          },
+          {
+            "name": "site",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Costs",
+        "blocks": [
+          {
+            "id": "ok",
+            "type": "chart",
+            "source": "costs",
+            "x": "month",
+            "dateGroup": "month",
+            "y": "actual",
+            "aggregate": "sum",
+            "plan": "plan",
+            "better": "down"
+          },
+          {
+            "id": "split",
+            "type": "chart",
+            "source": "costs",
+            "x": "month",
+            "y": "actual",
+            "aggregate": "sum",
+            "series": "site",
+            "plan": "plan"
+          },
+          {
+            "id": "text",
+            "type": "chart",
+            "source": "costs",
+            "x": "month",
+            "y": "actual",
+            "aggregate": "sum",
+            "plan": "site"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "plan_not_allowed",
+      "path": "/screens/0/blocks/1/plan"
+    },
+    {
+      "code": "field_not_numeric",
+      "path": "/screens/0/blocks/2/plan"
+    }
+  ]
+}

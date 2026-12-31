@@ -6,6 +6,7 @@
 import type { Scalar, StoreAggregateQuery, StoreAggregateResult, StoreFigureGroup, StoreFigures } from "@papaia-studio/sdk";
 import { createRef, type ComponentChild } from "preact";
 
+import { betterOf, type Better } from "../better.js";
 import type { ChartAggregate, ChartBlock, ChartKind, FieldFormat, Table } from "../types.js";
 import { ColorSlots, COLORS } from "./colors.js";
 import { combiningFor, measureColumn, type Combining } from "./combine.js";
@@ -404,6 +405,69 @@ function faded(color: string, alpha: string): string {
 
 const isRound = (kind: ChartKind): boolean => kind === "pie" || kind === "donut";
 
+/** Whether the block shows a plan beside the actual values (a sum or average of `y`, no series, no slices). */
+export function showsPlan(block: ChartBlock): boolean {
+  const kind = block.chart ?? "bar";
+  return block.plan !== undefined && block.y !== undefined && block.series === undefined && (block.aggregate ?? "count") !== "count" && !isRound(kind) && kind !== "stacked_bar";
+}
+
+/**
+ * The actual values with the plan as a second data set, category by category
+ * (usability review). Categories only the plan has are added with no actual
+ * value, so a month without bookings still shows its plan.
+ */
+export function withPlan(actual: ChartData, plan: ChartData, labels: { readonly actual: string; readonly plan: string }): ChartData {
+  const planned = new Map(plan.categories.map((c, i) => [c.label, plan.sets[0]?.values[i] ?? null] as const));
+  const categories = [...actual.categories];
+  const values = [...(actual.sets[0]?.values ?? [])];
+  for (const [i, category] of plan.categories.entries()) {
+    if (!categories.some((c) => c.label === category.label) && (plan.sets[0]?.values[i] ?? null) !== null) {
+      categories.push(category);
+      values.push(null);
+    }
+  }
+  return {
+    ...actual,
+    categories,
+    sets: [
+      { label: labels.actual, slot: 0, values },
+      { label: labels.plan, slot: 1, values: categories.map((c) => planned.get(c.label) ?? null) },
+    ],
+    blocked: actual.blocked || plan.blocked,
+  };
+}
+
+export interface PlanDeviation {
+  readonly actual: number;
+  readonly plan: number;
+  /** Actual minus plan. */
+  readonly difference: number;
+  /** Difference relative to the plan; `undefined` when the plan is 0. */
+  readonly ratio: number | undefined;
+  /** "good", "bad" or "neutral" after `better`; "none" without a difference. */
+  readonly judgement: "good" | "bad" | "neutral" | "none";
+}
+
+/** Actual against plan over the categories where both have a value. */
+export function planDeviation(data: ChartData, better: Better): PlanDeviation | undefined {
+  const [actual, plan] = data.sets;
+  if (actual === undefined || plan === undefined) return undefined;
+  let a = 0;
+  let p = 0;
+  let pairs = 0;
+  actual.values.forEach((value, i) => {
+    const planned = plan.values[i];
+    if (value === null || planned === null || planned === undefined) return;
+    a += value;
+    p += planned;
+    pairs += 1;
+  });
+  if (pairs === 0) return undefined;
+  const difference = a - p;
+  const judgement: PlanDeviation["judgement"] = difference === 0 ? "none" : better === "neutral" ? "neutral" : (difference > 0) === (better === "up") ? "good" : "bad";
+  return { actual: a, plan: p, difference, ratio: p === 0 ? undefined : difference / Math.abs(p), judgement };
+}
+
 /** Signs of the points and patterns of the lines, by colour: lines are told apart without colour too. */
 const POINTS = ["circle", "rect", "triangle", "rectRot", "star", "cross"] as const;
 const DASHES: readonly (readonly number[])[] = [[], [8, 4], [2, 3], [10, 3, 2, 3], [5, 5], [14, 4]];
@@ -490,6 +554,16 @@ export class Chart extends SourceBlock<ChartBlock> {
 
   private data(): ChartData {
     const { env, block } = this.props;
+    if (showsPlan(block)) {
+      // Actual and plan from the same rows, so that both cover the same entries.
+      const rows = this.filtered().rows;
+      const until = env.filters.values[block.x] === undefined ? new Date() : undefined;
+      const byName = env.hub.tableOf(block.source) !== undefined;
+      const effective = this.effective();
+      const actual = chartData(effective, rows, env.locale, env.t, this.state.rows, env.hub.colors, this.named, until, this.kind(), byName);
+      const plan = chartData({ ...effective, y: block.plan ?? effective.y ?? "" }, rows, env.locale, env.t, this.state.rows, env.hub.colors, this.named, until, this.kind(), byName);
+      return withPlan(actual, plan, { actual: this.yLabel(), plan: fieldLabel(env.screens, block.source, block.plan ?? "") });
+    }
     return (
       this.wholeChart()?.data ??
       chartData(this.effective(), this.filtered().rows, env.locale, env.t, this.state.rows, env.hub.colors, this.named, env.filters.values[block.x] === undefined ? new Date() : undefined, this.kind(), env.hub.tableOf(block.source) !== undefined)
@@ -527,10 +601,27 @@ export class Chart extends SourceBlock<ChartBlock> {
     const text = color("--pb-text-muted", "#4e5967");
     const grid = color("--pb-border-subtle", "#e0e5ea");
     const slices = data.categories.map((c) => (c.slot === undefined ? other : (palette[c.slot] ?? other)));
-    const datasets = data.sets.map((set) => {
+    const planned = showsPlan(block);
+    const datasets = data.sets.map((set, index) => {
       const main = split ? (set.slot === undefined ? other : (palette[set.slot % 6] ?? other)) : single;
+      if (planned && index === 1) {
+        // The plan: lighter and dashed, so it is told apart without colour too.
+        const plan = palette[1] ?? other;
+        return {
+          label: set.label,
+          data: set.values,
+          backgroundColor: lines ? plan : faded(plan, "40"),
+          borderColor: plan,
+          borderWidth: 2,
+          borderDash: [6, 4],
+          borderRadius: kind === "bar" || kind === "horizontal_bar" ? 6 : 0,
+          tension: 0,
+          pointStyle: "rect",
+          ...(lines ? { fill: false, pointRadius: 3 } : {}),
+        };
+      }
       return {
-        label: split ? set.label : this.yLabel(),
+        label: split || planned ? set.label : this.yLabel(),
         data: set.values,
         backgroundColor: round ? slices : kind === "area" ? faded(main, split ? "14" : "26") : main,
         borderColor: round || kind === "stacked_bar" ? surface : main,
@@ -565,8 +656,8 @@ export class Chart extends SourceBlock<ChartBlock> {
         locale: env.locale === "de" ? "de-DE" : "en-GB",
         ...(kind === "horizontal_bar" ? { indexAxis: "y" } : {}),
         // One readout for all data sets at the place of the pointer.
-        ...(split ? { interaction: { mode: "index", intersect: false, axis: kind === "horizontal_bar" ? "y" : "x" } } : {}),
-        plugins: { ...(formatted ? { tooltip: { callbacks: { label: readout } } } : {}), legend: { display: round || split, labels: lines && split ? { ...label, usePointStyle: true, pointStyleWidth: 32 } : label } },
+        ...(split || planned ? { interaction: { mode: "index", intersect: false, axis: kind === "horizontal_bar" ? "y" : "x" } } : {}),
+        plugins: { ...(formatted ? { tooltip: { callbacks: { label: readout } } } : {}), legend: { display: round || split || planned, labels: lines && split ? { ...label, usePointStyle: true, pointStyleWidth: 32 } : label } },
         scales: round ? {} : kind === "horizontal_bar" ? { x: values, y: { ...names, ticks: { ...label, autoSkip: false } } } : { x: { ...names, ...stacked }, y: { ...values, ...stacked } },
         ...(block.drill === true
           ? {
@@ -648,7 +739,14 @@ export class Chart extends SourceBlock<ChartBlock> {
 
   private table(data: ChartData, title: string): ComponentChild {
     const { block, env } = this.props;
-    const split = block.series !== undefined;
+    const planned = showsPlan(block);
+    const split = block.series !== undefined || planned;
+    const gap = (i: number): { readonly abs: string; readonly pct: string } => {
+      const a = data.sets[0]?.values[i] ?? null;
+      const p = data.sets[1]?.values[i] ?? null;
+      if (a === null || p === null) return { abs: env.t("kpi.none"), pct: env.t("kpi.none") };
+      return { abs: this.signed(a - p), pct: p === 0 ? env.t("kpi.none") : this.percent((a - p) / Math.abs(p)) };
+    };
     const text = (value: number | null | undefined): string => (value === null || value === undefined ? env.t("kpi.none") : this.figureText(value));
     // Wider than its box on small screens: reachable and named, so that it can be scrolled with the keyboard.
     return html`<div class="pb-table-wrap" tabindex="0" role="region" aria-label=${env.t("chart.table_of", { title })}>
@@ -657,12 +755,41 @@ export class Chart extends SourceBlock<ChartBlock> {
         <thead role="rowgroup"><tr role="row">
           <th scope="col" role="columnheader">${fieldLabel(env.screens, block.source, block.x)}</th>
           ${data.sets.map((set) => html`<th scope="col" role="columnheader" class="pb-num">${split ? set.label : this.yLabel()}</th>`)}
+          ${planned ? html`<th scope="col" role="columnheader" class="pb-num">${env.t("chart.plan_gap")}</th><th scope="col" role="columnheader" class="pb-num">${env.t("chart.plan_gap_pct")}</th>` : null}
         </tr></thead>
         <tbody role="rowgroup">
-          ${data.categories.map((category, i) => html`<tr role="row" key=${`${String(category.choice === undefined)}-${category.label}`}><th scope="row" role="rowheader">${this.rowHead(category)}</th>${data.sets.map((set) => html`<td role="cell" class="pb-num" data-label=${split ? set.label : this.yLabel()}>${text(set.values[i])}</td>`)}</tr>`)}
+          ${data.categories.map((category, i) => html`<tr role="row" key=${`${String(category.choice === undefined)}-${category.label}`}><th scope="row" role="rowheader">${this.rowHead(category)}</th>${data.sets.map((set) => html`<td role="cell" class="pb-num" data-label=${split ? set.label : this.yLabel()}>${text(set.values[i])}</td>`)}${planned ? html`<td role="cell" class="pb-num" data-label=${env.t("chart.plan_gap")}>${gap(i).abs}</td><td role="cell" class="pb-num" data-label=${env.t("chart.plan_gap_pct")}>${gap(i).pct}</td>` : null}</tr>`)}
         </tbody>
       </table>
     </div>`;
+  }
+
+  /** A difference with its sign, in the format of the figures. */
+  private signed(value: number): string {
+    const text = this.figureText(Math.abs(value));
+    return value > 0 ? `+${text}` : value < 0 ? `−${text}` : text;
+  }
+
+  private percent(ratio: number): string {
+    const { env } = this.props;
+    const text = new Intl.NumberFormat(env.locale === "de" ? "de-DE" : "en-GB", { style: "percent", maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(Math.abs(ratio));
+    return ratio > 0 ? `+${text}` : ratio < 0 ? `−${text}` : text;
+  }
+
+  /** "Actual 12,500 against plan 10,000: +2,500 (+25.0 %), a change for the worse." */
+  private deviationLine(data: ChartData): string | undefined {
+    const { env, block } = this.props;
+    if (!showsPlan(block)) return undefined;
+    const better = betterOf({ better: block.better, field: block.y, label: block.title }, this.yLabel());
+    const deviation = planDeviation(data, better);
+    if (deviation === undefined) return undefined;
+    const values = {
+      actual: this.figureText(deviation.actual),
+      plan: this.figureText(deviation.plan),
+      difference: this.signed(deviation.difference),
+      percent: deviation.ratio === undefined ? env.t("kpi.none") : this.percent(deviation.ratio),
+    };
+    return env.t(`chart.plan_${deviation.judgement}`, values);
   }
 
   private summary(data: ChartData, title: string): string {
@@ -681,7 +808,7 @@ export class Chart extends SourceBlock<ChartBlock> {
     const field = fieldLabel(env.screens, block.source, block.x);
     const { rows, ignored } = this.filtered();
     const whole = this.wholeChart();
-    const data = whole?.data ?? this.data();
+    const data = showsPlan(block) ? this.data() : (whole?.data ?? this.data());
     const empty = data.categories.length === 0 || data.sets.every((set) => set.values.every((v) => v === null));
     const more: string[] = [];
     let body = this.stateView();
@@ -701,6 +828,8 @@ export class Chart extends SourceBlock<ChartBlock> {
         const drawable = !noWhole && (!isRound(block.chart ?? "bar") || this.hasShares(data));
         if (data.blocked || noWhole) more.push(env.t("figure.not_combinable"));
         else if (!drawable) more.push(env.t("chart.no_shares"));
+        const deviation = this.deviationLine(data);
+        if (deviation !== undefined) more.unshift(deviation);
         const table = this.table(data, title);
         body =
           chartLibrary() !== undefined && drawable
