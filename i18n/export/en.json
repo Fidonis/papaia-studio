@@ -14621,7 +14621,7 @@
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.action",
-    "text": "Upgrade blocks",
+    "text": "Upgrade building blocks",
     "kind": "button"
   },
   {
@@ -14631,17 +14631,17 @@
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.done",
-    "text": "The current blocks are in the draft. The checks found nothing that prevents a release.",
+    "text": "The current building blocks are in the draft. The checks found nothing that prevents a release.",
     "kind": "text"
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.doneBlocked",
-    "text": "The current blocks are in the draft. The checks found points to settle before a release.",
+    "text": "The current building blocks are in the draft. The checks found points to settle before a release.",
     "kind": "text"
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.draftOutdated",
-    "text": "The draft uses older blocks (version {version}). The current version is {current}.",
+    "text": "The draft uses older building blocks (version {version}). The current version is {current}.",
     "kind": "text"
   },
   {
@@ -14666,12 +14666,12 @@
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.empty",
-    "text": "All apps use the current blocks.",
+    "text": "All apps use the current building blocks.",
     "kind": "text"
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.intro",
-    "text": "The current version is {version} (build {build}). The owners upgrade the blocks on the app's page.",
+    "text": "The current version is {version} (build {build}). The owners upgrade the building blocks on the app's page.",
     "kind": "text"
   },
   {
@@ -14691,7 +14691,7 @@
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.none",
-    "text": "no blocks",
+    "text": "no building blocks",
     "kind": "text"
   },
   {
@@ -14711,22 +14711,22 @@
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.title",
-    "text": "Apps with older blocks",
+    "text": "Apps with older building blocks",
     "kind": "title"
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.releaseOutdated",
-    "text": "The released version {number} uses older blocks. It keeps running unchanged until a new version is released.",
+    "text": "The released version {number} uses older building blocks. It keeps running unchanged until a new version is released.",
     "kind": "text"
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.title",
-    "text": "Blocks",
+    "text": "Building blocks",
     "kind": "title"
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.unknown",
-    "text": "The blocks of this draft were changed by hand. They cannot be replaced automatically.",
+    "text": "The building blocks of this draft were changed by hand. They cannot be replaced automatically.",
     "kind": "text"
   },
   {
