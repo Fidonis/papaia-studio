@@ -176,6 +176,30 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/admin/group-simulations": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Simulate Group
+         * @description What a member of these groups and roles may do in every live app, and why (no names).
+         *
+         *     The same evaluation as the person simulation, for a synthetic principal
+         *     holding exactly these groups and roles and no qualification evidence. It
+         *     reveals nobody's rights, so it is not trailed; the person mode is.
+         */
+        readonly post: operations["simulate_group_api_v1_admin_group_simulations_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/admin/kiosk-devices": {
         readonly parameters: {
             readonly query?: never;
@@ -7746,6 +7770,64 @@ export interface components {
             /** Valid Until */
             readonly valid_until?: string | null;
         };
+        /**
+         * GroupAppOut
+         * @description What a member of the group may do in one app, and why.
+         */
+        readonly GroupAppOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Decisions */
+            readonly decisions: readonly components["schemas"]["ScopeDecisionOut"][];
+            /** Denied */
+            readonly denied: number;
+            /** Granted */
+            readonly granted: number;
+            /** Name */
+            readonly name: string;
+            /**
+             * Release Id
+             * Format: uuid
+             */
+            readonly release_id: string;
+            /** Session Label Ceiling */
+            readonly session_label_ceiling: string;
+            /** Slug */
+            readonly slug: string;
+            /** Visibility Reason */
+            readonly visibility_reason: string;
+            /** Visible */
+            readonly visible: boolean;
+        };
+        /**
+         * GroupSimulationIn
+         * @description Simulate a member of these groups and roles across every live app (no call is made).
+         */
+        readonly GroupSimulationIn: {
+            /** App Ids */
+            readonly app_ids?: readonly string[] | null;
+            /** Groups */
+            readonly groups?: readonly string[];
+            /** Roles */
+            readonly roles?: readonly string[];
+        };
+        /**
+         * GroupSimulationOut
+         * @description Per app: may a member of the group open it, which scopes are granted and why not.
+         */
+        readonly GroupSimulationOut: {
+            /** Apps */
+            readonly apps: readonly components["schemas"]["GroupAppOut"][];
+            /** Groups */
+            readonly groups: readonly string[];
+            /** Notes */
+            readonly notes: readonly string[];
+            /** Roles */
+            readonly roles: readonly string[];
+        };
         /** HTTPValidationError */
         readonly HTTPValidationError: {
             /** Detail */
@@ -13234,6 +13316,39 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": readonly components["schemas"]["AppFlowsOut"][];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly simulate_group_api_v1_admin_group_simulations_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["GroupSimulationIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["GroupSimulationOut"];
                 };
             };
             /** @description Validation Error */

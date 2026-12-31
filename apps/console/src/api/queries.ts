@@ -249,6 +249,8 @@ const INVALIDATES = {
   closeCorrection: ["subjectRequests", "subjectRequest", "myTasks"],
   rejectSubjectRequest: ["subjectRequests", "subjectRequest", "myTasks"],
   simulateAccess: ["trail"],
+  // Reads only and is not trailed.
+  simulateGroup: [],
   acknowledgeSecurityEvent: ["securityEvents", "anomalies", "adminDashboard"],
   acknowledgeSecurityEvents: ["securityEvents", "anomalies", "adminDashboard"],
   updateTenantSettings: ["tenantSettings", "configChanges"],

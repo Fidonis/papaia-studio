@@ -250,6 +250,29 @@ async def test_data_flows_simulator_and_rbac(flow: Any) -> None:  # noqa: PLR091
     )
     assert forbidden.status_code == 403
 
+    # Group mode (usability review): what a member of a group may do in every app, and why.
+    async def groups(body: dict[str, object], sub: str = ADMIN, claims: object = None) -> Any:
+        return await flow.api.request(
+            "POST",
+            "/api/v1/admin/group-simulations",
+            sub,
+            claims=ADMIN_CLAIMS if claims is None else claims,
+            json=body,
+        )
+
+    team = await groups({"groups": [TEAM]})
+    assert team.status_code == 200, team.text
+    (board,) = [a for a in team.json()["apps"] if a["app_id"] == app_id]
+    assert (board["visible"], board["visibility_reason"]) == (True, "group_member")
+    granted = {d["scope"]: d["outcome"] for d in board["decisions"]}
+    assert granted["view:open-orders"] == "granted"
+    assert board["granted"] >= 1
+    sales = await groups({"groups": ["sales"], "app_ids": [app_id]})
+    (closed,) = sales.json()["apps"]
+    assert (closed["visible"], closed["visibility_reason"]) == (False, "not_in_groups")
+    assert (await groups({"groups": []})).status_code == 422
+    assert (await groups({"groups": [TEAM]}, "u-viewer", viewer)).status_code == 403
+
     rbac = await flow.api.request("GET", "/api/v1/admin/rbac", ADMIN, claims=ADMIN_CLAIMS)
     assert rbac.status_code == 200, rbac.text
     apps = {a["slug"]: a for a in rbac.json()["apps"]}

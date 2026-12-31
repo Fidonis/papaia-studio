@@ -380,6 +380,7 @@ export interface Api {
   adminSetup(): R<"/api/v1/admin/setup", "get">;
   rbacOverview(): R<"/api/v1/admin/rbac", "get">;
   simulateAccess(input: BodyOf<"/api/v1/admin/access-simulations", "post">): R<"/api/v1/admin/access-simulations", "post">;
+  simulateGroup(input: BodyOf<"/api/v1/admin/group-simulations", "post">): R<"/api/v1/admin/group-simulations", "post">;
   dataFlows(onlyIssues?: boolean): R<"/api/v1/admin/data-flows", "get">;
   securityEvents(filters: SecurityEventFilters): R<"/api/v1/admin/security-events", "get">;
   acknowledgeSecurityEvent(id: string, note?: string): R<"/api/v1/admin/security-events/{event_id}:acknowledge", "post">;
@@ -794,6 +795,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     adminSetup: () => cp.call("get", "/api/v1/admin/setup", {}),
     rbacOverview: () => cp.call("get", "/api/v1/admin/rbac", {}),
     simulateAccess: (input) => cp.call("post", "/api/v1/admin/access-simulations", { body: input }),
+    simulateGroup: (input) => cp.call("post", "/api/v1/admin/group-simulations", { body: input }),
     dataFlows: (onlyIssues) =>
       cp.call("get", "/api/v1/admin/data-flows", { query: onlyIssues === undefined ? {} : { only_issues: onlyIssues } }),
     securityEvents: (filters) => cp.call("get", "/api/v1/admin/security-events", { query: filters }),

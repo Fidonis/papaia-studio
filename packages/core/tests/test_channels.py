@@ -122,6 +122,8 @@ BEARER_FORBIDDEN = [
     ("POST", "app-catalog/fidonis-micro-apps/apps/a1:install"),
     ("GET", "apps/a1/catalog-origin"),
     ("POST", "apps/a1/catalog-origin:update"),
+    # access simulator, group mode (usability review): console only
+    ("POST", "admin/group-simulations"),
     ("GET", "works-council/feed"),
     ("POST", "works-council/feed/f1:object"),
     ("PUT", "admin/profile"),
@@ -353,6 +355,8 @@ STEP_UP_NOT_REQUIRED = [
     ("GET", "builder/prompt-pack"),
     ("POST", "app-catalog/fidonis-micro-apps/apps/a1:install"),
     ("POST", "apps/a1/catalog-origin:update"),
+    # Reads only (usability review): a group simulation reveals nobody's own rights.
+    ("POST", "admin/group-simulations"),
 ]
 
 

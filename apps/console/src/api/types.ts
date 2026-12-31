@@ -289,6 +289,7 @@ export type AdminSetup = Schemas["SetupOut"];
 export type RbacOverview = Schemas["RbacOverviewOut"];
 export type AccessSimulationInput = Schemas["AccessSimulationIn"];
 export type AccessSimulation = Schemas["AccessSimulationOut"];
+export type GroupSimulation = Schemas["GroupSimulationOut"];
 export type AppFlows = Schemas["AppFlowsOut"];
 export type SecurityEvent = Schemas["SecurityEventOut"];
 export type TenantSettings = Schemas["TenantSettings"];

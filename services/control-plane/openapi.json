@@ -6594,6 +6594,157 @@
         "title": "GrantQualificationIn",
         "type": "object"
       },
+      "GroupAppOut": {
+        "description": "What a member of the group may do in one app, and why.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeDecisionOut"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "denied": {
+            "title": "Denied",
+            "type": "integer"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "release_id": {
+            "format": "uuid",
+            "title": "Release Id",
+            "type": "string"
+          },
+          "session_label_ceiling": {
+            "title": "Session Label Ceiling",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "visibility_reason": {
+            "title": "Visibility Reason",
+            "type": "string"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "app_id",
+          "slug",
+          "name",
+          "release_id",
+          "visible",
+          "visibility_reason",
+          "granted",
+          "denied",
+          "session_label_ceiling",
+          "decisions"
+        ],
+        "title": "GroupAppOut",
+        "type": "object"
+      },
+      "GroupSimulationIn": {
+        "additionalProperties": false,
+        "description": "Simulate a member of these groups and roles across every live app (no call is made).",
+        "properties": {
+          "app_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Ids"
+          },
+          "groups": {
+            "items": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x7e]+$",
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Groups",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x7e]+$",
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "title": "GroupSimulationIn",
+        "type": "object"
+      },
+      "GroupSimulationOut": {
+        "description": "Per app: may a member of the group open it, which scopes are granted and why not.",
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/GroupAppOut"
+            },
+            "title": "Apps",
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups",
+          "roles",
+          "apps",
+          "notes"
+        ],
+        "title": "GroupSimulationOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -20112,6 +20263,48 @@
           }
         },
         "summary": "Data Flows",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/group-simulations": {
+      "post": {
+        "description": "What a member of these groups and roles may do in every live app, and why (no names).\n\nThe same evaluation as the person simulation, for a synthetic principal\nholding exactly these groups and roles and no qualification evidence. It\nreveals nobody's rights, so it is not trailed; the person mode is.",
+        "operationId": "simulate_group_api_v1_admin_group_simulations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupSimulationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupSimulationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Simulate Group",
         "tags": [
           "admin"
         ]

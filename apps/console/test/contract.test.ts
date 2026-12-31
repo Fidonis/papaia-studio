@@ -277,6 +277,7 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   adminSetup: (a) => a.adminSetup(),
   rbacOverview: (a) => a.rbacOverview(),
   simulateAccess: (a) => a.simulateAccess({ app_id: "a", sub: "s" }),
+  simulateGroup: (a) => a.simulateGroup({ groups: ["g"] }),
   dataFlows: (a) => a.dataFlows(true),
   securityEvents: (a) => a.securityEvents({ severity: "high" }),
   acknowledgeSecurityEvents: (a) => a.acknowledgeSecurityEvents([ARG], "note"),

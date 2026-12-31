@@ -244,6 +244,8 @@ _NO_STEP_UP = {
     "POST handover-tasks/{task_id}:complete",
     "POST recertifications/{recert_id}:confirm",
     "POST admin/access-simulations",
+    # Reads only: what a member of a group may do, nobody's own rights (usability review).
+    "POST admin/group-simulations",
     "POST admin/security-events/{event_id}:acknowledge",
     "POST admin/security-events:acknowledge",
     # LLM token and storage budgets (ADR-0118) limit cost and volume, not data flows.
