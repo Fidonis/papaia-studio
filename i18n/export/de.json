@@ -14620,6 +14620,136 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.action",
+    "text": "Bausteine aktualisieren",
+    "kind": "button"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.changes",
+    "text": "Was sich ändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.done",
+    "text": "Die aktuellen Bausteine sind im Entwurf. Die Prüfung fand nichts, was eine Freigabe verhindert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.doneBlocked",
+    "text": "Die aktuellen Bausteine sind im Entwurf. Die Prüfung fand Punkte, die Sie vor der Freigabe klären.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.draftOutdated",
+    "text": "Der Entwurf nutzt ältere Bausteine (Version {version}). Aktuell ist Version {current}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.draftOutdatedBuild",
+    "text": "Der Entwurf nutzt einen älteren Stand der Bausteine (Stand {build}). Aktuell ist Stand {current}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.earlier",
+    "text": "älter",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.hint",
+    "text": "Ihre Bildschirme, Ihr Code und Ihre Einstellungen bleiben. Es entsteht ein neuer Stand des Entwurfs, die Prüfung läuft erneut, und live geht er wie jede Änderung über den üblichen Freigabeweg.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.app",
+    "text": "App",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.draft",
+    "text": "Entwurf",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.empty",
+    "text": "Alle Apps nutzen die aktuellen Bausteine.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.intro",
+    "text": "Aktuell ist Version {version} (Stand {build}). Die Verantwortlichen aktualisieren die Bausteine auf der Seite der App.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.none",
+    "text": "–",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.release",
+    "text": "Freigegeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.current",
+    "text": "aktuell",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.none",
+    "text": "ohne Bausteine",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.outdated",
+    "text": "älter",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.unknown",
+    "text": "von Hand geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.team",
+    "text": "Team",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.title",
+    "text": "Apps mit älteren Bausteinen",
+    "kind": "title"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.releaseOutdated",
+    "text": "Die freigegebene Version {number} nutzt ältere Bausteine. Sie läuft unverändert weiter, bis eine neue Version live geht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.title",
+    "text": "Bausteine",
+    "kind": "title"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.unknown",
+    "text": "Die Bausteine dieses Entwurfs wurden von Hand geändert. Sie lassen sich nicht automatisch ersetzen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.unreleased",
+    "text": "Seit der letzten Version",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.version",
+    "text": "Version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.versions",
+    "text": "Versionen",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n:sharing.afterReview",
     "text": "Die eingereichte Version wartet auf Prüfung. Nach der Freigabe nutzen die App:",
     "kind": "text"

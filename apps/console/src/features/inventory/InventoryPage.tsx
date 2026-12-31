@@ -26,6 +26,7 @@ import { useToast } from "../../components/Toasts";
 import { useI18n } from "../../i18n";
 import { useCan } from "../admin/permissions";
 import { LegacyToolForm } from "./LegacyToolForm";
+import { OutdatedBlockRuntimes } from "./OutdatedBlockRuntimes";
 // Shared filter bar layout of the governance lists.
 import "../reviews/reviews.css";
 
@@ -261,6 +262,7 @@ export function InventoryPage(): ReactNode {
         storageKey="inventory"
         pageSize={50}
       />
+      <OutdatedBlockRuntimes />
 
       <Dialog
         open={formOpen}

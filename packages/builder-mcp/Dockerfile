@@ -12,8 +12,50 @@
 # hadolint global ignore=DL3006
 ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.11.28@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa
+ARG NODE_IMAGE=node:22.23.5-alpine3.23@sha256:6868d4695b947ee120bffaa463fecd68cde370d7bfec92955e7c8ac576b4f475
 
 FROM ${UV_IMAGE} AS uv
+
+# Drafts start from the templates with the block runtime and the SDK vendored
+# into them. They are built here from packages/blocks and packages/sdk of the
+# same commit (.dockerignore keeps any copy in the working tree out), so an
+# image never ships the runtime of an earlier build (ADR-0119).
+# The files are JavaScript and CSS, the same on every platform: the stage runs
+# on the machine that builds, never under emulation.
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS templates
+# The release build sets the commit time (scripts/release_images.py); installers read it.
+ARG SOURCE_DATE_EPOCH
+WORKDIR /src
+ENV CI=true \
+    npm_config_fund=false \
+    npm_config_audit=false \
+    npm_config_update_notifier=false
+COPY package.json package-lock.json ./
+COPY packages/sdk/package.json packages/sdk/
+COPY packages/blocks/package.json packages/blocks/
+COPY templates/package.json templates/
+# The block runtime's bundler loads its code for this platform from an optional
+# dependency; the check names a binding npm left out, and one more attempt is a
+# clean install (the same steps as apps/console/Dockerfile).
+COPY apps/console/scripts/native-bindings.mjs apps/console/scripts/
+RUN for attempt in 1 2; do \
+      npm ci --ignore-scripts --include-workspace-root \
+        --workspace @papaia-studio/sdk \
+        --workspace @papaia-studio/blocks \
+        --workspace @papaia-studio/templates \
+      && node apps/console/scripts/native-bindings.mjs && exit 0; \
+      echo "npm ci attempt ${attempt}: a native binding is missing" >&2; \
+    done; exit 1
+COPY tsconfig.base.json ./
+COPY packages/sdk packages/sdk
+COPY packages/blocks packages/blocks
+COPY templates templates
+RUN npm run build --workspace @papaia-studio/sdk \
+ && npm run vendor --workspace @papaia-studio/templates
+# The prompt pack's examples carry the SDK too (as `npm run check` vendors them).
+WORKDIR /src/templates
+RUN node scripts/vendor-sdk.mjs prompt-pack/examples/dashboard prompt-pack/examples/form \
+ && rm -rf node_modules
 
 FROM ${PYTHON_IMAGE} AS build
 # The release build sets the commit time (scripts/release_images.py); installers read it.
@@ -95,7 +137,7 @@ RUN { [ -n "${VERSION}" ] && [ -n "${KIT_VERSION}" ]; } || { echo "build argumen
  && useradd --system --uid 10001 --gid papaia-studio --no-create-home --shell /usr/sbin/nologin papaia-studio
 COPY --from=build /opt/venv /opt/venv
 COPY LICENSE THIRD_PARTY_LICENSES.md /usr/share/doc/papaia-studio/
-COPY --from=build /src/templates /opt/papaia-studio/templates
+COPY --from=templates /src/templates /opt/papaia-studio/templates
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

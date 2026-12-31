@@ -195,6 +195,12 @@ export interface Api {
   catalogOrigin(appId: string, commit?: string): R<"/api/v1/apps/{app_id}/catalog-origin", "get">;
   /** ADR-0116: the catalog's newer version as one draft commit (owners). */
   updateFromCatalog(appId: string): R<"/api/v1/apps/{app_id}/catalog-origin:update", "post">;
+  /** ADR-0119: the block runtime of the draft and of the running release, compared with the current one. */
+  blockRuntime(appId: string): R<"/api/v1/apps/{app_id}/block-runtime", "get">;
+  /** ADR-0119: the current block runtime as one draft commit (owners); the checks run, nothing goes live. */
+  upgradeBlockRuntime(appId: string): R<"/api/v1/apps/{app_id}/block-runtime:upgrade", "post">;
+  /** ADR-0119: apps whose draft or running release has an outdated block runtime (inventory readers). */
+  outdatedBlockRuntimes(): R<"/api/v1/inventory/block-runtime", "get">;
   /** S-14 Nr. 2: co-authors of the app (owners, compliance readers, inventory administrators). */
   coAuthors(appId: string): R<"/api/v1/apps/{app_id}/co-authors", "get">;
   /** S-14 Nr. 2: invite a co-author (owners); later commits name them, so they cannot review the version while four eyes are on. */
@@ -606,6 +612,9 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     catalogOrigin: (appId, commit) =>
       cp.call("get", "/api/v1/apps/{app_id}/catalog-origin", { path: { app_id: appId }, query: commit === undefined ? {} : { commit } }),
     updateFromCatalog: (appId) => cp.call("post", "/api/v1/apps/{app_id}/catalog-origin:update", { path: { app_id: appId } }),
+    blockRuntime: (appId) => cp.call("get", "/api/v1/apps/{app_id}/block-runtime", { path: { app_id: appId } }),
+    upgradeBlockRuntime: (appId) => cp.call("post", "/api/v1/apps/{app_id}/block-runtime:upgrade", { path: { app_id: appId } }),
+    outdatedBlockRuntimes: () => cp.call("get", "/api/v1/inventory/block-runtime", {}),
     coAuthors: (appId) => cp.call("get", "/api/v1/apps/{app_id}/co-authors", { path: { app_id: appId } }),
     inviteCoAuthor: (appId, sub) => cp.call("post", "/api/v1/apps/{app_id}/co-authors", { path: { app_id: appId }, body: { sub } }),
     removeCoAuthor: (appId, sub) => cp.call("delete", "/api/v1/apps/{app_id}/co-authors/{sub}", { path: { app_id: appId, sub } }),

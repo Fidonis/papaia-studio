@@ -39,6 +39,7 @@ import { DeputyPicker } from "./DeputyPicker";
 import { builderPath, isRunnable } from "./MyAppsPage";
 import { WorksCouncilReleaseNote } from "../workscouncil/ReleaseNote";
 import { CatalogOriginBlock } from "../appcatalog/CatalogOrigin";
+import { BlockRuntimeBlock } from "./BlockRuntime";
 import { AuditRelevantCard } from "./AuditRelevant";
 import { ReleaseProgress } from "./ReleaseProgress";
 import { SharingTab } from "./ShareDialog";
@@ -161,6 +162,7 @@ function OverviewTab({ app }: { readonly app: AppSummary }): ReactNode {
         ) : null}
       </Card>
       <AuditRelevantCard app={app} builderHref={builderPath(app.id)} />
+      <BlockRuntimeBlock appId={app.id} />
       <CatalogOriginBlock appId={app.id} canUpdate />
     </div>
   );

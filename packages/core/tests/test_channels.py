@@ -122,6 +122,10 @@ BEARER_FORBIDDEN = [
     ("POST", "app-catalog/fidonis-micro-apps/apps/a1:install"),
     ("GET", "apps/a1/catalog-origin"),
     ("POST", "apps/a1/catalog-origin:update"),
+    # block runtime of an app (ADR-0119): console only
+    ("GET", "apps/a1/block-runtime"),
+    ("POST", "apps/a1/block-runtime:upgrade"),
+    ("GET", "inventory/block-runtime"),
     ("GET", "works-council/feed"),
     ("POST", "works-council/feed/f1:object"),
     ("PUT", "admin/profile"),
@@ -353,6 +357,8 @@ STEP_UP_NOT_REQUIRED = [
     ("GET", "builder/prompt-pack"),
     ("POST", "app-catalog/fidonis-micro-apps/apps/a1:install"),
     ("POST", "apps/a1/catalog-origin:update"),
+    # A draft commit with the current block runtime; it goes live only after review (ADR-0119).
+    ("POST", "apps/a1/block-runtime:upgrade"),
 ]
 
 

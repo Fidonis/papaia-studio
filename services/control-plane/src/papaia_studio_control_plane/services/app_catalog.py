@@ -19,6 +19,12 @@ person adapts, shares and submits it as usual. Where it came from is kept in
 
 An update (:func:`apply_update`) is a further commit on the draft through the
 same import, shown with its diff; nothing is applied on its own.
+
+A bundle that carries an earlier vetted block runtime gets the current one before
+it is imported, so taking over and updating always bring the runtime of this
+release (ADR-0119). Whether an app is "adapted" is judged on its own files: the
+runtime folders are the platform's, and bringing the current runtime in is no
+adaptation.
 """
 
 from __future__ import annotations
@@ -57,6 +63,7 @@ from papaia_studio_core.app_catalog import (
     rewrite_manifest,
     verify_bundle,
 )
+from papaia_studio_core.block_runtime import RUNTIME_PREFIXES, runtime_state, upgrade
 from papaia_studio_core.importing import ImportRefusedError, read_archive
 from papaia_studio_core.manifest import MANIFEST_FILENAME
 
@@ -257,7 +264,13 @@ def _bundle_files(data: bytes, entry: AppEntry) -> dict[str, bytes]:
         check_requirements(files, entry)
     except (CatalogError, ImportRefusedError) as exc:
         raise _problem(exc) from exc
-    return files
+    # A catalog built with an earlier runtime still brings the current one (ADR-0119).
+    return upgrade(files) if runtime_state(files).upgradable else files
+
+
+def _own_files(files: Mapping[str, bytes]) -> dict[str, bytes]:
+    """The app's files without the block runtime and the SDK (the platform's code)."""
+    return {p: content for p, content in files.items() if not p.startswith(RUNTIME_PREFIXES)}
 
 
 def _origin_label(index: CatalogIndex, entry: AppEntry) -> str:
@@ -390,7 +403,7 @@ async def origin_of(
             )
         except Exception as exc:  # noqa: BLE001 - an unknown commit of this app is not found
             raise not_found("commit") from exc
-        modified = dict(current) != dict(base)
+        modified = _own_files(current) != _own_files(base)
     latest = await _latest(session, actor.tenant, row)
     newer = latest is not None and parse_version(latest.version) > parse_version(row.version)
     return Origin(

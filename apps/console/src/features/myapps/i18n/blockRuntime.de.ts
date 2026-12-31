@@ -1,0 +1,33 @@
+/** Deutsche Texte zu den Bausteinen einer App (`blockRuntime.*`, ADR-0119). */
+export const blockRuntimeDe = {
+  title: "Bausteine",
+  draftOutdated: "Der Entwurf nutzt ältere Bausteine (Version {version}). Aktuell ist Version {current}.",
+  draftOutdatedBuild: "Der Entwurf nutzt einen älteren Stand der Bausteine (Stand {build}). Aktuell ist Stand {current}.",
+  releaseOutdated: "Die freigegebene Version {number} nutzt ältere Bausteine. Sie läuft unverändert weiter, bis eine neue Version live geht.",
+  unknown: "Die Bausteine dieses Entwurfs wurden von Hand geändert. Sie lassen sich nicht automatisch ersetzen.",
+  changes: "Was sich ändert",
+  unreleased: "Seit der letzten Version",
+  version: "Version {version}",
+  hint: "Ihre Bildschirme, Ihr Code und Ihre Einstellungen bleiben. Es entsteht ein neuer Stand des Entwurfs, die Prüfung läuft erneut, und live geht er wie jede Änderung über den üblichen Freigabeweg.",
+  action: "Bausteine aktualisieren",
+  versions: "Versionen",
+  done: "Die aktuellen Bausteine sind im Entwurf. Die Prüfung fand nichts, was eine Freigabe verhindert.",
+  doneBlocked: "Die aktuellen Bausteine sind im Entwurf. Die Prüfung fand Punkte, die Sie vor der Freigabe klären.",
+  earlier: "älter",
+  inventory: {
+    title: "Apps mit älteren Bausteinen",
+    intro: "Aktuell ist Version {version} (Stand {build}). Die Verantwortlichen aktualisieren die Bausteine auf der Seite der App.",
+    empty: "Alle Apps nutzen die aktuellen Bausteine.",
+    app: "App",
+    team: "Team",
+    draft: "Entwurf",
+    release: "Freigegeben",
+    none: "–",
+    status: {
+      current: "aktuell",
+      outdated: "älter",
+      unknown: "von Hand geändert",
+      none: "ohne Bausteine",
+    },
+  },
+};

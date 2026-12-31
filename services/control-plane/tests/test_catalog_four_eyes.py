@@ -214,6 +214,9 @@ _NO_STEP_UP = {
     # through the upload pipeline; nothing goes live (ADR-0116).
     "POST app-catalog/{catalog}/apps/{entry}:install",
     "POST apps/{app_id}/catalog-origin:update",
+    # Bringing the current block runtime into the draft: one draft commit that the
+    # checks and the review see like every other; nothing goes live (ADR-0119).
+    "POST apps/{app_id}/block-runtime:upgrade",
     # Lifecycle actions that keep or reduce what an app can do.
     "POST apps/{app_id}:keep",
     "POST apps/{app_id}:seasonal",
@@ -262,6 +265,7 @@ def test_every_mutating_route_is_step_up_or_explicitly_exempt() -> None:
         admin,
         app_catalog,
         apps,
+        block_runtime,
         builder,
         catalog,
         config,
@@ -281,6 +285,8 @@ def test_every_mutating_route_is_step_up_or_explicitly_exempt() -> None:
         admin.app_router,
         app_catalog.router,
         app_catalog.app_router,
+        block_runtime.app_router,
+        block_runtime.router,
         config.router,
         config.changes_router,
     ]
