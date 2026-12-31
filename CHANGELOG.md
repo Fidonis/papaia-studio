@@ -31,6 +31,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Assigning an entry is audited** as a write on the row.
 - **Delegating a review role needs a fresh sign-in**, like reassigning it.
 - Review of the app runtime: [docs/security/review-2026-12-30.md](docs/security/review-2026-12-30.md).
+- **Follow-up to the review of the app runtime:** approving an OAuth device grant needs a sign-in of at most
+  15 minutes; deciding a Flow step writes an audit line (`egress.flow`, `complete`); the app host always sets
+  `require-trusted-types-for 'script'`; the console accepts bundle paths below `/a/` only. Storage budgets are reserved
+  on one count per app in PostgreSQL (gateway migration 10), so several replicas writing at once cannot pass a limit.
+  A file above the scanner's stream limit is refused as too large (`file_too_large`) and never stored; a scanner that
+  closes the connection mid-stream stops the upload. `PAPAIA_STUDIO_CLAMAV_URL` accepts `tls://` for a TLS proxy in
+  front of clamd (`PAPAIA_STUDIO_CLAMAV_TLS_CA_FILE`, `…_CLIENT_CERT`, `…_CLIENT_KEY`).
 - **Personal data is never lowered without a reason:** in the simple builder a column whose name names people is marked
   personal when it is added or renamed (as it already was at the start), and the table's protection level shows the
   class it counts with. Removing the mark, or lowering a table from "personal" or above, asks for a short reason first.
