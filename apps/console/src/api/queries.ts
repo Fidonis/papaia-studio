@@ -89,6 +89,7 @@ const READ_POLICY = {
   commits: 30 * SECOND,
   commitDiff: 10 * MINUTE,
   reviewCodeDiff: MINUTE,
+  reviewPreview: MINUTE,
   releases: 30 * SECOND,
   release: MINUTE,
   appSecuritySheet: MINUTE,

@@ -204,6 +204,7 @@ export interface Api {
   commits(appId: string, pageToken?: string, order?: PageOrder): R<"/api/v1/apps/{app_id}/commits", "get">;
   /** Every change since the last version a review approved. */
   reviewCodeDiff(reviewId: string): R<"/api/v1/reviews/{review_id}/code-diff", "get">;
+  reviewPreview(reviewId: string): R<"/api/v1/reviews/{review_id}/preview", "get">;
   commitDiff(appId: string, sha: string): R<"/api/v1/apps/{app_id}/commits/{sha}/diff", "get">;
   restoreCommit(appId: string, sha: string, note: string): R<"/api/v1/apps/{app_id}/commits/{sha}:restore", "post">;
   releases(appId: string, pageToken?: string, order?: PageOrder): R<"/api/v1/apps/{app_id}/releases", "get">;
@@ -612,6 +613,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     commits: (appId, pageToken, order) =>
       cp.call("get", "/api/v1/apps/{app_id}/commits", { path: { app_id: appId }, query: { ...token(pageToken), ...ordered(order) } }),
     reviewCodeDiff: (reviewId) => cp.call("get", "/api/v1/reviews/{review_id}/code-diff", { path: { review_id: reviewId } }),
+    reviewPreview: (reviewId) => cp.call("get", "/api/v1/reviews/{review_id}/preview", { path: { review_id: reviewId } }),
     commitDiff: (appId, sha) => cp.call("get", "/api/v1/apps/{app_id}/commits/{sha}/diff", { path: { app_id: appId, sha } }),
     restoreCommit: (appId, sha, note) =>
       cp.call("post", "/api/v1/apps/{app_id}/commits/{sha}:restore", { path: { app_id: appId, sha }, body: { note } }),

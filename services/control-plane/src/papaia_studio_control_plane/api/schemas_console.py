@@ -682,6 +682,19 @@ class ReviewCodeDiffOut(Output):
     files: list[FileDiffOut]
 
 
+class ReviewPreviewOut(Output):
+    """What the review page can show of the version before the decision (usability review).
+
+    ``blocks``: the version is a block app; ``screens`` is its ``app.screens.json``,
+    which the console renders with its own block runtime on generated sample data
+    (no gateway call, no real data). ``code``: the version runs its own code, which
+    is not executed outside the sandbox before approval; the page shows the code.
+    """
+
+    kind: Literal["blocks", "code"]
+    screens: dict[str, Any] | None = None
+
+
 # -- kill switches -----------------------------------------------------------------------
 
 

@@ -3605,6 +3605,31 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/reviews/{review_id}/preview": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Preview
+         * @description What the version looks like, for a preview on sample data before the decision.
+         *
+         *     Same gate as the code: whoever may read the version under review. Only the
+         *     declarative screens of a block app leave the bundle; the console renders
+         *     them with its own runtime on generated sample rows, so no real data and no
+         *     unreviewed code is involved.
+         */
+        readonly get: operations["get_preview_api_v1_reviews__review_id__preview_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/reviews/{review_id}:approve": {
         readonly parameters: {
             readonly query?: never;
@@ -10641,6 +10666,26 @@ export interface components {
              * @default false
              */
             readonly waits_for_owner?: boolean;
+        };
+        /**
+         * ReviewPreviewOut
+         * @description What the review page can show of the version before the decision (usability review).
+         *
+         *     ``blocks``: the version is a block app; ``screens`` is its ``app.screens.json``,
+         *     which the console renders with its own block runtime on generated sample data
+         *     (no gateway call, no real data). ``code``: the version runs its own code, which
+         *     is not executed outside the sandbox before approval; the page shows the code.
+         */
+        readonly ReviewPreviewOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "blocks" | "code";
+            /** Screens */
+            readonly screens?: {
+                readonly [key: string]: unknown;
+            } | null;
         };
         /**
          * ReviewReassignIn
@@ -18813,6 +18858,37 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["ReviewDiffOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_preview_api_v1_reviews__review_id__preview_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly review_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewPreviewOut"];
                 };
             };
             /** @description Validation Error */

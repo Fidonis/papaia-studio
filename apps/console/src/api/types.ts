@@ -159,6 +159,7 @@ export type DiffHunk = Schemas["DiffHunkOut"];
 export type FileDiff = Schemas["FileDiffOut"];
 export type CommitDiff = Schemas["CommitDiffOut"];
 export type ReviewCodeDiff = Schemas["ReviewCodeDiffOut"];
+export type ReviewPreview = Schemas["ReviewPreviewOut"];
 export type Release = Schemas["ReleaseOut"];
 export type ReleaseDetail = Schemas["ReleaseDetailOut"];
 

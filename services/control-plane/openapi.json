@@ -14041,6 +14041,36 @@
         "title": "ReviewOut",
         "type": "object"
       },
+      "ReviewPreviewOut": {
+        "description": "What the review page can show of the version before the decision (usability review).\n\n``blocks``: the version is a block app; ``screens`` is its ``app.screens.json``,\nwhich the console renders with its own block runtime on generated sample data\n(no gateway call, no real data). ``code``: the version runs its own code, which\nis not executed outside the sandbox before approval; the page shows the code.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "blocks",
+              "code"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "screens": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screens"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ReviewPreviewOut",
+        "type": "object"
+      },
       "ReviewReassignIn": {
         "additionalProperties": false,
         "description": "Move the review to the approvers of the rule in force today.",
@@ -29343,6 +29373,50 @@
           }
         },
         "summary": "Get Diff",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/reviews/{review_id}/preview": {
+      "get": {
+        "description": "What the version looks like, for a preview on sample data before the decision.\n\nSame gate as the code: whoever may read the version under review. Only the\ndeclarative screens of a block app leave the bundle; the console renders\nthem with its own runtime on generated sample rows, so no real data and no\nunreviewed code is involved.",
+        "operationId": "get_preview_api_v1_reviews__review_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Preview",
         "tags": [
           "reviews"
         ]
