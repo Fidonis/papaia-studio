@@ -39,6 +39,9 @@ from papaia_studio_control_plane.api.schemas_admin import (
     FlowSinkOut,
     FlowSourceOut,
     GrantQualificationIn,
+    GroupAppOut,
+    GroupSimulationIn,
+    GroupSimulationOut,
     ObservedOut,
     PresetSelectIn,
     RbacOverviewOut,
@@ -89,6 +92,7 @@ from papaia_studio_control_plane.services.tenant_settings import (
 )
 from papaia_studio_core.manifest import manifest_from_mapping
 from papaia_studio_core.presets import list_builtin_presets, load_preset
+from papaia_studio_core.principal import Principal
 from papaia_studio_core.qualification import EvidenceSource, QualificationLevel
 from papaia_studio_core.scopes import (
     ScopeError,
@@ -440,6 +444,89 @@ async def simulate_access(
         sinks=sinks,
         notes=[
             "qualification_from_signed_store_only",
+            "row_level_labels_applied_by_gateway",
+        ],
+    )
+
+
+def _decision_out(v: access.ScopeVerdict) -> ScopeDecisionOut:
+    return ScopeDecisionOut(
+        scope=format_scope(v.scope),
+        kind=v.scope.kind.value,
+        data_class=v.data_class.value,
+        outcome=v.outcome,  # type: ignore[arg-type]
+        allow=v.decision.allow,
+        reason_code=v.decision.reason_code.value,
+        obligations=[str(o) for o in v.decision.obligations],
+        trace=[{"rule": r, "result": res} for r, res in v.trace],
+    )
+
+
+#: Stands for "a member of these groups"; never a real account (subjects need no ``|``).
+_GROUP_SUBJECT = "simulation:group-member"
+
+
+@router.post("/group-simulations", response_model=GroupSimulationOut)
+async def simulate_group(
+    body: GroupSimulationIn, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> GroupSimulationOut:
+    """What a member of these groups and roles may do in every live app, and why (no names).
+
+    The same evaluation as the person simulation, for a synthetic principal
+    holding exactly these groups and roles and no qualification evidence. It
+    reveals nobody's rights, so it is not trailed; the person mode is.
+    """
+    actor.require_role(*_SIMULATORS)
+    if not body.groups and not body.roles:
+        raise unprocessable("simulation_subject_missing", "Name at least one group or role.")
+    tenant = actor.tenant
+    principal = ctx.groups.enrich(
+        Principal(
+            sub=_GROUP_SUBJECT,
+            tenant=tenant,
+            groups=frozenset(body.groups),
+            roles=frozenset(body.roles),
+        )
+    )
+    query = select(App).where(App.tenant_id == tenant, App.current_release_id.is_not(None))
+    if body.app_ids is not None:
+        query = query.where(App.id.in_(body.app_ids))
+    apps = (await session.execute(query.order_by(App.name, App.slug))).scalars().all()
+    now = ctx.clock()
+    preset = await policies.active_preset(ctx, session, tenant)
+    catalog = await load_catalog(session, tenant)
+    kills = await active_set(session, tenant)
+    out: list[GroupAppOut] = []
+    for app in apps:
+        facts = await access.load_release_facts(session, app)
+        if facts is None:
+            continue
+        verdicts = access.decide_scopes(principal, facts, catalog, preset, kills, now)
+        visible, reason = await access.principal_sees(
+            session, principal, app, facts.manifest, facts.owners, teams=frozenset()
+        )
+        granted = sum(1 for v in verdicts if v.decision.allow)
+        out.append(
+            GroupAppOut(
+                app_id=app.id,
+                slug=app.slug,
+                name=app.name,
+                release_id=facts.release.id,
+                visible=visible,
+                visibility_reason=reason,
+                granted=granted,
+                denied=len(verdicts) - granted,
+                session_label_ceiling=access.session_label_ceiling(verdicts).value,
+                decisions=[_decision_out(v) for v in verdicts],
+            )
+        )
+    return GroupSimulationOut(
+        groups=sorted(principal.groups),
+        roles=sorted(principal.roles),
+        apps=out,
+        notes=[
+            "group_member_without_qualification",
+            "team_membership_by_scim_not_simulated",
             "row_level_labels_applied_by_gateway",
         ],
     )

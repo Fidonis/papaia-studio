@@ -129,6 +129,8 @@ BEARER_FORBIDDEN = [
     ("GET", "app-catalog/sources"),
     ("POST", "app-catalog/sources/vendor:refresh"),
     ("POST", "app-catalog/sources/vendor:import"),
+    # access simulator, group mode (usability review): console only
+    ("POST", "admin/group-simulations"),
     ("GET", "works-council/feed"),
     ("POST", "works-council/feed/f1:object"),
     ("PUT", "admin/profile"),
@@ -365,6 +367,8 @@ STEP_UP_NOT_REQUIRED = [
     ("POST", "apps/a1/block-runtime:upgrade"),
     ("POST", "app-catalog/sources/vendor:refresh"),
     ("GET", "app-catalog/sources"),
+    # Reads only (usability review): a group simulation reveals nobody's own rights.
+    ("POST", "admin/group-simulations"),
 ]
 
 

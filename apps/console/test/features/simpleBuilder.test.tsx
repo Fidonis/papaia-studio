@@ -533,6 +533,23 @@ describe("simple workspace", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("offers a plan beside the actual values and drops it where it no longer fits (usability review)", async () => {
+    const plan: Screens = {
+      ...SCREENS,
+      tables: [{ name: "entries", label: "Entries", class: "internal", columns: [{ name: "title", label: "Title", type: "text", required: true }, { name: "kosten", label: "Kosten", type: "decimal" }, { name: "plan", label: "Plan", type: "decimal" }] }],
+      screens: [{ id: "main", title: "Overview", blocks: [{ id: "c1", type: "chart", source: "entries", x: "title", y: "kosten", aggregate: "sum", plan: "plan" }] }],
+    };
+    const { container } = renderApp("/build/app-1", { routes: workspaceRoutes(BLOCK_DRAFT, plan) });
+    await screen.findByRole("heading", { level: 2, name: "Preview: Overview" }, { timeout: 5000 });
+    await userEvent.click(present(present(container.querySelector<HTMLElement>(".simple-canvas__app")).querySelector<HTMLElement>('[data-block-id="c1"]')));
+    expect(await screen.findByRole("combobox", { name: "Better is" })).toHaveValue("neutral");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Calculation" }), "count");
+    expect(screen.queryByRole("combobox", { name: "Better is" })).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Calculation" }), "sum");
+    // The plan went with the count: nothing is left that the inspector could not remove.
+    expect(screen.queryByRole("combobox", { name: "Better is" })).not.toBeInTheDocument();
+  });
+
   it("takes the label of the column into account like the app does", async () => {
     const costs: Screens = {
       ...SCREENS,
@@ -543,6 +560,19 @@ describe("simple workspace", () => {
     await screen.findByRole("heading", { level: 2, name: "Preview: Overview" }, { timeout: 5000 });
     await userEvent.click(present(present(container.querySelector<HTMLElement>(".simple-canvas__app")).querySelector<HTMLElement>('[data-block-id="k1"]')));
     expect(await screen.findByRole("combobox", { name: "Better is" })).toHaveValue("neutral");
+  });
+
+  it("proposes the class employee data for a table about staff (ADR-0120)", async () => {
+    const leave: Screens = {
+      ...SCREENS,
+      tables: [{ name: "entries", label: "Entries", class: "internal", columns: [{ name: "title", label: "Title", type: "text", required: true }, { name: "urlaub_von", label: "Urlaub von", type: "date" }] }],
+    };
+    renderApp("/build/app-1", { routes: workspaceRoutes(BLOCK_DRAFT, leave) });
+    await userEvent.click(await screen.findByRole("tab", { name: "Data" }, { timeout: 5000 }));
+    expect(await screen.findByText(/sound like data about staff/u)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Class as employee data" }));
+    expect(screen.getByRole("combobox", { name: "Protection level" })).toHaveValue("employee");
+    expect(screen.queryByText(/sound like data about staff/u)).not.toBeInTheDocument();
   });
 
   it("refuses the reserved column name id with a plain message", async () => {

@@ -32,6 +32,14 @@ describe("file dialog", () => {
     expect(onUpload.mock.calls[0]?.[0].name).toBe("Vertrag.pdf");
   });
 
+  it("offers one cancel action, not a second close button beside it (usability review)", async () => {
+    const { onCancel } = open();
+    await screen.findByRole("dialog");
+    expect(screen.queryByRole("button", { name: /^Close$/u })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the gateway's reason for a refused file and lets the person choose another", async () => {
     open({ onUpload: vi.fn<FileDialogProps["onUpload"]>(() => Promise.resolve({ status: "rejected", messageKey: "gateway.no_such_key_for_test" })) });
     await screen.findByRole("dialog");

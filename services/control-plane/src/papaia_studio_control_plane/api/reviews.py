@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import uuid
 from typing import Any
 from urllib.parse import urlsplit
@@ -31,6 +33,7 @@ from papaia_studio_control_plane.api.schemas_console import (
     ReviewDiffOut,
     ReviewGrantOut,
     ReviewModelOut,
+    ReviewPreviewOut,
     ReviewTableOut,
 )
 from papaia_studio_control_plane.auth import Actor
@@ -388,6 +391,48 @@ async def get_code_diff(
         base_release_number=base.number if base is not None else None,
         files=[FileDiffOut.model_validate(f) for f in files],
     )
+
+
+#: The screens of a block app (ADR-0088); a version without it runs its own code.
+_SCREENS_FILE = "app.screens.json"
+#: Larger screens are not sent to the review page; the builder caps them far below.
+_SCREENS_MAX_BYTES = 1_000_000
+
+
+@router.get("/{review_id}/preview", response_model=ReviewPreviewOut)
+async def get_preview(
+    review_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> ReviewPreviewOut:
+    """What the version looks like, for a preview on sample data before the decision.
+
+    Same gate as the code: whoever may read the version under review. Only the
+    declarative screens of a block app leave the bundle; the console renders
+    them with its own runtime on generated sample rows, so no real data and no
+    unreviewed code is involved.
+    """
+    review = await _visible(ctx, session, actor, review_id)
+    app = await session.get(App, review.app_id)
+    release = await session.get(Release, review.release_id)
+    if app is None or release is None:  # pragma: no cover - foreign keys
+        raise not_found("review")
+    if not actor.has_role(*COMPLIANCE_READERS) and not (
+        await service.may_read_release_under_review(ctx, session, actor, app, release)
+    ):
+        raise not_found("review")
+    try:
+        files = await asyncio.to_thread(ctx.bundles.read, release.tenant_id, release.digest)
+    except (FileNotFoundError, OSError):
+        return ReviewPreviewOut(kind="code")
+    raw = files.get(_SCREENS_FILE)
+    if raw is None or len(raw) > _SCREENS_MAX_BYTES:
+        return ReviewPreviewOut(kind="code")
+    try:
+        screens = json.loads(raw)
+    except (UnicodeDecodeError, ValueError):
+        return ReviewPreviewOut(kind="code")
+    if not isinstance(screens, dict):
+        return ReviewPreviewOut(kind="code")
+    return ReviewPreviewOut(kind="blocks", screens=screens)
 
 
 @router.post("/{review_id}:claim", response_model=ReviewOut)

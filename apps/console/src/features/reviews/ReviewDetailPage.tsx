@@ -17,7 +17,7 @@
  */
 import { classes } from "@papaia/kit";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { useApi, useSession } from "../../api/context";
@@ -40,6 +40,10 @@ import { ProcessesSection } from "../processes/ProcessesSection";
 import { DataSheetTables } from "../../components/DataSheetTables";
 import { type Decision, ReviewDecisionDialog } from "./ReviewDecisionDialog";
 import { CatalogOriginBlock } from "../appcatalog/CatalogOrigin";
+import { previewScreens } from "./previewScreens";
+
+/** The canvas with the block runtime, in its own chunk: it loads when somebody opens the preview. */
+const ReviewPreviewCanvas = lazy(() => import("./ReviewPreview"));
 
 export interface RiskTriggerView {
   readonly tier: string;
@@ -182,6 +186,42 @@ function CodeChanges({ reviewId }: { readonly reviewId: string }): ReactNode {
   );
 }
 
+/**
+ * The version on sample data, before the code (usability review). Block apps
+ * only; see `ReviewPreview.tsx` for why nothing real is touched.
+ */
+function PreviewSection({ reviewId }: { readonly reviewId: string }): ReactNode {
+  const { t } = useI18n();
+  const preview = useRead("reviewPreview", [reviewId]);
+  const [open, setOpen] = useState(false);
+  if (preview.isError) return isUnavailable(preview.error) ? null : <ErrorState error={preview.error} onRetry={() => void preview.refetch()} />;
+  if (!preview.isSuccess) return null;
+  const screens = previewScreens(preview.data);
+  return (
+    <section aria-labelledby="review-preview" className="card stack-sm">
+      <h2 id="review-preview">{t("review.previewTitle")}</h2>
+      {screens === undefined ? (
+        <p className="meta">{t("review.previewCode")}</p>
+      ) : (
+        <>
+          <p className="meta">{t("review.previewIntro")}</p>
+          {open ? (
+            <Suspense fallback={<Loading label={t("review.previewLoading")} />}>
+              <ReviewPreviewCanvas screens={screens} />
+            </Suspense>
+          ) : (
+            <div className="btn-row">
+              <Button icon="eye" onClick={() => { setOpen(true); }}>
+                {t("review.previewShow")}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 /** The release's tables in words (usability review); the same view as the app's security sheet. */
 function DataSheetCard({ detail }: { readonly detail: ReviewDetail }): ReactNode {
   const { t } = useI18n();
@@ -293,7 +333,7 @@ function ReviewSummaryCard({ detail }: { readonly detail: ReviewDetail }): React
         // After the decision there is nothing to preview any more: say where the version stands (N4).
         <p className="meta">{t(review.waits_for_owner ? "review.previewApprovedWaits" : "review.previewApproved")}</p>
       ) : review.status === "open" ? (
-        <p className="meta">{t("review.previewPending")}</p>
+        <p className="meta">{t("review.previewPendingBelow")}</p>
       ) : null}
     </section>
   );
@@ -441,6 +481,7 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
           </ul>
         )}
       </section>
+      <PreviewSection reviewId={review.id} />
       <section aria-labelledby="review-code">
         <h2 id="review-code">{t("review.codeDiff")}</h2>
         {/* Closed: on a phone the code runs to many screens (usability review). */}

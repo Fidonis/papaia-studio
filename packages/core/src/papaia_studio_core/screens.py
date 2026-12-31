@@ -539,6 +539,21 @@ class _Checker:
         if "y" in block:
             self.table_field(source, str(block["y"]), [*path, "y"])
             self.numeric(source, str(block["y"]), aggregate, [*path, "y"])
+        if "plan" in block:
+            self.table_field(source, str(block["plan"]), [*path, "plan"])
+            self.numeric(source, str(block["plan"]), aggregate, [*path, "plan"])
+            if (
+                "series" in block
+                or "y" not in block
+                or aggregate == "count"
+                or block.get("chart") in {"pie", "donut", "stacked_bar"}
+            ):
+                self.add(
+                    "plan_not_allowed",
+                    [*path, "plan"],
+                    "A plan stands beside a sum or average of y, without series, "
+                    "in a bar, line or area chart.",
+                )
         if aggregate == "avg" and block.get("chart") == "stacked_bar":
             self.add(
                 "stacked_average",

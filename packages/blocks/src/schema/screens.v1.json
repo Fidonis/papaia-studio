@@ -878,6 +878,20 @@
           "default": 12,
           "description": "Most categories shown; the rest is summed up as other. On a time axis and in line and area charts the latest ones are kept instead, and the block says so."
         },
+        "plan": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field with the planned value, aggregated like y and shown as a second data set beside the actual one, with the deviation. Only with y and without series; not for pie and donut."
+        },
+        "better": {
+          "enum": [
+            "up",
+            "down",
+            "neutral"
+          ],
+          "description": "Direction of the deviation from plan that counts as an improvement; neutral says only higher or lower. Left out: neutral when the field or title names costs or expenses, else up."
+        },
         "drill": {
           "type": "boolean",
           "default": false,

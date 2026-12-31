@@ -75,6 +75,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `papaia_studio_core/vetted/block-runtime-history.json`, and `packages/blocks/CHANGELOG.md` holds the change lines.
   Apps taken over from a catalog get the current runtime also when the catalog carries an older one, and an upgraded
   runtime does not mark them as adapted.
+- **Usability round 3:**
+  - The review page shows a block app as a read-only preview on sample data above the code changes
+    (`GET /api/v1/reviews/{id}/preview`, same access as the code changes); code apps say they are tried in the sandbox.
+  - Choosing an audience in the share and submit dialogs says how many people it reaches, with the names on demand
+    for members of the audience and for administrators, help desk and qualification admins
+    (`GET /api/v1/apps/{id}/audience-estimate`, ADR-0119).
+  - The access simulator evaluates a whole group or role across the apps: per app whether it opens, why, and with
+    which scopes (`POST /api/v1/admin/group-simulations`, console only, no fresh sign-in).
+  - Chart blocks can show a plan beside the actual values (`plan`, `better`): a second, dashed data set, the deviation
+    absolute and in percent in the table, and a line that judges the deviation after "better is". The simple builder
+    offers it for sums and averages without a split.
+  - Store columns named like personal data (names, e-mail addresses, phone numbers, IBANs, birth dates, addresses,
+    visitors, employees) that are neither marked personal nor declared not personal are a warning
+    (`store.personal_undeclared`) with a fix hint in the code view, the CLI and the builder MCP server.
+  - The simple builder proposes the class "Employee data" for tables about staff (leave, working time, cover, staff
+    numbers), which brings the works council into the review where the organisation has it (ADR-0120).
+  - The file dialog of apps has one cancel action.
 - **Files in apps (ADR-0117):** `studio.files.pick()`, `files.info()` and `files.open()` with the permission
   `{kind: media, capture: [file], class}`; the shell opens its own file dialog and uploads to `POST /gw/v1/files`. The
   block builder offers the field type "File" beside "Photo"; forms pick a file, lists and entries show name, size, check

@@ -43,6 +43,7 @@ from papaia_studio_core.checks.patterns import (
 )
 from papaia_studio_core.checks.personal_data import is_fixture_path, scan_personal_data
 from papaia_studio_core.checks.secrets import is_sensitive_filename, scan_secrets
+from papaia_studio_core.checks.store_columns import check_store_columns
 from papaia_studio_core.diff import (
     CapabilityDiff,
     ReleaseSnapshot,
@@ -188,6 +189,7 @@ def run_checks(bundle: Bundle, config: CheckConfig | None = None) -> CheckReport
         findings.extend(lint_findings)
 
     findings.extend(check_block_app(bundle, manifest, config.manifest_path))
+    findings.extend(check_store_columns(manifest, config.manifest_path))
 
     vendor_findings, vetted = check_vendor_files(bundle.files, config.vetted_libraries)
     findings.extend(vendor_findings)

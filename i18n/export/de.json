@@ -3060,6 +3060,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.appOptional",
+    "text": "Leer lassen, um alle Apps mit laufender Version zu prüfen.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.appRequired",
     "text": "Bitte wählen Sie eine App.",
     "kind": "text"
@@ -3157,6 +3162,31 @@
   {
     "key": "features/admin/i18n:adminArea.access.granted",
     "text": "Gewährt",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.grantedScopes",
+    "text": "Gewährte Berechtigungen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsCaption",
+    "text": "Was die Gruppe je App darf",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsEmpty",
+    "text": "Es gibt keine App mit einer laufenden Version.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsSummary.one",
+    "text": "Mitglieder öffnen {count} von {total} Apps.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsSummary.other",
+    "text": "Mitglieder öffnen {count} von {total} Apps.",
     "kind": "text"
   },
   {
@@ -3270,6 +3300,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.notes.group_member_without_qualification",
+    "text": "Geprüft ist eine gedachte Person mit genau diesen Gruppen und Rollen, ohne Qualifikationsnachweis.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.notes.qualification_from_signed_store_only",
     "text": "Qualifikationen stammen ausschließlich aus signierten Nachweisen.",
     "kind": "text"
@@ -3280,8 +3315,28 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.notes.team_membership_by_scim_not_simulated",
+    "text": "Teammitgliedschaften aus der Benutzerverwaltung (SCIM) zählen hier nicht, nur Gruppen.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.obligations",
     "text": "Auflagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.opens",
+    "text": "Öffnet die App",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.opensNo",
+    "text": "Nein",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.opensYes",
+    "text": "Ja",
     "kind": "text"
   },
   {
@@ -3390,6 +3445,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.scopesOf",
+    "text": "Berechtigungen in {app}",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.showChain",
     "text": "Begründung",
     "kind": "text"
@@ -3397,6 +3457,11 @@
   {
     "key": "features/admin/i18n:adminArea.access.showReach",
     "text": "Reichweite anzeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.showScopes",
+    "text": "Berechtigungen",
     "kind": "text"
   },
   {
@@ -3467,6 +3532,11 @@
   {
     "key": "features/admin/i18n:adminArea.access.visible",
     "text": "Die App ist sichtbar",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.why",
+    "text": "Warum",
     "kind": "text"
   },
   {
@@ -7515,6 +7585,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.visibility.not_shared",
+    "text": "Nicht sichtbar: nicht freigegeben",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.visibility.owner",
     "text": "Sichtbar als verantwortliche Person",
     "kind": "text"
@@ -7527,6 +7602,11 @@
   {
     "key": "features/admin/i18n:adminArea.visibility.reach_org",
     "text": "Sichtbar für die ganze Organisation",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.visibility.shared",
+    "text": "Sichtbar über eine Freigabe",
     "kind": "text"
   },
   {
@@ -10030,6 +10110,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.data.employeeSuggest",
+    "text": "Die Spalten klingen nach Daten über Beschäftigte (etwa Urlaub, Arbeitszeit, Vertretung). Als „Beschäftigtendaten“ eingestuft prüft der Betriebsrat mit, wo Ihre Organisation ihn eingebunden hat; offline und in Assistant ist die Tabelle dann je nach Richtlinie nicht mehr nutzbar.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.employeeSuggestAction",
+    "text": "Als Beschäftigtendaten einstufen",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.employeeSuggestLocked",
+    "text": "Einstufen kann, wer die Stufe {level} hat.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.data.labelAdd",
     "text": "Bezeichnung hinzufügen",
     "kind": "text"
@@ -12137,6 +12232,21 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.periods.shift",
     "text": "Jede Schicht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.planField",
+    "text": "Plan daneben",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.planHint",
+    "text": "Zeigt den Planwert als zweite Reihe neben dem Ist, mit der Abweichung in Prozent und absolut.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.planNone",
+    "text": "Kein Plan",
     "kind": "text"
   },
   {
@@ -15267,6 +15377,51 @@
   {
     "key": "features/myapps/i18n:sharing.placeOne",
     "text": "in {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.count.one",
+    "text": "Erreicht etwa {count} Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.count.other",
+    "text": "Erreicht etwa {count} Personen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.countOf.one",
+    "text": "„{audience}“ erreicht etwa {count} Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.countOf.other",
+    "text": "„{audience}“ erreicht etwa {count} Personen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.estimate",
+    "text": "Gezählt sind alle aktiven Konten, die sich schon einmal angemeldet haben oder über das Verzeichnis bekannt sind.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.more.one",
+    "text": "und {count} weitere",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.more.other",
+    "text": "und {count} weitere",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.namesHidden",
+    "text": "Namen sehen nur Mitglieder dieser Gruppe und die Plattformverwaltung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.showNames",
+    "text": "Namen zeigen",
     "kind": "text"
   },
   {
@@ -27665,14 +27820,59 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.previewCode",
+    "text": "Diese App bringt eigenen Code mit. Er läuft vor der Freigabe nur in der abgeschotteten Vorschau des Baukastens, nicht hier. Was die App tut, sehen Sie unter „Code-Änderungen“.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevice",
+    "text": "Gerät der Vorschau",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevices.desktop",
+    "text": "Bildschirm",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevices.phone",
+    "text": "Handy",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevices.tablet",
+    "text": "Tablet",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewIntro",
+    "text": "So sieht diese Version aus, mit erfundenen Beispieldaten statt echter Einträge. Was Sie hier eingeben, bleibt auf dieser Seite und wird nicht gespeichert.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.previewLive",
     "text": "Diese Version läuft bereits; Sie können die App ausprobieren.",
     "kind": "text"
   },
   {
-    "key": "i18n:base.review.previewPending",
-    "text": "Eine Vorschau gibt es erst nach der Freigabe. Den Code sehen Sie unter „Code-Änderungen“.",
+    "key": "i18n:base.review.previewLoading",
+    "text": "Vorschau wird geladen …",
     "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewPendingBelow",
+    "text": "Wie die App aussieht, zeigt die Vorschau mit Beispieldaten weiter unten. Den Code sehen Sie unter „Code-Änderungen“.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewShow",
+    "text": "Vorschau zeigen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewTitle",
+    "text": "Vorschau mit Beispieldaten",
+    "kind": "title"
   },
   {
     "key": "i18n:base.review.reachPrivate",

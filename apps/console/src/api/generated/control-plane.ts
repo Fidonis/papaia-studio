@@ -176,6 +176,30 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/admin/group-simulations": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Simulate Group
+         * @description What a member of these groups and roles may do in every live app, and why (no names).
+         *
+         *     The same evaluation as the person simulation, for a synthetic principal
+         *     holding exactly these groups and roles and no qualification evidence. It
+         *     reveals nobody's rights, so it is not trailed; the person mode is.
+         */
+        readonly post: operations["simulate_group_api_v1_admin_group_simulations_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/admin/kiosk-devices": {
         readonly parameters: {
             readonly query?: never;
@@ -892,6 +916,26 @@ export interface paths {
          *     ``PUT /accountable`` of this app and this requester.
          */
         readonly get: operations["get_accountable_candidates_api_v1_apps__app_id__accountable_candidates_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/audience-estimate": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Audience Estimate Of
+         * @description About how many people ``kind`` reaches (principal cache, like the review's audience size).
+         */
+        readonly get: operations["audience_estimate_of_api_v1_apps__app_id__audience_estimate_get"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -3728,6 +3772,31 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/reviews/{review_id}/preview": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Preview
+         * @description What the version looks like, for a preview on sample data before the decision.
+         *
+         *     Same gate as the code: whoever may read the version under review. Only the
+         *     declarative screens of a block app leave the bundle; the console renders
+         *     them with its own runtime on generated sample rows, so no real data and no
+         *     unreviewed code is involved.
+         */
+        readonly get: operations["get_preview_api_v1_reviews__review_id__preview_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/reviews/{review_id}:approve": {
         readonly parameters: {
             readonly query?: never;
@@ -6002,6 +6071,25 @@ export interface components {
             readonly subs: readonly string[];
         };
         /**
+         * AudienceEstimateOut
+         * @description How many people an audience reaches, and their names where the caller may see them.
+         *
+         *     ``names_state``: ``shown`` (the list, at most 50), ``not_requested``,
+         *     ``not_allowed`` (only members of the group and platform roles that list
+         *     accounts see names) or ``too_many`` (the whole organisation is never listed).
+         */
+        readonly AudienceEstimateOut: {
+            /** Count */
+            readonly count: number;
+            /** Names */
+            readonly names: readonly string[];
+            /**
+             * Names State
+             * @enum {string}
+             */
+            readonly names_state: "shown" | "not_requested" | "not_allowed" | "too_many";
+        };
+        /**
          * AuditRelevantIn
          * @description Force or clear the audit-relevant flag (S11).
          */
@@ -8051,6 +8139,64 @@ export interface components {
             readonly note: string;
             /** Valid Until */
             readonly valid_until?: string | null;
+        };
+        /**
+         * GroupAppOut
+         * @description What a member of the group may do in one app, and why.
+         */
+        readonly GroupAppOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Decisions */
+            readonly decisions: readonly components["schemas"]["ScopeDecisionOut"][];
+            /** Denied */
+            readonly denied: number;
+            /** Granted */
+            readonly granted: number;
+            /** Name */
+            readonly name: string;
+            /**
+             * Release Id
+             * Format: uuid
+             */
+            readonly release_id: string;
+            /** Session Label Ceiling */
+            readonly session_label_ceiling: string;
+            /** Slug */
+            readonly slug: string;
+            /** Visibility Reason */
+            readonly visibility_reason: string;
+            /** Visible */
+            readonly visible: boolean;
+        };
+        /**
+         * GroupSimulationIn
+         * @description Simulate a member of these groups and roles across every live app (no call is made).
+         */
+        readonly GroupSimulationIn: {
+            /** App Ids */
+            readonly app_ids?: readonly string[] | null;
+            /** Groups */
+            readonly groups?: readonly string[];
+            /** Roles */
+            readonly roles?: readonly string[];
+        };
+        /**
+         * GroupSimulationOut
+         * @description Per app: may a member of the group open it, which scopes are granted and why not.
+         */
+        readonly GroupSimulationOut: {
+            /** Apps */
+            readonly apps: readonly components["schemas"]["GroupAppOut"][];
+            /** Groups */
+            readonly groups: readonly string[];
+            /** Notes */
+            readonly notes: readonly string[];
+            /** Roles */
+            readonly roles: readonly string[];
         };
         /** HTTPValidationError */
         readonly HTTPValidationError: {
@@ -10997,6 +11143,26 @@ export interface components {
             readonly waits_for_owner?: boolean;
         };
         /**
+         * ReviewPreviewOut
+         * @description What the review page can show of the version before the decision (usability review).
+         *
+         *     ``blocks``: the version is a block app; ``screens`` is its ``app.screens.json``,
+         *     which the console renders with its own block runtime on generated sample data
+         *     (no gateway call, no real data). ``code``: the version runs its own code, which
+         *     is not executed outside the sandbox before approval; the page shows the code.
+         */
+        readonly ReviewPreviewOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "blocks" | "code";
+            /** Screens */
+            readonly screens?: {
+                readonly [key: string]: unknown;
+            } | null;
+        };
+        /**
          * ReviewReassignIn
          * @description Move the review to the approvers of the rule in force today.
          */
@@ -13608,6 +13774,39 @@ export interface operations {
             };
         };
     };
+    readonly simulate_group_api_v1_admin_group_simulations_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["GroupSimulationIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["GroupSimulationOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     readonly list_devices_api_v1_admin_kiosk_devices_get: {
         readonly parameters: {
             readonly query?: never;
@@ -14766,6 +14965,41 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["DeputyCandidatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly audience_estimate_of_api_v1_apps__app_id__audience_estimate_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly kind: "only_me" | "persons" | "team" | "idp_group" | "organisation";
+                readonly principal?: string | null;
+                readonly names?: boolean;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AudienceEstimateOut"];
                 };
             };
             /** @description Validation Error */
@@ -19426,6 +19660,37 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["ReviewDiffOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_preview_api_v1_reviews__review_id__preview_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly review_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewPreviewOut"];
                 };
             };
             /** @description Validation Error */
