@@ -214,6 +214,9 @@ _NO_STEP_UP = {
     # through the upload pipeline; nothing goes live (ADR-0116).
     "POST app-catalog/{catalog}/apps/{entry}:install",
     "POST apps/{app_id}/catalog-origin:update",
+    # Fetching a configured source now: nothing is shown before it verifies
+    # with the keys approved under four eyes (ADR-0119).
+    "POST app-catalog/sources/{key}:refresh",
     # Lifecycle actions that keep or reduce what an app can do.
     "POST apps/{app_id}:keep",
     "POST apps/{app_id}:seasonal",

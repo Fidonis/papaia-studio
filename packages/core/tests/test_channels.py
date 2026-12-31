@@ -122,6 +122,9 @@ BEARER_FORBIDDEN = [
     ("POST", "app-catalog/fidonis-micro-apps/apps/a1:install"),
     ("GET", "apps/a1/catalog-origin"),
     ("POST", "apps/a1/catalog-origin:update"),
+    ("GET", "app-catalog/sources"),
+    ("POST", "app-catalog/sources/vendor:refresh"),
+    ("POST", "app-catalog/sources/vendor:import"),
     ("GET", "works-council/feed"),
     ("POST", "works-council/feed/f1:object"),
     ("PUT", "admin/profile"),
@@ -283,6 +286,7 @@ STEP_UP_REQUIRED = [
     ("POST", "subjects/requests/s1:approve-erasure"),
     ("POST", "subjects/requests/s1:approve-export"),
     ("POST", "config-changes/x1:approve"),
+    ("POST", "app-catalog/sources/vendor:import"),
     ("POST", "admin/settings/preset"),
     ("POST", "trail:reidentify"),
     ("POST", "killswitches/k1:lift"),
@@ -353,6 +357,8 @@ STEP_UP_NOT_REQUIRED = [
     ("GET", "builder/prompt-pack"),
     ("POST", "app-catalog/fidonis-micro-apps/apps/a1:install"),
     ("POST", "apps/a1/catalog-origin:update"),
+    ("POST", "app-catalog/sources/vendor:refresh"),
+    ("GET", "app-catalog/sources"),
 ]
 
 

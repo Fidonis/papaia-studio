@@ -69,6 +69,7 @@ from papaia_studio_gateway import __version__, securitytxt
 from papaia_studio_gateway.app_origin_guard import AppOriginGuard
 from papaia_studio_gateway.audit import AccessLog, ControlPlaneEventSink, OtlpSink, SecurityEvents
 from papaia_studio_gateway.builder import BuilderService
+from papaia_studio_gateway.catalog_fetch import CatalogFetcher
 from papaia_studio_gateway.channels import channel_allows, needs_step_up
 from papaia_studio_gateway.claims import (
     ClaimMapping,
@@ -382,6 +383,9 @@ class Gateway:
     #: Delivers notices the control plane composed (works-council digest, ADR-0056).
     notices: NoticeMailRelay | None = None
     notice_interval: float = 60.0
+    #: Fetches signed app catalogs for the control plane (ADR-0119).
+    catalog_fetch: CatalogFetcher | None = None
+    catalog_fetch_interval: float = 60.0
     #: Delivers review and share notices (S-14 no. 5, 6; ADR-0080).
     share_notices: StudioNotifier | None = None
     #: Deliveries started right after a review decision (kept until done).
@@ -828,6 +832,10 @@ class Gateway:
                 )
             if self.notices is not None:
                 jobs.append((self.notice_interval, self.notices.run_once, "notice-mail"))
+            if self.catalog_fetch is not None:
+                jobs.append(
+                    (self.catalog_fetch_interval, self.catalog_fetch.run_once, "catalog-fetch")
+                )
             if self.halt.enabled:
                 jobs.append((HALT_POLL_SECONDS, self.halt.poll, "platform-halt"))
             if self.share_notices is not None:
