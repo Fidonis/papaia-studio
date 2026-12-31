@@ -854,7 +854,11 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         halt=halt,
         model_routes=model_routes,
         scanner=(
-            ClamdScanner(settings.clamav_url, timeout=settings.clamav_timeout)
+            ClamdScanner(
+                settings.clamav_url,
+                timeout=settings.clamav_timeout,
+                tls=settings.clamav_tls.context(strict=settings.security_profile.strict),
+            )
             if settings.clamav_url
             else None
         ),

@@ -147,7 +147,9 @@ file-backed data views (C3).
 
 [docker-compose.clamav.yml](docker-compose.clamav.yml) adds ClamAV (official image, pinned by digest) and points the
 gateway at it (`PAPAIA_STUDIO_CLAMAV_URL`): every file a person picks in an app is scanned before it is stored
-(ADR-0117). clamd sits on the internal network `scanner`; freshclam needs outbound access for its signatures. The first
+(ADR-0117). clamd sits on the internal network `scanner` without a host port, shared with the gateway only: clamd speaks
+plain TCP, and this isolation is the control for the link (a clamd elsewhere is reached through a TLS-terminating proxy,
+`PAPAIA_STUDIO_CLAMAV_URL=tls://host:port`). freshclam needs outbound access for its signatures. The first
 start downloads about 300 MB and takes several minutes; plan about 2 GB of memory for clamd.
 
 ```sh

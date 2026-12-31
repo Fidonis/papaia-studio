@@ -8,13 +8,21 @@ travels to that fake.
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
 import io
+import ipaddress
+import ssl
 import zipfile
 import zlib
 from collections.abc import AsyncIterator, Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 from PIL import Image
 
 from papaia_studio_gateway import file_safety
@@ -28,6 +36,7 @@ from papaia_studio_gateway.file_safety import (
 from papaia_studio_gateway.scanner import (
     ClamdScanner,
     ScannerError,
+    ScannerLimitError,
     interpret,
     parse_address,
 )
@@ -515,10 +524,150 @@ async def test_clean_and_infected_files(clamd: tuple[FakeClamd, str]) -> None:
 async def test_every_other_answer_fails_closed(clamd: tuple[FakeClamd, str]) -> None:
     _, address = clamd
     scanner = ClamdScanner(address, timeout=5)
-    with pytest.raises(ScannerError):
+    with pytest.raises(ScannerLimitError):
         await scanner.scan(b"too big")
     with pytest.raises(ScannerError):
         await scanner.scan(b"hang up")
+
+
+class _HungUp:
+    """A writer whose peer hung up: what clamd does above ``StreamMaxLength``."""
+
+    def __init__(self) -> None:
+        self.sent = 0
+
+    def write(self, data: bytes) -> None:
+        self.sent += len(data)
+
+    async def drain(self) -> None:
+        if self.sent > 200_000:
+            raise ConnectionResetError
+
+    def close(self) -> None:
+        pass
+
+    async def wait_closed(self) -> None:
+        pass
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        (b"INSTREAM size limit exceeded. ERROR\0", ScannerLimitError),
+        (b"", ScannerError),
+    ],
+)
+async def test_a_scanner_that_hangs_up_mid_stream_fails_closed(
+    monkeypatch: pytest.MonkeyPatch, answer: bytes, expected: type[ScannerError]
+) -> None:
+    """The answer clamd sent before closing is read; without one the file is refused too."""
+    reader = asyncio.StreamReader()
+    if answer:
+        reader.feed_data(answer)
+    reader.feed_eof()
+    writer = _HungUp()
+
+    async def connect(*_: Any, **__: Any) -> tuple[asyncio.StreamReader, _HungUp]:
+        return reader, writer
+
+    monkeypatch.setattr(asyncio, "open_connection", connect)
+    with pytest.raises(expected) as caught:
+        await ClamdScanner("clamav:3310", timeout=5).scan(b"x" * 1_000_000)
+    assert writer.sent < 1_000_000  # stopped sending at the hang-up
+    assert type(caught.value) is expected
+
+
+class LimitedClamd(FakeClamd):
+    """clamd with a small ``StreamMaxLength``: answers the limit error once it is passed."""
+
+    def __init__(self, limit: int) -> None:
+        super().__init__(lambda _: b"stream: OK\0")
+        self.limit = limit
+
+    async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        await reader.readuntil(b"\0")
+        quota = self.limit
+        while True:
+            size = int.from_bytes(await reader.readexactly(4), "big")
+            if size == 0:
+                writer.write(b"stream: OK\0")
+                break
+            if size > quota:
+                writer.write(b"INSTREAM size limit exceeded. ERROR\0")
+                break
+            quota -= size
+            await reader.readexactly(size)
+        await writer.drain()
+        writer.close()
+
+
+async def test_a_file_above_the_stream_limit_is_never_clean() -> None:
+    fake = LimitedClamd(limit=100_000)
+    server = await asyncio.start_server(fake.handle, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    try:
+        scanner = ClamdScanner(f"127.0.0.1:{port}", timeout=5)
+        assert (await scanner.scan(b"x" * 100_000)).verdict == "clean"
+        with pytest.raises(ScannerError):  # the limit answer, or a hang-up: never clean
+            await scanner.scan(b"x" * 400_000)
+    finally:
+        server.close()
+        await server.wait_closed()
+
+
+def _certificate(directory: Path, name: str) -> tuple[Path, Path]:
+    key = ec.generate_private_key(ec.SECP256R1())
+    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)])
+    now = dt.datetime.now(dt.UTC)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(subject)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - dt.timedelta(minutes=5))
+        .not_valid_after(now + dt.timedelta(hours=1))
+        .add_extension(
+            x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]),
+            critical=False,
+        )
+        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .sign(key, hashes.SHA256())
+    )
+    cert_path, key_path = directory / f"{name}.pem", directory / f"{name}.key"
+    cert_path.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    key_path.write_bytes(
+        key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+    )
+    return cert_path, key_path
+
+
+async def test_a_tls_address_scans_through_a_verified_proxy(tmp_path: Path) -> None:
+    """``tls://`` reaches clamd through a TLS-terminating proxy, verified against the CA."""
+    cert, key = _certificate(tmp_path, "proxy")
+    other, _ = _certificate(tmp_path, "other")
+    served = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    served.load_cert_chain(cert, key)
+    fake = FakeClamd(lambda data: b"stream: OK\0")
+    server = await asyncio.start_server(fake.handle, "127.0.0.1", 0, ssl=served)
+    port = server.sockets[0].getsockname()[1]
+    try:
+        trusted = ssl.create_default_context(cafile=str(cert))
+        scanner = ClamdScanner(f"tls://127.0.0.1:{port}", timeout=5, tls=trusted)
+        assert (await scanner.scan(b"report")).verdict == "clean"
+        assert fake.received == [b"report"]
+        foreign = ssl.create_default_context(cafile=str(other))
+        with pytest.raises(ScannerError, match="TLS"):
+            await ClamdScanner(f"tls://127.0.0.1:{port}", timeout=5, tls=foreign).scan(b"x")
+        # A plain address never wraps the link, whatever context is passed.
+        assert ClamdScanner("clamav:3310", tls=trusted).tls is None
+    finally:
+        server.close()
+        await server.wait_closed()
 
 
 async def test_an_unreachable_scanner_fails_closed() -> None:
@@ -552,6 +701,9 @@ def test_answers_and_addresses() -> None:
     assert parse_address("clamav:3310") == ("clamav", 3310)
     assert parse_address("tcp://10.0.0.5:3310") == ("10.0.0.5", 3310)
     assert parse_address("[::1]:3310") == ("::1", 3310)
+    assert parse_address("tls://clamd-proxy:3311") == ("clamd-proxy", 3311)
+    with pytest.raises(ScannerLimitError):
+        interpret("INSTREAM size limit exceeded. ERROR")
     for bad in ("clamav", "http://clamav:3310", "clamav:0", "clamav:99999", "a b:1"):
         with pytest.raises(ValueError, match=r"."):
             parse_address(bad)

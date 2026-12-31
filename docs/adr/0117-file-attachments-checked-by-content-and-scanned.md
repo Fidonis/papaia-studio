@@ -90,6 +90,18 @@ ClamAV image, pinned by digest, on an internal network. With the security profil
 scanner, every upload is refused with `file_scanner_required`; it is a runtime refusal, not a start
 finding, so an installation without apps that keep files runs as before.
 
+Transport and size (amended 31 December 2026 after the internal security review): clamd speaks
+plain TCP, so the control for the link is the network. The overlay gives clamd no published port and
+an `internal` network it shares with the gateway only (`deploy/tests/test_compose_clamav.py`); in
+Kubernetes a NetworkPolicy does the same. Where the link has to cross a network that is not trusted,
+`tls://host:port` connects with TLS to a terminating proxy in front of clamd (for example stunnel),
+verified against `PAPAIA_STUDIO_CLAMAV_TLS_CA_FILE`, optionally with a client certificate. clamd
+answers a stream above its `StreamMaxLength` with `INSTREAM size limit exceeded` and hangs up, often
+while the gateway is still sending; the gateway reads the answer that is already there and refuses
+the file as `file_too_large`, and a hang-up without an answer as `file_scanner_unavailable`. Neither
+lets a file through. The overlay keeps all clamd limits at the gateway's highest file size (64 MiB)
+with `AlertExceedsMax` on.
+
 ### Serving
 
 `GET /gw/v1/files/{id}` and the export download send the type found from the content,
@@ -123,7 +135,8 @@ report; an older control plane answers 404 and the sheet says "not reported yet"
   reason, and the person's own endpoint protection still matters.
 - Bad: legitimate files are refused: PDF forms with XFA or submit actions, password-protected
   documents, macro workbooks, GIFs. The refusal names the reason.
-- Bad: clamd speaks plain TCP; it must stay on an internal network.
+- Bad: clamd speaks plain TCP; it must stay on an internal network, or be reached through a
+  TLS-terminating proxy (`tls://`).
 - Neutral: a file replaced in an entry stays until retention removes it (only files never saved are
   purged early).
 

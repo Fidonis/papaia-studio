@@ -281,7 +281,7 @@ from papaia_studio_gateway.platform_audit import (
     safe_operation,
 )
 from papaia_studio_gateway.ratelimit import BucketSpec, RateLimiter
-from papaia_studio_gateway.scanner import FileScanner, ScannerError
+from papaia_studio_gateway.scanner import FileScanner, ScannerError, ScannerLimitError
 from papaia_studio_gateway.secrets import SecretResolutionError, SecretResolver
 from papaia_studio_gateway.sessions import Session, SessionStore
 from papaia_studio_gateway.speech import (
@@ -2014,6 +2014,11 @@ class RpcService:
         if self._scanner is not None:
             try:
                 result = await self._scanner.scan(checked.data)
+            except ScannerLimitError as exc:
+                # Above the scanner's stream limit: refused as too large, like a file
+                # above the gateway's own limit, and never taken unscanned.
+                await self._attachments.delete_ids(tenant, app_id, [record.id], "file")
+                raise reason_error("file_too_large", ErrorCode.PAYLOAD_TOO_LARGE, str(exc)) from exc
             except ScannerError as exc:
                 await self._attachments.delete_ids(tenant, app_id, [record.id], "file")
                 raise reason_error(

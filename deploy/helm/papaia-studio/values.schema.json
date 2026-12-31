@@ -1390,7 +1390,7 @@
         },
         "clamavUrl": {
           "type": "string",
-          "pattern": "^((tcp://)?(\\[[0-9A-Fa-f:.]+\\]|[A-Za-z0-9.-]{1,253}):[0-9]{1,5})?$"
+          "pattern": "^(((tcp|tls)://)?(\\[[0-9A-Fa-f:.]+\\]|[A-Za-z0-9.-]{1,253}):[0-9]{1,5})?$"
         },
         "clamavTimeoutSeconds": {
           "type": "number",

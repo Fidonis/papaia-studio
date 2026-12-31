@@ -178,8 +178,14 @@ files:
   # -- Largest file a person picks in an app, in bytes (1024 to 67108864, ADR-0117).
   # The Ingress must let it through (nginx: proxy-body-size).
   maxBytes: 20971520
-  # -- clamd that scans every picked file (host:port, INSTREAM). Empty: no
-  # scanner; with global.securityProfile kritis no file is taken then.
+  # -- clamd that scans every picked file (host:port or tcp://host:port,
+  # INSTREAM; tls://host:port for a TLS-terminating proxy in front of clamd).
+  # Empty: no scanner; with global.securityProfile kritis no file is taken then.
+  # clamd speaks plain TCP: run it inside the cluster without a Service of type
+  # LoadBalancer or NodePort, let only the gateway reach it (add an egress rule
+  # for port 3310 to networkPolicy.gatewayEgress, see ci/files-values.yaml, and
+  # an ingress policy on the clamd side), and keep its StreamMaxLength,
+  # MaxFileSize and MaxScanSize at least maxBytes with AlertExceedsMax on.
   clamavUrl: ""
   # -- Longest scan in seconds (at most 300).
   clamavTimeoutSeconds: 60
