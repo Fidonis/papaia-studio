@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { PLATFORM_ROLES } from "../../src/features/admin/permissions";
-import { axe, json, renderApp, sessionWith } from "../utils";
+import { axe, json, present, renderApp, sessionWith } from "../utils";
 
 const ADMIN = sessionWith([PLATFORM_ROLES.platformAdmin], 4);
 /** Reads the gateway but may not simulate people: the earlier, gateway-based group mode. */
@@ -101,7 +101,7 @@ describe("access simulator, group mode across apps (usability review)", () => {
     const posted = calls.find((c) => c.url.endsWith("/api/v1/admin/group-simulations"));
     expect(posted?.body).toEqual({ groups: ["hr"], roles: [] });
     expect(calls.some((c) => c.url.endsWith("/gw/v1/admin/simulate"))).toBe(false);
-    await userEvent.click(screen.getAllByRole("button", { name: "Permissions" })[0] as HTMLElement);
+    await userEvent.click(present(screen.getAllByRole("button", { name: "Permissions" })[0]));
     expect(await screen.findByText("llm:default")).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });

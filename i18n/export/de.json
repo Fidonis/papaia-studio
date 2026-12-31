@@ -9806,7 +9806,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.data.employeeSuggest",
-    "text": "Die Spalten klingen nach Daten über Beschäftigte (etwa Urlaub, Arbeitszeit, Vertretung). Als „Beschäftigtendaten“ eingestuft prüft der Betriebsrat mit, wo Ihre Organisation ihn eingebunden hat; offline und für Assistenten ist die Tabelle dann je nach Richtlinie nicht mehr nutzbar.",
+    "text": "Die Spalten klingen nach Daten über Beschäftigte (etwa Urlaub, Arbeitszeit, Vertretung). Als „Beschäftigtendaten“ eingestuft prüft der Betriebsrat mit, wo Ihre Organisation ihn eingebunden hat; offline und in Assistant ist die Tabelle dann je nach Richtlinie nicht mehr nutzbar.",
     "kind": "text"
   },
   {
