@@ -140,7 +140,7 @@ function launch(app: (typeof APPS)[number], lang: Lang): unknown {
     release_number: 1,
     digest: "0".repeat(64),
     entry: "index.html",
-    bundle_path: `/p/${app.slug === STOCK.slug ? "labels" : app.slug === DRIVERS.slug ? `starter-${lang}` : lang}/index.html`,
+    bundle_path: `/a/${app.slug === STOCK.slug ? "labels" : app.slug === DRIVERS.slug ? `starter-${lang}` : lang}/index.html`,
     bundle_url: null,
     frame_policy: { sandbox: "allow-scripts", allow: "", referrer_policy: "no-referrer", csp_connect_src: "'none'", network: "none" },
     granted_scopes: ["store:orders", "media:photo"],
@@ -257,7 +257,7 @@ async function shell(req: IncomingMessage, res: ServerResponse): Promise<void> {
   send(res, 200, "text/html; charset=utf-8", rendered.documents[sessionOf(req) ?? "de"], rendered.headers);
 }
 
-/** The app host: `/p/<language>/<file>` is the block app template with the suite's screens, `/p/labels/` the one with long titles. */
+/** The app host: `/a/<language>/<file>` is the block app template with the suite's screens, `/a/labels/` the one with long titles. */
 async function appHost(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const [, , lang = "", ...rest] = new URL(req.url ?? "/", PHONE_APP_ORIGIN).pathname.split("/");
   const path = rest.join("/");
