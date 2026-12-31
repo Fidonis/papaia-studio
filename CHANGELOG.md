@@ -9,6 +9,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **Remote app catalogs are signed and verified before they show (ADR-0120):** a catalog source names its
+  publisher and one to eight Ed25519 public keys (with an optional last valid day), approved with four eyes. The
+  gateway fetches `index.json` and `index.json.sig` over https only (operator host list, no redirects, no private
+  addresses unless the source allows them, peer address checked, ETag, size caps), checks the signature before any
+  bundle and each bundle's SHA-256; the control plane verifies again, refuses older serials (`catalog_rollback`) and
+  the built-in id, and keeps the last verified copy when a fetch fails. Removing or expiring a key withdraws its
+  copies at once. Cards show `license` (`included`/`commercial`) and the vendor contact; an optional licence key
+  (secret reference) is sent as bearer token to that source only. Administrators fetch now
+  (`POST /api/v1/app-catalog/sources/{key}:refresh`) or import a signed catalog file
+  (`POST /api/v1/app-catalog/sources/{key}:import`, step-up). `templates/scripts/app_catalog_publish.py` creates keys,
+  signs, verifies and packs catalogs; guides in English and German. Migration 0042; trail event `app_catalog.updated`.
 - **Every app has a storage budget (ADR-0118):** stored entries and bytes of photos and files per app, 1,000,000 entries
   and 1 GiB by default, set per app or as a new default on the quotas page (`store_rows:…`, `file_bytes:…` on
   `PUT /api/v1/quotas/{id}`). The gateway refuses inserts and uploads above the limit with `quota_exceeded`
@@ -54,6 +65,33 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Existing apps get the current blocks (ADR-0119):** an app keeps the block runtime it was built with, so fixes of
+  the runtime reached only new apps. The app's page now says when its draft or its running release has older blocks,
+  with the change lines of the newer versions, and the owners bring the current ones in with "Bausteine aktualisieren"
+  (`POST /api/v1/apps/{id}/block-runtime:upgrade`): one draft commit with the current runtime, the app's own files
+  unchanged, the checks run again, and it goes live only through the normal release path. A runtime changed by hand is never
+  replaced. `GET /api/v1/apps/{id}/block-runtime` reports the state; the inventory lists apps with older blocks
+  (`GET /api/v1/inventory/block-runtime`). Every replaced runtime build is kept in
+  `papaia_studio_core/vetted/block-runtime-history.json`, and `packages/blocks/CHANGELOG.md` holds the change lines.
+  Apps taken over from a catalog get the current runtime also when the catalog carries an older one, and an upgraded
+  runtime does not mark them as adapted.
+- **Usability round 3:**
+  - The review page shows a block app as a read-only preview on sample data above the code changes
+    (`GET /api/v1/reviews/{id}/preview`, same access as the code changes); code apps say they are tried in the sandbox.
+  - Choosing an audience in the share and submit dialogs says how many people it reaches, with the names on demand
+    for members of the audience and for administrators, help desk and qualification admins
+    (`GET /api/v1/apps/{id}/audience-estimate`, ADR-0121).
+  - The access simulator evaluates a whole group or role across the apps: per app whether it opens, why, and with
+    which scopes (`POST /api/v1/admin/group-simulations`, console only, no fresh sign-in).
+  - Chart blocks can show a plan beside the actual values (`plan`, `better`): a second, dashed data set, the deviation
+    absolute and in percent in the table, and a line that judges the deviation after "better is". The simple builder
+    offers it for sums and averages without a split.
+  - Store columns named like personal data (names, e-mail addresses, phone numbers, IBANs, birth dates, addresses,
+    visitors, employees) that are neither marked personal nor declared not personal are a warning
+    (`store.personal_undeclared`) with a fix hint in the code view, the CLI and the builder MCP server.
+  - The simple builder proposes the class "Employee data" for tables about staff (leave, working time, cover, staff
+    numbers), which brings the works council into the review where the organisation has it (ADR-0122).
+  - The file dialog of apps has one cancel action.
 - **Files in apps (ADR-0117):** `studio.files.pick()`, `files.info()` and `files.open()` with the permission
   `{kind: media, capture: [file], class}`; the shell opens its own file dialog and uploads to `POST /gw/v1/files`. The
   block builder offers the field type "File" beside "Photo"; forms pick a file, lists and entries show name, size, check
@@ -134,6 +172,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The builder image carries the runtime of its own commit:** it builds the SDK and the block runtime and vendors them
+  into the templates in a build stage, instead of copying whatever `templates/*/vendor` held in the working tree; the
+  first image after a change of the runtime no longer ships the previous one. `.dockerignore` keeps generated vendor
+  folders out of every build context.
+- **MS SQL test server** is pinned to the fixed tag `2022-CU27-ubuntu-22.04` with its digest; the registry had removed the digest pinned under `2022-latest`, so `make mssql-test-up` failed on fresh hosts.
 - **Files in apps:** `studio.files.pick` reaches the shell's file dialog; the app frame forwarded every other device hook but
   this one, so a running app got `unsupported`. Every hook of the bridge is now forwarded by type.
 - **File columns in tables** show name, size, check state and a download instead of the word "File", and a file can be

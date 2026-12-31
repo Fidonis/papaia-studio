@@ -237,7 +237,7 @@ describe("ReviewDetailView", () => {
     expect(within(card).getByText("Sam Special")).toBeInTheDocument();
     expect(within(card).getByText("Approve purchase requests")).toBeInTheDocument();
     expect(within(card).getByText("Personal data")).toBeInTheDocument();
-    expect(within(card).getByText(/preview is available only after approval/u)).toBeInTheDocument();
+    expect(within(card).getByText(/preview with sample data further down/u)).toBeInTheDocument();
     expect(screen.getByText(/Supervisor or champion: approved by Rolf Second/u)).toBeInTheDocument();
     // informational findings are folded away, warnings stay visible
     expect(screen.getByText("Show 1 note")).toBeInTheDocument();
@@ -248,7 +248,7 @@ describe("ReviewDetailView", () => {
     const { unmount } = renderWithProviders(<ReviewDetailView detail={approved} />, { routes: CODE_ROUTES });
     let card = await screen.findByRole("region", { name: "What this is about" });
     expect(within(card).getByText("This version is approved. It runs once the app's owners switch it on.")).toBeInTheDocument();
-    expect(within(card).queryByText(/preview is available only after approval/u)).toBeNull();
+    expect(within(card).queryByText(/preview with sample data further down/u)).toBeNull();
     unmount();
     renderWithProviders(<ReviewDetailView detail={{ ...approved, review: { ...approved.review, waits_for_owner: false } }} />, { routes: CODE_ROUTES });
     card = await screen.findByRole("region", { name: "What this is about" });
@@ -306,6 +306,29 @@ describe("ReviewDetailView", () => {
     await waitFor(() => {
       expect(calls.find((c) => c.url.endsWith(":request-changes"))?.body).toEqual({ role: "data_owner", comment: "Name the purpose more precisely" });
     });
+  });
+
+  it("shows a block app on sample data above the code (usability review)", async () => {
+    const screens = { version: 1, screens: [{ id: "start", title: "Requests", blocks: [{ id: "h", type: "heading", text: "Purchase requests" }] }] };
+    renderWithProviders(<ReviewDetailView detail={REVIEW} />, {
+      routes: { ...CODE_ROUTES, "GET /api/v1/reviews/rv-1/preview": { kind: "blocks", screens } },
+    });
+    const card = await screen.findByRole("region", { name: "Preview with sample data" });
+    expect(within(card).getByText(/made-up sample data instead of real entries/u)).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole("button", { name: "Show preview" }));
+    expect(await within(card).findByRole("group", { name: "Device of the preview" })).toBeInTheDocument();
+    // Above the code, which stays folded away.
+    const code = screen.getByRole("region", { name: "Code changes" });
+    expect(card.compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("says that an app with its own code is not run on the review page", async () => {
+    renderWithProviders(<ReviewDetailView detail={REVIEW} />, {
+      routes: { ...CODE_ROUTES, "GET /api/v1/reviews/rv-1/preview": { kind: "code", screens: null } },
+    });
+    const card = await screen.findByRole("region", { name: "Preview with sample data" });
+    expect(within(card).getByText(/brings its own code/u)).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Show preview" })).toBeNull();
   });
 
   it("explains a code diff the caller may not read instead of a generic error", async () => {

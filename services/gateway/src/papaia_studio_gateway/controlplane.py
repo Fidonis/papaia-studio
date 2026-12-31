@@ -1016,6 +1016,29 @@ class DriftReport(_Model):
 # ---------------------------------------------------------------------------
 
 
+class CatalogFetchJob(BaseModel):
+    """An app catalog source to fetch (ADR-0120)."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    tenant: str
+    source: str
+    url: str
+    etag: str | None = None
+    publisher: str = ""
+    keys: list[dict[str, Any]] = Field(default_factory=list)
+    license_key_ref: str | None = None
+    private_network: bool = False
+    known: list[str] = Field(default_factory=list)
+    max_bytes: int = 256 * 1024 * 1024
+
+
+class _CatalogFetchBatch(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    items: list[CatalogFetchJob]
+
+
 class ControlPlaneClient:
     """Thin, strict client for ``/internal/v1``.
 
@@ -1528,6 +1551,63 @@ class ControlPlaneClient:
             raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
         if response.status_code != 200:  # noqa: PLR2004
             raise ControlPlaneError(f"control plane answered {response.status_code} for notices")
+
+    async def claim_catalog_fetches(self, limit: int) -> list[CatalogFetchJob]:
+        """Lease due app catalog sources (``POST /internal/v1/app-catalog-fetch:claim``).
+
+        An older control plane without the route answers 404: nothing to fetch.
+        """
+        try:
+            response = await self._http.post(
+                "/internal/v1/app-catalog-fetch:claim",
+                json={"limit": limit},
+                headers=self._request_headers(),
+            )
+        except httpx.HTTPError as exc:
+            raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
+        if response.status_code == 404:  # noqa: PLR2004
+            return []
+        if response.status_code != 200:  # noqa: PLR2004
+            raise ControlPlaneError(f"control plane answered {response.status_code} for catalogs")
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise ControlPlaneError("control plane sent invalid JSON for catalogs") from exc
+        return _validate(_CatalogFetchBatch, data, "catalog fetches").items
+
+    async def put_catalog_bundle(self, job: CatalogFetchJob, sha256: str, data: bytes) -> bool:
+        """Hand one fetched bundle over; ``False`` when the control plane refused it."""
+        path = (
+            f"/internal/v1/app-catalog-fetch/{quote(job.tenant, safe='')}/"
+            f"{quote(job.source, safe='')}/bundles/{sha256}"
+        )
+        try:
+            response = await self._http.put(
+                path,
+                content=data,
+                headers=self._request_headers(**{"Content-Type": "application/zip"}),
+            )
+        except httpx.HTTPError as exc:
+            raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
+        if response.status_code != 200:  # noqa: PLR2004
+            raise ControlPlaneError(f"control plane answered {response.status_code} for a bundle")
+        try:
+            return response.json().get("stored") is True
+        except (ValueError, AttributeError) as exc:
+            raise ControlPlaneError("control plane sent invalid JSON for a bundle") from exc
+
+    async def report_catalog_fetch(self, job: CatalogFetchJob, body: dict[str, Any]) -> None:
+        """Report what was fetched (index and signature base64) or the problem."""
+        path = (
+            f"/internal/v1/app-catalog-fetch/{quote(job.tenant, safe='')}/"
+            f"{quote(job.source, safe='')}:result"
+        )
+        try:
+            response = await self._http.post(path, json=body, headers=self._request_headers())
+        except httpx.HTTPError as exc:
+            raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
+        if response.status_code != 200:  # noqa: PLR2004
+            raise ControlPlaneError(f"control plane answered {response.status_code} for catalogs")
 
     async def claim_studio_notices(self, body: dict[str, Any]) -> list[dict[str, Any]]:
         """Lease review and share notices (``POST /internal/v1/studio-notices:claim``).

@@ -132,6 +132,8 @@ export interface ChartBlock extends BlockBase {
   readonly dateGroup?: Period | undefined;
   readonly limit?: number | undefined;
   readonly drill?: boolean | undefined;
+  readonly plan?: string | undefined;
+  readonly better?: "up" | "down" | "neutral" | undefined;
 }
 /** One column of a table with the heading the author gave it. */
 export interface TableColumnRef {

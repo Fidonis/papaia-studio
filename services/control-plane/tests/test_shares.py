@@ -665,3 +665,57 @@ async def test_a_waiting_share_gets_its_review_although_no_right_changes(flow: A
     }
     assert states[("idp_group", BUCHHALTUNG)] == "active"
     assert states[("only_me", None)] == "revoked"
+
+
+async def _estimate(flow: Any, app_id: str, query: str, claims: dict[str, Any]) -> Any:
+    return await flow.api.request(
+        "GET", f"/api/v1/apps/{app_id}/audience-estimate?{query}", flow.AUTHOR, claims=claims
+    )
+
+
+async def test_the_dialog_says_how_many_people_a_choice_reaches(flow: Any) -> None:
+    """Usability review: "reaches about N people", names only for those who may see them."""
+    app = await flow.create_app("kpi-board")
+    for sub, name in (("u-bea", "Bea Berger"), ("u-ali", "Ali Adler")):
+        await flow.touch(sub, groups=("/vertrieb",), name=name)
+    await flow.touch("u-cem", groups=("/buchhaltung",), name="Cem Cakir")
+    author = flow.author_claims()
+    counted = await _estimate(flow, app["id"], f"kind=idp_group&principal={VERTRIEB}", author)
+    assert counted.status_code == 200, counted.text
+    assert counted.json() == {"count": 2, "names": [], "names_state": "not_requested"}
+    # Not a member of the group and no role that lists accounts: the figure, no names.
+    hidden = await _estimate(
+        flow, app["id"], f"kind=idp_group&principal={VERTRIEB}&names=true", author
+    )
+    assert hidden.json() == {"count": 2, "names": [], "names_state": "not_allowed"}
+    member = flow.author_claims(groups=(TEAM, "/vertrieb"))
+    named = await _estimate(
+        flow, app["id"], f"kind=idp_group&principal={VERTRIEB}&names=true", member
+    )
+    body = named.json()
+    assert body["names_state"] == "shown"
+    # The author is a member now too; an account without a name counts but is not listed.
+    assert (body["count"], body["names"]) == (3, ["Ali Adler", "Bea Berger"]), body
+    helpdesk = flow.author_claims(roles=("helpdesk",))
+    listed = await _estimate(
+        flow, app["id"], f"kind=idp_group&principal={BUCHHALTUNG}&names=true", helpdesk
+    )
+    assert listed.json() == {"count": 1, "names": ["Cem Cakir"], "names_state": "shown"}
+    # The whole organisation is counted, never listed.
+    everyone = await _estimate(flow, app["id"], "kind=organisation&names=true", helpdesk)
+    assert everyone.json()["names_state"] == "too_many"
+    assert everyone.json()["count"] >= 4  # noqa: PLR2004
+    assert (await _estimate(flow, app["id"], "kind=only_me", author)).json()["count"] == 1
+    team = await _estimate(flow, app["id"], "kind=team&names=true", author)
+    assert team.json()["names_state"] == "shown"
+    assert team.json()["count"] >= 1
+    # Unknown or technical groups are refused; strangers see no app at all.
+    unknown = await _estimate(flow, app["id"], f"kind=idp_group&principal={BUENDEL}", author)
+    assert unknown.status_code == 422, unknown.text
+    stranger = await flow.api.request(
+        "GET",
+        f"/api/v1/apps/{app['id']}/audience-estimate?kind=organisation",
+        "u-mallory",
+        claims={"groups": (TEAM,), "qual": "Q3"},
+    )
+    assert stranger.status_code == 404, stranger.text

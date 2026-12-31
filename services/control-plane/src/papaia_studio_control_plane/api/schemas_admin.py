@@ -282,6 +282,42 @@ class AccessSimulationOut(Output):
     notes: list[str]
 
 
+_GROUP_NAME = Annotated[str, Field(min_length=1, max_length=255, pattern=r"^[\x21-\x7e]+$")]
+
+
+class GroupSimulationIn(Input):
+    """Simulate a member of these groups and roles across every live app (no call is made)."""
+
+    groups: list[_GROUP_NAME] = Field(default_factory=list, max_length=64)
+    roles: list[_GROUP_NAME] = Field(default_factory=list, max_length=64)
+    #: Only these apps; all apps with a live version when left out.
+    app_ids: list[uuid.UUID] | None = Field(default=None, max_length=500)
+
+
+class GroupAppOut(Output):
+    """What a member of the group may do in one app, and why."""
+
+    app_id: uuid.UUID
+    slug: str
+    name: str
+    release_id: uuid.UUID
+    visible: bool
+    visibility_reason: str
+    granted: int
+    denied: int
+    session_label_ceiling: DataClassName
+    decisions: list[ScopeDecisionOut]
+
+
+class GroupSimulationOut(Output):
+    """Per app: may a member of the group open it, which scopes are granted and why not."""
+
+    groups: list[str]
+    roles: list[str]
+    apps: list[GroupAppOut]
+    notes: list[str]
+
+
 # -- information flows -------------------------------------------------------------------------
 
 

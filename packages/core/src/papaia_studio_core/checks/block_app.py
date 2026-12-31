@@ -23,6 +23,7 @@ from importlib import resources
 from pathlib import PurePosixPath
 from typing import Any, Final
 
+from papaia_studio_core.block_runtime import RUNTIME_PREFIXES
 from papaia_studio_core.checks.bundle import Bundle
 from papaia_studio_core.checks.findings import CheckCode, Finding, Severity
 from papaia_studio_core.manifest import (
@@ -47,8 +48,6 @@ __all__ = ["RUNTIME_PREFIXES", "SCREENS_MODULE", "check_block_app", "runtime_fil
 
 #: Generated module with the content of ``app.screens.json``; the page imports it.
 SCREENS_MODULE: Final = "app.screens.js"
-#: Folders of the block runtime and the SDK inside a bundle.
-RUNTIME_PREFIXES: Final = ("vendor/papaia-studio-blocks/", "vendor/papaia-studio-sdk/")
 _CODE_SUFFIXES: Final = frozenset({".js", ".mjs", ".cjs", ".html", ".htm", ".xhtml", ".svg"})
 _MODULE: Final = re.compile(r"\A(?://[^\n]*\n)*export default (?P<json>.*);\s*\Z", re.DOTALL)
 #: ``app.js`` of a block app without custom blocks, comments left out.

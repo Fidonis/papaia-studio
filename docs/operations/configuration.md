@@ -207,6 +207,8 @@ See [outbound-mail-and-workflows.md](../guides/outbound-mail-and-workflows.md).
 | `PAPAIA_STUDIO_SMTP_CA_FILE` | — | CA bundle (PEM) that signs the relay's certificate when it is not in the system store (company CA, the test relay's CA). The certificate and host name are always validated. Helm: `mail.caConfigMap` |
 | `PAPAIA_STUDIO_NOTICE_MAIL_ENABLED` | `false` | Deliver notices the control plane composed (works-council digest, ADR-0056) through the relay above; independent of `PAPAIA_STUDIO_EGRESS_MAIL_ENABLED`, needs `SMTP_HOST` and `SMTP_FROM`. Compose and the add-on set it from `PAPAIA_STUDIO_WC_DIGEST_ENABLED`, Helm from `mail.worksCouncilDigest.enabled` |
 | `PAPAIA_STUDIO_NOTICE_MAIL_INTERVAL` | `60` | Seconds between checks for composed notices (5–3600) |
+| `PAPAIA_STUDIO_APP_CATALOG_FETCH_ENABLED` | `true` | Fetch remote app catalogs that are due ([ADR-0120](../adr/0120-signed-remote-app-catalogs-fetched-by-the-gateway.md)): https only, under `PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS`, no redirects, no private addresses unless the source allows them. Off: catalogs are only imported as files |
+| `PAPAIA_STUDIO_APP_CATALOG_FETCH_INTERVAL` | `60` | Seconds between checks for due app catalogs (10–3600) |
 
 ### Share and review notices (S-14 no. 5, 6; ADR-0080)
 
@@ -430,6 +432,8 @@ keys must all differ. See [services/control-plane/README.md](../../services/cont
 | `PAPAIA_STUDIO_CP_METRICS_K_MIN` | `5` | Minimum group size in usage reports (never below 5) |
 | `PAPAIA_STUDIO_CP_QUALIFICATION_GROUP_PATTERN` | `papaia-studio-q[0-4]` | IdP groups that carry a qualification level (regular expression, full match; empty disables). Never offered as an app's team; keep in line with the gateway's `group:<regex>` in `PAPAIA_STUDIO_CLAIM_QUALIFICATION`. Groups named in role-mapping documents are never offered either (ADR-0060) |
 | `PAPAIA_STUDIO_CP_APP_HOST_URL` | — | Origin of the app-host (for example `https://usercontent.example.org`); launch descriptors and previews then carry an absolute bundle URL (ADR-0023) |
+| `PAPAIA_STUDIO_CP_APP_CATALOG_REFRESH_MINUTES` / `_RETRY_MINUTES` | `360` / `30` | How often a remote app catalog is fetched (15–10080) and how soon after a failure (ADR-0120) |
+| `PAPAIA_STUDIO_CP_APP_CATALOG_MAX_BYTES` | `268435456` | Budget of stored bundles per remote app catalog |
 | `PAPAIA_STUDIO_CP_CONSOLE_URL` | — | Origin of the console; drafts then carry a link the CLI prints |
 | `PAPAIA_STUDIO_CP_LAUNCH_TTL_SECONDS` | `300` | Lifetime of a signed launch descriptor (30–3600) |
 | `PAPAIA_STUDIO_CP_PREVIEW_TTL_MINUTES` | `60` | Lifetime of a builder preview build (5–1440) |

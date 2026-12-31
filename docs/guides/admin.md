@@ -222,20 +222,38 @@ for it yet.
 
 Administration → App catalogs. People take ready-made apps over from catalogs as private drafts
 ([ADR-0116](../adr/0116-app-catalogs-pinned-bundles-taken-over-as-drafts.md)). The catalog "Fidonis
-Mikro-Apps" ships with Studio and is always available. Further catalogs are documents of the
-collection `app-catalogs`: `PUT /api/v1/config/app-catalogs/{name}` with
-`{"spec": {"url": "https://apps.example.com/index.json", "title": "Example apps"}}`.
+Mikro-Apps" ships with Studio, is trusted through the image and is always available. Further catalogs
+are signed by their publisher ([ADR-0120](../adr/0120-signed-remote-app-catalogs-fetched-by-the-gateway.md)).
+They are documents of the collection `app-catalogs`: `PUT /api/v1/config/app-catalogs/{name}` with
 
-- Only `https` addresses of an `index.json` without credentials are accepted.
-- Adding, changing and removing a source takes effect only after an approval, by a second
-  administrator while the four-eyes setting is on, exactly like clearances; removal is
+```json
+{"spec": {"url": "https://apps.example.com/index.json", "title": "Example apps",
+          "publisher": "Example GmbH", "keys": [{"public_key": "<base64>", "not_after": "2027-12-31"}]}}
+```
+
+- `publisher` and one to eight Ed25519 `keys` are required; take them from the publisher through a
+  second channel and compare the key id. `url` is optional (`https`, an `index.json`, no credentials);
+  without it the catalog is filled by import only. `license_key_ref` (`env:PAPAIA_STUDIO_SECRET_*` or
+  `file:`) names a licence key the gateway sends as bearer token to that address only.
+  `private_network: true` allows an address in the internal network.
+- Adding, changing and removing a source, and so every key change, takes effect only after an
+  approval, by a second administrator while the four-eyes setting is on; removal is
   `DELETE /api/v1/config/app-catalogs/{name}` and only proposes it. Apps already taken over stay.
-- This release keeps and lists configured app catalogs but does not fetch them yet; people see them as
-  "loaded in a later version". Only the built-in catalog can be taken over from.
+- The gateway fetches each source every 6 hours (after a failure every 30 minutes), "Jetzt abrufen"
+  (`POST /api/v1/app-catalog/sources/{name}:refresh`) at its next run. People see a catalog only after
+  its signature verified with one of the keys and every bundle matches its hash. A failed fetch keeps
+  the last verified copy and shows the problem; an older index than the one in force is refused.
+- Without a route to the address, "Katalogdatei einspielen" takes the publisher's catalog file
+  (`POST /api/v1/app-catalog/sources/{name}:import`, multipart `file`, recent sign-in required).
+  It runs the same checks; the file brings no trust of its own.
+- Removing or expiring a key withdraws every copy signed with it at once.
 - Nothing of a catalog runs before the checks: a bundle must match the SHA-256 its index pins,
   stay within the upload limits (10 MiB compressed, 25 MiB unpacked, 500 files) and ask for no more
   than its card shows. It then becomes a private draft through the normal upload, and the review
-  decides as for every app. The trail event `draft.imported` names catalog, app, version and hash.
+  decides as for every app. The trail events `app_catalog.updated` (catalog, serial, key, channel)
+  and `draft.imported` (catalog, app, version, hash) record both steps.
+
+Publishers find the steps in [Publishing an app catalog](app-catalogs.md) ([Deutsch](de/app-kataloge.md)).
 
 ## Approval rules
 

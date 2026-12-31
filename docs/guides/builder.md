@@ -96,7 +96,9 @@ Building in LibreChat instead: see [builder-chat-clients.md](builder-chat-client
 and adapt ([ADR-0116](../adr/0116-app-catalogs-pinned-bundles-taken-over-as-drafts.md)). Studio ships the
 catalog "Fidonis Mikro-Apps": acceptance of mineral waste, delivery note with booking proposal, notes
 by voice, orders for drivers, help at the terminal, defect report, visitor registration, leave
-request with approval (a papaia Flow process), a key-figure dashboard and goods receipt.
+request with approval (a papaia Flow process), a key-figure dashboard and goods receipt. Further
+catalogs come from vendors your administrators entered; each says who signed it, and each card names
+the licence and how to reach the vendor.
 
 - Each card says who made the app, its version and what it needs in plain words: a Flow process, an
   integration, a model, personal data, photos or speech.
@@ -111,6 +113,16 @@ request with approval (a papaia Flow process), a key-figure dashboard and goods 
   Applying it is your decision: it becomes one new state of the draft, every check runs again and
   **Versions** shows the change; your own adaptations can be restored from there. Name, team and
   sharing of the app stay as they are.
+
+## Upgrading the building blocks of an app
+
+An app keeps the building blocks it was built with
+([ADR-0119](../adr/0119-existing-apps-get-the-current-block-runtime-through-a-draft-commit.md)). When
+newer ones exist, the app's page shows **Building blocks** with the versions and what changes.
+**Upgrade building blocks** makes one new state of the draft: screens, code and settings stay, only
+the building blocks are replaced, and every check runs again. It goes live only through the usual
+release path; until then the released version keeps running. Building blocks changed by hand are not
+replaced. Administrators find apps with older building blocks at the end of the inventory.
 
 ## Templates added in 0.2
 

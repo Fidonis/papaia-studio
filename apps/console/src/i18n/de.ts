@@ -10,6 +10,7 @@ import { inventoryAreaDe } from "../features/inventory/i18n/de";
 import { simpleDe } from "../features/builder/simple/i18n/de";
 import { catalogKindDe } from "../features/catalog/i18n/de";
 import { appCatalogDe } from "../features/appcatalog/i18n/de";
+import { blockRuntimeDe } from "../features/myapps/i18n/blockRuntime.de";
 import { homeDe } from "../features/home/i18n/de";
 import { tourDe } from "../features/tour/i18n/de";
 import { consumerDe } from "./consumer.de";
@@ -746,7 +747,14 @@ const base = {
     unknownPerson: "unbekannt",
     preview: "App öffnen",
     previewLive: "Diese Version läuft bereits; Sie können die App ausprobieren.",
-    previewPending: "Eine Vorschau gibt es erst nach der Freigabe. Den Code sehen Sie unter „Code-Änderungen“.",
+    previewPendingBelow: "Wie die App aussieht, zeigt die Vorschau mit Beispieldaten weiter unten. Den Code sehen Sie unter „Code-Änderungen“.",
+    previewTitle: "Vorschau mit Beispieldaten",
+    previewIntro: "So sieht diese Version aus, mit erfundenen Beispieldaten statt echter Einträge. Was Sie hier eingeben, bleibt auf dieser Seite und wird nicht gespeichert.",
+    previewCode: "Diese App bringt eigenen Code mit. Er läuft vor der Freigabe nur in der abgeschotteten Vorschau des Baukastens, nicht hier. Was die App tut, sehen Sie unter „Code-Änderungen“.",
+    previewShow: "Vorschau zeigen",
+    previewLoading: "Vorschau wird geladen …",
+    previewDevice: "Gerät der Vorschau",
+    previewDevices: { desktop: "Bildschirm", tablet: "Tablet", phone: "Handy" },
     previewApproved: "Diese Version ist freigegeben und läuft. Wer die App nutzen darf, öffnet sie im App-Katalog.",
     previewApprovedWaits: "Diese Version ist freigegeben. Sie läuft, sobald die Verantwortlichen der App sie freischalten.",
     codeDiffUnavailable: "Die Code-Änderungen sind für Sie nicht verfügbar. Sie sehen sie, solange Sie diese Prüfung entscheiden können.",
@@ -1251,6 +1259,9 @@ const base = {
       quota: {
         changed: "Kontingent geändert",
       },
+      app_catalog: {
+        updated: "App-Katalog geprüft und übernommen",
+      },
       connector: {
         changed: "Verbindung geändert",
         tool_pinned: "Funktion freigegeben und festgeschrieben",
@@ -1408,4 +1419,4 @@ const base = {
 };
 
 /** Shared catalog plus the release 0.2 feature catalogs, the guided tour and the simple builder (merged, never overwritten). */
-export const de = extend(extend(extend(extend(base, release02De), consumerDe), suiteAdminDe), { tour: tourDe, simple: simpleDe, catalogKind: catalogKindDe, home: homeDe, appCatalog: appCatalogDe, ...routesDe });
+export const de = extend(extend(extend(extend(base, release02De), consumerDe), suiteAdminDe), { tour: tourDe, simple: simpleDe, catalogKind: catalogKindDe, home: homeDe, appCatalog: appCatalogDe, blockRuntime: blockRuntimeDe, ...routesDe });

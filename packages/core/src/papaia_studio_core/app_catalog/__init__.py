@@ -27,7 +27,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from importlib import resources
-from typing import Annotated, Any, Final
+from typing import Annotated, Any, Final, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError, field_validator
@@ -66,6 +66,8 @@ _SHA256: Final = r"^[0-9a-f]{64}$"
 _BUNDLE_PATH: Final = r"^bundles/[a-z0-9][a-z0-9._-]{0,120}\.zip$"
 _ICON: Final = r"^[a-z][a-z0-9-]{0,39}$"
 _SCREENSHOT: Final = r"^screenshots/[a-z0-9._-]{1,120}\.png$"
+#: How to reach the vendor: a mail address or an https page (never shown as HTML).
+_CONTACT: Final = r"^(?:[^@\s<>]{1,64}@[A-Za-z0-9.-]{1,190}|https://[^\s<>\"]{3,190})$"
 _PERSONAL: Final = DataClass.PERSONAL
 
 ShortText = Annotated[str, Field(min_length=1, max_length=120)]
@@ -159,6 +161,11 @@ class AppEntry(_Model):
     sha256: Annotated[str, Field(pattern=_SHA256)]
     size: Annotated[int, Field(ge=1)]
     requires: Requirements = Field(default_factory=Requirements)
+    #: ``included``: part of what the catalog's publisher already provides;
+    #: ``commercial``: the vendor licenses it separately (ADR-0120). Shown, never enforced.
+    license: Literal["included", "commercial"] = "included"
+    #: Where to ask about the app or its licence.
+    vendor_contact: Annotated[str, Field(pattern=_CONTACT)] | None = None
 
     @field_validator("version")
     @classmethod
@@ -174,6 +181,9 @@ class CatalogIndex(_Model):
     id: Annotated[str, Field(pattern=_ID)]
     name: ShortText
     publisher: ShortText
+    #: Grows with every published index; a source never goes back to a lower
+    #: one, so an old signed index cannot be played back (ADR-0120).
+    serial: Annotated[int, Field(ge=0, le=2**53)] = 0
     apps: tuple[AppEntry, ...]
 
     @field_validator("format")
@@ -212,7 +222,8 @@ def parse_index(data: bytes, limits: CatalogLimits | None = None) -> CatalogInde
         raise CatalogError("catalog_too_large", "The catalog index is larger than 1 MiB.")
     try:
         raw = json.loads(data.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+        # RecursionError: a deeply nested document below the size limit.
         raise CatalogError("catalog_invalid", "The catalog index is not valid JSON.") from exc
     if isinstance(raw, dict) and len(raw.get("apps") or []) > limits.max_apps:
         raise CatalogError("catalog_too_large", "The catalog lists too many apps.")

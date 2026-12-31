@@ -122,6 +122,15 @@ BEARER_FORBIDDEN = [
     ("POST", "app-catalog/fidonis-micro-apps/apps/a1:install"),
     ("GET", "apps/a1/catalog-origin"),
     ("POST", "apps/a1/catalog-origin:update"),
+    # block runtime of an app (ADR-0119): console only
+    ("GET", "apps/a1/block-runtime"),
+    ("POST", "apps/a1/block-runtime:upgrade"),
+    ("GET", "inventory/block-runtime"),
+    ("GET", "app-catalog/sources"),
+    ("POST", "app-catalog/sources/vendor:refresh"),
+    ("POST", "app-catalog/sources/vendor:import"),
+    # access simulator, group mode (usability review): console only
+    ("POST", "admin/group-simulations"),
     ("GET", "works-council/feed"),
     ("POST", "works-council/feed/f1:object"),
     ("PUT", "admin/profile"),
@@ -283,6 +292,7 @@ STEP_UP_REQUIRED = [
     ("POST", "subjects/requests/s1:approve-erasure"),
     ("POST", "subjects/requests/s1:approve-export"),
     ("POST", "config-changes/x1:approve"),
+    ("POST", "app-catalog/sources/vendor:import"),
     ("POST", "admin/settings/preset"),
     ("POST", "trail:reidentify"),
     ("POST", "killswitches/k1:lift"),
@@ -353,6 +363,12 @@ STEP_UP_NOT_REQUIRED = [
     ("GET", "builder/prompt-pack"),
     ("POST", "app-catalog/fidonis-micro-apps/apps/a1:install"),
     ("POST", "apps/a1/catalog-origin:update"),
+    # A draft commit with the current block runtime; it goes live only after review (ADR-0119).
+    ("POST", "apps/a1/block-runtime:upgrade"),
+    ("POST", "app-catalog/sources/vendor:refresh"),
+    ("GET", "app-catalog/sources"),
+    # Reads only (usability review): a group simulation reveals nobody's own rights.
+    ("POST", "admin/group-simulations"),
 ]
 
 

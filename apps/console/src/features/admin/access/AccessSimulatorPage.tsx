@@ -10,7 +10,11 @@
  *   signature-checked principal with `papaia_studio_core.policy.evaluate` in the
  *   control plane (and records `admin.access_simulated` in the trail, because
  *   it reveals another person's rights);
- * - group: `POST /gw/v1/admin/simulate` asks the gateway itself for a
+ * - group: `POST /admin/group-simulations` evaluates a synthetic member of
+ *   the given groups and roles with the same engine across every live app
+ *   (or the chosen one) and lists per app what the group may do and why
+ *   (usability review). Administrators without the person mode keep the
+ *   earlier route, `POST /gw/v1/admin/simulate`, which asks the gateway for a
  *   synthetic subject with the given groups and roles, scope by scope, with
  *   the information-flow clearance applied.
  * Neither makes a call to a connector or reads data.
@@ -21,7 +25,7 @@ import { useSearchParams } from "react-router";
 import { useApi } from "../../../api/context";
 import { ApiError } from "../../../api/http";
 import { useRead, useWrite } from "../../../api/queries";
-import type { AccessSimulation, GatewaySimulationResult, RbacOverview } from "../../../api/types";
+import type { AccessSimulation, GatewaySimulationResult, GroupSimulation, RbacOverview } from "../../../api/types";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { Combobox } from "../../../components/Combobox";
@@ -262,12 +266,81 @@ function GroupResult({ rows, groups, onPerson }: { readonly rows: readonly Group
   );
 }
 
+type GroupApp = GroupSimulation["apps"][number];
+
+/** Per app: may a member open it, how many scopes are granted, and why each one is denied. */
+export function GroupAppsResult({ result }: { readonly result: GroupSimulation }): ReactNode {
+  const { t, tp, label } = useI18n();
+  const [open, setOpen] = useState<string | null>(null);
+  const who = [...result.groups, ...result.roles.map((r) => label("adminArea.roles", r))].join(", ");
+  const selected = result.apps.find((a) => a.app_id === open);
+  const csv: CsvColumn<GroupApp>[] = [
+    { header: "app", value: (a) => a.slug },
+    { header: "visible", value: (a) => a.visible },
+    { header: "visibility_reason", value: (a) => a.visibility_reason },
+    { header: "granted", value: (a) => a.granted },
+    { header: "denied", value: (a) => a.denied },
+    { header: "denied_scopes", value: (a) => a.decisions.filter((d) => !d.allow).map((d) => `${d.scope}:${d.reason_code}`).join(" ") },
+  ];
+  return (
+    <section className="stack" aria-labelledby="group-apps-result">
+      <div className="row row--between">
+        <h2 id="group-apps-result">{t("adminArea.access.groupResultTitle", { groups: who })}</h2>
+        <Button small icon="download" onClick={() => { saveFile(`access-groups-${stamp()}.csv`, toCsv(result.apps, csv), "text/csv"); }}>
+          {t("adminArea.common.exportCsv")}
+        </Button>
+      </div>
+      <p>{tp("adminArea.access.groupAppsSummary", result.apps.filter((a) => a.visible).length, { total: result.apps.length })}</p>
+      <DataTable
+        caption={t("adminArea.access.groupAppsCaption")}
+        showCaption
+        columns={[
+          { id: "app", header: t("adminArea.access.app"), rowHeader: true, sortValue: (a) => a.name, cell: (a) => a.name },
+          { id: "visible", header: t("adminArea.access.opens"), sortValue: (a) => (a.visible ? 1 : 0), cell: (a) => <Badge tone={a.visible ? "success" : "danger"}>{t(a.visible ? "adminArea.access.opensYes" : "adminArea.access.opensNo")}</Badge> },
+          { id: "why", header: t("adminArea.access.why"), cell: (a) => label("adminArea.visibility", a.visibility_reason) },
+          { id: "scopes", header: t("adminArea.access.grantedScopes"), numeric: true, align: "end", sortValue: (a) => a.granted, cell: (a) => `${String(a.granted)} / ${String(a.granted + a.denied)}` },
+          { id: "ceiling", header: t("adminArea.access.labelCeiling"), sortValue: (a) => classRank(a.session_label_ceiling), cell: (a) => <ClassPill value={a.session_label_ceiling} /> },
+          {
+            id: "detail",
+            header: t("adminArea.access.chain"),
+            hideable: false,
+            cell: (a) => (
+              <Button small variant="ghost" aria-expanded={open === a.app_id} icon={open === a.app_id ? "chevron-up" : "chevron-down"} onClick={() => { setOpen(open === a.app_id ? null : a.app_id); }}>
+                {t("adminArea.access.showScopes")}
+              </Button>
+            ),
+          },
+        ]}
+        rows={result.apps}
+        getRowId={(a) => a.app_id}
+        defaultSort={{ column: "visible", direction: "desc" }}
+        rowClassName={(a) => (a.visible ? undefined : "is-denied")}
+        emptyText={t("adminArea.access.groupAppsEmpty")}
+      />
+      {selected === undefined ? null : (
+        <Card title={t("adminArea.access.scopesOf", { app: selected.name })} level={3}>
+          <ul className="stack-sm">
+            {selected.decisions.map((d) => (
+              <li key={d.scope}>
+                <code>{d.scope}</code> <DecisionBadge allow={d.allow} reason={d.reason_code} constrained={d.outcome === "granted_with_constraints"} />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      <ul className="meta">
+        {result.notes.map((n) => <li key={n}>{label("adminArea.access.notes", n)}</li>)}
+      </ul>
+    </section>
+  );
+}
+
 function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
   const { t, tp } = useI18n();
   const api = useApi();
   const can = useCan();
   const [params, setParams] = useSearchParams();
-  const modes: Mode[] = [...(can("simulateAccess") ? (["person"] as const) : []), ...(can("gatewayRead") ? (["group"] as const) : [])];
+  const modes: Mode[] = [...(can("simulateAccess") ? (["person"] as const) : []), ...(can("simulateAccess") || can("gatewayRead") ? (["group"] as const) : [])];
   const [mode, setMode] = useState<Mode>(modes[0] ?? "person");
   const [sub, setSub] = useState(params.get("sub") ?? "");
   const [groupText, setGroupText] = useState("");
@@ -282,6 +355,9 @@ function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
   // releases stay reachable through "Load more".
   const releases = usePagedQuery(["releases", appId ?? "", "history"], (pageToken) => api.releases(appId ?? "", pageToken, "desc"), { enabled: appId !== null });
   const simulate = useWrite("simulateAccess");
+  const simulateGroup = useWrite("simulateGroup");
+  // The control plane evaluates groups across apps; the gateway route stays for whoever lacks it.
+  const groupInControlPlane = can("simulateAccess");
   const promoted = releases.items.filter((r) => r.promoted_at !== null);
   const release = releaseId !== "" ? releaseId : (promoted[0]?.id ?? releases.items[0]?.id ?? "");
 
@@ -314,6 +390,17 @@ function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
   };
 
   const run = (): void => {
+    if (mode === "group" && groupInControlPlane) {
+      const groups = parseList(groupText);
+      const roles = parseList(roleText);
+      if (groups.length === 0 && roles.length === 0) {
+        setError(t("adminArea.access.groupRequired"));
+        return;
+      }
+      setError(undefined);
+      simulateGroup.mutate([{ groups, roles, ...(appId === null ? {} : { app_ids: [appId] }) }]);
+      return;
+    }
     if (appId === null) {
       setError(t("adminArea.access.appRequired"));
       return;
@@ -358,7 +445,7 @@ function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
                 <PersonPicker value={sub} onChange={setSub} />
               ) : (
                 <div className="stack-sm">
-                  <TextField label={t("adminArea.access.groups")} hint={t("adminArea.access.groupsHint")} value={groupText} onChange={setGroupText} required />
+                  <TextField label={t("adminArea.access.groups")} hint={t("adminArea.access.groupsHint")} value={groupText} onChange={setGroupText} required={!groupInControlPlane} />
                   <TextField label={t("adminArea.access.roles")} hint={t("adminArea.access.rolesHint")} value={roleText} onChange={setRoleText} />
                 </div>
               )}
@@ -372,9 +459,10 @@ function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
                   setAppId(v);
                   setReleaseId("");
                 }}
-                required
+                required={!(mode === "group" && groupInControlPlane)}
+                {...(mode === "group" && groupInControlPlane ? { hint: t("adminArea.access.appOptional") } : {})}
               />
-              {appId === null ? null : (
+              {appId === null || (mode === "group" && groupInControlPlane) ? null : (
                 <SelectField
                   label={t("adminArea.access.release")}
                   hint={t("adminArea.access.releaseHint")}
@@ -390,7 +478,7 @@ function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
           </div>
           {error === undefined ? null : <p className="field__error" role="alert">{error}</p>}
           <div className="btn-row">
-            <Button type="submit" variant="primary" icon="play" busy={simulate.isPending || groupBusy}>
+            <Button type="submit" variant="primary" icon="play" busy={simulate.isPending || groupBusy || simulateGroup.isPending}>
               {t("adminArea.access.run")}
             </Button>
           </div>
@@ -399,7 +487,10 @@ function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
       {mode === "person" && simulate.isError ? <ErrorState error={simulate.error} triggered /> : null}
       {mode === "person" && simulate.isPending ? <LoadingBlock lines={6} /> : null}
       {mode === "person" && simulate.data !== undefined ? <PersonResult result={simulate.data} appName={app?.name ?? simulate.data.app_id} /> : null}
-      {mode === "group" && groupRows !== null ? <GroupResult rows={groupRows.rows} groups={groupRows.groups} onPerson={modes.includes("person") ? () => { setMode("person"); setGroupRows(null); } : undefined} /> : null}
+      {mode === "group" && groupInControlPlane && simulateGroup.isError ? <ErrorState error={simulateGroup.error} triggered /> : null}
+      {mode === "group" && groupInControlPlane && simulateGroup.isPending ? <LoadingBlock lines={6} /> : null}
+      {mode === "group" && groupInControlPlane && simulateGroup.data !== undefined ? <GroupAppsResult result={simulateGroup.data} /> : null}
+      {mode === "group" && !groupInControlPlane && groupRows !== null ? <GroupResult rows={groupRows.rows} groups={groupRows.groups} onPerson={modes.includes("person") ? () => { setMode("person"); setGroupRows(null); } : undefined} /> : null}
     </div>
   );
 }

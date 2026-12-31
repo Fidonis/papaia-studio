@@ -368,6 +368,15 @@
             "title": "Id",
             "type": "string"
           },
+          "license": {
+            "default": "included",
+            "enum": [
+              "included",
+              "commercial"
+            ],
+            "title": "License",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -397,6 +406,17 @@
           "vendor": {
             "title": "Vendor",
             "type": "string"
+          },
+          "vendor_contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Contact"
           },
           "version": {
             "title": "Version",
@@ -618,6 +638,17 @@
             "title": "Available",
             "type": "boolean"
           },
+          "fetch_problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetch Problem"
+          },
           "id": {
             "anyOf": [
               {
@@ -632,6 +663,17 @@
           "key": {
             "title": "Key",
             "type": "string"
+          },
+          "key_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Id"
           },
           "kind": {
             "enum": [
@@ -666,6 +708,77 @@
               }
             ],
             "title": "Publisher"
+          },
+          "received_via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Via"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
+          },
+          "signed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed By"
+          },
+          "trust": {
+            "anyOf": [
+              {
+                "enum": [
+                  "image",
+                  "signature"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trust"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
           }
         },
         "required": [
@@ -760,6 +873,207 @@
           "exports"
         ],
         "title": "AppCatalogRequirementsOut",
+        "type": "object"
+      },
+      "AppCatalogSourceStatusOut": {
+        "description": "A configured source: its trust, its last good copy and its last problem.",
+        "properties": {
+          "apps": {
+            "title": "Apps",
+            "type": "integer"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "catalog_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Id"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "fetch_problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetch Problem"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "key_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Key Ids",
+            "type": "array"
+          },
+          "license_key": {
+            "title": "License Key",
+            "type": "boolean"
+          },
+          "next_fetch_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Fetch At"
+          },
+          "private_network": {
+            "title": "Private Network",
+            "type": "boolean"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "problem_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem At"
+          },
+          "publisher": {
+            "title": "Publisher",
+            "type": "string"
+          },
+          "received_via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Via"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
+          },
+          "signed_with": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed With"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "url",
+          "publisher",
+          "key_ids",
+          "license_key",
+          "private_network",
+          "available",
+          "problem",
+          "catalog_id",
+          "serial",
+          "signed_with",
+          "apps",
+          "received_via",
+          "verified_at",
+          "checked_at",
+          "fetch_problem",
+          "problem_at",
+          "next_fetch_at",
+          "requested_at"
+        ],
+        "title": "AppCatalogSourceStatusOut",
         "type": "object"
       },
       "AppCatalogTakenOverOut": {
@@ -1689,6 +2003,39 @@
         "title": "AssistantMembersIn",
         "type": "object"
       },
+      "AudienceEstimateOut": {
+        "description": "How many people an audience reaches, and their names where the caller may see them.\n\n``names_state``: ``shown`` (the list, at most 50), ``not_requested``,\n``not_allowed`` (only members of the group and platform roles that list\naccounts see names) or ``too_many`` (the whole organisation is never listed).",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "names_state": {
+            "enum": [
+              "shown",
+              "not_requested",
+              "not_allowed",
+              "too_many"
+            ],
+            "title": "Names State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "names",
+          "names_state"
+        ],
+        "title": "AudienceEstimateOut",
+        "type": "object"
+      },
       "AuditRelevantIn": {
         "additionalProperties": false,
         "description": "Force or clear the audit-relevant flag (S11).",
@@ -1727,6 +2074,274 @@
           "metric"
         ],
         "title": "BindingOut",
+        "type": "object"
+      },
+      "BlockRuntimeAppOut": {
+        "description": "An app whose draft or running release has an outdated runtime.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/BlockRuntimeStateOut"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlockRuntimeStateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "release_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Number"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "team": {
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_id",
+          "name",
+          "slug",
+          "team",
+          "draft",
+          "release_number",
+          "release"
+        ],
+        "title": "BlockRuntimeAppOut",
+        "type": "object"
+      },
+      "BlockRuntimeChangesOut": {
+        "description": "Change lines of the runtime for one version (``Unreleased``: not yet in a version).",
+        "properties": {
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "lines"
+        ],
+        "title": "BlockRuntimeChangesOut",
+        "type": "object"
+      },
+      "BlockRuntimeInventoryOut": {
+        "description": "Apps with an outdated runtime, and the runtime this release ships.",
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/BlockRuntimeAppOut"
+            },
+            "title": "Apps",
+            "type": "array"
+          },
+          "current_build": {
+            "title": "Current Build",
+            "type": "string"
+          },
+          "current_version": {
+            "title": "Current Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current_version",
+          "current_build",
+          "apps"
+        ],
+        "title": "BlockRuntimeInventoryOut",
+        "type": "object"
+      },
+      "BlockRuntimeOut": {
+        "description": "The runtime of the draft and of the running release compared with the current one.",
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/BlockRuntimeChangesOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "current_build": {
+            "title": "Current Build",
+            "type": "string"
+          },
+          "current_version": {
+            "title": "Current Version",
+            "type": "string"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/BlockRuntimeStateOut"
+          },
+          "draft_commit": {
+            "title": "Draft Commit",
+            "type": "string"
+          },
+          "may_upgrade": {
+            "title": "May Upgrade",
+            "type": "boolean"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlockRuntimeStateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "release_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Number"
+          }
+        },
+        "required": [
+          "current_version",
+          "current_build",
+          "draft_commit",
+          "draft",
+          "release_number",
+          "release",
+          "changes",
+          "may_upgrade"
+        ],
+        "title": "BlockRuntimeOut",
+        "type": "object"
+      },
+      "BlockRuntimeStateOut": {
+        "description": "The runtime of one version of an app.\n\n``status``: ``current`` (the runtime this release ships), ``outdated`` (an earlier\nvetted runtime), ``unknown`` (code in the runtime folders that matches no vetted\nbuild) or ``none`` (the app carries no runtime).",
+        "properties": {
+          "build": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Build"
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "none",
+              "current",
+              "outdated",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "build",
+          "changed"
+        ],
+        "title": "BlockRuntimeStateOut",
+        "type": "object"
+      },
+      "BlockRuntimeUpgradeOut": {
+        "description": "The draft commit with the current runtime and the check report after it.",
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/BlockRuntimeStateOut"
+          },
+          "before": {
+            "$ref": "#/components/schemas/BlockRuntimeStateOut"
+          },
+          "commit_sha": {
+            "title": "Commit Sha",
+            "type": "string"
+          },
+          "draft": {
+            "title": "Draft",
+            "type": "string"
+          },
+          "files_added": {
+            "title": "Files Added",
+            "type": "integer"
+          },
+          "files_removed": {
+            "title": "Files Removed",
+            "type": "integer"
+          },
+          "files_replaced": {
+            "title": "Files Replaced",
+            "type": "integer"
+          },
+          "report": {
+            "$ref": "#/components/schemas/CheckReportOut"
+          }
+        },
+        "required": [
+          "commit_sha",
+          "draft",
+          "before",
+          "after",
+          "files_added",
+          "files_replaced",
+          "files_removed",
+          "report"
+        ],
+        "title": "BlockRuntimeUpgradeOut",
         "type": "object"
       },
       "Body_import_app_api_v1_apps_import_post": {
@@ -1842,6 +2457,20 @@
           }
         },
         "title": "Body_import_draft_api_v1_apps__app_id__drafts__draft__import_post",
+        "type": "object"
+      },
+      "Body_import_source_api_v1_app_catalog_sources__key__import_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_source_api_v1_app_catalog_sources__key__import_post",
         "type": "object"
       },
       "Body_put_logo_api_v1_admin_branding_logo_put": {
@@ -2751,38 +3380,6 @@
           "findings"
         ],
         "title": "CheckReportOut",
-        "type": "object"
-      },
-      "ClaimIn": {
-        "additionalProperties": false,
-        "description": "How many mails the caller can deliver now.",
-        "properties": {
-          "limit": {
-            "default": 20,
-            "maximum": 50.0,
-            "minimum": 1.0,
-            "title": "Limit",
-            "type": "integer"
-          }
-        },
-        "title": "ClaimIn",
-        "type": "object"
-      },
-      "ClaimOut": {
-        "description": "Mails leased to the caller.",
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/NoticeMailOut"
-            },
-            "title": "Items",
-            "type": "array"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "ClaimOut",
         "type": "object"
       },
       "ClassCountOut": {
@@ -5402,6 +5999,86 @@
         "title": "ExportOptionOut",
         "type": "object"
       },
+      "FetchJobOut": {
+        "description": "A source to fetch: address, trust and what is stored already.",
+        "properties": {
+          "etag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etag"
+          },
+          "keys": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Keys",
+            "type": "array"
+          },
+          "known": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Known",
+            "type": "array"
+          },
+          "license_key_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Key Ref"
+          },
+          "max_bytes": {
+            "title": "Max Bytes",
+            "type": "integer"
+          },
+          "private_network": {
+            "title": "Private Network",
+            "type": "boolean"
+          },
+          "publisher": {
+            "title": "Publisher",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "tenant": {
+            "title": "Tenant",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenant",
+          "source",
+          "url",
+          "etag",
+          "publisher",
+          "keys",
+          "license_key_ref",
+          "private_network",
+          "known",
+          "max_bytes"
+        ],
+        "title": "FetchJobOut",
+        "type": "object"
+      },
       "FileAggregateIn": {
         "additionalProperties": false,
         "description": "An aggregate over one column of a file view.",
@@ -6559,6 +7236,157 @@
           "note"
         ],
         "title": "GrantQualificationIn",
+        "type": "object"
+      },
+      "GroupAppOut": {
+        "description": "What a member of the group may do in one app, and why.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/ScopeDecisionOut"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "denied": {
+            "title": "Denied",
+            "type": "integer"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "release_id": {
+            "format": "uuid",
+            "title": "Release Id",
+            "type": "string"
+          },
+          "session_label_ceiling": {
+            "title": "Session Label Ceiling",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "visibility_reason": {
+            "title": "Visibility Reason",
+            "type": "string"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "app_id",
+          "slug",
+          "name",
+          "release_id",
+          "visible",
+          "visibility_reason",
+          "granted",
+          "denied",
+          "session_label_ceiling",
+          "decisions"
+        ],
+        "title": "GroupAppOut",
+        "type": "object"
+      },
+      "GroupSimulationIn": {
+        "additionalProperties": false,
+        "description": "Simulate a member of these groups and roles across every live app (no call is made).",
+        "properties": {
+          "app_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Ids"
+          },
+          "groups": {
+            "items": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x7e]+$",
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Groups",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x7e]+$",
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "title": "GroupSimulationIn",
+        "type": "object"
+      },
+      "GroupSimulationOut": {
+        "description": "Per app: may a member of the group open it, which scopes are granted and why not.",
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/GroupAppOut"
+            },
+            "title": "Apps",
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups",
+          "roles",
+          "apps",
+          "notes"
+        ],
+        "title": "GroupSimulationOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -13397,35 +14225,6 @@
         "title": "RestoreIn",
         "type": "object"
       },
-      "ResultIn": {
-        "additionalProperties": false,
-        "description": "Outcome of one delivery attempt (no relay answer: it may name the address).",
-        "properties": {
-          "delivered": {
-            "title": "Delivered",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "delivered"
-        ],
-        "title": "ResultIn",
-        "type": "object"
-      },
-      "ResultOut": {
-        "description": "``recorded`` is false for an unknown or already settled mail.",
-        "properties": {
-          "recorded": {
-            "title": "Recorded",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "recorded"
-        ],
-        "title": "ResultOut",
-        "type": "object"
-      },
       "ReviewApproveIn": {
         "additionalProperties": false,
         "description": "Approval with an optional comment.",
@@ -14039,6 +14838,36 @@
           "decisions"
         ],
         "title": "ReviewOut",
+        "type": "object"
+      },
+      "ReviewPreviewOut": {
+        "description": "What the review page can show of the version before the decision (usability review).\n\n``blocks``: the version is a block app; ``screens`` is its ``app.screens.json``,\nwhich the console renders with its own block runtime on generated sample data\n(no gateway call, no real data). ``code``: the version runs its own code, which\nis not executed outside the sandbox before approval; the page shows the code.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "blocks",
+              "code"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "screens": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screens"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ReviewPreviewOut",
         "type": "object"
       },
       "ReviewReassignIn": {
@@ -16142,6 +16971,20 @@
           "apps"
         ],
         "title": "StorageUseReport",
+        "type": "object"
+      },
+      "StoredOut": {
+        "description": "``stored`` is false for a refused bundle (hash, size, lease, budget).",
+        "properties": {
+          "stored": {
+            "title": "Stored",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stored"
+        ],
+        "title": "StoredOut",
         "type": "object"
       },
       "StudioNoticeOut": {
@@ -19584,6 +20427,132 @@
         "title": "WriteAction",
         "type": "object"
       },
+      "papaia_studio_control_plane__api__app_catalog_internal__ClaimIn": {
+        "additionalProperties": false,
+        "description": "How many sources the caller fetches now.",
+        "properties": {
+          "limit": {
+            "default": 5,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ClaimIn",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__app_catalog_internal__ClaimOut": {
+        "description": "Sources leased to the caller.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FetchJobOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ClaimOut",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__app_catalog_internal__ResultIn": {
+        "additionalProperties": false,
+        "description": "What the gateway fetched (index and signature base64) or why it failed.",
+        "properties": {
+          "etag": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etag"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "maxLength": 1398109,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "outcome": {
+            "enum": [
+              "fetched",
+              "not_modified",
+              "failed"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z_]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "signature": {
+            "anyOf": [
+              {
+                "maxLength": 5469,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "title": "ResultIn",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__app_catalog_internal__ResultOut": {
+        "description": "``recorded`` false: unknown or not leased; ``problem``: what was stored as refusal.",
+        "properties": {
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "recorded": {
+            "title": "Recorded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recorded",
+          "problem"
+        ],
+        "title": "ResultOut",
+        "type": "object"
+      },
       "papaia_studio_control_plane__api__deputies__DeputyCandidateOut": {
         "description": "A person who can stand in for at least one of the caller's approver roles.",
         "properties": {
@@ -19616,6 +20585,67 @@
           "roles"
         ],
         "title": "DeputyCandidateOut",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__notice_mail__ClaimIn": {
+        "additionalProperties": false,
+        "description": "How many mails the caller can deliver now.",
+        "properties": {
+          "limit": {
+            "default": 20,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ClaimIn",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__notice_mail__ClaimOut": {
+        "description": "Mails leased to the caller.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeMailOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ClaimOut",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__notice_mail__ResultIn": {
+        "additionalProperties": false,
+        "description": "Outcome of one delivery attempt (no relay answer: it may name the address).",
+        "properties": {
+          "delivered": {
+            "title": "Delivered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "delivered"
+        ],
+        "title": "ResultIn",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__notice_mail__ResultOut": {
+        "description": "``recorded`` is false for an unknown or already settled mail.",
+        "properties": {
+          "recorded": {
+            "title": "Recorded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recorded"
+        ],
+        "title": "ResultOut",
         "type": "object"
       },
       "papaia_studio_control_plane__api__schemas__DeputyCandidateOut": {
@@ -20049,6 +21079,48 @@
           }
         },
         "summary": "Data Flows",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/group-simulations": {
+      "post": {
+        "description": "What a member of these groups and roles may do in every live app, and why (no names).\n\nThe same evaluation as the person simulation, for a synthetic principal\nholding exactly these groups and roles and no qualification evidence. It\nreveals nobody's rights, so it is not trailed; the person mode is.",
+        "operationId": "simulate_group_api_v1_admin_group_simulations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupSimulationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupSimulationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Simulate Group",
         "tags": [
           "admin"
         ]
@@ -21151,6 +22223,130 @@
         ]
       }
     },
+    "/api/v1/app-catalog/sources": {
+      "get": {
+        "description": "Platform administrators: trust, last good copy and last problem of every source.",
+        "operationId": "source_statuses_api_v1_app_catalog_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AppCatalogSourceStatusOut"
+                  },
+                  "title": "Response Source Statuses Api V1 App Catalog Sources Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "State of the configured catalog sources",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/api/v1/app-catalog/sources/{key}:import": {
+      "post": {
+        "description": "Verified with the source's keys exactly like a fetch; a refusal changes nothing.",
+        "operationId": "import_source_api_v1_app_catalog_sources__key__import_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_source_api_v1_app_catalog_sources__key__import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCatalogSourceStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import a signed catalog file for a source (installations without a route out)",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/api/v1/app-catalog/sources/{key}:refresh": {
+      "post": {
+        "description": "Makes the source due now; nothing is shown before it verifies.",
+        "operationId": "refresh_source_api_v1_app_catalog_sources__key__refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCatalogSourceStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch a catalog source at the gateway's next run",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
     "/api/v1/app-catalog/{catalog}/apps/{entry}:install": {
       "post": {
         "description": "The pinned bundle becomes the first commit of a private app; every check runs on it.",
@@ -21950,6 +23146,181 @@
         "summary": "Get Accountable Candidates",
         "tags": [
           "apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/audience-estimate": {
+      "get": {
+        "description": "About how many people ``kind`` reaches (principal cache, like the review's audience size).",
+        "operationId": "audience_estimate_of_api_v1_apps__app_id__audience_estimate_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "only_me",
+                "persons",
+                "team",
+                "idp_group",
+                "organisation"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "principal",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[\\x21-\\x7e]{1,255}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Principal"
+            }
+          },
+          {
+            "in": "query",
+            "name": "names",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Names",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudienceEstimateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Audience Estimate Of",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/block-runtime": {
+      "get": {
+        "description": "Owners and reviewers; 404 for apps the caller cannot see.",
+        "operationId": "block_runtime_api_v1_apps__app_id__block_runtime_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockRuntimeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The block runtime of the draft and of the running release",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/block-runtime:upgrade": {
+      "post": {
+        "description": "Owners only; the app's own files stay, every check runs, nothing goes live.\n\n409 ``block_runtime_current``, ``block_runtime_none`` or ``block_runtime_unknown``\nwhen the draft has no outdated runtime to replace.",
+        "operationId": "upgrade_block_runtime_api_v1_apps__app_id__block_runtime_upgrade_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockRuntimeUpgradeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bring the current block runtime into the draft as one commit",
+        "tags": [
+          "builder"
         ]
       }
     },
@@ -26759,6 +28130,28 @@
         ]
       }
     },
+    "/api/v1/inventory/block-runtime": {
+      "get": {
+        "description": "Inventory readers and administrators.",
+        "operationId": "outdated_block_runtimes_api_v1_inventory_block_runtime_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockRuntimeInventoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Apps whose draft or running release has an outdated block runtime",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
     "/api/v1/killswitches": {
       "get": {
         "description": "Kill switches (role ``killswitch``, administrators and compliance readers).",
@@ -29348,6 +30741,50 @@
         ]
       }
     },
+    "/api/v1/reviews/{review_id}/preview": {
+      "get": {
+        "description": "What the version looks like, for a preview on sample data before the decision.\n\nSame gate as the code: whoever may read the version under review. Only the\ndeclarative screens of a block app leave the bundle; the console renders\nthem with its own runtime on generated sample rows, so no real data and no\nunreviewed code is involved.",
+        "operationId": "get_preview_api_v1_reviews__review_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Preview",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
     "/api/v1/reviews/{review_id}:approve": {
       "post": {
         "description": "Approve under one role (separation of duties enforced).",
@@ -31010,6 +32447,176 @@
         ]
       }
     },
+    "/internal/v1/app-catalog-fetch/{tenant}/{source}/bundles/{sha256}": {
+      "put": {
+        "description": "Keep one bundle of a leased source; its bytes must have the named SHA-256.",
+        "operationId": "put_bundle_internal_v1_app_catalog_fetch__tenant___source__bundles__sha256__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sha256",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Sha256",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Bundle",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/v1/app-catalog-fetch/{tenant}/{source}:result": {
+      "post": {
+        "description": "Verify and record what was fetched; the last good copy stays on any refusal.",
+        "operationId": "result_internal_v1_app_catalog_fetch__tenant___source__result_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+              "title": "Source",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/papaia_studio_control_plane__api__app_catalog_internal__ResultIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/papaia_studio_control_plane__api__app_catalog_internal__ResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Result",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/v1/app-catalog-fetch:claim": {
+      "post": {
+        "description": "Lease up to ``limit`` due sources.",
+        "operationId": "claim_internal_v1_app_catalog_fetch_claim_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/papaia_studio_control_plane__api__app_catalog_internal__ClaimIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/papaia_studio_control_plane__api__app_catalog_internal__ClaimOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Claim",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
     "/internal/v1/apps/people": {
       "post": {
         "description": "People who may open an app, for assigning its entries (ADR-0104).\n\nThe gateway decides with the grants of the table who may assign and who can\ntake an entry; it needs subject, name and groups of the accounts for that.\nOnly active personal accounts that may open the app are listed. With\n``subs`` the answer holds the names of exactly these accounts, so an entry\nstill shows whom it was assigned to after that person has left. The caller\nmust be able to open the app, otherwise the answer is ``404``, and a grant of\nthe release in force must let them assign entries of some table, otherwise it\nis ``403``. Owners also try out versions that are not in force yet; for them\nthe gateway alone decides about the right.",
@@ -31744,7 +33351,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResultIn"
+                "$ref": "#/components/schemas/papaia_studio_control_plane__api__notice_mail__ResultIn"
               }
             }
           },
@@ -31755,7 +33362,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResultOut"
+                  "$ref": "#/components/schemas/papaia_studio_control_plane__api__notice_mail__ResultOut"
                 }
               }
             },
@@ -31786,7 +33393,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ClaimIn"
+                "$ref": "#/components/schemas/papaia_studio_control_plane__api__notice_mail__ClaimIn"
               }
             }
           },
@@ -31797,7 +33404,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ClaimOut"
+                  "$ref": "#/components/schemas/papaia_studio_control_plane__api__notice_mail__ClaimOut"
                 }
               }
             },

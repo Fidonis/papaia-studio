@@ -14,8 +14,10 @@ from papaia_studio_control_plane import __version__
 from papaia_studio_control_plane.api import (
     admin,
     app_catalog,
+    app_catalog_internal,
     approval_rules,
     apps,
+    block_runtime,
     branding,
     build_requests,
     builder,
@@ -103,6 +105,9 @@ def _routes() -> tuple[BaseRoute, ...]:
     # Before ``apps``: ``/apps/{app_id}/catalog-origin:update`` (ADR-0116).
     api.include_router(app_catalog.router)
     api.include_router(app_catalog.app_router)
+    # Before ``apps`` and ``inventory``: ``/apps/{app_id}/block-runtime:upgrade`` (ADR-0119).
+    api.include_router(block_runtime.app_router)
+    api.include_router(block_runtime.router)
     # ``runner`` first: its literal paths (``/apps/facets``) must win over
     # ``/apps/{app_id}``.
     for module in (runner, apps, builder, reviews, people, inventory, catalog, governance):
@@ -150,6 +155,7 @@ def _routes() -> tuple[BaseRoute, ...]:
         identity.internal_router,
         kiosk.internal_router,
         notice_mail.internal_router,
+        app_catalog_internal.internal_router,
         studio_notices.internal_router,
         scim.router,
         health.router,

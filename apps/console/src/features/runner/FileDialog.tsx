@@ -132,6 +132,8 @@ export function FileDialog({ request, appName, className, onUpload, onCancel }: 
       description={t("device.file.intro", { app: appName, class: className })}
       onClose={onCancel}
       dismissible={!busy}
+      // One cancel action in the footer: no extra "Close" next to "Cancel" (usability review).
+      closeLabel={null}
       footer={footer}
     >
       {error === null ? null : (

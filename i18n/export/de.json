@@ -700,6 +700,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.copy",
+    "text": "{apps} Apps, Stand {serial}, geprüft am {when} ({via})",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.edit",
     "text": "Ändern",
     "kind": "text"
@@ -745,8 +750,33 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpSignature",
+    "text": "Studio zeigt einen App-Katalog erst, wenn seine Signatur mit einem der eingetragenen Schlüssel des Herausgebers geprüft ist und jede App zu ihrer Prüfsumme passt. Schlägt ein Abruf fehl, bleibt der letzte geprüfte Stand sichtbar.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.helpToggle",
     "text": "Wie wirken App-Kataloge?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.import",
+    "text": "Katalogdatei einspielen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.importFor",
+    "text": "Katalogdatei einspielen: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.importOnly",
+    "text": "nur als Datei",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.imported",
+    "text": "Die Katalogdatei ist geprüft und gilt.",
     "kind": "text"
   },
   {
@@ -757,6 +787,26 @@
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.intro",
     "text": "Aus welchen Katalogen Personen fertige Apps als eigenen Entwurf übernehmen dürfen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.keyIds",
+    "text": "Schlüssel",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.keys",
+    "text": "Öffentliche Schlüssel",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.keysHint",
+    "text": "Ein Ed25519-Schlüssel je Zeile (base64), optional dahinter, durch ein Leerzeichen getrennt, der letzte gültige Tag (2027-12-31).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.keysInvalid",
+    "text": "Bitte je Zeile einen gültigen Schlüssel angeben, höchstens acht.",
     "kind": "text"
   },
   {
@@ -780,8 +830,33 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.lastProblem",
+    "text": "Letzter Versuch ({when}) fehlgeschlagen:",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.licenseKey",
+    "text": "Lizenzschlüssel (optional)",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.licenseKeyHint",
+    "text": "Verweis auf ein Geheimnis des Gateways, als „env:“ mit dem Namen einer Umgebungsvariable oder „file:“ mit einem Pfad. Studio sendet ihn nur an diese Adresse.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.licenseKeyInvalid",
+    "text": "Bitte „env:NAME“ oder „file:/pfad“ angeben.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.name",
     "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.notShown",
+    "text": "Nicht sichtbar",
     "kind": "text"
   },
   {
@@ -800,6 +875,16 @@
     "kind": "title"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.privateNetwork",
+    "text": "Adresse im internen Netz erlauben",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.privateNetworkHint",
+    "text": "Nur für einen eigenen Katalogserver im Firmennetz. Ohne diese Freigabe lehnt Studio interne Adressen ab.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.proposedAt",
     "text": "Vorgeschlagen",
     "kind": "text"
@@ -807,6 +892,31 @@
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.proposer",
     "text": "Von",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.publisher",
+    "text": "Herausgeber",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.publisherHint",
+    "text": "Wer den App-Katalog signiert, zum Beispiel „Fidonis GmbH“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.refresh",
+    "text": "Jetzt abrufen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.refreshFor",
+    "text": "Jetzt abrufen: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.refreshRequested",
+    "text": "Der App-Katalog wird beim nächsten Lauf abgerufen.",
     "kind": "text"
   },
   {
@@ -860,6 +970,11 @@
     "kind": "title"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.requested",
+    "text": "Abruf angefordert.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.show",
     "text": "Änderung zeigen",
     "kind": "text"
@@ -867,6 +982,11 @@
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.showFor",
     "text": "Änderung zeigen: „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.signedBy",
+    "text": "Signiert von {publisher}, geprüft",
     "kind": "text"
   },
   {
@@ -885,9 +1005,34 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.stateCaption",
+    "text": "Geprüfter Stand der App-Kataloge",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.stateEmpty",
+    "text": "Noch kein App-Katalog eingetragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.stateIntro",
+    "text": "Welcher Stand je App-Katalog gilt, wer ihn signiert hat und ob der letzte Abruf geklappt hat.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.stateTitle",
+    "text": "Geprüfter Stand",
+    "kind": "title"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.title",
     "text": "App-Kataloge",
     "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.trust",
+    "text": "Signatur und Stand",
+    "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.url",
@@ -896,12 +1041,22 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.urlHint",
-    "text": "https-Adresse der Indexdatei des App-Katalogs, ohne Zugangsdaten.",
+    "text": "https-Adresse der Indexdatei des App-Katalogs, ohne Zugangsdaten. Leer lassen, wenn Sie den Katalog nur als Datei einspielen.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.urlInvalid",
     "text": "Bitte die https-Adresse der Indexdatei angeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.viaFetch",
+    "text": "abgerufen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.viaImport",
+    "text": "als Datei eingespielt",
     "kind": "text"
   },
   {
@@ -2905,6 +3060,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.appOptional",
+    "text": "Leer lassen, um alle Apps mit laufender Version zu prüfen.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.appRequired",
     "text": "Bitte wählen Sie eine App.",
     "kind": "text"
@@ -3002,6 +3162,31 @@
   {
     "key": "features/admin/i18n:adminArea.access.granted",
     "text": "Gewährt",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.grantedScopes",
+    "text": "Gewährte Berechtigungen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsCaption",
+    "text": "Was die Gruppe je App darf",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsEmpty",
+    "text": "Es gibt keine App mit einer laufenden Version.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsSummary.one",
+    "text": "Mitglieder öffnen {count} von {total} Apps.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsSummary.other",
+    "text": "Mitglieder öffnen {count} von {total} Apps.",
     "kind": "text"
   },
   {
@@ -3115,6 +3300,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.notes.group_member_without_qualification",
+    "text": "Geprüft ist eine gedachte Person mit genau diesen Gruppen und Rollen, ohne Qualifikationsnachweis.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.notes.qualification_from_signed_store_only",
     "text": "Qualifikationen stammen ausschließlich aus signierten Nachweisen.",
     "kind": "text"
@@ -3125,8 +3315,28 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.notes.team_membership_by_scim_not_simulated",
+    "text": "Teammitgliedschaften aus der Benutzerverwaltung (SCIM) zählen hier nicht, nur Gruppen.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.obligations",
     "text": "Auflagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.opens",
+    "text": "Öffnet die App",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.opensNo",
+    "text": "Nein",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.opensYes",
+    "text": "Ja",
     "kind": "text"
   },
   {
@@ -3235,6 +3445,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.scopesOf",
+    "text": "Berechtigungen in {app}",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.showChain",
     "text": "Begründung",
     "kind": "text"
@@ -3242,6 +3457,11 @@
   {
     "key": "features/admin/i18n:adminArea.access.showReach",
     "text": "Reichweite anzeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.showScopes",
+    "text": "Berechtigungen",
     "kind": "text"
   },
   {
@@ -3312,6 +3532,11 @@
   {
     "key": "features/admin/i18n:adminArea.access.visible",
     "text": "Die App ist sichtbar",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.why",
+    "text": "Warum",
     "kind": "text"
   },
   {
@@ -7360,6 +7585,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.visibility.not_shared",
+    "text": "Nicht sichtbar: nicht freigegeben",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.visibility.owner",
     "text": "Sichtbar als verantwortliche Person",
     "kind": "text"
@@ -7372,6 +7602,11 @@
   {
     "key": "features/admin/i18n:adminArea.visibility.reach_org",
     "text": "Sichtbar für die ganze Organisation",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.visibility.shared",
+    "text": "Sichtbar über eine Freigabe",
     "kind": "text"
   },
   {
@@ -7432,6 +7667,21 @@
   {
     "key": "features/appcatalog/i18n:appCatalog.intro",
     "text": "Übernehmen Sie eine fertige App als eigenen Entwurf und passen Sie sie an.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.license.commercial",
+    "text": "Kommerziell lizenziert",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.license.contact",
+    "text": "Anbieter:",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.license.included",
+    "text": "Im Umfang enthalten",
     "kind": "text"
   },
   {
@@ -7540,8 +7790,113 @@
     "kind": "text"
   },
   {
-    "key": "features/appcatalog/i18n:appCatalog.remoteLater",
-    "text": "Kataloge von anderen Adressen lädt Studio in einer späteren Version.",
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_address_refused",
+    "text": "Die Adresse ist nicht erlaubt (internes Netz, nicht freigegebener Host oder kein https).",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_bundle_missing",
+    "text": "Zu einer App im Katalog fehlen die Dateien.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_bundle_refused",
+    "text": "Die Dateien einer App wurden nicht angenommen (Größe oder Speicherbudget).",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_fetch_redirect",
+    "text": "Die Adresse leitet weiter. Weiterleitungen folgt Studio nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_fetch_status",
+    "text": "Die Adresse hat die Anfrage abgelehnt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_fetch_timeout",
+    "text": "Die Adresse hat nicht rechtzeitig geantwortet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_file_invalid",
+    "text": "Die Datei ist keine gültige Katalogdatei.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_hash_mismatch",
+    "text": "Eine App passt nicht zu ihrer Prüfsumme im Katalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_id_reserved",
+    "text": "Der Katalog verwendet die Kennung des mitgelieferten Katalogs.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_invalid",
+    "text": "Die Indexdatei des Katalogs ist ungültig.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_license_key_missing",
+    "text": "Der eingetragene Lizenzschlüssel ist auf dem Gateway nicht hinterlegt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_license_refused",
+    "text": "Der Anbieter hat den Lizenzschlüssel abgelehnt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_no_publisher_key",
+    "text": "Für diesen Katalog ist kein Schlüssel des Herausgebers eingetragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_not_fetched",
+    "text": "Der Katalog wurde noch nicht abgerufen oder eingespielt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_rollback",
+    "text": "Der Katalog ist älter als der Stand, der schon gilt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_signature_invalid",
+    "text": "Die Signatur passt nicht zum Katalog. Er wurde verändert oder beschädigt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_signature_key_expired",
+    "text": "Der Schlüssel, mit dem der Katalog signiert ist, ist abgelaufen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_signature_missing",
+    "text": "Der Katalog ist nicht signiert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_signature_unknown_key",
+    "text": "Der Katalog ist mit einem Schlüssel signiert, der hier nicht eingetragen ist.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_too_large",
+    "text": "Der Katalog oder eine App ist zu groß.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_unreachable",
+    "text": "Die Adresse war nicht erreichbar.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.other",
+    "text": "Der Katalog lässt sich gerade nicht prüfen.",
     "kind": "text"
   },
   {
@@ -7588,6 +7943,36 @@
     "key": "features/appcatalog/i18n:appCatalog.title",
     "text": "Fertige Apps",
     "kind": "title"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.builtin",
+    "text": "Mitgeliefert mit Studio, durch das Image geprüft",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.from",
+    "text": "Von",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.imported",
+    "text": "Als Datei eingespielt",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.lastGood",
+    "text": "Angezeigt wird der letzte geprüfte Stand",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.signed",
+    "text": "Signiert von {publisher}, geprüft",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.verifiedAt",
+    "text": "Geprüft am {when}, Stand {serial}.",
+    "kind": "text"
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.unavailable",
@@ -9725,6 +10110,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.data.employeeSuggest",
+    "text": "Die Spalten klingen nach Daten über Beschäftigte (etwa Urlaub, Arbeitszeit, Vertretung). Als „Beschäftigtendaten“ eingestuft prüft der Betriebsrat mit, wo Ihre Organisation ihn eingebunden hat; offline und in Assistant ist die Tabelle dann je nach Richtlinie nicht mehr nutzbar.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.employeeSuggestAction",
+    "text": "Als Beschäftigtendaten einstufen",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.employeeSuggestLocked",
+    "text": "Einstufen kann, wer die Stufe {level} hat.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.data.labelAdd",
     "text": "Bezeichnung hinzufügen",
     "kind": "text"
@@ -11832,6 +12232,21 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.periods.shift",
     "text": "Jede Schicht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.planField",
+    "text": "Plan daneben",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.planHint",
+    "text": "Zeigt den Planwert als zweite Reihe neben dem Ist, mit der Abweichung in Prozent und absolut.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.planNone",
+    "text": "Kein Plan",
     "kind": "text"
   },
   {
@@ -14620,6 +15035,136 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.action",
+    "text": "Bausteine aktualisieren",
+    "kind": "button"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.changes",
+    "text": "Was sich ändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.done",
+    "text": "Die aktuellen Bausteine sind im Entwurf. Die Prüfung fand nichts, was eine Freigabe verhindert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.doneBlocked",
+    "text": "Die aktuellen Bausteine sind im Entwurf. Die Prüfung fand Punkte, die Sie vor der Freigabe klären.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.draftOutdated",
+    "text": "Der Entwurf nutzt ältere Bausteine (Version {version}). Aktuell ist Version {current}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.draftOutdatedBuild",
+    "text": "Der Entwurf nutzt einen älteren Stand der Bausteine (Stand {build}). Aktuell ist Stand {current}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.earlier",
+    "text": "älter",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.hint",
+    "text": "Ihre Bildschirme, Ihr Code und Ihre Einstellungen bleiben. Es entsteht ein neuer Stand des Entwurfs, die Prüfung läuft erneut, und live geht er wie jede Änderung über den üblichen Freigabeweg.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.app",
+    "text": "App",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.draft",
+    "text": "Entwurf",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.empty",
+    "text": "Alle Apps nutzen die aktuellen Bausteine.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.intro",
+    "text": "Aktuell ist Version {version} (Stand {build}). Die Verantwortlichen aktualisieren die Bausteine auf der Seite der App.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.none",
+    "text": "–",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.release",
+    "text": "Freigegeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.current",
+    "text": "aktuell",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.none",
+    "text": "ohne Bausteine",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.outdated",
+    "text": "älter",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.unknown",
+    "text": "von Hand geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.team",
+    "text": "Team",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.title",
+    "text": "Apps mit älteren Bausteinen",
+    "kind": "title"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.releaseOutdated",
+    "text": "Die freigegebene Version {number} nutzt ältere Bausteine. Sie läuft unverändert weiter, bis eine neue Version live geht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.title",
+    "text": "Bausteine",
+    "kind": "title"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.unknown",
+    "text": "Die Bausteine dieses Entwurfs wurden von Hand geändert. Sie lassen sich nicht automatisch ersetzen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.unreleased",
+    "text": "Seit der letzten Version",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.version",
+    "text": "Version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.versions",
+    "text": "Versionen",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n:sharing.afterReview",
     "text": "Die eingereichte Version wartet auf Prüfung. Nach der Freigabe nutzen die App:",
     "kind": "text"
@@ -14832,6 +15377,51 @@
   {
     "key": "features/myapps/i18n:sharing.placeOne",
     "text": "in {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.count.one",
+    "text": "Erreicht etwa {count} Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.count.other",
+    "text": "Erreicht etwa {count} Personen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.countOf.one",
+    "text": "„{audience}“ erreicht etwa {count} Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.countOf.other",
+    "text": "„{audience}“ erreicht etwa {count} Personen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.estimate",
+    "text": "Gezählt sind alle aktiven Konten, die sich schon einmal angemeldet haben oder über das Verzeichnis bekannt sind.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.more.one",
+    "text": "und {count} weitere",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.more.other",
+    "text": "und {count} weitere",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.namesHidden",
+    "text": "Namen sehen nur Mitglieder dieser Gruppe und die Plattformverwaltung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.showNames",
+    "text": "Namen zeigen",
     "kind": "text"
   },
   {
@@ -23520,6 +24110,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.audit.events.app_catalog.updated",
+    "text": "App-Katalog geprüft und übernommen",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.audit.events.config.applied",
     "text": "Konfiguration angewendet",
     "kind": "text"
@@ -27225,14 +27820,59 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.previewCode",
+    "text": "Diese App bringt eigenen Code mit. Er läuft vor der Freigabe nur in der abgeschotteten Vorschau des Baukastens, nicht hier. Was die App tut, sehen Sie unter „Code-Änderungen“.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevice",
+    "text": "Gerät der Vorschau",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevices.desktop",
+    "text": "Bildschirm",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevices.phone",
+    "text": "Handy",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevices.tablet",
+    "text": "Tablet",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewIntro",
+    "text": "So sieht diese Version aus, mit erfundenen Beispieldaten statt echter Einträge. Was Sie hier eingeben, bleibt auf dieser Seite und wird nicht gespeichert.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.previewLive",
     "text": "Diese Version läuft bereits; Sie können die App ausprobieren.",
     "kind": "text"
   },
   {
-    "key": "i18n:base.review.previewPending",
-    "text": "Eine Vorschau gibt es erst nach der Freigabe. Den Code sehen Sie unter „Code-Änderungen“.",
+    "key": "i18n:base.review.previewLoading",
+    "text": "Vorschau wird geladen …",
     "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewPendingBelow",
+    "text": "Wie die App aussieht, zeigt die Vorschau mit Beispieldaten weiter unten. Den Code sehen Sie unter „Code-Änderungen“.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewShow",
+    "text": "Vorschau zeigen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewTitle",
+    "text": "Vorschau mit Beispieldaten",
+    "kind": "title"
   },
   {
     "key": "i18n:base.review.reachPrivate",

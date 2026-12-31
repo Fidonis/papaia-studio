@@ -130,6 +130,24 @@ describe("sharing tab", () => {
     expect(await screen.findByText(/takes effect once the next version of the app has been reviewed/u)).toBeInTheDocument();
   });
 
+  it("says how many people a group reaches and shows names on demand (usability review)", async () => {
+    const user = userEvent.setup();
+    renderApp("/apps/app-1?tab=sharing", {
+      routes: {
+        ...ROUTES,
+        "GET /api/v1/apps/app-1/audience-estimate": (call: { url: string }) =>
+          json(call.url.includes("names=true") ? { count: 3, names: ["Ali Adler", "Bea Berger"], names_state: "shown" } : { count: 3, names: [], names_state: "not_requested" }),
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Share" }));
+    const dialog = await screen.findByRole("dialog", { name: "Share app" });
+    await user.click(within(dialog).getByRole("radio", { name: "Groups from the directory" }));
+    await user.click(within(within(dialog).getByRole("group", { name: "Groups" })).getByRole("checkbox", { name: "Sales" }));
+    expect(await within(dialog).findByText(/“Sales” reaches about 3 people\./u)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Show names" }));
+    expect(await within(dialog).findByText("Ali Adler, Bea Berger and 1 more")).toBeInTheDocument();
+  });
+
   it("explains that groups are unavailable when the directory is missing", async () => {
     const user = userEvent.setup();
     renderApp("/apps/app-1?tab=sharing", { routes: { ...ROUTES, "GET /api/v1/apps/app-1/share-options": { ...OPTIONS, directory: "absent", groups: [] } } });

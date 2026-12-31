@@ -69,6 +69,8 @@ class CheckCode(StrEnum):
     STORE_DATA_HIDDEN = "store.data_hidden"
     #: A shared block app uses a table that only its owners reach (ADR-0093).
     STORE_UNREACHABLE = "store.unreachable"
+    #: A column reads like personal data but is neither marked nor declared (usability review).
+    STORE_PERSONAL_UNDECLARED = "store.personal_undeclared"
     # block apps (app.screens.json)
     SCREENS_INVALID = "screens.invalid"
     SCREENS_DISPLAY_PERMISSION = "screens.display_permission"
