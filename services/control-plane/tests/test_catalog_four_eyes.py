@@ -217,6 +217,9 @@ _NO_STEP_UP = {
     # Bringing the current block runtime into the draft: one draft commit that the
     # checks and the review see like every other; nothing goes live (ADR-0119).
     "POST apps/{app_id}/block-runtime:upgrade",
+    # Fetching a configured source now: nothing is shown before it verifies
+    # with the keys approved under four eyes (ADR-0119).
+    "POST app-catalog/sources/{key}:refresh",
     # Lifecycle actions that keep or reduce what an app can do.
     "POST apps/{app_id}:keep",
     "POST apps/{app_id}:seasonal",

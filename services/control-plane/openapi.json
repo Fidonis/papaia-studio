@@ -368,6 +368,15 @@
             "title": "Id",
             "type": "string"
           },
+          "license": {
+            "default": "included",
+            "enum": [
+              "included",
+              "commercial"
+            ],
+            "title": "License",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -397,6 +406,17 @@
           "vendor": {
             "title": "Vendor",
             "type": "string"
+          },
+          "vendor_contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Contact"
           },
           "version": {
             "title": "Version",
@@ -618,6 +638,17 @@
             "title": "Available",
             "type": "boolean"
           },
+          "fetch_problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetch Problem"
+          },
           "id": {
             "anyOf": [
               {
@@ -632,6 +663,17 @@
           "key": {
             "title": "Key",
             "type": "string"
+          },
+          "key_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key Id"
           },
           "kind": {
             "enum": [
@@ -666,6 +708,77 @@
               }
             ],
             "title": "Publisher"
+          },
+          "received_via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Via"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
+          },
+          "signed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed By"
+          },
+          "trust": {
+            "anyOf": [
+              {
+                "enum": [
+                  "image",
+                  "signature"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trust"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
           }
         },
         "required": [
@@ -760,6 +873,207 @@
           "exports"
         ],
         "title": "AppCatalogRequirementsOut",
+        "type": "object"
+      },
+      "AppCatalogSourceStatusOut": {
+        "description": "A configured source: its trust, its last good copy and its last problem.",
+        "properties": {
+          "apps": {
+            "title": "Apps",
+            "type": "integer"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "catalog_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Id"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "fetch_problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetch Problem"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "key_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Key Ids",
+            "type": "array"
+          },
+          "license_key": {
+            "title": "License Key",
+            "type": "boolean"
+          },
+          "next_fetch_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Fetch At"
+          },
+          "private_network": {
+            "title": "Private Network",
+            "type": "boolean"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "problem_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem At"
+          },
+          "publisher": {
+            "title": "Publisher",
+            "type": "string"
+          },
+          "received_via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Via"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial"
+          },
+          "signed_with": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed With"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "url",
+          "publisher",
+          "key_ids",
+          "license_key",
+          "private_network",
+          "available",
+          "problem",
+          "catalog_id",
+          "serial",
+          "signed_with",
+          "apps",
+          "received_via",
+          "verified_at",
+          "checked_at",
+          "fetch_problem",
+          "problem_at",
+          "next_fetch_at",
+          "requested_at"
+        ],
+        "title": "AppCatalogSourceStatusOut",
         "type": "object"
       },
       "AppCatalogTakenOverOut": {
@@ -2112,6 +2426,20 @@
         "title": "Body_import_draft_api_v1_apps__app_id__drafts__draft__import_post",
         "type": "object"
       },
+      "Body_import_source_api_v1_app_catalog_sources__key__import_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_source_api_v1_app_catalog_sources__key__import_post",
+        "type": "object"
+      },
       "Body_put_logo_api_v1_admin_branding_logo_put": {
         "properties": {
           "file": {
@@ -3019,38 +3347,6 @@
           "findings"
         ],
         "title": "CheckReportOut",
-        "type": "object"
-      },
-      "ClaimIn": {
-        "additionalProperties": false,
-        "description": "How many mails the caller can deliver now.",
-        "properties": {
-          "limit": {
-            "default": 20,
-            "maximum": 50.0,
-            "minimum": 1.0,
-            "title": "Limit",
-            "type": "integer"
-          }
-        },
-        "title": "ClaimIn",
-        "type": "object"
-      },
-      "ClaimOut": {
-        "description": "Mails leased to the caller.",
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/NoticeMailOut"
-            },
-            "title": "Items",
-            "type": "array"
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "title": "ClaimOut",
         "type": "object"
       },
       "ClassCountOut": {
@@ -5668,6 +5964,86 @@
           "format"
         ],
         "title": "ExportOptionOut",
+        "type": "object"
+      },
+      "FetchJobOut": {
+        "description": "A source to fetch: address, trust and what is stored already.",
+        "properties": {
+          "etag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etag"
+          },
+          "keys": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Keys",
+            "type": "array"
+          },
+          "known": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Known",
+            "type": "array"
+          },
+          "license_key_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Key Ref"
+          },
+          "max_bytes": {
+            "title": "Max Bytes",
+            "type": "integer"
+          },
+          "private_network": {
+            "title": "Private Network",
+            "type": "boolean"
+          },
+          "publisher": {
+            "title": "Publisher",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "tenant": {
+            "title": "Tenant",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenant",
+          "source",
+          "url",
+          "etag",
+          "publisher",
+          "keys",
+          "license_key_ref",
+          "private_network",
+          "known",
+          "max_bytes"
+        ],
+        "title": "FetchJobOut",
         "type": "object"
       },
       "FileAggregateIn": {
@@ -13665,35 +14041,6 @@
         "title": "RestoreIn",
         "type": "object"
       },
-      "ResultIn": {
-        "additionalProperties": false,
-        "description": "Outcome of one delivery attempt (no relay answer: it may name the address).",
-        "properties": {
-          "delivered": {
-            "title": "Delivered",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "delivered"
-        ],
-        "title": "ResultIn",
-        "type": "object"
-      },
-      "ResultOut": {
-        "description": "``recorded`` is false for an unknown or already settled mail.",
-        "properties": {
-          "recorded": {
-            "title": "Recorded",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "recorded"
-        ],
-        "title": "ResultOut",
-        "type": "object"
-      },
       "ReviewApproveIn": {
         "additionalProperties": false,
         "description": "Approval with an optional comment.",
@@ -16410,6 +16757,20 @@
           "apps"
         ],
         "title": "StorageUseReport",
+        "type": "object"
+      },
+      "StoredOut": {
+        "description": "``stored`` is false for a refused bundle (hash, size, lease, budget).",
+        "properties": {
+          "stored": {
+            "title": "Stored",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stored"
+        ],
+        "title": "StoredOut",
         "type": "object"
       },
       "StudioNoticeOut": {
@@ -19852,6 +20213,132 @@
         "title": "WriteAction",
         "type": "object"
       },
+      "papaia_studio_control_plane__api__app_catalog_internal__ClaimIn": {
+        "additionalProperties": false,
+        "description": "How many sources the caller fetches now.",
+        "properties": {
+          "limit": {
+            "default": 5,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ClaimIn",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__app_catalog_internal__ClaimOut": {
+        "description": "Sources leased to the caller.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FetchJobOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ClaimOut",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__app_catalog_internal__ResultIn": {
+        "additionalProperties": false,
+        "description": "What the gateway fetched (index and signature base64) or why it failed.",
+        "properties": {
+          "etag": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etag"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "maxLength": 1398109,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "outcome": {
+            "enum": [
+              "fetched",
+              "not_modified",
+              "failed"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z_]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "signature": {
+            "anyOf": [
+              {
+                "maxLength": 5469,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "title": "ResultIn",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__app_catalog_internal__ResultOut": {
+        "description": "``recorded`` false: unknown or not leased; ``problem``: what was stored as refusal.",
+        "properties": {
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "recorded": {
+            "title": "Recorded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recorded",
+          "problem"
+        ],
+        "title": "ResultOut",
+        "type": "object"
+      },
       "papaia_studio_control_plane__api__deputies__DeputyCandidateOut": {
         "description": "A person who can stand in for at least one of the caller's approver roles.",
         "properties": {
@@ -19884,6 +20371,67 @@
           "roles"
         ],
         "title": "DeputyCandidateOut",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__notice_mail__ClaimIn": {
+        "additionalProperties": false,
+        "description": "How many mails the caller can deliver now.",
+        "properties": {
+          "limit": {
+            "default": 20,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ClaimIn",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__notice_mail__ClaimOut": {
+        "description": "Mails leased to the caller.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeMailOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ClaimOut",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__notice_mail__ResultIn": {
+        "additionalProperties": false,
+        "description": "Outcome of one delivery attempt (no relay answer: it may name the address).",
+        "properties": {
+          "delivered": {
+            "title": "Delivered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "delivered"
+        ],
+        "title": "ResultIn",
+        "type": "object"
+      },
+      "papaia_studio_control_plane__api__notice_mail__ResultOut": {
+        "description": "``recorded`` is false for an unknown or already settled mail.",
+        "properties": {
+          "recorded": {
+            "title": "Recorded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recorded"
+        ],
+        "title": "ResultOut",
         "type": "object"
       },
       "papaia_studio_control_plane__api__schemas__DeputyCandidateOut": {
@@ -21414,6 +21962,130 @@
           }
         },
         "summary": "Catalogs and their apps",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/api/v1/app-catalog/sources": {
+      "get": {
+        "description": "Platform administrators: trust, last good copy and last problem of every source.",
+        "operationId": "source_statuses_api_v1_app_catalog_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AppCatalogSourceStatusOut"
+                  },
+                  "title": "Response Source Statuses Api V1 App Catalog Sources Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "State of the configured catalog sources",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/api/v1/app-catalog/sources/{key}:import": {
+      "post": {
+        "description": "Verified with the source's keys exactly like a fetch; a refusal changes nothing.",
+        "operationId": "import_source_api_v1_app_catalog_sources__key__import_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_source_api_v1_app_catalog_sources__key__import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCatalogSourceStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import a signed catalog file for a source (installations without a route out)",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/api/v1/app-catalog/sources/{key}:refresh": {
+      "post": {
+        "description": "Makes the source due now; nothing is shown before it verifies.",
+        "operationId": "refresh_source_api_v1_app_catalog_sources__key__refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppCatalogSourceStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fetch a catalog source at the gateway's next run",
         "tags": [
           "builder"
         ]
@@ -31388,6 +32060,176 @@
         ]
       }
     },
+    "/internal/v1/app-catalog-fetch/{tenant}/{source}/bundles/{sha256}": {
+      "put": {
+        "description": "Keep one bundle of a leased source; its bytes must have the named SHA-256.",
+        "operationId": "put_bundle_internal_v1_app_catalog_fetch__tenant___source__bundles__sha256__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sha256",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Sha256",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoredOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Bundle",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/v1/app-catalog-fetch/{tenant}/{source}:result": {
+      "post": {
+        "description": "Verify and record what was fetched; the last good copy stays on any refusal.",
+        "operationId": "result_internal_v1_app_catalog_fetch__tenant___source__result_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+              "title": "Source",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/papaia_studio_control_plane__api__app_catalog_internal__ResultIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/papaia_studio_control_plane__api__app_catalog_internal__ResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Result",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/v1/app-catalog-fetch:claim": {
+      "post": {
+        "description": "Lease up to ``limit`` due sources.",
+        "operationId": "claim_internal_v1_app_catalog_fetch_claim_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/papaia_studio_control_plane__api__app_catalog_internal__ClaimIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/papaia_studio_control_plane__api__app_catalog_internal__ClaimOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Claim",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
     "/internal/v1/apps/people": {
       "post": {
         "description": "People who may open an app, for assigning its entries (ADR-0104).\n\nThe gateway decides with the grants of the table who may assign and who can\ntake an entry; it needs subject, name and groups of the accounts for that.\nOnly active personal accounts that may open the app are listed. With\n``subs`` the answer holds the names of exactly these accounts, so an entry\nstill shows whom it was assigned to after that person has left. The caller\nmust be able to open the app, otherwise the answer is ``404``, and a grant of\nthe release in force must let them assign entries of some table, otherwise it\nis ``403``. Owners also try out versions that are not in force yet; for them\nthe gateway alone decides about the right.",
@@ -32122,7 +32964,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ResultIn"
+                "$ref": "#/components/schemas/papaia_studio_control_plane__api__notice_mail__ResultIn"
               }
             }
           },
@@ -32133,7 +32975,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResultOut"
+                  "$ref": "#/components/schemas/papaia_studio_control_plane__api__notice_mail__ResultOut"
                 }
               }
             },
@@ -32164,7 +33006,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ClaimIn"
+                "$ref": "#/components/schemas/papaia_studio_control_plane__api__notice_mail__ClaimIn"
               }
             }
           },
@@ -32175,7 +33017,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ClaimOut"
+                  "$ref": "#/components/schemas/papaia_studio_control_plane__api__notice_mail__ClaimOut"
                 }
               }
             },

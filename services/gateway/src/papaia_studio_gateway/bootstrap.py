@@ -44,6 +44,7 @@ from papaia_studio_gateway.audit import (
 )
 from papaia_studio_gateway.backchannel import BackchannelTransport, outbound_client
 from papaia_studio_gateway.builder import BuilderService, BuilderSettings
+from papaia_studio_gateway.catalog_fetch import CatalogFetcher
 from papaia_studio_gateway.claims import ClaimMapping, GraphGroupResolver
 from papaia_studio_gateway.config import ConfigError, Settings
 from papaia_studio_gateway.console_frame import (
@@ -960,6 +961,12 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         ),
         halt=halt,
         notice_interval=settings.notice_mail_interval,
+        catalog_fetch=(
+            CatalogFetcher(control_plane, secrets, outbound=outbound)
+            if settings.app_catalog_fetch_enabled
+            else None
+        ),
+        catalog_fetch_interval=settings.app_catalog_fetch_interval,
         share_notices=share_notifier(
             settings,
             http,

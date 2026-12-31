@@ -1,4 +1,11 @@
-"""``/api/v1/app-catalog``: ready-made apps from catalogs (ADR-0116).
+"""``/api/v1/app-catalog``: ready-made apps from catalogs (ADR-0116, ADR-0119).
+
+Administrators read the state of the configured sources
+(``GET /app-catalog/sources``), make one due for fetching
+(``POST /app-catalog/sources/{key}:refresh``) or import a signed catalog file
+for it (``POST /app-catalog/sources/{key}:import``, multipart ``file``). The
+gateway fetches through ``/internal/v1/app-catalog-fetch`` (see
+:mod:`papaia_studio_control_plane.api.app_catalog_internal`).
 
 The service layer (:mod:`papaia_studio_control_plane.services.app_catalog`)
 pins, reads and imports the bundles; this module only maps requests and
@@ -9,17 +16,20 @@ plus the recorded origin.
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Path, Query, status
+from fastapi import APIRouter, File, Path, Query, UploadFile, status
 from pydantic import Field
 
 from papaia_studio_control_plane.api.imports import ImportResultOut, _out
 from papaia_studio_control_plane.api.schemas import Input, Output
 from papaia_studio_control_plane.context import ActorDep, ContextDep, SessionDep
+from papaia_studio_control_plane.errors import ProblemError
 from papaia_studio_control_plane.models import AppCatalogOrigin
 from papaia_studio_control_plane.services import app_catalog as service
 from papaia_studio_core.app_catalog import AppEntry, parse_version
+from papaia_studio_core.app_catalog.signing import MAX_CATALOG_FILE_BYTES
 
 router = APIRouter(prefix="/app-catalog", tags=["builder"])
 app_router = APIRouter(prefix="/apps", tags=["builder"])
@@ -66,6 +76,9 @@ class AppCatalogEntryOut(Output):
     size: int
     requires: AppCatalogRequirementsOut
     taken_over: list[AppCatalogTakenOverOut]
+    #: ``included`` or ``commercial`` (licensed by the vendor; shown, not enforced).
+    license: Literal["included", "commercial"] = "included"
+    vendor_contact: str | None = None
 
 
 class AppCatalogOut(Output):
@@ -79,6 +92,19 @@ class AppCatalogOut(Output):
     available: bool
     problem: str | None
     apps: list[AppCatalogEntryOut]
+    #: Address of a remote catalog's index (none for the built-in one or an imported one).
+    url: str | None = None
+    #: ``image``: shipped with Studio; ``signature``: signed and verified.
+    trust: Literal["image", "signature"] | None = None
+    #: Publisher the verified key belongs to, as the source names it.
+    signed_by: str | None = None
+    key_id: str | None = None
+    serial: int | None = None
+    #: ``fetch`` or ``import``: how the copy in force arrived.
+    received_via: str | None = None
+    verified_at: datetime | None = None
+    #: Why the last fetch or import failed; the last good copy stays shown.
+    fetch_problem: str | None = None
 
 
 class AppCatalogListOut(Output):
@@ -150,6 +176,14 @@ async def list_catalogs(ctx: ContextDep, session: SessionDep, actor: ActorDep) -
                 publisher=c.publisher,
                 available=c.available,
                 problem=c.problem,
+                url=c.url,
+                trust=c.trust,
+                signed_by=c.signed_by,
+                key_id=c.key_id,
+                serial=c.serial,
+                received_via=c.received_via,
+                verified_at=c.verified_at,
+                fetch_problem=c.fetch_problem,
                 apps=[
                     AppCatalogEntryOut(
                         id=e.id,
@@ -163,6 +197,8 @@ async def list_catalogs(ctx: ContextDep, session: SessionDep, actor: ActorDep) -
                         sha256=e.sha256,
                         size=e.size,
                         requires=_requirements(e),
+                        license=e.license,
+                        vendor_contact=e.vendor_contact,
                         taken_over=[
                             AppCatalogTakenOverOut(
                                 app_id=t.app_id,
@@ -263,3 +299,101 @@ async def apply_update(
     outcome, origin = await service.apply_update(ctx, session, actor, app_id)
     base = _out(outcome, with_app=False, draft="main")
     return AppCatalogImportOut(**base.model_dump(), origin=_origin_out(origin))
+
+
+# -- administration of the sources (ADR-0119) ----------------------------------
+
+SourceKey = Annotated[str, Path(pattern=r"^[a-z0-9][a-z0-9._-]{0,127}$")]
+
+
+class AppCatalogSourceStatusOut(Output):
+    """A configured source: its trust, its last good copy and its last problem."""
+
+    key: str
+    title: str
+    url: str | None
+    publisher: str
+    key_ids: list[str]
+    license_key: bool
+    private_network: bool
+    available: bool
+    problem: str | None
+    catalog_id: str | None
+    serial: int | None
+    signed_with: str | None
+    apps: int
+    received_via: str | None
+    verified_at: datetime | None
+    checked_at: datetime | None
+    fetch_problem: str | None
+    problem_at: datetime | None
+    next_fetch_at: datetime | None
+    requested_at: datetime | None
+
+
+def _status_out(s: service.SourceStatus) -> AppCatalogSourceStatusOut:
+    return AppCatalogSourceStatusOut(
+        key=s.key,
+        title=s.title,
+        url=s.url,
+        publisher=s.publisher,
+        key_ids=list(s.key_ids),
+        license_key=s.license_key,
+        private_network=s.private_network,
+        available=s.available,
+        problem=s.problem,
+        catalog_id=s.catalog_id,
+        serial=s.serial,
+        signed_with=s.signed_with,
+        apps=s.apps,
+        received_via=s.received_via,
+        verified_at=s.verified_at,
+        checked_at=s.checked_at,
+        fetch_problem=s.fetch_problem,
+        problem_at=s.problem_at,
+        next_fetch_at=s.next_fetch_at,
+        requested_at=s.requested_at,
+    )
+
+
+@router.get(
+    "/sources",
+    response_model=list[AppCatalogSourceStatusOut],
+    summary="State of the configured catalog sources",
+)
+async def source_statuses(
+    ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> list[AppCatalogSourceStatusOut]:
+    """Platform administrators: trust, last good copy and last problem of every source."""
+    return [_status_out(s) for s in await service.source_statuses(ctx, session, actor)]
+
+
+@router.post(
+    "/sources/{key}:refresh",
+    response_model=AppCatalogSourceStatusOut,
+    summary="Fetch a catalog source at the gateway's next run",
+)
+async def refresh_source(
+    key: SourceKey, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> AppCatalogSourceStatusOut:
+    """Makes the source due now; nothing is shown before it verifies."""
+    return _status_out(await service.request_refresh(ctx, session, actor, key))
+
+
+@router.post(
+    "/sources/{key}:import",
+    response_model=AppCatalogSourceStatusOut,
+    summary="Import a signed catalog file for a source (installations without a route out)",
+)
+async def import_source(
+    key: SourceKey,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+    file: Annotated[UploadFile, File()],
+) -> AppCatalogSourceStatusOut:
+    """Verified with the source's keys exactly like a fetch; a refusal changes nothing."""
+    data = await file.read(MAX_CATALOG_FILE_BYTES + 1)
+    if len(data) > MAX_CATALOG_FILE_BYTES:
+        raise ProblemError(413, "catalog_too_large", "The catalog file is larger than 64 MiB.")
+    return _status_out(await service.import_file(ctx, session, actor, key, data))

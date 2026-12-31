@@ -1252,6 +1252,9 @@ const base = {
       quota: {
         changed: "Kontingent geändert",
       },
+      app_catalog: {
+        updated: "App-Katalog geprüft und übernommen",
+      },
       connector: {
         changed: "Verbindung geändert",
         tool_pinned: "Funktion freigegeben und festgeschrieben",

@@ -100,6 +100,10 @@ purpose) and its reach stay as the owners set them. Nothing is applied automatic
 
 ### Not in this release
 
+> Superseded in part by [ADR-0119](0119-signed-remote-app-catalogs-fetched-by-the-gateway.md):
+> remote catalogs are signed, fetched by the gateway and can be imported as files; an index carries
+> a `serial` against rollback.
+
 - Remote catalogs are configured and listed, but not fetched: they show the problem
   `catalog_remote_not_supported`, and taking over works only from the built-in catalog. Fetching
   will use `https` only, no redirects, the size limits above, and refuse an index whose apps point

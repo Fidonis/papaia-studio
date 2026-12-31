@@ -84,6 +84,7 @@ const READ_POLICY = {
   // Who may open an app: always asked anew, a revocation must show at once.
   shares: 0,
   appCatalog: 60 * SECOND,
+  appCatalogSources: 0,
   catalogOrigin: 0,
   blockRuntime: 0,
   outdatedBlockRuntimes: MINUTE,
@@ -202,6 +203,8 @@ const INVALIDATES = {
   installCatalogApp: ["appCatalog", "myApps", "catalogOrigin"],
   updateFromCatalog: ["appCatalog", "catalogOrigin", "draft", "commits", "blockRuntime"],
   upgradeBlockRuntime: ["blockRuntime", "outdatedBlockRuntimes", "catalogOrigin", "draft", "commits", "publishPreview"],
+  refreshCatalogSource: ["appCatalogSources"],
+  importCatalogFile: ["appCatalogSources", "appCatalog"],
   restoreCommit: ["commits", "draft", "readFile"],
   promoteRelease: ["releases", "release", "app", "myApps", "catalog", "launch"],
   rollbackRelease: ["releases", "release", "app", "myApps", "catalog", "launch"],

@@ -14,6 +14,7 @@ from papaia_studio_control_plane import __version__
 from papaia_studio_control_plane.api import (
     admin,
     app_catalog,
+    app_catalog_internal,
     approval_rules,
     apps,
     block_runtime,
@@ -154,6 +155,7 @@ def _routes() -> tuple[BaseRoute, ...]:
         identity.internal_router,
         kiosk.internal_router,
         notice_mail.internal_router,
+        app_catalog_internal.internal_router,
         studio_notices.internal_router,
         scim.router,
         health.router,

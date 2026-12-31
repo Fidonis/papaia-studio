@@ -34,12 +34,31 @@ const LISTING = {
       publisher: "Fidonis",
       available: true,
       problem: null,
+      trust: "image",
       apps: [
         entry("defect-report", "Mängelmeldung", ["Instandhaltung"], { media: ["photo"] }),
         entry("leave-request", "Urlaubsantrag mit Genehmigung", ["Personal"], { flow: ["leave-request"], personal_data: true, data_classes: ["employee"] }, [{ app_id: "a-1", app_name: "Urlaub Team Nord", version: "0.9.0", update_available: true }]),
       ],
     },
-    { key: "acme", kind: "remote", id: null, name: "Acme", publisher: null, available: false, problem: "catalog_remote_not_supported", apps: [] },
+    { key: "acme", kind: "remote", id: null, name: "Acme", publisher: null, available: false, problem: "catalog_not_fetched", apps: [] },
+    {
+      key: "vendor",
+      kind: "remote",
+      id: "vendor-apps",
+      name: "Vendor Apps",
+      publisher: "Vendor GmbH",
+      available: true,
+      problem: null,
+      url: "https://apps.vendor.example/index.json",
+      trust: "signature",
+      signed_by: "Vendor GmbH",
+      key_id: "0123456789abcdef",
+      serial: 2,
+      received_via: "fetch",
+      verified_at: "2026-12-30T08:00:00Z",
+      fetch_problem: "catalog_unreachable",
+      apps: [{ ...entry("visitor", "Besucher", ["Empfang"]), vendor: "Vendor GmbH", license: "commercial", vendor_contact: "sales@vendor.example" }],
+    },
   ],
 };
 const ROUTES = {
@@ -81,7 +100,13 @@ describe("the catalog page", () => {
     expect(card).toHaveTextContent("personal data");
     expect(within(card).getByRole("link", { name: /Taken over as “Urlaub Team Nord”/u })).toHaveAttribute("href", "/apps/a-1");
     expect(card).toHaveTextContent("Upgrade available");
-    expect(screen.getByText("Studio loads catalogs from other addresses in a later version.")).toBeInTheDocument();
+    expect(screen.getByText("The catalog has not been fetched or imported yet.")).toBeInTheDocument();
+    expect(screen.getByText("Shipped with Studio, verified by the image")).toBeInTheDocument();
+    expect(screen.getByText("Signed by Vendor GmbH, verified")).toBeInTheDocument();
+    expect(screen.getByText("Showing the last verified copy")).toBeInTheDocument();
+    const visitor = screen.getByRole("listitem", { name: "Besucher" });
+    expect(within(visitor).getByText("Commercially licensed")).toBeInTheDocument();
+    expect(within(visitor).getByRole("link", { name: "sales@vendor.example" })).toHaveAttribute("href", "mailto:sales@vendor.example");
     expect(await axe(container)).toHaveNoViolations();
   });
 

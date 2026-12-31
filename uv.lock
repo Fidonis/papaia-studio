@@ -1544,6 +1544,7 @@ name = "papaia-studio-core"
 version = "0.3.0"
 source = { editable = "packages/core" }
 dependencies = [
+    { name = "cryptography" },
     { name = "jsonschema" },
     { name = "papaia-kit" },
     { name = "pydantic" },
@@ -1552,6 +1553,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = ">=44" },
     { name = "jsonschema", specifier = ">=4.23,<5" },
     { name = "papaia-kit", path = "vendor/papaia-kit/0.6.0/papaia_kit-0.6.0-py3-none-any.whl" },
     { name = "pydantic", specifier = ">=2.14.4,<3" },

@@ -329,3 +329,4 @@ export type BlockRuntime = Schemas["BlockRuntimeOut"];
 export type BlockRuntimeState = Schemas["BlockRuntimeStateOut"];
 export type BlockRuntimeUpgrade = Schemas["BlockRuntimeUpgradeOut"];
 export type BlockRuntimeInventory = Schemas["BlockRuntimeInventoryOut"];
+export type CatalogSourceStatus = Schemas["AppCatalogSourceStatusOut"];

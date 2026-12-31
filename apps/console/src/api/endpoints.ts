@@ -74,6 +74,7 @@ import { type ApiPath, type BodyOf, ControlPlane, type MethodOf, type QueryOf, t
 import type {
   EntryKey,
   CatalogFilters,
+  CatalogSourceStatus,
   ConfigCollection,
   ConnectPlatformSource,
   ExportFormat,
@@ -201,6 +202,12 @@ export interface Api {
   upgradeBlockRuntime(appId: string): R<"/api/v1/apps/{app_id}/block-runtime:upgrade", "post">;
   /** ADR-0119: apps whose draft or running release has an outdated block runtime (inventory readers). */
   outdatedBlockRuntimes(): R<"/api/v1/inventory/block-runtime", "get">;
+  /** ADR-0119: trust, last good copy and last problem of every configured catalog source (platform administrators). */
+  appCatalogSources(): R<"/api/v1/app-catalog/sources", "get">;
+  /** ADR-0119: fetch a source at the gateway's next run. */
+  refreshCatalogSource(key: string): R<"/api/v1/app-catalog/sources/{key}:refresh", "post">;
+  /** ADR-0119: import a signed catalog file for a source; verified like a fetch, needs a recent sign-in. */
+  importCatalogFile(key: string, file: Blob, filename: string): Promise<CatalogSourceStatus>;
   /** S-14 Nr. 2: co-authors of the app (owners, compliance readers, inventory administrators). */
   coAuthors(appId: string): R<"/api/v1/apps/{app_id}/co-authors", "get">;
   /** S-14 Nr. 2: invite a co-author (owners); later commits name them, so they cannot review the version while four eyes are on. */
@@ -615,6 +622,13 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     blockRuntime: (appId) => cp.call("get", "/api/v1/apps/{app_id}/block-runtime", { path: { app_id: appId } }),
     upgradeBlockRuntime: (appId) => cp.call("post", "/api/v1/apps/{app_id}/block-runtime:upgrade", { path: { app_id: appId } }),
     outdatedBlockRuntimes: () => cp.call("get", "/api/v1/inventory/block-runtime", {}),
+    appCatalogSources: () => cp.call("get", "/api/v1/app-catalog/sources", {}),
+    refreshCatalogSource: (key) => cp.call("post", "/api/v1/app-catalog/sources/{key}:refresh", { path: { key } }),
+    importCatalogFile: (key, file, filename) => {
+      const form = new FormData();
+      form.append("file", file, filename);
+      return client.post(`${path`app-catalog/sources/${key}`}:import`, { form });
+    },
     coAuthors: (appId) => cp.call("get", "/api/v1/apps/{app_id}/co-authors", { path: { app_id: appId } }),
     inviteCoAuthor: (appId, sub) => cp.call("post", "/api/v1/apps/{app_id}/co-authors", { path: { app_id: appId }, body: { sub } }),
     removeCoAuthor: (appId, sub) => cp.call("delete", "/api/v1/apps/{app_id}/co-authors/{sub}", { path: { app_id: appId, sub } }),
