@@ -742,6 +742,11 @@ class _TaskComplete(_Strict):
     fields: dict[str, Any] | None = None
 
 
+def _flow_task_target(azp: str, task_id: object) -> AuditTarget:
+    """The audit target of ``task.complete``: a write on the Flow task."""
+    return AuditTarget("egress.flow", "complete", "write", azp, object_ref("flow_task", task_id))
+
+
 #: Class of the input data of a Flow step as seen by the app's frame (S-18):
 #: what Flow shows an assignee is treated as personal data.
 TASK_DATA_CLASS = DataClass.PERSONAL
@@ -2619,6 +2624,11 @@ class RpcService:
                 return None
             target = object_ref("egress_target", params.get("target"))
             return AuditTarget(catalog, "send", "send", self._audit_client, target)
+        if method == "task.complete":
+            # Deciding a Flow step or sending its form is a write as the person
+            # in Flow (security review 2026-12-30, L3). The task id is added
+            # once the frame's task is known (``_task_complete``).
+            return _flow_task_target(self._audit_client, params.get("task_id"))
         effect = _STORE_EFFECTS.get(method)
         if effect is None:
             return None
@@ -5925,6 +5935,7 @@ class RpcService:
         ):
             raise RpcError.gateway(ErrorCode.PAYLOAD_TOO_LARGE)
         task = await self._bound_task(call, params.task_id)
+        call.audit = _flow_task_target(self._audit_client, task.task_id)
         if params.decision is None:
             if task.kind != "form":
                 raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "decision")

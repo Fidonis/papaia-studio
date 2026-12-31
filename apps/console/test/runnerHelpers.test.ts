@@ -48,7 +48,8 @@ describe("APP_SANDBOX", () => {
 describe("bundleUrl", () => {
   it("joins origin and content-addressed path", () => {
     expect(bundleUrl(ORIGIN, "/a/default/sha256-abc/index.html")).toBe(`${ORIGIN}/a/default/sha256-abc/index.html`);
-    expect(bundleUrl(ORIGIN, "/p/default/draft-1/index.html")).toBe(`${ORIGIN}/p/default/draft-1/index.html`);
+    // The app-host serves nothing below /p/ (security review 2026-12-30, L6).
+    expect(() => bundleUrl(ORIGIN, "/p/default/draft-1/index.html")).toThrow(BundleUrlError);
   });
 
   it("puts a valid inner path into the fragment only", () => {

@@ -146,7 +146,7 @@ describe("builder preview", () => {
       routes: {
         "GET /api/v1/apps/app-1/drafts/current": DRAFT,
         "GET /api/v1/apps/app-1/drafts/d-1/files": { path: "index.html", content: "<h1>Hello</h1>", head_commit_id: "c2" },
-        "POST /api/v1/apps/app-1/drafts/d-1/preview": { bundle_path: "/p/default/draft-d-1/index.html", release_id: "preview-1" },
+        "POST /api/v1/apps/app-1/drafts/d-1/preview": { bundle_path: "/a/default/sha256-draft-d-1/index.html", release_id: "preview-1" },
         "GET /api/v1/apps/app-1/drafts/d-1/publish-preview": json({ code: "invalid" }, 422),
       },
       session: ALL_ROLES,
@@ -154,7 +154,7 @@ describe("builder preview", () => {
     await screen.findByRole("textbox", { name: "Code of index.html" });
     await userEvent.click(screen.getByRole("button", { name: "Preview with demo data" }));
     const frame = await screen.findByTitle("Preview: Purchase requests");
-    expect(frame.getAttribute("src")).toBe("https://usercontent.example-apps.test/p/default/draft-d-1/index.html");
+    expect(frame.getAttribute("src")).toBe("https://usercontent.example-apps.test/a/default/sha256-draft-d-1/index.html");
     expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-forms allow-modals");
     expect(calls.some((c) => c.url.endsWith("/preview") && c.method === "POST")).toBe(true);
     await userEvent.click(screen.getByRole("button", { name: "Submit the app" }));

@@ -68,6 +68,22 @@ def test_missing_connect_and_default_src_are_added() -> None:
     assert "connect-src 'none'" in policy.header_value
 
 
+@pytest.mark.parametrize(
+    "template",
+    [
+        "script-src 'self'",
+        "script-src 'self'; trusted-types app-policy",
+        "script-src 'self'; require-trusted-types-for 'script'",
+    ],
+)
+def test_trusted_types_are_always_required(template: str) -> None:
+    """A tenant template cannot leave out Trusted Types (security review 2026-12-30, L4)."""
+    policy = build_policy(template, SHELL)
+    assert policy.header_value.count("require-trusted-types-for 'script'") == 1
+    if "trusted-types app-policy" in template:
+        assert "trusted-types app-policy" in policy.header_value
+
+
 def test_frame_ancestors_always_from_configuration() -> None:
     policy = build_policy(f"{DEFAULT_TEMPLATE}; frame-ancestors https://evil.example", SHELL)
     assert f"frame-ancestors {SHELL}" in policy.header_value

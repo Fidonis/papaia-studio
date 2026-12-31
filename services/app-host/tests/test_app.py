@@ -323,7 +323,9 @@ async def test_tenant_specific_csp_template(
         "default-src 'none'; script-src 'self'; img-src 'self'; connect-src 'none'; "
         "form-action 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; "
         "object-src 'none'; manifest-src 'none'; base-uri 'none'; "
-        f"frame-ancestors {SHELL}; sandbox allow-scripts allow-forms allow-modals"
+        # Trusted Types are required although the template leaves them out (L4).
+        f"frame-ancestors {SHELL}; require-trusted-types-for 'script'; "
+        "sandbox allow-scripts allow-forms allow-modals"
     )
     other = await asgi(app, f"/a/other/{DIGEST}/index.html".encode())
     assert other.status == 404  # no bundle, but the default CSP applies to errors
