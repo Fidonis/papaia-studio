@@ -437,6 +437,10 @@ class Settings(BaseModel):
     #: plane's ``PAPAIA_STUDIO_CP_WC_DIGEST_ENABLED``.
     notice_mail_enabled: bool = False
     notice_mail_interval: Annotated[float, Field(ge=5, le=3600)] = 60.0
+    #: Fetch signed app catalogs for the control plane (ADR-0120): how often due
+    #: sources are claimed. Off: remote catalogs are only imported as files.
+    app_catalog_fetch_enabled: bool = True
+    app_catalog_fetch_interval: Annotated[float, Field(ge=10, le=3600)] = 60.0
 
     # -- share and review notices (S-14 no. 5, 6; ADR-0080) ----------------------
     #: Deliver review results and "shared with you" notices by each person's

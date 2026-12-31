@@ -166,6 +166,22 @@ export function fieldOf(label: string): NeutralField {
 }
 
 /**
+ * Words that say a column holds data about the organisation's own staff
+ * (usability review, ADR-0122): attendance, leave, sickness, working time,
+ * staff numbers. Such a table belongs in the class "employee", which brings
+ * the works council in where the organisation has one.
+ */
+const EMPLOYEE_WORDS: readonly RegExp[] = [
+  ending("mitarbeiter|mitarbeiterin|mitarbeitende|beschäftigte|beschaeftigte|personalnummer|mitarbeitername|vertretung|urlaub|urlaubstage|resturlaub|krankmeldung|krankheitstage|arbeitszeit|arbeitsstunden|überstunden|ueberstunden|schicht|dienstplan|anwesenheit|abwesenheit|zeiterfassung|stempelzeit|leistungsbeurteilung"),
+  whole("employee|staff|staff number|personnel number|leave|sick leave|sickness|absence|attendance|working time|working hours|overtime|shift|timesheet|clock-in|clock-out"),
+];
+
+/** Whether the columns of `table` name the organisation's own staff, so that the class "employee" fits. */
+export function namesEmployees(table: Table): boolean {
+  return table.columns.some((c) => c.type !== "integer" && c.type !== "decimal" && EMPLOYEE_WORDS.some((pattern) => pattern.test(c.label ?? c.name)));
+}
+
+/**
  * Columns whose name names people but that are neither marked personal nor
  * declared not personal (N1): the author decides each one before submitting.
  * Number columns ("Anzahl Besucher") count people and name nobody.

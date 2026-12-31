@@ -779,6 +779,8 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
             checkField(`${path}/y`, block.source, block.y);
             checkNumberField(`${path}/y`, block.source, block.y, block.aggregate ?? "count");
             checkField(`${path}/series`, block.source, block.series);
+            checkField(`${path}/plan`, block.source, block.plan);
+            checkNumberField(`${path}/plan`, block.source, block.plan, block.aggregate ?? "count");
             const type = typeOfField(block.source, block.x);
             if (block.dateGroup !== undefined && type !== undefined && !DATE_TYPES.includes(type)) {
               add(`${path}/dateGroup`, `grouping by period needs a date; "${block.x}" is ${type}`);
@@ -786,6 +788,9 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
           }
           if (block.series !== undefined && (block.chart === "pie" || block.chart === "donut")) {
             add(`${path}/series`, "pie and donut charts show one data set; leave out the series");
+          }
+          if (block.plan !== undefined && (block.series !== undefined || block.y === undefined || (block.aggregate ?? "count") === "count" || block.chart === "pie" || block.chart === "donut" || block.chart === "stacked_bar")) {
+            add(`${path}/plan`, "a plan stands beside a sum or average of y, without series, in a bar, line or area chart");
           }
           if (block.chart === "stacked_bar" && block.aggregate === "avg") {
             add(`${path}/aggregate`, "stacked bars add up, and averages cannot be added; choose another chart");

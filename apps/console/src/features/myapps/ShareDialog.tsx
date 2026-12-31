@@ -27,6 +27,7 @@ import { Alert, Badge, type BadgeTone, ErrorState, LoadingBlock } from "../../co
 import { ChoiceGroup, RadioGroup, TextField } from "../../components/Form";
 import { useToast } from "../../components/Toasts";
 import { type Translator, useI18n } from "../../i18n";
+import { AudienceReach } from "./AudienceReach";
 import { labelText, rightsSentence, shareLabel, tableLine } from "./sharing";
 
 const AUDIENCES = ["only_me", "persons", "idp_group", "organisation"] as const;
@@ -158,6 +159,14 @@ export function ShareDialog({ app, open, onClose }: ShareDialogProps): ReactNode
             options={AUDIENCES.map((kind) => ({ value: kind, label: audienceText(tr, kind), description: tr.label("sharing.audienceHint", kind) }))}
           />
           {audience === "idp_group" ? <GroupChoice options={options.data} selected={groups} onChange={setGroups} error={problem} /> : null}
+          {/* How many people the choice reaches, names on demand (usability review). */}
+          {audience === "organisation" ? <AudienceReach appId={app.id} kind="organisation" /> : null}
+          {audience === "idp_group"
+            ? groups.map((id) => {
+                const group = options.data.groups.find((g) => g.id === id);
+                return <AudienceReach key={id} appId={app.id} kind="idp_group" principal={id} label={group === undefined ? undefined : labelText(tr, group.label)} />;
+              })
+            : null}
           {audience === "persons" ? (
             <TextField label={t("sharing.personLabel")} hint={t("sharing.personHint")} value={person} onChange={setPerson} maxLength={255} error={problem} />
           ) : null}

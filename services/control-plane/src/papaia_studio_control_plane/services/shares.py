@@ -172,6 +172,13 @@ async def _ensure_owner(session: AsyncSession, actor: Actor, app: App) -> dict[s
     return owners
 
 
+async def owned_app(session: AsyncSession, actor: Actor, app_id: uuid.UUID) -> App:
+    """The app, if ``actor`` owns it; ``404`` otherwise, as for an app they cannot see."""
+    app = await get_app(session, actor.tenant, app_id)
+    await _ensure_owner(session, actor, app)
+    return app
+
+
 def _text(value: str) -> dict[str, str]:
     return {"de": value, "en": value}
 

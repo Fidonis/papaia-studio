@@ -8,6 +8,7 @@ import { inventoryAreaEn } from "../features/inventory/i18n/en";
 import { simpleEn } from "../features/builder/simple/i18n/en";
 import { catalogKindEn } from "../features/catalog/i18n/en";
 import { appCatalogEn } from "../features/appcatalog/i18n/en";
+import { blockRuntimeEn } from "../features/myapps/i18n/blockRuntime.en";
 import { homeEn } from "../features/home/i18n/en";
 import { tourEn } from "../features/tour/i18n/en";
 import type { Messages } from "./index";
@@ -743,7 +744,14 @@ const base = {
     unknownPerson: "unknown",
     preview: "Open the app",
     previewLive: "This version is already live; you can try the app.",
-    previewPending: "A preview is available only after approval. See the code under “Code changes”.",
+    previewPendingBelow: "The preview with sample data further down shows what the app looks like. See the code under “Code changes”.",
+    previewTitle: "Preview with sample data",
+    previewIntro: "This is what this version looks like, with made-up sample data instead of real entries. What you enter here stays on this page and is not saved.",
+    previewCode: "This app brings its own code. Before approval it runs only in the builder's isolated preview, not here. See what the app does under “Code changes”.",
+    previewShow: "Show preview",
+    previewLoading: "Loading the preview …",
+    previewDevice: "Device of the preview",
+    previewDevices: { desktop: "Screen", tablet: "Tablet", phone: "Phone" },
     previewApproved: "This version is approved and running. Everyone who may use the app opens it in the app catalog.",
     previewApprovedWaits: "This version is approved. It runs once the app's owners switch it on.",
     codeDiffUnavailable: "The code changes are not available to you. You see them while you can decide this review.",
@@ -1248,6 +1256,9 @@ const base = {
       quota: {
         changed: "Quota changed",
       },
+      app_catalog: {
+        updated: "App catalog verified and taken over",
+      },
       connector: {
         changed: "Integration changed",
         tool_pinned: "Function approved and pinned",
@@ -1405,4 +1416,4 @@ const base = {
 };
 
 /** Shared catalog plus the release 0.2 feature catalogs; must have exactly the German keys. */
-export const en: Messages = extend(extend(extend(extend(base, release02En), consumerEn), suiteAdminEn), { tour: tourEn, simple: simpleEn, catalogKind: catalogKindEn, home: homeEn, appCatalog: appCatalogEn, ...routesEn });
+export const en: Messages = extend(extend(extend(extend(base, release02En), consumerEn), suiteAdminEn), { tour: tourEn, simple: simpleEn, catalogKind: catalogKindEn, home: homeEn, appCatalog: appCatalogEn, blockRuntime: blockRuntimeEn, ...routesEn });

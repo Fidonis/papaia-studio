@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from typing import Any
 
 import pytest
@@ -176,7 +177,14 @@ async def test_catalog_sources_need_https_and_a_second_administrator(flow: Any) 
         path,
         ADMIN,
         claims=ADMIN_CLAIMS,
-        json={"spec": {"url": "https://apps.example.com/index.json", "title": "Acme"}},
+        json={
+            "spec": {
+                "url": "https://apps.example.com/index.json",
+                "title": "Acme",
+                "publisher": "Acme GmbH",
+                "keys": [{"public_key": base64.b64encode(b"k" * 32).decode()}],
+            }
+        },
     )
     assert put.status_code == 202, put.text
     change = put.json()["change_id"]

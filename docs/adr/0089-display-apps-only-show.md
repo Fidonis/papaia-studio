@@ -47,7 +47,8 @@ Option 1.
   limit at the gateway.
 - **The mark in the catalog** ("only shows data") needs more than the word `display`: valid screens,
   no permission beyond them, and no code but the unchanged runtime with its usual start-up.
-  `papaia_studio_core/vetted/block-runtime.json` lists the digests of the runtime per version. A
+  `papaia_studio_core/vetted/block-runtime.json` lists the digests of the runtime per version (and
+  `block-runtime-history.json` the builds a later one replaced, ADR-0119). A
   display app with other code can be released after its review, but carries no mark.
 - **The runtime** uses large type, fills the screen and reads the data again every
   `refreshSeconds` (30 to 3600, default 300). With `rotateSeconds` it changes between the screens.

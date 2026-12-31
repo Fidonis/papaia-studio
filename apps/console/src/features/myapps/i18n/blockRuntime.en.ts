@@ -1,0 +1,33 @@
+/** English texts on the building blocks of an app (`blockRuntime.*`, ADR-0119). */
+export const blockRuntimeEn = {
+  title: "Building blocks",
+  draftOutdated: "The draft uses older building blocks (version {version}). The current version is {current}.",
+  draftOutdatedBuild: "The draft uses an older build of the building blocks (build {build}). The current build is {current}.",
+  releaseOutdated: "The released version {number} uses older building blocks. It keeps running unchanged until a new version goes live.",
+  unknown: "The building blocks of this draft were changed by hand. They cannot be replaced automatically.",
+  changes: "What changes",
+  unreleased: "Since the last version",
+  version: "Version {version}",
+  hint: "Your screens, your code and your settings stay. The draft gets a new state, the checks run again, and it goes live through the usual release path like every change.",
+  action: "Upgrade building blocks",
+  versions: "Versions",
+  done: "The current building blocks are in the draft. The checks found nothing that prevents a release.",
+  doneBlocked: "The current building blocks are in the draft. The checks found points to settle before a release.",
+  earlier: "older",
+  inventory: {
+    title: "Apps with older building blocks",
+    intro: "The current version is {version} (build {build}). The owners upgrade the building blocks on the app's page.",
+    empty: "All apps use the current building blocks.",
+    app: "App",
+    team: "Team",
+    draft: "Draft",
+    release: "Released",
+    none: "–",
+    status: {
+      current: "current",
+      outdated: "older",
+      unknown: "changed by hand",
+      none: "no building blocks",
+    },
+  },
+};

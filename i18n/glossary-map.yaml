@@ -34,6 +34,10 @@ map:
     - "features/builder/simple/i18n:simple.palette.title"
     - "features/builder/simple/i18n:simple.tabs.block"
     - "features/tour/i18n:tour.steps.builderWorkspace.title"
+    # The blocks of an app on its page (ADR-0119).
+    - "features/myapps/i18n/blockRuntime:blockRuntime.title"
+    - "features/myapps/i18n/blockRuntime:blockRuntime.action"
+    - "features/myapps/i18n/blockRuntime:blockRuntime.inventory.title"
   dashboard: "features/builder/simple/i18n:simple.start.kinds.dashboard.title"
   freigabe:
     - "features/tour/i18n:tour.steps.builderSubmit.title"

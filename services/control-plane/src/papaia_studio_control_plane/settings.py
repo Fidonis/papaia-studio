@@ -339,6 +339,13 @@ class Settings(BaseSettings):
     deputy_max_days: Annotated[
         int, Field(ge=DEPUTY_MAX_DAYS_RANGE[0], le=DEPUTY_MAX_DAYS_RANGE[1])
     ] = DEFAULT_DEPUTY_MAX_DAYS
+    #: Remote app catalogs (ADR-0120): the gateway fetches a source again this
+    #: many minutes after a good fetch, and after a failure once the retry time
+    #: has passed. "Fetch now" in the console makes a source due at once.
+    app_catalog_refresh_minutes: Annotated[int, Field(ge=15, le=10_080)] = 360
+    app_catalog_retry_minutes: Annotated[int, Field(ge=1, le=1440)] = 30
+    #: Largest sum of bundle bytes one fetched or imported catalog may keep.
+    app_catalog_max_bytes: Annotated[int, Field(ge=1024 * 1024, le=4 * 1024**3)] = 256 * 1024**2
     #: ``standard`` or ``kritis`` (ADR-0068): ``PAPAIA_STUDIO_CP_SECURITY_PROFILE``,
     #: else the platform-wide ``PAPAIA_SECURITY_PROFILE``; never weaker than it.
     security_profile: SecurityProfile = SecurityProfile.STANDARD

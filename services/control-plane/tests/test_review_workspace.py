@@ -404,3 +404,36 @@ async def test_the_review_names_the_models_that_get_what_the_company_keeps(
     asks = await flow.api.request("GET", url, flow.REVIEWER, claims=REVIEWER)
     assert asks.status_code == 200, asks.text
     assert asks.json()["company_memory_models"] == ["chat-large", "chat-mini"]
+
+
+async def _preview(flow: Any, review_id: str, sub: str, claims: dict[str, Any]) -> Any:
+    return await flow.api.request("GET", f"/api/v1/reviews/{review_id}/preview", sub, claims=claims)
+
+
+async def test_the_review_page_gets_the_screens_of_a_block_app_for_a_preview(flow: Any) -> None:
+    """Usability review: a decider sees the app on sample data, before the code."""
+    await flow.touch(flow.AUTHOR, **flow.author_claims())
+    await flow.touch(flow.REVIEWER, **REVIEWER)
+    await flow.register_view()
+    app = await flow.create_app("kpi-board")
+    await flow.set_owners(app["id"])
+    screens = '{"version": 1, "screens": [{"id": "start", "title": "Start", "blocks": []}]}\n'
+    await flow.commit(
+        app["id"],
+        {"papaia-studio.yaml": MANIFEST.replace("REACH", "team"), "app.screens.json": screens},
+    )
+    release = (await flow.request_release(app["id"])).json()
+    review = await flow.review_of(release["id"], **REVIEWER)
+    shown = await _preview(flow, review["id"], flow.REVIEWER, REVIEWER)
+    assert shown.status_code == 200, shown.text
+    assert shown.json()["kind"] == "blocks"
+    assert shown.json()["screens"]["screens"][0]["title"] == "Start"
+    # Whoever may not read the version gets the answer of an unknown review.
+    assert (await _preview(flow, review["id"], "u-sam", {"qual": "Q3"})).status_code == 404
+
+
+async def test_a_code_app_gets_no_preview_outside_the_sandbox(flow: Any) -> None:
+    _, _, review = await _setup(flow)
+    shown = await _preview(flow, review["id"], flow.REVIEWER, REVIEWER)
+    assert shown.status_code == 200, shown.text
+    assert shown.json() == {"kind": "code", "screens": None}

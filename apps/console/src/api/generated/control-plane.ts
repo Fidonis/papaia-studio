@@ -176,6 +176,30 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/admin/group-simulations": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Simulate Group
+         * @description What a member of these groups and roles may do in every live app, and why (no names).
+         *
+         *     The same evaluation as the person simulation, for a synthetic principal
+         *     holding exactly these groups and roles and no qualification evidence. It
+         *     reveals nobody's rights, so it is not trailed; the person mode is.
+         */
+        readonly post: operations["simulate_group_api_v1_admin_group_simulations_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/admin/kiosk-devices": {
         readonly parameters: {
             readonly query?: never;
@@ -604,6 +628,66 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/app-catalog/sources": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * State of the configured catalog sources
+         * @description Platform administrators: trust, last good copy and last problem of every source.
+         */
+        readonly get: operations["source_statuses_api_v1_app_catalog_sources_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/app-catalog/sources/{key}:import": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Import a signed catalog file for a source (installations without a route out)
+         * @description Verified with the source's keys exactly like a fetch; a refusal changes nothing.
+         */
+        readonly post: operations["import_source_api_v1_app_catalog_sources__key__import_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/app-catalog/sources/{key}:refresh": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Fetch a catalog source at the gateway's next run
+         * @description Makes the source due now; nothing is shown before it verifies.
+         */
+        readonly post: operations["refresh_source_api_v1_app_catalog_sources__key__refresh_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/app-catalog/{catalog}/apps/{entry}:install": {
         readonly parameters: {
             readonly query?: never;
@@ -834,6 +918,69 @@ export interface paths {
         readonly get: operations["get_accountable_candidates_api_v1_apps__app_id__accountable_candidates_get"];
         readonly put?: never;
         readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/audience-estimate": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Audience Estimate Of
+         * @description About how many people ``kind`` reaches (principal cache, like the review's audience size).
+         */
+        readonly get: operations["audience_estimate_of_api_v1_apps__app_id__audience_estimate_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/block-runtime": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The block runtime of the draft and of the running release
+         * @description Owners and reviewers; 404 for apps the caller cannot see.
+         */
+        readonly get: operations["block_runtime_api_v1_apps__app_id__block_runtime_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/block-runtime:upgrade": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Bring the current block runtime into the draft as one commit
+         * @description Owners only; the app's own files stay, every check runs, nothing goes live.
+         *
+         *     409 ``block_runtime_current``, ``block_runtime_none`` or ``block_runtime_unknown``
+         *     when the draft has no outdated runtime to replace.
+         */
+        readonly post: operations["upgrade_block_runtime_api_v1_apps__app_id__block_runtime_upgrade_post"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -2517,6 +2664,26 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/inventory/block-runtime": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Apps whose draft or running release has an outdated block runtime
+         * @description Inventory readers and administrators.
+         */
+        readonly get: operations["outdated_block_runtimes_api_v1_inventory_block_runtime_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/killswitches": {
         readonly parameters: {
             readonly query?: never;
@@ -3605,6 +3772,31 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/reviews/{review_id}/preview": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Preview
+         * @description What the version looks like, for a preview on sample data before the decision.
+         *
+         *     Same gate as the code: whoever may read the version under review. Only the
+         *     declarative screens of a block app leave the bundle; the console renders
+         *     them with its own runtime on generated sample rows, so no real data and no
+         *     unreviewed code is involved.
+         */
+        readonly get: operations["get_preview_api_v1_reviews__review_id__preview_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/reviews/{review_id}:approve": {
         readonly parameters: {
             readonly query?: never;
@@ -4246,6 +4438,66 @@ export interface paths {
         readonly get: operations["healthz_healthz_get"];
         readonly put?: never;
         readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/app-catalog-fetch/{tenant}/{source}/bundles/{sha256}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Put Bundle
+         * @description Keep one bundle of a leased source; its bytes must have the named SHA-256.
+         */
+        readonly put: operations["put_bundle_internal_v1_app_catalog_fetch__tenant___source__bundles__sha256__put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/app-catalog-fetch/{tenant}/{source}:result": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Result
+         * @description Verify and record what was fetched; the last good copy stays on any refusal.
+         */
+        readonly post: operations["result_internal_v1_app_catalog_fetch__tenant___source__result_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/app-catalog-fetch:claim": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Claim
+         * @description Lease up to ``limit`` due sources.
+         */
+        readonly post: operations["claim_internal_v1_app_catalog_fetch_claim_post"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -5271,6 +5523,12 @@ export interface components {
             readonly icon: string | null;
             /** Id */
             readonly id: string;
+            /**
+             * License
+             * @default included
+             * @enum {string}
+             */
+            readonly license?: "included" | "commercial";
             /** Name */
             readonly name: string;
             readonly requires: components["schemas"]["AppCatalogRequirementsOut"];
@@ -5284,6 +5542,8 @@ export interface components {
             readonly taken_over: readonly components["schemas"]["AppCatalogTakenOverOut"][];
             /** Vendor */
             readonly vendor: string;
+            /** Vendor Contact */
+            readonly vendor_contact?: string | null;
             /** Version */
             readonly version: string;
         };
@@ -5368,10 +5628,14 @@ export interface components {
             readonly apps: readonly components["schemas"]["AppCatalogEntryOut"][];
             /** Available */
             readonly available: boolean;
+            /** Fetch Problem */
+            readonly fetch_problem?: string | null;
             /** Id */
             readonly id: string | null;
             /** Key */
             readonly key: string;
+            /** Key Id */
+            readonly key_id?: string | null;
             /**
              * Kind
              * @enum {string}
@@ -5383,6 +5647,18 @@ export interface components {
             readonly problem: string | null;
             /** Publisher */
             readonly publisher: string | null;
+            /** Received Via */
+            readonly received_via?: string | null;
+            /** Serial */
+            readonly serial?: number | null;
+            /** Signed By */
+            readonly signed_by?: string | null;
+            /** Trust */
+            readonly trust?: ("image" | "signature") | null;
+            /** Url */
+            readonly url?: string | null;
+            /** Verified At */
+            readonly verified_at?: string | null;
         };
         /**
          * AppCatalogRequirementsOut
@@ -5409,6 +5685,52 @@ export interface components {
             readonly personal_data: boolean;
             /** Views */
             readonly views: readonly string[];
+        };
+        /**
+         * AppCatalogSourceStatusOut
+         * @description A configured source: its trust, its last good copy and its last problem.
+         */
+        readonly AppCatalogSourceStatusOut: {
+            /** Apps */
+            readonly apps: number;
+            /** Available */
+            readonly available: boolean;
+            /** Catalog Id */
+            readonly catalog_id: string | null;
+            /** Checked At */
+            readonly checked_at: string | null;
+            /** Fetch Problem */
+            readonly fetch_problem: string | null;
+            /** Key */
+            readonly key: string;
+            /** Key Ids */
+            readonly key_ids: readonly string[];
+            /** License Key */
+            readonly license_key: boolean;
+            /** Next Fetch At */
+            readonly next_fetch_at: string | null;
+            /** Private Network */
+            readonly private_network: boolean;
+            /** Problem */
+            readonly problem: string | null;
+            /** Problem At */
+            readonly problem_at: string | null;
+            /** Publisher */
+            readonly publisher: string;
+            /** Received Via */
+            readonly received_via: string | null;
+            /** Requested At */
+            readonly requested_at: string | null;
+            /** Serial */
+            readonly serial: number | null;
+            /** Signed With */
+            readonly signed_with: string | null;
+            /** Title */
+            readonly title: string;
+            /** Url */
+            readonly url: string | null;
+            /** Verified At */
+            readonly verified_at: string | null;
         };
         /**
          * AppCatalogTakenOverOut
@@ -5749,6 +6071,25 @@ export interface components {
             readonly subs: readonly string[];
         };
         /**
+         * AudienceEstimateOut
+         * @description How many people an audience reaches, and their names where the caller may see them.
+         *
+         *     ``names_state``: ``shown`` (the list, at most 50), ``not_requested``,
+         *     ``not_allowed`` (only members of the group and platform roles that list
+         *     accounts see names) or ``too_many`` (the whole organisation is never listed).
+         */
+        readonly AudienceEstimateOut: {
+            /** Count */
+            readonly count: number;
+            /** Names */
+            readonly names: readonly string[];
+            /**
+             * Names State
+             * @enum {string}
+             */
+            readonly names_state: "shown" | "not_requested" | "not_allowed" | "too_many";
+        };
+        /**
          * AuditRelevantIn
          * @description Force or clear the audit-relevant flag (S11).
          */
@@ -5766,6 +6107,109 @@ export interface components {
             readonly metric: components["schemas"]["VersionRef"];
             /** Source */
             readonly source: string;
+        };
+        /**
+         * BlockRuntimeAppOut
+         * @description An app whose draft or running release has an outdated runtime.
+         */
+        readonly BlockRuntimeAppOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            readonly draft: components["schemas"]["BlockRuntimeStateOut"];
+            /** Name */
+            readonly name: string;
+            readonly release: components["schemas"]["BlockRuntimeStateOut"] | null;
+            /** Release Number */
+            readonly release_number: number | null;
+            /** Slug */
+            readonly slug: string;
+            /** Team */
+            readonly team: string;
+        };
+        /**
+         * BlockRuntimeChangesOut
+         * @description Change lines of the runtime for one version (``Unreleased``: not yet in a version).
+         */
+        readonly BlockRuntimeChangesOut: {
+            /** Lines */
+            readonly lines: readonly string[];
+            /** Version */
+            readonly version: string;
+        };
+        /**
+         * BlockRuntimeInventoryOut
+         * @description Apps with an outdated runtime, and the runtime this release ships.
+         */
+        readonly BlockRuntimeInventoryOut: {
+            /** Apps */
+            readonly apps: readonly components["schemas"]["BlockRuntimeAppOut"][];
+            /** Current Build */
+            readonly current_build: string;
+            /** Current Version */
+            readonly current_version: string;
+        };
+        /**
+         * BlockRuntimeOut
+         * @description The runtime of the draft and of the running release compared with the current one.
+         */
+        readonly BlockRuntimeOut: {
+            /** Changes */
+            readonly changes: readonly components["schemas"]["BlockRuntimeChangesOut"][];
+            /** Current Build */
+            readonly current_build: string;
+            /** Current Version */
+            readonly current_version: string;
+            readonly draft: components["schemas"]["BlockRuntimeStateOut"];
+            /** Draft Commit */
+            readonly draft_commit: string;
+            /** May Upgrade */
+            readonly may_upgrade: boolean;
+            readonly release: components["schemas"]["BlockRuntimeStateOut"] | null;
+            /** Release Number */
+            readonly release_number: number | null;
+        };
+        /**
+         * BlockRuntimeStateOut
+         * @description The runtime of one version of an app.
+         *
+         *     ``status``: ``current`` (the runtime this release ships), ``outdated`` (an earlier
+         *     vetted runtime), ``unknown`` (code in the runtime folders that matches no vetted
+         *     build) or ``none`` (the app carries no runtime).
+         */
+        readonly BlockRuntimeStateOut: {
+            /** Build */
+            readonly build: string | null;
+            /** Changed */
+            readonly changed: readonly string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            readonly status: "none" | "current" | "outdated" | "unknown";
+            /** Version */
+            readonly version: string | null;
+        };
+        /**
+         * BlockRuntimeUpgradeOut
+         * @description The draft commit with the current runtime and the check report after it.
+         */
+        readonly BlockRuntimeUpgradeOut: {
+            readonly after: components["schemas"]["BlockRuntimeStateOut"];
+            readonly before: components["schemas"]["BlockRuntimeStateOut"];
+            /** Commit Sha */
+            readonly commit_sha: string;
+            /** Draft */
+            readonly draft: string;
+            /** Files Added */
+            readonly files_added: number;
+            /** Files Removed */
+            readonly files_removed: number;
+            /** Files Replaced */
+            readonly files_replaced: number;
+            readonly report: components["schemas"]["CheckReportOut"];
         };
         /** Body_import_app_api_v1_apps_import_post */
         readonly Body_import_app_api_v1_apps_import_post: {
@@ -5794,6 +6238,11 @@ export interface components {
              * @enum {string}
              */
             readonly mode?: "replace" | "merge";
+        };
+        /** Body_import_source_api_v1_app_catalog_sources__key__import_post */
+        readonly Body_import_source_api_v1_app_catalog_sources__key__import_post: {
+            /** File */
+            readonly file: string;
         };
         /** Body_put_logo_api_v1_admin_branding_logo_put */
         readonly Body_put_logo_api_v1_admin_branding_logo_put: {
@@ -6143,25 +6592,6 @@ export interface components {
             };
             /** Findings */
             readonly findings: readonly components["schemas"]["CheckFindingOut"][];
-        };
-        /**
-         * ClaimIn
-         * @description How many mails the caller can deliver now.
-         */
-        readonly ClaimIn: {
-            /**
-             * Limit
-             * @default 20
-             */
-            readonly limit?: number;
-        };
-        /**
-         * ClaimOut
-         * @description Mails leased to the caller.
-         */
-        readonly ClaimOut: {
-            /** Items */
-            readonly items: readonly components["schemas"]["NoticeMailOut"][];
         };
         /**
          * ClassCountOut
@@ -7206,6 +7636,34 @@ export interface components {
             readonly tier: "G" | "T" | "H" | "K";
         };
         /**
+         * FetchJobOut
+         * @description A source to fetch: address, trust and what is stored already.
+         */
+        readonly FetchJobOut: {
+            /** Etag */
+            readonly etag: string | null;
+            /** Keys */
+            readonly keys: readonly {
+                readonly [key: string]: unknown;
+            }[];
+            /** Known */
+            readonly known: readonly string[];
+            /** License Key Ref */
+            readonly license_key_ref: string | null;
+            /** Max Bytes */
+            readonly max_bytes: number;
+            /** Private Network */
+            readonly private_network: boolean;
+            /** Publisher */
+            readonly publisher: string;
+            /** Source */
+            readonly source: string;
+            /** Tenant */
+            readonly tenant: string;
+            /** Url */
+            readonly url: string;
+        };
+        /**
          * FileAggregateIn
          * @description An aggregate over one column of a file view.
          */
@@ -7681,6 +8139,64 @@ export interface components {
             readonly note: string;
             /** Valid Until */
             readonly valid_until?: string | null;
+        };
+        /**
+         * GroupAppOut
+         * @description What a member of the group may do in one app, and why.
+         */
+        readonly GroupAppOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Decisions */
+            readonly decisions: readonly components["schemas"]["ScopeDecisionOut"][];
+            /** Denied */
+            readonly denied: number;
+            /** Granted */
+            readonly granted: number;
+            /** Name */
+            readonly name: string;
+            /**
+             * Release Id
+             * Format: uuid
+             */
+            readonly release_id: string;
+            /** Session Label Ceiling */
+            readonly session_label_ceiling: string;
+            /** Slug */
+            readonly slug: string;
+            /** Visibility Reason */
+            readonly visibility_reason: string;
+            /** Visible */
+            readonly visible: boolean;
+        };
+        /**
+         * GroupSimulationIn
+         * @description Simulate a member of these groups and roles across every live app (no call is made).
+         */
+        readonly GroupSimulationIn: {
+            /** App Ids */
+            readonly app_ids?: readonly string[] | null;
+            /** Groups */
+            readonly groups?: readonly string[];
+            /** Roles */
+            readonly roles?: readonly string[];
+        };
+        /**
+         * GroupSimulationOut
+         * @description Per app: may a member of the group open it, which scopes are granted and why not.
+         */
+        readonly GroupSimulationOut: {
+            /** Apps */
+            readonly apps: readonly components["schemas"]["GroupAppOut"][];
+            /** Groups */
+            readonly groups: readonly string[];
+            /** Notes */
+            readonly notes: readonly string[];
+            /** Roles */
+            readonly roles: readonly string[];
         };
         /** HTTPValidationError */
         readonly HTTPValidationError: {
@@ -10387,22 +10903,6 @@ export interface components {
             readonly note: string;
         };
         /**
-         * ResultIn
-         * @description Outcome of one delivery attempt (no relay answer: it may name the address).
-         */
-        readonly ResultIn: {
-            /** Delivered */
-            readonly delivered: boolean;
-        };
-        /**
-         * ResultOut
-         * @description ``recorded`` is false for an unknown or already settled mail.
-         */
-        readonly ResultOut: {
-            /** Recorded */
-            readonly recorded: boolean;
-        };
-        /**
          * ReviewApproveIn
          * @description Approval with an optional comment.
          */
@@ -10641,6 +11141,26 @@ export interface components {
              * @default false
              */
             readonly waits_for_owner?: boolean;
+        };
+        /**
+         * ReviewPreviewOut
+         * @description What the review page can show of the version before the decision (usability review).
+         *
+         *     ``blocks``: the version is a block app; ``screens`` is its ``app.screens.json``,
+         *     which the console renders with its own block runtime on generated sample data
+         *     (no gateway call, no real data). ``code``: the version runs its own code, which
+         *     is not executed outside the sandbox before approval; the page shows the code.
+         */
+        readonly ReviewPreviewOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "blocks" | "code";
+            /** Screens */
+            readonly screens?: {
+                readonly [key: string]: unknown;
+            } | null;
         };
         /**
          * ReviewReassignIn
@@ -11445,6 +11965,14 @@ export interface components {
         readonly StorageUseReport: {
             /** Apps */
             readonly apps: readonly components["schemas"]["StorageUseIn"][];
+        };
+        /**
+         * StoredOut
+         * @description ``stored`` is false for a refused bundle (hash, size, lease, budget).
+         */
+        readonly StoredOut: {
+            /** Stored */
+            readonly stored: boolean;
         };
         /**
          * StudioNoticeOut
@@ -12822,6 +13350,54 @@ export interface components {
             readonly undo?: string | null;
         };
         /**
+         * ClaimIn
+         * @description How many sources the caller fetches now.
+         */
+        readonly papaia_studio_control_plane__api__app_catalog_internal__ClaimIn: {
+            /**
+             * Limit
+             * @default 5
+             */
+            readonly limit?: number;
+        };
+        /**
+         * ClaimOut
+         * @description Sources leased to the caller.
+         */
+        readonly papaia_studio_control_plane__api__app_catalog_internal__ClaimOut: {
+            /** Items */
+            readonly items: readonly components["schemas"]["FetchJobOut"][];
+        };
+        /**
+         * ResultIn
+         * @description What the gateway fetched (index and signature base64) or why it failed.
+         */
+        readonly papaia_studio_control_plane__api__app_catalog_internal__ResultIn: {
+            /** Etag */
+            readonly etag?: string | null;
+            /** Index */
+            readonly index?: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            readonly outcome: "fetched" | "not_modified" | "failed";
+            /** Problem */
+            readonly problem?: string | null;
+            /** Signature */
+            readonly signature?: string | null;
+        };
+        /**
+         * ResultOut
+         * @description ``recorded`` false: unknown or not leased; ``problem``: what was stored as refusal.
+         */
+        readonly papaia_studio_control_plane__api__app_catalog_internal__ResultOut: {
+            /** Problem */
+            readonly problem: string | null;
+            /** Recorded */
+            readonly recorded: boolean;
+        };
+        /**
          * DeputyCandidateOut
          * @description A person who can stand in for at least one of the caller's approver roles.
          */
@@ -12832,6 +13408,41 @@ export interface components {
             readonly roles: readonly string[];
             /** Sub */
             readonly sub: string;
+        };
+        /**
+         * ClaimIn
+         * @description How many mails the caller can deliver now.
+         */
+        readonly papaia_studio_control_plane__api__notice_mail__ClaimIn: {
+            /**
+             * Limit
+             * @default 20
+             */
+            readonly limit?: number;
+        };
+        /**
+         * ClaimOut
+         * @description Mails leased to the caller.
+         */
+        readonly papaia_studio_control_plane__api__notice_mail__ClaimOut: {
+            /** Items */
+            readonly items: readonly components["schemas"]["NoticeMailOut"][];
+        };
+        /**
+         * ResultIn
+         * @description Outcome of one delivery attempt (no relay answer: it may name the address).
+         */
+        readonly papaia_studio_control_plane__api__notice_mail__ResultIn: {
+            /** Delivered */
+            readonly delivered: boolean;
+        };
+        /**
+         * ResultOut
+         * @description ``recorded`` is false for an unknown or already settled mail.
+         */
+        readonly papaia_studio_control_plane__api__notice_mail__ResultOut: {
+            /** Recorded */
+            readonly recorded: boolean;
         };
         /**
          * DeputyCandidateOut
@@ -13150,6 +13761,39 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": readonly components["schemas"]["AppFlowsOut"][];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly simulate_group_api_v1_admin_group_simulations_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["GroupSimulationIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["GroupSimulationOut"];
                 };
             };
             /** @description Validation Error */
@@ -13838,6 +14482,92 @@ export interface operations {
             };
         };
     };
+    readonly source_statuses_api_v1_app_catalog_sources_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["AppCatalogSourceStatusOut"][];
+                };
+            };
+        };
+    };
+    readonly import_source_api_v1_app_catalog_sources__key__import_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly key: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "multipart/form-data": components["schemas"]["Body_import_source_api_v1_app_catalog_sources__key__import_post"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppCatalogSourceStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly refresh_source_api_v1_app_catalog_sources__key__refresh_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly key: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppCatalogSourceStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     readonly install_api_v1_app_catalog__catalog__apps__entry__install_post: {
         readonly parameters: {
             readonly query?: never;
@@ -14235,6 +14965,103 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["DeputyCandidatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly audience_estimate_of_api_v1_apps__app_id__audience_estimate_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly kind: "only_me" | "persons" | "team" | "idp_group" | "organisation";
+                readonly principal?: string | null;
+                readonly names?: boolean;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AudienceEstimateOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly block_runtime_api_v1_apps__app_id__block_runtime_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BlockRuntimeOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly upgrade_block_runtime_api_v1_apps__app_id__block_runtime_upgrade_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BlockRuntimeUpgradeOut"];
                 };
             };
             /** @description Validation Error */
@@ -17105,6 +17932,26 @@ export interface operations {
             };
         };
     };
+    readonly outdated_block_runtimes_api_v1_inventory_block_runtime_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BlockRuntimeInventoryOut"];
+                };
+            };
+        };
+    };
     readonly list_killswitches_api_v1_killswitches_get: {
         readonly parameters: {
             readonly query?: {
@@ -18826,6 +19673,37 @@ export interface operations {
             };
         };
     };
+    readonly get_preview_api_v1_reviews__review_id__preview_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly review_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     readonly approve_api_v1_reviews__review_id__approve_post: {
         readonly parameters: {
             readonly query?: never;
@@ -19863,6 +20741,108 @@ export interface operations {
             };
         };
     };
+    readonly put_bundle_internal_v1_app_catalog_fetch__tenant___source__bundles__sha256__put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+                readonly source: string;
+                readonly sha256: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["StoredOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly result_internal_v1_app_catalog_fetch__tenant___source__result_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+                readonly source: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["papaia_studio_control_plane__api__app_catalog_internal__ResultIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["papaia_studio_control_plane__api__app_catalog_internal__ResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly claim_internal_v1_app_catalog_fetch_claim_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["papaia_studio_control_plane__api__app_catalog_internal__ClaimIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["papaia_studio_control_plane__api__app_catalog_internal__ClaimOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     readonly app_people_internal_v1_apps_people_post: {
         readonly parameters: {
             readonly query: {
@@ -20373,7 +21353,7 @@ export interface operations {
         };
         readonly requestBody: {
             readonly content: {
-                readonly "application/json": components["schemas"]["ResultIn"];
+                readonly "application/json": components["schemas"]["papaia_studio_control_plane__api__notice_mail__ResultIn"];
             };
         };
         readonly responses: {
@@ -20383,7 +21363,7 @@ export interface operations {
                     readonly [name: string]: unknown;
                 };
                 content: {
-                    readonly "application/json": components["schemas"]["ResultOut"];
+                    readonly "application/json": components["schemas"]["papaia_studio_control_plane__api__notice_mail__ResultOut"];
                 };
             };
             /** @description Validation Error */
@@ -20406,7 +21386,7 @@ export interface operations {
         };
         readonly requestBody: {
             readonly content: {
-                readonly "application/json": components["schemas"]["ClaimIn"];
+                readonly "application/json": components["schemas"]["papaia_studio_control_plane__api__notice_mail__ClaimIn"];
             };
         };
         readonly responses: {
@@ -20416,7 +21396,7 @@ export interface operations {
                     readonly [name: string]: unknown;
                 };
                 content: {
-                    readonly "application/json": components["schemas"]["ClaimOut"];
+                    readonly "application/json": components["schemas"]["papaia_studio_control_plane__api__notice_mail__ClaimOut"];
                 };
             };
             /** @description Validation Error */

@@ -4,6 +4,7 @@
 ``GET  /apps/{app_id}/share-options``             recipients and texts of the dialog
 ``POST /apps/{app_id}/shares``                    share (widening waits for review)
 ``POST /apps/{app_id}/shares/{share_id}:revoke``  end a share at once
+``GET  /apps/{app_id}/audience-estimate``        how many people a choice reaches
 
 Only the app's owners (accountable person and deputy) reach these routes;
 anybody else gets ``404`` as for an app they cannot see. The control plane
@@ -16,11 +17,11 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from papaia_studio_control_plane.context import ActorDep, ContextDep, SessionDep
-from papaia_studio_control_plane.services import free_shares
+from papaia_studio_control_plane.services import audience_estimate, free_shares
 from papaia_studio_control_plane.services import shares as service
 
 __all__ = ["router"]
@@ -168,4 +169,37 @@ async def revoke_share(
     """End a share at once; the app and its data stay (S-13 no. 5)."""
     return ShareOut.model_validate(
         await service.revoke_share(ctx, session, actor, app_id, share_id)
+    )
+
+
+class AudienceEstimateOut(BaseModel):
+    """How many people an audience reaches, and their names where the caller may see them.
+
+    ``names_state``: ``shown`` (the list, at most 50), ``not_requested``,
+    ``not_allowed`` (only members of the group and platform roles that list
+    accounts see names) or ``too_many`` (the whole organisation is never listed).
+    """
+
+    count: int
+    names: list[str]
+    names_state: Literal["shown", "not_requested", "not_allowed", "too_many"]
+
+
+@router.get("/{app_id}/audience-estimate", response_model=AudienceEstimateOut)
+async def audience_estimate_of(  # noqa: PLR0913 - path, query and dependencies
+    app_id: uuid.UUID,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+    kind: audience_estimate.EstimateKind,
+    principal: Annotated[str | None, Query(pattern=_PRINCIPAL)] = None,
+    names: bool = False,
+) -> AudienceEstimateOut:
+    """About how many people ``kind`` reaches (principal cache, like the review's audience size)."""
+    app = await service.owned_app(session, actor, app_id)
+    result = await audience_estimate.estimate(
+        ctx, session, actor, app, kind, principal, with_names=names
+    )
+    return AudienceEstimateOut(
+        count=result.count, names=list(result.names), names_state=result.names_state
     )

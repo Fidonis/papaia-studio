@@ -700,6 +700,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.copy",
+    "text": "{apps} apps, serial {serial}, verified on {when} ({via})",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.edit",
     "text": "Change",
     "kind": "text"
@@ -745,8 +750,33 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpSignature",
+    "text": "Studio shows an app catalog only after its signature verified with one of the publisher's keys entered here and every app matches its checksum. If a fetch fails, the last verified copy stays visible.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.helpToggle",
     "text": "How do app catalogs work?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.import",
+    "text": "Import catalog file",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.importFor",
+    "text": "Import catalog file: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.importOnly",
+    "text": "file only",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.imported",
+    "text": "The catalog file is verified and in force.",
     "kind": "text"
   },
   {
@@ -757,6 +787,26 @@
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.intro",
     "text": "The catalogs people may take ready-made apps over from as their own draft.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.keyIds",
+    "text": "Keys",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.keys",
+    "text": "Public keys",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.keysHint",
+    "text": "One Ed25519 key per line (base64), optionally followed, after a space, by its last valid day (2027-12-31).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.keysInvalid",
+    "text": "Enter one valid key per line, at most eight.",
     "kind": "text"
   },
   {
@@ -780,8 +830,33 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.lastProblem",
+    "text": "Last attempt ({when}) failed:",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.licenseKey",
+    "text": "Licence key (optional)",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.licenseKeyHint",
+    "text": "Reference to a secret of the gateway, as “env:” with the name of an environment variable or “file:” with a path. Studio sends it to this address only.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.licenseKeyInvalid",
+    "text": "Enter “env:NAME” or “file:/path”.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.name",
     "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.notShown",
+    "text": "Not shown",
     "kind": "text"
   },
   {
@@ -800,6 +875,16 @@
     "kind": "title"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.privateNetwork",
+    "text": "Allow an address in the internal network",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.privateNetworkHint",
+    "text": "Only for an own catalog server in the company network. Without this, Studio refuses internal addresses.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.proposedAt",
     "text": "Proposed",
     "kind": "text"
@@ -807,6 +892,31 @@
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.proposer",
     "text": "By",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.publisher",
+    "text": "Publisher",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.publisherHint",
+    "text": "Who signs the app catalog, for example “Fidonis GmbH”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.refresh",
+    "text": "Fetch now",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.refreshFor",
+    "text": "Fetch now: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.refreshRequested",
+    "text": "The app catalog is fetched at the next run.",
     "kind": "text"
   },
   {
@@ -860,6 +970,11 @@
     "kind": "title"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.requested",
+    "text": "Fetch requested.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.show",
     "text": "Show change",
     "kind": "text"
@@ -867,6 +982,11 @@
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.showFor",
     "text": "Show change: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.signedBy",
+    "text": "Signed by {publisher}, verified",
     "kind": "text"
   },
   {
@@ -885,9 +1005,34 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.stateCaption",
+    "text": "Verified copies of the app catalogs",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.stateEmpty",
+    "text": "No app catalog entered yet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.stateIntro",
+    "text": "Which copy of each app catalog is in force, who signed it and whether the last fetch worked.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.stateTitle",
+    "text": "Verified copy",
+    "kind": "title"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.title",
     "text": "App catalogs",
     "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.trust",
+    "text": "Signature and copy",
+    "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.url",
@@ -896,12 +1041,22 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.urlHint",
-    "text": "https address of the app catalog's index file, without credentials.",
+    "text": "https address of the app catalog's index file, without credentials. Leave it empty if you only import the catalog as a file.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.urlInvalid",
     "text": "Enter the https address of the index file.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.viaFetch",
+    "text": "fetched",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.viaImport",
+    "text": "imported as a file",
     "kind": "text"
   },
   {
@@ -2905,6 +3060,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.appOptional",
+    "text": "Leave empty to check every app with a live version.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.appRequired",
     "text": "Please choose an app.",
     "kind": "text"
@@ -3002,6 +3162,31 @@
   {
     "key": "features/admin/i18n:adminArea.access.granted",
     "text": "Granted",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.grantedScopes",
+    "text": "Granted permissions",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsCaption",
+    "text": "What the group may do per app",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsEmpty",
+    "text": "No app has a live version.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsSummary.one",
+    "text": "Members open {count} of {total} apps.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsSummary.other",
+    "text": "Members open {count} of {total} apps.",
     "kind": "text"
   },
   {
@@ -3115,6 +3300,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.notes.group_member_without_qualification",
+    "text": "Checked is an imagined person with exactly these groups and roles, without qualification evidence.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.notes.qualification_from_signed_store_only",
     "text": "Qualifications come only from signed evidence.",
     "kind": "text"
@@ -3125,8 +3315,28 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.notes.team_membership_by_scim_not_simulated",
+    "text": "Team memberships from user provisioning (SCIM) do not count here, only groups.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.obligations",
     "text": "Conditions",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.opens",
+    "text": "Opens the app",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.opensNo",
+    "text": "No",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.opensYes",
+    "text": "Yes",
     "kind": "text"
   },
   {
@@ -3235,6 +3445,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.scopesOf",
+    "text": "Permissions in {app}",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.showChain",
     "text": "Reasoning",
     "kind": "text"
@@ -3242,6 +3457,11 @@
   {
     "key": "features/admin/i18n:adminArea.access.showReach",
     "text": "Show reach",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.showScopes",
+    "text": "Permissions",
     "kind": "text"
   },
   {
@@ -3312,6 +3532,11 @@
   {
     "key": "features/admin/i18n:adminArea.access.visible",
     "text": "The app is visible",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.why",
+    "text": "Why",
     "kind": "text"
   },
   {
@@ -7360,6 +7585,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.visibility.not_shared",
+    "text": "Not visible: not shared",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.visibility.owner",
     "text": "Visible as owner",
     "kind": "text"
@@ -7372,6 +7602,11 @@
   {
     "key": "features/admin/i18n:adminArea.visibility.reach_org",
     "text": "Visible to the whole organisation",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.visibility.shared",
+    "text": "Visible through a share",
     "kind": "text"
   },
   {
@@ -7432,6 +7667,21 @@
   {
     "key": "features/appcatalog/i18n:appCatalog.intro",
     "text": "Take a ready-made app over as your own draft and adapt it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.license.commercial",
+    "text": "Commercially licensed",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.license.contact",
+    "text": "Vendor:",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.license.included",
+    "text": "Included",
     "kind": "text"
   },
   {
@@ -7540,8 +7790,113 @@
     "kind": "text"
   },
   {
-    "key": "features/appcatalog/i18n:appCatalog.remoteLater",
-    "text": "Studio loads catalogs from other addresses in a later version.",
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_address_refused",
+    "text": "The address is not allowed (internal network, host not allowed or not https).",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_bundle_missing",
+    "text": "The files of an app in the catalog are missing.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_bundle_refused",
+    "text": "The files of an app were not accepted (size or storage budget).",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_fetch_redirect",
+    "text": "The address redirects. Studio follows no redirects.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_fetch_status",
+    "text": "The address refused the request.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_fetch_timeout",
+    "text": "The address did not answer in time.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_file_invalid",
+    "text": "The file is not a valid catalog file.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_hash_mismatch",
+    "text": "An app does not match its checksum in the catalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_id_reserved",
+    "text": "The catalog uses the id of the catalog shipped with Studio.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_invalid",
+    "text": "The catalog's index file is not valid.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_license_key_missing",
+    "text": "The configured licence key is not available on the gateway.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_license_refused",
+    "text": "The vendor refused the licence key.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_no_publisher_key",
+    "text": "No publisher key is configured for this catalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_not_fetched",
+    "text": "The catalog has not been fetched or imported yet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_rollback",
+    "text": "The catalog is older than the copy in force.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_signature_invalid",
+    "text": "The signature does not match the catalog. It was changed or damaged.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_signature_key_expired",
+    "text": "The key the catalog is signed with has expired.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_signature_missing",
+    "text": "The catalog is not signed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_signature_unknown_key",
+    "text": "The catalog is signed with a key that is not configured here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_too_large",
+    "text": "The catalog or an app is too large.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_unreachable",
+    "text": "The address could not be reached.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.other",
+    "text": "The catalog cannot be verified right now.",
     "kind": "text"
   },
   {
@@ -7588,6 +7943,36 @@
     "key": "features/appcatalog/i18n:appCatalog.title",
     "text": "Ready-made apps",
     "kind": "title"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.builtin",
+    "text": "Shipped with Studio, verified by the image",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.from",
+    "text": "From",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.imported",
+    "text": "Imported as a file",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.lastGood",
+    "text": "Showing the last verified copy",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.signed",
+    "text": "Signed by {publisher}, verified",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.verifiedAt",
+    "text": "Verified on {when}, serial {serial}.",
+    "kind": "text"
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.unavailable",
@@ -9725,6 +10110,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.data.employeeSuggest",
+    "text": "The columns sound like data about staff (such as leave, working time, cover). Classed as “Employee data”, the works council reviews too where your organisation has brought it in; depending on the policy, the table can then no longer be used offline or by assistants.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.employeeSuggestAction",
+    "text": "Class as employee data",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.employeeSuggestLocked",
+    "text": "Someone with level {level} can change the class.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.data.labelAdd",
     "text": "Add name",
     "kind": "text"
@@ -11832,6 +12232,21 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.periods.shift",
     "text": "Every shift",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.planField",
+    "text": "Plan beside it",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.planHint",
+    "text": "Shows the planned value as a second data set beside the actual one, with the deviation in percent and absolute.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.planNone",
+    "text": "No plan",
     "kind": "text"
   },
   {
@@ -14620,6 +15035,136 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.action",
+    "text": "Upgrade building blocks",
+    "kind": "button"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.changes",
+    "text": "What changes",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.done",
+    "text": "The current building blocks are in the draft. The checks found nothing that prevents a release.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.doneBlocked",
+    "text": "The current building blocks are in the draft. The checks found points to settle before a release.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.draftOutdated",
+    "text": "The draft uses older building blocks (version {version}). The current version is {current}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.draftOutdatedBuild",
+    "text": "The draft uses an older build of the building blocks (build {build}). The current build is {current}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.earlier",
+    "text": "older",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.hint",
+    "text": "Your screens, your code and your settings stay. The draft gets a new state, the checks run again, and it goes live through the usual release path like every change.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.app",
+    "text": "App",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.draft",
+    "text": "Draft",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.empty",
+    "text": "All apps use the current building blocks.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.intro",
+    "text": "The current version is {version} (build {build}). The owners upgrade the building blocks on the app's page.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.none",
+    "text": "–",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.release",
+    "text": "Released",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.current",
+    "text": "current",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.none",
+    "text": "no building blocks",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.outdated",
+    "text": "older",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.unknown",
+    "text": "changed by hand",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.team",
+    "text": "Team",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.title",
+    "text": "Apps with older building blocks",
+    "kind": "title"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.releaseOutdated",
+    "text": "The released version {number} uses older building blocks. It keeps running unchanged until a new version goes live.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.title",
+    "text": "Building blocks",
+    "kind": "title"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.unknown",
+    "text": "The building blocks of this draft were changed by hand. They cannot be replaced automatically.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.unreleased",
+    "text": "Since the last version",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.version",
+    "text": "Version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.versions",
+    "text": "Versions",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n:sharing.afterReview",
     "text": "The submitted version is waiting for review. Once it is approved, the app is used by:",
     "kind": "text"
@@ -14832,6 +15377,51 @@
   {
     "key": "features/myapps/i18n:sharing.placeOne",
     "text": "in {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.count.one",
+    "text": "Reaches about {count} person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.count.other",
+    "text": "Reaches about {count} people.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.countOf.one",
+    "text": "“{audience}” reaches about {count} person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.countOf.other",
+    "text": "“{audience}” reaches about {count} people.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.estimate",
+    "text": "Counted are all active accounts that have signed in before or are known from the directory.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.more.one",
+    "text": "and {count} more",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.more.other",
+    "text": "and {count} more",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.namesHidden",
+    "text": "Only members of this group and the platform administration see names.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.showNames",
+    "text": "Show names",
     "kind": "text"
   },
   {
@@ -23520,6 +24110,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.audit.events.app_catalog.updated",
+    "text": "App catalog verified and taken over",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.audit.events.config.applied",
     "text": "Configuration applied",
     "kind": "text"
@@ -27225,14 +27820,59 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.previewCode",
+    "text": "This app brings its own code. Before approval it runs only in the builder's isolated preview, not here. See what the app does under “Code changes”.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevice",
+    "text": "Device of the preview",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevices.desktop",
+    "text": "Screen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevices.phone",
+    "text": "Phone",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevices.tablet",
+    "text": "Tablet",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewIntro",
+    "text": "This is what this version looks like, with made-up sample data instead of real entries. What you enter here stays on this page and is not saved.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.previewLive",
     "text": "This version is already live; you can try the app.",
     "kind": "text"
   },
   {
-    "key": "i18n:base.review.previewPending",
-    "text": "A preview is available only after approval. See the code under “Code changes”.",
+    "key": "i18n:base.review.previewLoading",
+    "text": "Loading the preview …",
     "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewPendingBelow",
+    "text": "The preview with sample data further down shows what the app looks like. See the code under “Code changes”.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewShow",
+    "text": "Show preview",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewTitle",
+    "text": "Preview with sample data",
+    "kind": "title"
   },
   {
     "key": "i18n:base.review.reachPrivate",

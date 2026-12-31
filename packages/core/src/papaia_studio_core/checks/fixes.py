@@ -80,6 +80,7 @@ GUIDED_CODES: Final = frozenset(
         CheckCode.MANIFEST_OFFLINE_CLASS_TOO_HIGH,
         CheckCode.MANIFEST_MEDIA_CLASS_MISSING,
         CheckCode.IMPORT_MANIFEST_GENERATED,
+        CheckCode.STORE_PERSONAL_UNDECLARED,
     }
 )
 
@@ -116,6 +117,14 @@ _SNIPPETS: Final[Mapping[CheckCode, str]] = {
     ),
     CheckCode.MANIFEST_MEDIA_CLASS_MISSING: (
         "permissions:\n  - kind: media\n    capture: [photo]\n    class: internal"
+    ),
+    CheckCode.STORE_PERSONAL_UNDECLARED: (
+        "store:\n"
+        "  tables:\n"
+        "    - name: visits\n"
+        "      columns:\n"
+        "        - {name: visitor, type: text, personal: true}\n"
+        "        - {name: iban, type: text, not_personal: Account of the company itself}"
     ),
 }
 

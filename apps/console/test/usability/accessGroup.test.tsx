@@ -8,9 +8,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { PLATFORM_ROLES } from "../../src/features/admin/permissions";
-import { axe, json, renderApp, sessionWith } from "../utils";
+import { axe, json, present, renderApp, sessionWith } from "../utils";
 
 const ADMIN = sessionWith([PLATFORM_ROLES.platformAdmin], 4);
+/** Reads the gateway but may not simulate people: the earlier, gateway-based group mode. */
+const ISO = sessionWith([PLATFORM_ROLES.iso], 4);
 
 const APP = {
   app_id: "app-1",
@@ -32,7 +34,9 @@ const RELEASE = { id: "r-1", app_id: "app-1", number: 3, status: "promoted", pro
 const ALLOW = { allow: true, reason_codes: ["ok"], obligations: [], clearance: "personal", source_class: "personal" };
 
 async function simulateGroup(): Promise<void> {
-  await userEvent.click(await screen.findByRole("radio", { name: "Groups" }));
+  await screen.findByRole("button", { name: "Simulate" });
+  const radio = screen.queryByRole("radio", { name: "Groups" });
+  if (radio !== null) await userEvent.click(radio);
   await userEvent.type(screen.getByRole("textbox", { name: /^Groups/u }), "hr");
   await userEvent.click(screen.getByRole("button", { name: "Simulate" }));
 }
@@ -41,7 +45,7 @@ describe("access simulator, group mode", () => {
   it("says why it cannot run when the app has no version", async () => {
     const { container, calls } = renderApp("/admin/access?app=app-1", {
       routes: { "GET /api/v1/admin/rbac": RBAC, "GET /api/v1/apps/app-1/releases": { items: [], next_page_token: null } },
-      session: ADMIN,
+      session: ISO,
     });
     await simulateGroup();
     expect(await screen.findByRole("alert")).toHaveTextContent("This app has no version yet.");
@@ -56,7 +60,7 @@ describe("access simulator, group mode", () => {
         "GET /api/v1/apps/app-1/releases": { items: [RELEASE], next_page_token: null },
         "POST /gw/v1/admin/simulate": ALLOW,
       },
-      session: ADMIN,
+      session: ISO,
     });
     expect(await screen.findByText("The app declares 3 permissions.")).toBeInTheDocument();
     await waitFor(() => { expect(screen.getByRole("combobox", { name: /^Version/u })).toHaveValue("r-1"); });
@@ -64,6 +68,42 @@ describe("access simulator, group mode", () => {
     expect(await screen.findByText("llm:default")).toBeInTheDocument();
     const asked = calls.filter((c) => c.url.endsWith("/gw/v1/admin/simulate")).map((c) => (c.body as { scope: string }).scope);
     expect(asked).toEqual(["llm:default", "store:notes", "view:staff"]);
+  });
+});
+
+describe("access simulator, group mode across apps (usability review)", () => {
+  const RESULT = {
+    groups: ["hr"],
+    roles: [],
+    notes: ["group_member_without_qualification"],
+    apps: [
+      {
+        app_id: "app-1", slug: "hr", name: "HR helper", release_id: "r-1", visible: true, visibility_reason: "group_member", granted: 1, denied: 1, session_label_ceiling: "personal",
+        decisions: [
+          { scope: "view:staff", kind: "view", data_class: "personal", outcome: "granted", allow: true, reason_code: "ok", obligations: [], trace: [] },
+          { scope: "llm:default", kind: "llm", data_class: "personal", outcome: "denied", allow: false, reason_code: "qualification_insufficient", obligations: [], trace: [] },
+        ],
+      },
+      { app_id: "app-2", slug: "sales", name: "Sales board", release_id: "r-2", visible: false, visibility_reason: "not_in_groups", granted: 0, denied: 2, session_label_ceiling: "public", decisions: [] },
+    ],
+  };
+
+  it("lists per app whether members open it, what they may do and why", async () => {
+    const { container, calls } = renderApp("/admin/access", {
+      routes: { "GET /api/v1/admin/rbac": RBAC, "POST /api/v1/admin/group-simulations": RESULT },
+      session: ADMIN,
+    });
+    await simulateGroup();
+    const table = await screen.findByRole("table", { name: "What the group may do per app" });
+    expect(table).toHaveTextContent("HR helper");
+    expect(table).toHaveTextContent("Not visible: in none of the approved groups");
+    expect(screen.getByText("Members open 1 of 2 apps.")).toBeInTheDocument();
+    const posted = calls.find((c) => c.url.endsWith("/api/v1/admin/group-simulations"));
+    expect(posted?.body).toEqual({ groups: ["hr"], roles: [] });
+    expect(calls.some((c) => c.url.endsWith("/gw/v1/admin/simulate"))).toBe(false);
+    await userEvent.click(present(screen.getAllByRole("button", { name: "Permissions" })[0]));
+    expect(await screen.findByText("llm:default")).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
   });
 });
 
@@ -75,7 +115,7 @@ describe("access simulator, group mode, failed calls (N3)", () => {
         "GET /api/v1/apps/app-1/releases": { items: [RELEASE], next_page_token: null },
         "POST /gw/v1/admin/simulate": json({ type: "about:blank", title: "not_found", status: 404 }, 404),
       },
-      session: ADMIN,
+      session: ISO,
     });
     // One permission is one permission.
     expect(await screen.findByText("The app declares 1 permission.")).toBeInTheDocument();
@@ -86,8 +126,6 @@ describe("access simulator, group mode, failed calls (N3)", () => {
     expect(row).toHaveTextContent(/Only checkable for single people/u);
     expect(screen.getByText(/this app is not shared with you\. Check single people instead\./u)).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
-    await userEvent.click(screen.getByRole("button", { name: "Check a single person" }));
-    expect(screen.getByRole("radio", { name: "One person" })).toBeChecked();
   });
 
   it("names a gateway that does not answer and other failures apart", async () => {

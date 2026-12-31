@@ -1517,6 +1517,54 @@ class AppCatalogOrigin(Base):
     updated_at: Mapped[datetime] = _created()
 
 
+class AppCatalogSnapshot(Base):
+    """The last good copy of a catalog source and the state of fetching it (ADR-0120).
+
+    ``index_json`` and ``signature`` are the raw bytes that verified; they are
+    verified again against the source's current keys whenever they are read,
+    so removing a key withdraws the copy at once. ``problem`` is the last
+    refusal or failure, kept beside the last good copy.
+    """
+
+    __tablename__ = "app_catalog_snapshots"
+    __table_args__ = (
+        CheckConstraint(
+            "received_via IS NULL OR received_via IN ('fetch', 'import')", name="received_via"
+        ),
+    )
+
+    tenant_id: Mapped[str] = mapped_column(String(TENANT_LEN), primary_key=True)
+    source: Mapped[str] = mapped_column(String(128), primary_key=True)
+    index_json: Mapped[bytes | None] = mapped_column(LargeBinary)
+    signature: Mapped[bytes | None] = mapped_column(LargeBinary)
+    index_sha256: Mapped[str | None] = mapped_column(String(64))
+    serial: Mapped[int | None] = mapped_column(BigInteger)
+    key_id: Mapped[str | None] = mapped_column(String(16))
+    received_via: Mapped[str | None] = mapped_column(String(8))
+    etag: Mapped[str | None] = mapped_column(String(256))
+    url: Mapped[str | None] = mapped_column(String(500))
+    verified_at: Mapped[datetime | None]
+    checked_at: Mapped[datetime | None]
+    problem: Mapped[str | None] = mapped_column(String(64))
+    problem_at: Mapped[datetime | None]
+    next_fetch_at: Mapped[datetime | None]
+    lease_until: Mapped[datetime | None]
+    requested_at: Mapped[datetime | None]
+
+
+class AppCatalogBundle(Base):
+    """A bundle of a fetched or imported catalog, by its SHA-256 (ADR-0120)."""
+
+    __tablename__ = "app_catalog_bundles"
+
+    tenant_id: Mapped[str] = mapped_column(String(TENANT_LEN), primary_key=True)
+    source: Mapped[str] = mapped_column(String(128), primary_key=True)
+    sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    size: Mapped[int] = mapped_column(BigInteger)
+    stored_at: Mapped[datetime]
+
+
 class TenantBranding(Base):
     """Name, tagline, logo and accent colour of the console (ADR-0059); one row per tenant.
 

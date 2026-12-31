@@ -267,7 +267,7 @@ function ChartInspector({ block }: { readonly block: ChartBlock }): ReactNode {
         onChange={(v) => {
           // Round charts show one data set; stacked bars need several, so they start with a choice column.
           const split = v === "stacked_bar" && block.series === undefined ? fields.find((f) => f.type === "choice" && f.name !== block.x)?.name : block.series;
-          patch(t("simple.inspector.chartType"), { chart: v, series: v === "pie" || v === "donut" || dataBound ? undefined : split, ...(v === "stacked_bar" && block.aggregate === "avg" ? { aggregate: "sum" } : {}) });
+          patch(t("simple.inspector.chartType"), { chart: v, series: v === "pie" || v === "donut" || dataBound ? undefined : split, ...(v === "stacked_bar" && block.aggregate === "avg" ? { aggregate: "sum" } : {}), ...(v === "pie" || v === "donut" || v === "stacked_bar" ? { plan: undefined, better: undefined } : {}) });
         }}
       />
       {dataBound ? null : (
@@ -296,14 +296,26 @@ function ChartInspector({ block }: { readonly block: ChartBlock }): ReactNode {
             label={t("simple.inspector.aggregate")}
             value={aggregate}
             options={(["count", "sum", "avg"] as const).filter((a) => a !== "avg" || chart !== "stacked_bar").map((a) => ({ value: a, label: t(`simple.inspector.aggregates.${a}`) }))}
-            onChange={(v) => { patch(t("simple.inspector.aggregate"), { aggregate: v, ...(v === "count" ? { y: undefined } : {}) }); }}
+            onChange={(v) => { patch(t("simple.inspector.aggregate"), { aggregate: v, ...(v === "count" ? { y: undefined, plan: undefined, better: undefined } : {}) }); }}
           />
           {aggregate === "count" ? null : (
             <FieldPicker id={fieldId(block.id, "y")} sourceId={block.source} only="number" label={t("simple.inspector.valueField")} value={block.y} emptyLabel={t("simple.inspector.chooseField")} onChange={(v) => { patch(t("simple.inspector.valueField"), { y: v }); }} />
           )}
           {aggregate === "count" ? null : <FieldFormatChoice name={block.y} />}
-          {round ? null : (
-            <FieldPicker id={fieldId(block.id, "series")} sourceId={block.source} label={t("simple.inspector.series")} hint={t("simple.inspector.seriesHint")} value={block.series} emptyLabel={t("simple.inspector.seriesNone")} onChange={(v) => { patch(t("simple.inspector.series"), { series: v }); }} />
+          {/* Plan beside actual, with the deviation (usability review): only without a split. */}
+          {aggregate === "count" || round || chart === "stacked_bar" || block.series !== undefined ? null : (
+            <FieldPicker id={fieldId(block.id, "plan")} sourceId={block.source} only="number" label={t("simple.inspector.planField")} hint={t("simple.inspector.planHint")} value={block.plan} emptyLabel={t("simple.inspector.planNone")} onChange={(v) => { patch(t("simple.inspector.planField"), { plan: v }); }} />
+          )}
+          {block.plan === undefined || aggregate === "count" || round ? null : (
+            <SelectField
+              label={t("simple.inspector.better")}
+              value={block.better ?? betterOf({ field: block.y, label: block.title }, sourceFields(screens, block.source).find((f) => f.name === block.y)?.label)}
+              options={(["up", "down", "neutral"] as const).map((b) => ({ value: b, label: t(`simple.inspector.betterOptions.${b}`) }))}
+              onChange={(v) => { patch(t("simple.inspector.better"), { better: v }); }}
+            />
+          )}
+          {round || block.plan !== undefined ? null : (
+            <FieldPicker id={fieldId(block.id, "series")} sourceId={block.source} label={t("simple.inspector.series")} hint={t("simple.inspector.seriesHint")} value={block.series} emptyLabel={t("simple.inspector.seriesNone")} onChange={(v) => { patch(t("simple.inspector.series"), { series: v, ...(v === undefined ? {} : { plan: undefined, better: undefined }) }); }} />
           )}
           <SelectField
             label={t("simple.inspector.limit")}

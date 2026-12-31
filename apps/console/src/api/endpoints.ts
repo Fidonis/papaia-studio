@@ -74,6 +74,7 @@ import { type ApiPath, type BodyOf, ControlPlane, type MethodOf, type QueryOf, t
 import type {
   EntryKey,
   CatalogFilters,
+  CatalogSourceStatus,
   ConfigCollection,
   ConnectPlatformSource,
   ExportFormat,
@@ -82,6 +83,7 @@ import type {
   ReviewDetail,
   ReviewStatusFilter,
   SubjectRequest,
+  AudienceEstimateKind,
 } from "./types";
 
 /** Promise of the success body of `M P`. */
@@ -183,6 +185,7 @@ export interface Api {
   shares(appId: string): R<"/api/v1/apps/{app_id}/shares", "get">;
   /** Recipients the share dialog offers (directory groups without technical ones) and its text inputs. */
   shareOptions(appId: string): R<"/api/v1/apps/{app_id}/share-options", "get">;
+  audienceEstimate(appId: string, kind: AudienceEstimateKind, principal?: string, names?: boolean): R<"/api/v1/apps/{app_id}/audience-estimate", "get">;
   /** Shares the app; widening waits for review, "only me" restricts at once. */
   createShare(appId: string, input: BodyOf<"/api/v1/apps/{app_id}/shares", "post">): R<"/api/v1/apps/{app_id}/shares", "post">;
   /** Ends a share at once; the app's data stays. */
@@ -195,6 +198,18 @@ export interface Api {
   catalogOrigin(appId: string, commit?: string): R<"/api/v1/apps/{app_id}/catalog-origin", "get">;
   /** ADR-0116: the catalog's newer version as one draft commit (owners). */
   updateFromCatalog(appId: string): R<"/api/v1/apps/{app_id}/catalog-origin:update", "post">;
+  /** ADR-0119: the block runtime of the draft and of the running release, compared with the current one. */
+  blockRuntime(appId: string): R<"/api/v1/apps/{app_id}/block-runtime", "get">;
+  /** ADR-0119: the current block runtime as one draft commit (owners); the checks run, nothing goes live. */
+  upgradeBlockRuntime(appId: string): R<"/api/v1/apps/{app_id}/block-runtime:upgrade", "post">;
+  /** ADR-0119: apps whose draft or running release has an outdated block runtime (inventory readers). */
+  outdatedBlockRuntimes(): R<"/api/v1/inventory/block-runtime", "get">;
+  /** ADR-0120: trust, last good copy and last problem of every configured catalog source (platform administrators). */
+  appCatalogSources(): R<"/api/v1/app-catalog/sources", "get">;
+  /** ADR-0120: fetch a source at the gateway's next run. */
+  refreshCatalogSource(key: string): R<"/api/v1/app-catalog/sources/{key}:refresh", "post">;
+  /** ADR-0120: import a signed catalog file for a source; verified like a fetch, needs a recent sign-in. */
+  importCatalogFile(key: string, file: Blob, filename: string): Promise<CatalogSourceStatus>;
   /** S-14 Nr. 2: co-authors of the app (owners, compliance readers, inventory administrators). */
   coAuthors(appId: string): R<"/api/v1/apps/{app_id}/co-authors", "get">;
   /** S-14 Nr. 2: invite a co-author (owners); later commits name them, so they cannot review the version while four eyes are on. */
@@ -204,6 +219,7 @@ export interface Api {
   commits(appId: string, pageToken?: string, order?: PageOrder): R<"/api/v1/apps/{app_id}/commits", "get">;
   /** Every change since the last version a review approved. */
   reviewCodeDiff(reviewId: string): R<"/api/v1/reviews/{review_id}/code-diff", "get">;
+  reviewPreview(reviewId: string): R<"/api/v1/reviews/{review_id}/preview", "get">;
   commitDiff(appId: string, sha: string): R<"/api/v1/apps/{app_id}/commits/{sha}/diff", "get">;
   restoreCommit(appId: string, sha: string, note: string): R<"/api/v1/apps/{app_id}/commits/{sha}:restore", "post">;
   releases(appId: string, pageToken?: string, order?: PageOrder): R<"/api/v1/apps/{app_id}/releases", "get">;
@@ -377,6 +393,7 @@ export interface Api {
   adminSetup(): R<"/api/v1/admin/setup", "get">;
   rbacOverview(): R<"/api/v1/admin/rbac", "get">;
   simulateAccess(input: BodyOf<"/api/v1/admin/access-simulations", "post">): R<"/api/v1/admin/access-simulations", "post">;
+  simulateGroup(input: BodyOf<"/api/v1/admin/group-simulations", "post">): R<"/api/v1/admin/group-simulations", "post">;
   dataFlows(onlyIssues?: boolean): R<"/api/v1/admin/data-flows", "get">;
   securityEvents(filters: SecurityEventFilters): R<"/api/v1/admin/security-events", "get">;
   acknowledgeSecurityEvent(id: string, note?: string): R<"/api/v1/admin/security-events/{event_id}:acknowledge", "post">;
@@ -598,6 +615,11 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     setAppAccountable: (appId, handle) => cp.call("put", "/api/v1/apps/{app_id}/accountable", { path: { app_id: appId }, body: { handle } }),
     shares: (appId) => cp.call("get", "/api/v1/apps/{app_id}/shares", { path: { app_id: appId } }),
     shareOptions: (appId) => cp.call("get", "/api/v1/apps/{app_id}/share-options", { path: { app_id: appId } }),
+    audienceEstimate: (appId, kind, principal, names) =>
+      cp.call("get", "/api/v1/apps/{app_id}/audience-estimate", {
+        path: { app_id: appId },
+        query: { kind, ...(principal === undefined ? {} : { principal }), ...(names === true ? { names } : {}) },
+      }),
     createShare: (appId, input) => cp.call("post", "/api/v1/apps/{app_id}/shares", { path: { app_id: appId }, body: input }),
     revokeShare: (appId, shareId) => cp.call("post", "/api/v1/apps/{app_id}/shares/{share_id}:revoke", { path: { app_id: appId, share_id: shareId } }),
     appCatalog: () => cp.call("get", "/api/v1/app-catalog", {}),
@@ -606,12 +628,23 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     catalogOrigin: (appId, commit) =>
       cp.call("get", "/api/v1/apps/{app_id}/catalog-origin", { path: { app_id: appId }, query: commit === undefined ? {} : { commit } }),
     updateFromCatalog: (appId) => cp.call("post", "/api/v1/apps/{app_id}/catalog-origin:update", { path: { app_id: appId } }),
+    blockRuntime: (appId) => cp.call("get", "/api/v1/apps/{app_id}/block-runtime", { path: { app_id: appId } }),
+    upgradeBlockRuntime: (appId) => cp.call("post", "/api/v1/apps/{app_id}/block-runtime:upgrade", { path: { app_id: appId } }),
+    outdatedBlockRuntimes: () => cp.call("get", "/api/v1/inventory/block-runtime", {}),
+    appCatalogSources: () => cp.call("get", "/api/v1/app-catalog/sources", {}),
+    refreshCatalogSource: (key) => cp.call("post", "/api/v1/app-catalog/sources/{key}:refresh", { path: { key } }),
+    importCatalogFile: (key, file, filename) => {
+      const form = new FormData();
+      form.append("file", file, filename);
+      return client.post(`${path`app-catalog/sources/${key}`}:import`, { form });
+    },
     coAuthors: (appId) => cp.call("get", "/api/v1/apps/{app_id}/co-authors", { path: { app_id: appId } }),
     inviteCoAuthor: (appId, sub) => cp.call("post", "/api/v1/apps/{app_id}/co-authors", { path: { app_id: appId }, body: { sub } }),
     removeCoAuthor: (appId, sub) => cp.call("delete", "/api/v1/apps/{app_id}/co-authors/{sub}", { path: { app_id: appId, sub } }),
     commits: (appId, pageToken, order) =>
       cp.call("get", "/api/v1/apps/{app_id}/commits", { path: { app_id: appId }, query: { ...token(pageToken), ...ordered(order) } }),
     reviewCodeDiff: (reviewId) => cp.call("get", "/api/v1/reviews/{review_id}/code-diff", { path: { review_id: reviewId } }),
+    reviewPreview: (reviewId) => cp.call("get", "/api/v1/reviews/{review_id}/preview", { path: { review_id: reviewId } }),
     commitDiff: (appId, sha) => cp.call("get", "/api/v1/apps/{app_id}/commits/{sha}/diff", { path: { app_id: appId, sha } }),
     restoreCommit: (appId, sha, note) =>
       cp.call("post", "/api/v1/apps/{app_id}/commits/{sha}:restore", { path: { app_id: appId, sha }, body: { note } }),
@@ -785,6 +818,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     adminSetup: () => cp.call("get", "/api/v1/admin/setup", {}),
     rbacOverview: () => cp.call("get", "/api/v1/admin/rbac", {}),
     simulateAccess: (input) => cp.call("post", "/api/v1/admin/access-simulations", { body: input }),
+    simulateGroup: (input) => cp.call("post", "/api/v1/admin/group-simulations", { body: input }),
     dataFlows: (onlyIssues) =>
       cp.call("get", "/api/v1/admin/data-flows", { query: onlyIssues === undefined ? {} : { only_issues: onlyIssues } }),
     securityEvents: (filters) => cp.call("get", "/api/v1/admin/security-events", { query: filters }),
