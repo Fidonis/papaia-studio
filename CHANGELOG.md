@@ -148,6 +148,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   into the templates in a build stage, instead of copying whatever `templates/*/vendor` held in the working tree; the
   first image after a change of the runtime no longer ships the previous one. `.dockerignore` keeps generated vendor
   folders out of every build context.
+- **MS SQL test server** is pinned to the fixed tag `2022-CU27-ubuntu-22.04` with its digest; the registry had removed the digest pinned under `2022-latest`, so `make mssql-test-up` failed on fresh hosts.
 - **Files in apps:** `studio.files.pick` reaches the shell's file dialog; the app frame forwarded every other device hook but
   this one, so a running app got `unsupported`. Every hook of the bridge is now forwarded by type.
 - **File columns in tables** show name, size, check state and a download instead of the word "File", and a file can be
