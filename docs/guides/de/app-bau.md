@@ -492,6 +492,15 @@ kommen speichernde Formularfelder hinzu oder ändert sich der Nutzerkreis, prüf
 Unter **Versionen** können Sie jederzeit zu einer früheren Version zurück. Hat eine neuere Version
 die Tabellenstruktur geändert, warnt die Plattform und sichert die Daten vorher.
 
+### Bausteine aktualisieren
+
+Eine App behält die Bausteine, mit denen sie gebaut wurde. Gibt es neuere, zeigt die Seite der App
+den Abschnitt **Bausteine** mit den Versionen und dem, was sich ändert. **Bausteine aktualisieren**
+legt einen neuen Stand des Entwurfs an: Bildschirme, Code und Einstellungen bleiben, nur die
+Bausteine werden ersetzt, und die Prüfung läuft erneut. Live geht der neue Stand wie jede Änderung
+erst nach der Freigabe; bis dahin läuft die freigegebene Version unverändert weiter. Wurden die
+Bausteine von Hand geändert, ersetzt Studio sie nicht.
+
 ## Antrag mit Freigabe
 
 Jemand füllt ein Formular aus, jemand anderes entscheidet, und wer gefragt hat, sieht die Antwort.

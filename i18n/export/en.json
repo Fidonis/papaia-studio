@@ -14620,6 +14620,131 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.action",
+    "text": "Upgrade blocks",
+    "kind": "button"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.changes",
+    "text": "What changes",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.done",
+    "text": "The current blocks are in the draft. The checks found nothing that prevents a release.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.doneBlocked",
+    "text": "The current blocks are in the draft. The checks found points to settle before a release.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.draftOutdated",
+    "text": "The draft uses older blocks (version {version}). The current version is {current}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.earlier",
+    "text": "older",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.hint",
+    "text": "Your screens, your code and your settings stay. The draft gets a new state, the checks run again, and it goes live only after approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.app",
+    "text": "App",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.draft",
+    "text": "Draft",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.empty",
+    "text": "All apps use the current blocks.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.intro",
+    "text": "The current version is {version} (build {build}). The owners upgrade the blocks on the app's page.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.none",
+    "text": "–",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.release",
+    "text": "Released",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.current",
+    "text": "current",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.none",
+    "text": "no blocks",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.outdated",
+    "text": "older",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.status.unknown",
+    "text": "changed by hand",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.team",
+    "text": "Team",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.inventory.title",
+    "text": "Apps with older blocks",
+    "kind": "title"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.releaseOutdated",
+    "text": "The released version {number} uses older blocks. It keeps running unchanged until a new version is released.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.title",
+    "text": "Blocks",
+    "kind": "title"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.unknown",
+    "text": "The blocks of this draft were changed by hand. They cannot be replaced automatically.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.unreleased",
+    "text": "Since the last version",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.version",
+    "text": "Version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.versions",
+    "text": "Versions",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n:sharing.afterReview",
     "text": "The submitted version is waiting for review. Once it is approved, the app is used by:",
     "kind": "text"

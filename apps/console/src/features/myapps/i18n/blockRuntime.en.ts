@@ -1,0 +1,32 @@
+/** English texts on the blocks of an app (`blockRuntime.*`, ADR-0119). */
+export const blockRuntimeEn = {
+  title: "Blocks",
+  draftOutdated: "The draft uses older blocks (version {version}). The current version is {current}.",
+  releaseOutdated: "The released version {number} uses older blocks. It keeps running unchanged until a new version is released.",
+  unknown: "The blocks of this draft were changed by hand. They cannot be replaced automatically.",
+  changes: "What changes",
+  unreleased: "Since the last version",
+  version: "Version {version}",
+  hint: "Your screens, your code and your settings stay. The draft gets a new state, the checks run again, and it goes live only after approval.",
+  action: "Upgrade blocks",
+  versions: "Versions",
+  done: "The current blocks are in the draft. The checks found nothing that prevents a release.",
+  doneBlocked: "The current blocks are in the draft. The checks found points to settle before a release.",
+  earlier: "older",
+  inventory: {
+    title: "Apps with older blocks",
+    intro: "The current version is {version} (build {build}). The owners upgrade the blocks on the app's page.",
+    empty: "All apps use the current blocks.",
+    app: "App",
+    team: "Team",
+    draft: "Draft",
+    release: "Released",
+    none: "–",
+    status: {
+      current: "current",
+      outdated: "older",
+      unknown: "changed by hand",
+      none: "no blocks",
+    },
+  },
+};

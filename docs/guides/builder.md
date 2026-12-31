@@ -112,6 +112,16 @@ request with approval (a papaia Flow process), a key-figure dashboard and goods 
   **Versions** shows the change; your own adaptations can be restored from there. Name, team and
   sharing of the app stay as they are.
 
+## Upgrading the blocks of an app
+
+An app keeps the blocks (the block runtime) it was built with
+([ADR-0119](../adr/0119-existing-apps-get-the-current-block-runtime-through-a-draft-commit.md)). When
+newer ones exist, the app's page shows **Blocks** with the versions and what changes. **Upgrade
+blocks** makes one new state of the draft: screens, code and settings stay, only the runtime folders
+are replaced, and every check runs again. It goes live only after the usual review; until then the
+released version keeps running. A runtime changed by hand is not replaced. Administrators find apps
+with older blocks at the end of the inventory.
+
 ## Templates added in 0.2
 
 | Template | For | Note |

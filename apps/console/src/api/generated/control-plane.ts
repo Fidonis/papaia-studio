@@ -840,6 +840,49 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/apps/{app_id}/block-runtime": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The block runtime of the draft and of the running release
+         * @description Owners and reviewers; 404 for apps the caller cannot see.
+         */
+        readonly get: operations["block_runtime_api_v1_apps__app_id__block_runtime_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/block-runtime:upgrade": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Bring the current block runtime into the draft as one commit
+         * @description Owners only; the app's own files stay, every check runs, nothing goes live.
+         *
+         *     409 ``block_runtime_current``, ``block_runtime_none`` or ``block_runtime_unknown``
+         *     when the draft has no outdated runtime to replace.
+         */
+        readonly post: operations["upgrade_block_runtime_api_v1_apps__app_id__block_runtime_upgrade_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/apps/{app_id}/catalog-origin": {
         readonly parameters: {
             readonly query?: never;
@@ -2509,6 +2552,26 @@ export interface paths {
          * @description Apps and legacy tools (inventory readers and administrators).
          */
         readonly get: operations["inventory_api_v1_inventory_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/inventory/block-runtime": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Apps whose draft or running release has an outdated block runtime
+         * @description Inventory readers and administrators.
+         */
+        readonly get: operations["outdated_block_runtimes_api_v1_inventory_block_runtime_get"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -5766,6 +5829,109 @@ export interface components {
             readonly metric: components["schemas"]["VersionRef"];
             /** Source */
             readonly source: string;
+        };
+        /**
+         * BlockRuntimeAppOut
+         * @description An app whose draft or running release has an outdated runtime.
+         */
+        readonly BlockRuntimeAppOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            readonly draft: components["schemas"]["BlockRuntimeStateOut"];
+            /** Name */
+            readonly name: string;
+            readonly release: components["schemas"]["BlockRuntimeStateOut"] | null;
+            /** Release Number */
+            readonly release_number: number | null;
+            /** Slug */
+            readonly slug: string;
+            /** Team */
+            readonly team: string;
+        };
+        /**
+         * BlockRuntimeChangesOut
+         * @description Change lines of the runtime for one version (``Unreleased``: not yet in a version).
+         */
+        readonly BlockRuntimeChangesOut: {
+            /** Lines */
+            readonly lines: readonly string[];
+            /** Version */
+            readonly version: string;
+        };
+        /**
+         * BlockRuntimeInventoryOut
+         * @description Apps with an outdated runtime, and the runtime this release ships.
+         */
+        readonly BlockRuntimeInventoryOut: {
+            /** Apps */
+            readonly apps: readonly components["schemas"]["BlockRuntimeAppOut"][];
+            /** Current Build */
+            readonly current_build: string;
+            /** Current Version */
+            readonly current_version: string;
+        };
+        /**
+         * BlockRuntimeOut
+         * @description The runtime of the draft and of the running release compared with the current one.
+         */
+        readonly BlockRuntimeOut: {
+            /** Changes */
+            readonly changes: readonly components["schemas"]["BlockRuntimeChangesOut"][];
+            /** Current Build */
+            readonly current_build: string;
+            /** Current Version */
+            readonly current_version: string;
+            readonly draft: components["schemas"]["BlockRuntimeStateOut"];
+            /** Draft Commit */
+            readonly draft_commit: string;
+            /** May Upgrade */
+            readonly may_upgrade: boolean;
+            readonly release: components["schemas"]["BlockRuntimeStateOut"] | null;
+            /** Release Number */
+            readonly release_number: number | null;
+        };
+        /**
+         * BlockRuntimeStateOut
+         * @description The runtime of one version of an app.
+         *
+         *     ``status``: ``current`` (the runtime this release ships), ``outdated`` (an earlier
+         *     vetted runtime), ``unknown`` (code in the runtime folders that matches no vetted
+         *     build) or ``none`` (the app carries no runtime).
+         */
+        readonly BlockRuntimeStateOut: {
+            /** Build */
+            readonly build: string | null;
+            /** Changed */
+            readonly changed: readonly string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            readonly status: "none" | "current" | "outdated" | "unknown";
+            /** Version */
+            readonly version: string | null;
+        };
+        /**
+         * BlockRuntimeUpgradeOut
+         * @description The draft commit with the current runtime and the check report after it.
+         */
+        readonly BlockRuntimeUpgradeOut: {
+            readonly after: components["schemas"]["BlockRuntimeStateOut"];
+            readonly before: components["schemas"]["BlockRuntimeStateOut"];
+            /** Commit Sha */
+            readonly commit_sha: string;
+            /** Draft */
+            readonly draft: string;
+            /** Files Added */
+            readonly files_added: number;
+            /** Files Removed */
+            readonly files_removed: number;
+            /** Files Replaced */
+            readonly files_replaced: number;
+            readonly report: components["schemas"]["CheckReportOut"];
         };
         /** Body_import_app_api_v1_apps_import_post */
         readonly Body_import_app_api_v1_apps_import_post: {
@@ -14248,6 +14414,68 @@ export interface operations {
             };
         };
     };
+    readonly block_runtime_api_v1_apps__app_id__block_runtime_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BlockRuntimeOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly upgrade_block_runtime_api_v1_apps__app_id__block_runtime_upgrade_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BlockRuntimeUpgradeOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     readonly catalog_origin_api_v1_apps__app_id__catalog_origin_get: {
         readonly parameters: {
             readonly query?: {
@@ -17101,6 +17329,26 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": readonly components["schemas"]["InventoryRowOut"][];
+                };
+            };
+        };
+    };
+    readonly outdated_block_runtimes_api_v1_inventory_block_runtime_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BlockRuntimeInventoryOut"];
                 };
             };
         };

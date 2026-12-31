@@ -54,6 +54,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Existing apps get the current blocks (ADR-0119):** an app keeps the block runtime it was built with, so fixes of
+  the runtime reached only new apps. The app's page now says when its draft or its running release has older blocks,
+  with the change lines of the newer versions, and the owners bring the current ones in with "Bausteine aktualisieren"
+  (`POST /api/v1/apps/{id}/block-runtime:upgrade`): one draft commit with the current runtime, the app's own files
+  unchanged, the checks run again, and it goes live only after the usual review. A runtime changed by hand is never
+  replaced. `GET /api/v1/apps/{id}/block-runtime` reports the state; the inventory lists apps with older blocks
+  (`GET /api/v1/inventory/block-runtime`). Every replaced runtime build is kept in
+  `papaia_studio_core/vetted/block-runtime-history.json`, and `packages/blocks/CHANGELOG.md` holds the change lines.
+  Apps taken over from a catalog get the current runtime also when the catalog carries an older one, and an upgraded
+  runtime does not mark them as adapted.
 - **Files in apps (ADR-0117):** `studio.files.pick()`, `files.info()` and `files.open()` with the permission
   `{kind: media, capture: [file], class}`; the shell opens its own file dialog and uploads to `POST /gw/v1/files`. The
   block builder offers the field type "File" beside "Photo"; forms pick a file, lists and entries show name, size, check
@@ -134,6 +144,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The builder image carries the runtime of its own commit:** it builds the SDK and the block runtime and vendors them
+  into the templates in a build stage, instead of copying whatever `templates/*/vendor` held in the working tree; the
+  first image after a change of the runtime no longer ships the previous one. `.dockerignore` keeps generated vendor
+  folders out of every build context.
 - **Files in apps:** `studio.files.pick` reaches the shell's file dialog; the app frame forwarded every other device hook but
   this one, so a running app got `unsupported`. Every hook of the bridge is now forwarded by type.
 - **File columns in tables** show name, size, check state and a download instead of the word "File", and a file can be

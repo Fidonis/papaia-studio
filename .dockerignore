@@ -20,5 +20,11 @@ docs
 **/.env.*
 !**/.env.example
 *.md
+# Generated into the templates by `npm run vendor -w @papaia-studio/templates`.
+# The images that need them build them from packages/blocks and packages/sdk of
+# the same commit; a copy left in the working tree may be of an earlier build.
+templates/*/vendor
+templates/*/app.screens.js
+templates/prompt-pack/examples/*/vendor
 # The third-party listing ships in every image next to LICENSE.
 !THIRD_PARTY_LICENSES.md

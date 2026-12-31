@@ -323,3 +323,9 @@ export type AppCatalogEntry = Schemas["AppCatalogEntryOut"];
 export type CatalogRequirements = Schemas["AppCatalogRequirementsOut"];
 export type CatalogOrigin = Schemas["AppCatalogOriginOut"];
 export type CatalogImportResult = Schemas["AppCatalogImportOut"];
+
+/** Block runtime of an app (ADR-0119). */
+export type BlockRuntime = Schemas["BlockRuntimeOut"];
+export type BlockRuntimeState = Schemas["BlockRuntimeStateOut"];
+export type BlockRuntimeUpgrade = Schemas["BlockRuntimeUpgradeOut"];
+export type BlockRuntimeInventory = Schemas["BlockRuntimeInventoryOut"];

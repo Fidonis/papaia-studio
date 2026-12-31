@@ -1729,6 +1729,274 @@
         "title": "BindingOut",
         "type": "object"
       },
+      "BlockRuntimeAppOut": {
+        "description": "An app whose draft or running release has an outdated runtime.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/BlockRuntimeStateOut"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlockRuntimeStateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "release_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Number"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "team": {
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_id",
+          "name",
+          "slug",
+          "team",
+          "draft",
+          "release_number",
+          "release"
+        ],
+        "title": "BlockRuntimeAppOut",
+        "type": "object"
+      },
+      "BlockRuntimeChangesOut": {
+        "description": "Change lines of the runtime for one version (``Unreleased``: not yet in a version).",
+        "properties": {
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "lines"
+        ],
+        "title": "BlockRuntimeChangesOut",
+        "type": "object"
+      },
+      "BlockRuntimeInventoryOut": {
+        "description": "Apps with an outdated runtime, and the runtime this release ships.",
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/BlockRuntimeAppOut"
+            },
+            "title": "Apps",
+            "type": "array"
+          },
+          "current_build": {
+            "title": "Current Build",
+            "type": "string"
+          },
+          "current_version": {
+            "title": "Current Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current_version",
+          "current_build",
+          "apps"
+        ],
+        "title": "BlockRuntimeInventoryOut",
+        "type": "object"
+      },
+      "BlockRuntimeOut": {
+        "description": "The runtime of the draft and of the running release compared with the current one.",
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/BlockRuntimeChangesOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "current_build": {
+            "title": "Current Build",
+            "type": "string"
+          },
+          "current_version": {
+            "title": "Current Version",
+            "type": "string"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/BlockRuntimeStateOut"
+          },
+          "draft_commit": {
+            "title": "Draft Commit",
+            "type": "string"
+          },
+          "may_upgrade": {
+            "title": "May Upgrade",
+            "type": "boolean"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlockRuntimeStateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "release_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Number"
+          }
+        },
+        "required": [
+          "current_version",
+          "current_build",
+          "draft_commit",
+          "draft",
+          "release_number",
+          "release",
+          "changes",
+          "may_upgrade"
+        ],
+        "title": "BlockRuntimeOut",
+        "type": "object"
+      },
+      "BlockRuntimeStateOut": {
+        "description": "The runtime of one version of an app.\n\n``status``: ``current`` (the runtime this release ships), ``outdated`` (an earlier\nvetted runtime), ``unknown`` (code in the runtime folders that matches no vetted\nbuild) or ``none`` (the app carries no runtime).",
+        "properties": {
+          "build": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Build"
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "none",
+              "current",
+              "outdated",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "build",
+          "changed"
+        ],
+        "title": "BlockRuntimeStateOut",
+        "type": "object"
+      },
+      "BlockRuntimeUpgradeOut": {
+        "description": "The draft commit with the current runtime and the check report after it.",
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/BlockRuntimeStateOut"
+          },
+          "before": {
+            "$ref": "#/components/schemas/BlockRuntimeStateOut"
+          },
+          "commit_sha": {
+            "title": "Commit Sha",
+            "type": "string"
+          },
+          "draft": {
+            "title": "Draft",
+            "type": "string"
+          },
+          "files_added": {
+            "title": "Files Added",
+            "type": "integer"
+          },
+          "files_removed": {
+            "title": "Files Removed",
+            "type": "integer"
+          },
+          "files_replaced": {
+            "title": "Files Replaced",
+            "type": "integer"
+          },
+          "report": {
+            "$ref": "#/components/schemas/CheckReportOut"
+          }
+        },
+        "required": [
+          "commit_sha",
+          "draft",
+          "before",
+          "after",
+          "files_added",
+          "files_replaced",
+          "files_removed",
+          "report"
+        ],
+        "title": "BlockRuntimeUpgradeOut",
+        "type": "object"
+      },
       "Body_import_app_api_v1_apps_import_post": {
         "properties": {
           "archive": {
@@ -21953,6 +22221,94 @@
         ]
       }
     },
+    "/api/v1/apps/{app_id}/block-runtime": {
+      "get": {
+        "description": "Owners and reviewers; 404 for apps the caller cannot see.",
+        "operationId": "block_runtime_api_v1_apps__app_id__block_runtime_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockRuntimeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The block runtime of the draft and of the running release",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/block-runtime:upgrade": {
+      "post": {
+        "description": "Owners only; the app's own files stay, every check runs, nothing goes live.\n\n409 ``block_runtime_current``, ``block_runtime_none`` or ``block_runtime_unknown``\nwhen the draft has no outdated runtime to replace.",
+        "operationId": "upgrade_block_runtime_api_v1_apps__app_id__block_runtime_upgrade_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockRuntimeUpgradeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bring the current block runtime into the draft as one commit",
+        "tags": [
+          "builder"
+        ]
+      }
+    },
     "/api/v1/apps/{app_id}/catalog-origin": {
       "get": {
         "description": "Owners and reviewers; 404 for apps that did not come from a catalog.",
@@ -26754,6 +27110,28 @@
           }
         },
         "summary": "Inventory",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/api/v1/inventory/block-runtime": {
+      "get": {
+        "description": "Inventory readers and administrators.",
+        "operationId": "outdated_block_runtimes_api_v1_inventory_block_runtime_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockRuntimeInventoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Apps whose draft or running release has an outdated block runtime",
         "tags": [
           "inventory"
         ]

@@ -10,6 +10,7 @@ import { inventoryAreaDe } from "../features/inventory/i18n/de";
 import { simpleDe } from "../features/builder/simple/i18n/de";
 import { catalogKindDe } from "../features/catalog/i18n/de";
 import { appCatalogDe } from "../features/appcatalog/i18n/de";
+import { blockRuntimeDe } from "../features/myapps/i18n/blockRuntime.de";
 import { homeDe } from "../features/home/i18n/de";
 import { tourDe } from "../features/tour/i18n/de";
 import { consumerDe } from "./consumer.de";
@@ -1408,4 +1409,4 @@ const base = {
 };
 
 /** Shared catalog plus the release 0.2 feature catalogs, the guided tour and the simple builder (merged, never overwritten). */
-export const de = extend(extend(extend(extend(base, release02De), consumerDe), suiteAdminDe), { tour: tourDe, simple: simpleDe, catalogKind: catalogKindDe, home: homeDe, appCatalog: appCatalogDe, ...routesDe });
+export const de = extend(extend(extend(extend(base, release02De), consumerDe), suiteAdminDe), { tour: tourDe, simple: simpleDe, catalogKind: catalogKindDe, home: homeDe, appCatalog: appCatalogDe, blockRuntime: blockRuntimeDe, ...routesDe });
