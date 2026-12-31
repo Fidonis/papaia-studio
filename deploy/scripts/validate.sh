@@ -83,7 +83,7 @@ check_addon() {
 
 check_helm() {
   local chart="${deploy_dir}/helm/papaia-studio"
-  for values in default full ha; do
+  for values in default full ha files; do
     log "helm: lint and template (${values} values)"
     docker run --rm -v "${chart}:/chart:ro" "$HELM_IMAGE" \
       lint /chart --strict -f "/chart/ci/${values}-values.yaml"

@@ -5,7 +5,8 @@ registry, LLM usage, app usage counters, pending exports, frames, decision
 log, volume counters and freezes, OAuth grants; since migration 4 also IdP
 session ids and kiosk sessions, the revocation feed position, logout token
 ids, photo attachments, offline receipts and mail counters; since migration 8 the
-audit outbox; since migration 9 files beside the photos, ADR-0117) and one schema
+audit outbox; since migration 9 files beside the photos, ADR-0117; since migration 10 the
+shared storage count per app, ADR-0118) and one schema
 per app for app storage (``app_<id>``, see :mod:`papaia_studio_gateway.store`). It never touches the
 control plane's tables.
 
@@ -357,6 +358,23 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
         UPDATE gateway.app_attachments SET attached_at = created_at;
         CREATE INDEX app_attachments_pending_idx ON gateway.app_attachments (created_at)
             WHERE status = 'pending' OR attached_at IS NULL;
+        """,
+    ),
+    (
+        10,
+        # ADR-0118, security review 2026-12-30: the storage count per app that
+        # every replica shares; writes reserve their rows and bytes on it, so
+        # replicas writing at once cannot pass a limit together. ``rows`` is
+        # NULL for an app without a store.
+        """
+        CREATE TABLE gateway.app_storage (
+            tenant_id   text        NOT NULL,
+            app_id      text        NOT NULL,
+            rows        bigint,
+            file_bytes  bigint      NOT NULL,
+            measured_at timestamptz NOT NULL,
+            PRIMARY KEY (tenant_id, app_id)
+        );
         """,
     ),
 )

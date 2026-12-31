@@ -318,6 +318,32 @@ async def test_the_decision_returns_to_flow_once_as_the_person(steps: Harness) -
     assert second["error"]["reason_codes"] == ["flow_task_done"]
 
 
+async def test_a_decision_writes_an_audit_line(steps: Harness) -> None:
+    """Deciding a step is a write in Flow and leaves a ``papaia.audit/1`` line (review L3)."""
+    with respx.mock() as router:
+        _mock_issuer(router)
+        frame = await _bound_frame(steps, router)
+        router.post(f"{TASK_URL}/decision").mock(
+            side_effect=[
+                httpx.Response(200, json={"state": "decided"}),
+                httpx.Response(409, json={"code": "FLOW-APPROVAL-ALREADY-DECIDED"}),
+            ]
+        )
+        await steps.rpc("task.complete", {"decision": "approve"}, frame=frame)
+        await steps.rpc("task.complete", {"decision": "approve"}, frame=frame)
+    rows = [
+        row
+        for row in steps.gateway.rpc.audit.events  # type: ignore[attr-defined]
+        if row["catalog_id"] == "egress.flow"
+    ]
+    assert [(r["operation"], r["effect"], r["result"]) for r in rows] == [
+        ("complete", "write", "allowed"),
+        ("complete", "write", "denied"),
+    ]
+    assert all(r["object_ref"] == {"type": "flow_task", "id": "7"} for r in rows)
+    assert all("approve" not in json.dumps(r) for r in rows)
+
+
 @pytest.mark.parametrize(
     "code",
     ["FLOW-APPROVAL-ALREADY-DECIDED", "FLOW-APPROVAL-NOT-OPEN", "FLOW-API-IDEMPOTENCY-KEY-REUSED"],

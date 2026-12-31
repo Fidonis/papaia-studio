@@ -252,11 +252,22 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
         )
         return html(page, 503 if state is BuilderClients.UNKNOWN else 403)
 
+    def step_up_redirect(user_code: str) -> Response:
+        """Through a fresh sign-in back to the confirmation page of ``user_code``."""
+        target = "/gw/v1/oauth/device?user_code=" + quote(user_code[:16])
+        return RedirectResponse(
+            "/gw/v1/auth/login?step_up=1&return_to=" + quote(target, safe=""),
+            status_code=303,
+            headers=_NO_STORE,
+        )
+
     def accept_locale(request: Request) -> str:
         return request.headers.get("accept-language", "en")[:2]
 
     @app.get("/gw/v1/oauth/device")
-    async def device_page(request: Request, user_code: str | None = None) -> Response:
+    async def device_page(  # noqa: PLR0911 - one exit per refusal
+        request: Request, user_code: str | None = None
+    ) -> Response:
         session = await gateway.load_session(request)
         if session is None:
             target = "/gw/v1/oauth/device"
@@ -283,6 +294,10 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
         refused = await builder_refusal(client, identity, locale)
         if refused is not None:
             return refused
+        if not gateway.step_up_fresh(session):
+            # Approving hands a token to a device: like publishing, it needs a
+            # recent sign-in (security review 2026-12-30, L2).
+            return step_up_redirect(user_code)
         return html(
             DevicePage(
                 "confirm",
@@ -326,6 +341,10 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
         if pending is None:
             return html(DevicePage("invalid", locale, display_name=identity.display_name), 404)
         approve = form.get("decision") == "approve"
+        if approve and not gateway.step_up_fresh(session):
+            # Denying needs nothing; approving needs a recent sign-in (L2).
+            gateway.security.emit("step_up_required", tenant=identity.tenant)
+            return step_up_redirect(pending.user_code)
         client = await server.client_for(identity.tenant, pending.client_id)
         if approve and client is not None:
             refused = await builder_refusal(client, identity, locale)

@@ -93,7 +93,8 @@ export class BundleUrlError extends Error {
   override readonly name = "BundleUrlError";
 }
 
-const BUNDLE_PATH = /^\/(?:a|p)\/[A-Za-z0-9._~/-]+$/u;
+/** The app-host serves bundles below `/a/` only (security review 2026-12-30, L6). */
+const BUNDLE_PATH = /^\/a\/[A-Za-z0-9._~/-]+$/u;
 
 /**
  * Builds the iframe URL from the user-content origin, the content-addressed

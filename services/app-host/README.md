@@ -77,7 +77,7 @@ replace the default above. Templates are validated at start-up:
   hosts, schemes, wildcards, nonces, hashes and `'unsafe-eval'` are rejected;
 - `default-src`, `connect-src`, `form-action`, `frame-src`, `child-src`, `worker-src`,
   `object-src`, `manifest-src` and `base-uri` are forced to `'none'`; `frame-ancestors` is always
-  the shell origin. `require-trusted-types-for 'script'` and `trusted-types` with policy names
+  the shell origin; `require-trusted-types-for 'script'` is always set. `trusted-types` with policy names
   (not `*`) are accepted. Forced overrides are logged.
 
 ## Configuration

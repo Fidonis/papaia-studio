@@ -11,15 +11,19 @@
 #   digest. The first start downloads the signatures (about 300 MB) and can take
 #   several minutes; the health check waits for clamd to answer.
 # - The gateway reaches clamd on the internal network `scanner` only, through
-#   the INSTREAM command on port 3310. clamd has no host port.
+#   the INSTREAM command on port 3310. clamd has no host port. clamd speaks
+#   plain TCP, so this isolation is the control for the link
+#   (deploy/tests/test_compose_clamav.py pins it). A clamd elsewhere is reached
+#   through a TLS-terminating proxy with PAPAIA_STUDIO_CLAMAV_URL=tls://host:port.
 # - freshclam needs the network `scanner-updates` to reach the signature
 #   mirrors (database.clamav.net). Without outbound access, add
 #   `FRESHCLAM_CONF_PrivateMirror: <host>` to the service's environment for a
 #   mirror of your own, or remove that network and keep the signatures current
 #   yourself.
 # - The scanner's own limits must be at least the gateway's largest file
-#   (`PAPAIA_STUDIO_FILE_MAX_BYTES`, 20 MiB by default): clamd answers a larger
-#   stream with an error, and the gateway refuses the file (fail closed).
+#   (`PAPAIA_STUDIO_FILE_MAX_BYTES`, 20 MiB by default, 64 MiB at most): clamd
+#   answers a larger stream with `INSTREAM size limit exceeded` and hangs up,
+#   and the gateway refuses the file as `file_too_large` (fail closed).
 
 services:
   gateway:

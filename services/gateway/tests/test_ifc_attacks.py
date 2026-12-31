@@ -19,6 +19,7 @@ import pytest
 import respx
 from gateway_testkit import (
     APP_ID,
+    ISSUER,
     MCP_URL,
     PUBLIC_URL,
     RELEASE_ID,
@@ -35,6 +36,7 @@ from gateway_testkit import (
 from openpyxl import load_workbook
 
 from papaia_studio_core.classes import DataClass
+from papaia_studio_gateway.crypto import token_digest
 from papaia_studio_gateway.rpc import IfcSettings
 from papaia_studio_gateway.volume import VolumeSettings
 from papaia_studio_gateway.web import CSRF_HEADER
@@ -185,17 +187,35 @@ async def test_another_apps_frame_cannot_be_used(harness: Harness) -> None:
 
 
 async def test_unknown_and_logged_out_frames_are_refused(harness: Harness) -> None:
-    await harness.login()
+    session = await harness.login()
     bogus = "x" * 43
     assert _error(await harness.rpc("app.info", frame=bogus))["reason_codes"] == [
         "ifc_frame_unknown"
     ]
     frame = (await harness.open_frame()).json()["frame"]
     assert (await harness.rpc("app.info", frame=frame)).json()["ok"] is True
-    logout = await harness.client.post(
-        "/gw/v1/auth/logout", headers={CSRF_HEADER: harness.csrf, "Origin": PUBLIC_URL}
-    )
+    # Signing out asks the identity provider for its logout address. The provider
+    # is a local stand-in: without it the call left the process for the test
+    # domain's DNS, and the outcome depended on the network the test ran in.
+    with respx.mock() as router:
+        router.get(f"{ISSUER}/.well-known/openid-configuration").respond(
+            200,
+            json={
+                "issuer": ISSUER,
+                "authorization_endpoint": f"{ISSUER}/auth",
+                "token_endpoint": f"{ISSUER}/token",
+                "jwks_uri": f"{ISSUER}/certs",
+                "end_session_endpoint": f"{ISSUER}/logout",
+            },
+        )
+        logout = await harness.client.post(
+            "/gw/v1/auth/logout", headers={CSRF_HEADER: harness.csrf, "Origin": PUBLIC_URL}
+        )
     assert logout.status_code == 200
+    assert logout.json()["logout_url"].startswith(f"{ISSUER}/logout?")
+    # The session and its frame are gone, not only the cookies.
+    assert await harness.sessions.get(session.id_hash) is None
+    assert await harness.gateway.rpc.frames.get(token_digest(frame)) is None
     await harness.login()
     assert _error(await harness.rpc("app.info", frame=frame))["reason_codes"] == [
         "ifc_frame_unknown"

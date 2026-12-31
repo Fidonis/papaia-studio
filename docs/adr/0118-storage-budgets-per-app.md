@@ -65,9 +65,19 @@ restore).
   to confirm first and is refused afterwards.
 - Photo and file uploads are refused the same way before anything is stored.
 - The gateway counts what an app keeps in the database (rows of the app's tables for the
-  organisation, sum of attachment sizes), keeps the count for 60 seconds and adds what it writes in
-  between. Several replicas writing at once can therefore overshoot a limit by what they write in
-  that time. Deleting entries makes room at once on the replica that deleted.
+  organisation, sum of attachment sizes) and keeps the count for 60 seconds. Between two counts,
+  each write reserves its rows or bytes on that count right before it runs and gives them back
+  when it stores nothing (refused, duplicate, refused or infected file). Deleting entries makes
+  room at once on every replica: the next write counts again.
+- Amended 31 December 2026 (security review 2026-12-30): with PostgreSQL the count lives in
+  `gateway.app_storage` (gateway migration 10), shared by every replica, and a reservation is one
+  conditional `UPDATE … SET rows = rows + n WHERE rows + n <= limit`. Replicas writing at once
+  therefore cannot pass a limit together. This is not option 3: the shared count is re-based on
+  the measured count every 60 seconds and after deletes, so retention, erasure and restore are
+  picked up as before. A count taken while other writes are reserved but not yet committed misses
+  those rows; the overshoot is bounded by the writes in flight at the moment of a count (at most
+  one request's rows or one file per concurrent request), not by what is written in a minute.
+  Without a database (one process) the count is kept in memory with the same reservations.
 - The shell keeps an offline entry refused for the budget in its queue (until it expires after 72
   hours) instead of dropping it.
 
@@ -87,8 +97,9 @@ one megabyte in kilobytes.
 - Good: no change for installations that leave the defaults; nothing to migrate.
 - Bad: an app that already keeps more than its limit takes no new entries until entries are deleted
   or the limit is raised; the message says so.
-- Bad: the count is up to 60 seconds old across replicas, and counting rows costs one `count(*)`
-  per table of the app per minute when it writes; for very large tables this is noticeable.
+- Bad: counting rows costs one `count(*)` per table of the app per minute when it writes; for very
+  large tables this is noticeable. A write costs up to three single-row updates of
+  `gateway.app_storage` (the early check before a confirmation and the reservation).
 - Bad: the bundle names storage limits once an administrator sets one; a gateway older than the
   control plane then refuses the bundle. Upgrade the gateway with or before the control plane, as
   the shipped Compose, Helm and add-on deployments do.
@@ -98,5 +109,6 @@ one megabyte in kilobytes.
 
 `services/gateway/tests/test_storage_budget.py` covers the bundle defaults, the meter, the row
 limit with a keyed resend and a refused new key, deleting to make room, photos and files against
-the file budget and the usage report; the control plane test covers ids, defaults, the bundle and
+the file budget, two replicas with their own connection pools writing at once against one limit
+(and the overshoot without a shared count) and the usage report; the control plane test covers ids, defaults, the bundle and
 the usage route; the console test covers the quotas page.

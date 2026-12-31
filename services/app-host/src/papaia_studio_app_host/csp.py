@@ -217,6 +217,10 @@ def build_policy(template: str, shell_origin: str) -> CspPolicy:
     if "frame-ancestors" in directives and directives["frame-ancestors"] != (origin,):
         overridden.append("frame-ancestors")
     directives["frame-ancestors"] = (origin,)
+    # Trusted Types are always required, like frame-ancestors (security review
+    # 2026-12-30, L4): a template may name policies, but never leave the HTML
+    # string sinks open. 'script' is the only value the parser accepts.
+    directives["require-trusted-types-for"] = ("'script'",)
     # default-src first: it is the fallback for everything not listed.
     ordered = {"default-src": directives.pop("default-src"), **directives}
     value = "; ".join(f"{name} {' '.join(sources)}" for name, sources in ordered.items())

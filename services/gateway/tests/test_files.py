@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 from collections.abc import AsyncIterator
 from dataclasses import replace
@@ -32,7 +33,7 @@ from papaia_studio_gateway.attachments import (
 )
 from papaia_studio_gateway.controlplane import ControlPlaneClient, ControlPlaneError
 from papaia_studio_gateway.ifc import Label
-from papaia_studio_gateway.scanner import ScannerError, ScanResult
+from papaia_studio_gateway.scanner import ClamdScanner, ScannerError, ScanResult
 from papaia_studio_gateway.web import CSRF_HEADER
 
 PDF = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"
@@ -208,6 +209,29 @@ async def test_an_infected_file_is_refused_reported_and_not_kept(files: Harness)
     (event,) = files.sink.events("file_infected")
     assert event["signature"] == "Eicar-Test-Signature" and event["app"]
     assert "u-alice" not in str(event)  # a pseudonym, never the subject
+
+
+async def test_a_file_above_the_scanner_limit_is_refused_as_too_large(files: Harness) -> None:
+    """clamd's stream limit below the file: refused as too large, nothing kept (fail closed)."""
+
+    async def limited(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        await reader.readuntil(b"\0")
+        await reader.readexactly(4)
+        writer.write(b"INSTREAM size limit exceeded. ERROR\0")
+        await writer.drain()
+        writer.close()
+
+    server = await asyncio.start_server(limited, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    try:
+        files.gateway.rpc._scanner = ClamdScanner(f"127.0.0.1:{port}", timeout=5)  # noqa: SLF001
+        response = await _upload(files, PDF)
+    finally:
+        server.close()
+        await server.wait_closed()
+    assert response.status_code == 413
+    assert response.json()["error"]["reason_codes"] == ["file_too_large"]
+    assert not _store(files).rows
 
 
 async def test_an_unreachable_scanner_refuses_the_file(files: Harness) -> None:

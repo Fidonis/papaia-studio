@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import base64
 import re
-from datetime import timedelta
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
@@ -213,6 +214,46 @@ async def test_confirmation_needs_the_form_csrf_token(harness: Harness) -> None:
     assert (await _poll(harness, started["device_code"])).json()["error"] == (
         "authorization_pending"
     )
+
+
+async def test_approving_a_device_needs_a_recent_sign_in(harness: Harness) -> None:
+    """Security review 2026-12-30, L2: an old sign-in may deny, but not approve."""
+    session = await harness.login()
+    signed_in = session.created_at - timedelta(hours=2)
+    await harness.sessions.create(replace(session, auth_time=signed_in))
+    started = await _start(harness)
+    code = started["user_code"]
+    page = await harness.client.get("/gw/v1/oauth/device", params={"user_code": code})
+    assert page.status_code == 303
+    location = urlparse(page.headers["location"])
+    assert location.path == "/gw/v1/auth/login"
+    query = parse_qs(location.query)
+    assert query["step_up"] == ["1"]
+    assert query["return_to"] == [f"/gw/v1/oauth/device?user_code={code}"]
+    form = {"csrf": harness.csrf, "user_code": code}
+    approve = await harness.client.post(
+        "/gw/v1/oauth/device",
+        data=form | {"decision": "approve"},
+        headers={**FORM, "Origin": PUBLIC_URL},
+    )
+    assert approve.status_code == 303
+    assert approve.headers["location"].startswith("/gw/v1/auth/login?step_up=1&")
+    assert harness.sink.events("step_up_required")
+    assert (await _poll(harness, started["device_code"])).json()["error"] == (
+        "authorization_pending"
+    )
+    deny = await harness.client.post(
+        "/gw/v1/oauth/device",
+        data=form | {"decision": "deny"},
+        headers={**FORM, "Origin": PUBLIC_URL},
+    )
+    assert deny.status_code == 200
+    assert (await _poll(harness, started["device_code"])).json()["error"] == "access_denied"
+    # After a fresh sign-in the next device can be approved.
+    await harness.sessions.create(replace(session, auth_time=datetime.now(UTC)))
+    again = await _start(harness)
+    assert (await _confirm(harness, again["user_code"])).status_code == 200
+    assert (await _poll(harness, again["device_code"])).status_code == 200
 
 
 async def test_enter_and_unknown_code_pages(harness: Harness) -> None:

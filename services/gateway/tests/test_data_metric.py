@@ -337,6 +337,20 @@ async def test_filters_reach_data_in_its_own_words(
     assert headers["x-papaia-correlation-id"]
 
 
+async def test_a_viewer_changeable_filter_still_takes_only_the_bound_value(
+    harness: Harness, control_plane: FakeControlPlane
+) -> None:
+    """No filter value chosen at run time reaches Data (security review 2026-12-30, L5)."""
+    binding = _bind(control_plane, {"field": "region", "op": "eq", "value": "Nord"})
+    changed = {**binding, "filters": [{**binding["filters"][0], "value": "Süd"}]}
+    with respx.mock(assert_all_called=False) as router:
+        data = router.post(url__startswith=DATA)
+        await as_person(harness, "u-ben")
+        body = await metric(harness, changed)
+    assert body["error"]["message_key"] == "gateway.data_metric_unbound"
+    assert not data.called
+
+
 @pytest.mark.parametrize("value", [["2026-01-01"], ["a", "b", "c"], "2026-01-01", None])
 async def test_a_range_needs_two_values_before_anything_is_asked(
     harness: Harness, control_plane: FakeControlPlane, value: Any
@@ -473,8 +487,11 @@ async def test_without_data_configured_nothing_is_asked(harness: Harness) -> Non
         {**BINDING, "metric": {"id": "andere-kennzahl", "version": 3}},
         {**BINDING, "dimensions": ["kunde"]},
         {**BINDING, "filters": []},
+        # Filter values are part of the reviewed binding: an app cannot carry what its
+        # frame read to Data in a filter value (security review 2026-12-30, L5).
+        {**BINDING, "filters": [{**BINDING["filters"][0], "value": "secret from the frame"}]},
     ],
-    ids=["other-version", "other-metric", "other-dimension", "filter-dropped"],
+    ids=["other-version", "other-metric", "other-dimension", "filter-dropped", "filter-value"],
 )
 async def test_only_bindings_of_the_release_are_read(
     harness: Harness, params: dict[str, Any]

@@ -1,0 +1,30 @@
+# Values for `helm lint` / `helm template` in CI: files with the largest size and
+# a ClamAV scanner (ADR-0117) reached only by the gateway.
+hosts:
+  shell: tools.example.com
+  usercontent: example-apps.com
+existingSecret: papaia-studio-secrets
+oidc:
+  issuer: https://idp.example.com/realms/example
+sts:
+  keysSecret: papaia-studio-sts-keys
+files:
+  maxBytes: 67108864
+  clamavUrl: tcp://clamav.scanning.svc.cluster.local:3310
+  clamavTimeoutSeconds: 120
+networkPolicy:
+  gatewayEgress:
+    - ports:
+        - port: 443
+          protocol: TCP
+    # clamd speaks plain TCP: only the gateway may reach it, inside the cluster.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: scanning
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: clamav
+      ports:
+        - port: 3310
+          protocol: TCP

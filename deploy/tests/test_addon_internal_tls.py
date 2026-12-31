@@ -190,6 +190,20 @@ def test_the_rendered_services_pass_kritis_with_the_pki(
     assert not names & {"PAPAIA_STUDIO_CONTROL_PLANE_URL", "PAPAIA_STUDIO_INTERNAL_MTLS_CERT"}
 
 
+def _subject_alt_names(cert: Path) -> str:
+    """The subjectAltName line of ``cert``.
+
+    Read from ``-text`` rather than ``-ext subjectAltName``: LibreSSL (the
+    ``openssl`` of macOS) has no ``-ext``, and both print the extension the same
+    way below its ``X509v3 Subject Alternative Name:`` heading.
+    """
+    lines = _openssl("x509", "-in", str(cert), "-noout", "-text").splitlines()
+    for index, line in enumerate(lines):
+        if line.strip().startswith("X509v3 Subject Alternative Name"):
+            return lines[index + 1].strip()
+    return ""
+
+
 def test_dev_pki_matches_the_manifest_request(tmp_path: Path) -> None:
     """scripts/dev-pki.sh issues what papaia-app.yaml asks the suite PKI for."""
     if shutil.which("openssl") is None:
@@ -212,9 +226,7 @@ def test_dev_pki_matches_the_manifest_request(tmp_path: Path) -> None:
             assert key.stat().st_mode & 0o777 == 0o400, key
         if entry.get("server"):
             _verify(bundle, directory / "tls.crt", "sslserver")
-            san = _openssl(
-                "x509", "-in", str(directory / "tls.crt"), "-noout", "-ext", "subjectAltName"
-            )
+            san = _subject_alt_names(directory / "tls.crt")
             for dns in entry["server"]["dns"]:
                 assert f"DNS:{dns}" in san, (name, dns)
         if entry.get("client"):

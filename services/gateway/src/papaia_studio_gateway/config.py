@@ -206,11 +206,16 @@ class Settings(BaseModel):
     document_timeout: Annotated[float, Field(gt=0, le=125)] = 120.0
     #: Files picked in the shell (ADR-0117): largest file in bytes (1 KiB to 64 MiB).
     file_max_bytes: Annotated[int, Field(ge=1024, le=MAX_FILE_BYTES)] = DEFAULT_MAX_FILE_BYTES
-    #: ClamAV ``clamd`` that scans every picked file (``host:port`` or
-    #: ``tcp://host:port``). Unset: no scan; ``kritis`` then takes no files.
+    #: ClamAV ``clamd`` that scans every picked file (``host:port``,
+    #: ``tcp://host:port`` or ``tls://host:port`` for a TLS-terminating proxy in
+    #: front of clamd). Unset: no scan; ``kritis`` then takes no files.
     clamav_url: Annotated[str, Field(max_length=300)] | None = None
     #: Longest scan of one file, in seconds.
     clamav_timeout: Annotated[float, Field(gt=0, le=300)] = 60.0
+    #: CA bundle, client certificate and key of a ``tls://`` scanner address.
+    clamav_tls_ca_file: Path | None = None
+    clamav_tls_client_cert: Path | None = None
+    clamav_tls_client_key: Path | None = None
     #: TLS towards the language-model backends and the builder model
     #: (ADR-0068): a private CA bundle, a client certificate with key, and the
     #: lowest TLS version (``kritis`` always uses 1.3).
@@ -673,10 +678,20 @@ class Settings(BaseModel):
             client_key=self.siem_tls_client_key,
         )
 
+    @property
+    def clamav_tls(self) -> ClientTls:
+        """Client TLS of a ``tls://`` scanner address (ADR-0117)."""
+        return ClientTls(
+            ca_file=self.clamav_tls_ca_file,
+            client_cert=self.clamav_tls_client_cert,
+            client_key=self.clamav_tls_client_key,
+        )
+
     @model_validator(mode="after")
     def _llm_tls(self) -> Settings:
         self.llm_tls  # noqa: B018 - raises on missing files or a lone key
         self.siem_tls  # noqa: B018
+        self.clamav_tls  # noqa: B018
         return self
 
     @property
