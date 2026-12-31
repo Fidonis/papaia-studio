@@ -59,8 +59,10 @@ apps that exist now.
   folders) of a bundle: `current` (equal to the current build for the folders the app has), `outdated`
   (every file equals a vetted build, but not the current one), `unknown` (some file matches no vetted
   build) or `none` (no runtime). An app with the SDK alone is judged on the SDK alone.
-- The builds in the history count for `shows_only` (ADR-0089) as before: they were built by the
-  repository from reviewed sources.
+- `shows_only` (ADR-0089) still reads `block-runtime.json` alone: an app with an earlier build loses
+  the mark "only shows data" until its owners bring the current runtime in.
+- During the development of a version every build carries the same version number, so the app's page
+  names the builds instead of the versions when both are equal.
 
 ### Bringing the current runtime in
 
@@ -72,7 +74,8 @@ apps that exist now.
   to a block app, and leaves every other file alone. It is one commit on the draft (`via = ui`, the
   message names both builds), the check pipeline runs on the result and the answer carries the report.
   A draft that is not outdated is refused (`block_runtime_current`, `block_runtime_none`,
-  `block_runtime_unknown`). Like every draft commit it needs no step-up; it goes live only after review.
+  `block_runtime_unknown`). Like every draft commit it needs no step-up; it goes live only through the
+  normal release path (submit, review route, promote).
 - The current files come from a bundle of the built-in catalog whose code equals the current build
   (every bundle there is built with the vendored runtime, ADR-0116); no second copy ships.
 - The app's page shows "Bausteine aktualisieren" with the versions and the change lines when the draft

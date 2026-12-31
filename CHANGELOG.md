@@ -58,7 +58,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the runtime reached only new apps. The app's page now says when its draft or its running release has older blocks,
   with the change lines of the newer versions, and the owners bring the current ones in with "Bausteine aktualisieren"
   (`POST /api/v1/apps/{id}/block-runtime:upgrade`): one draft commit with the current runtime, the app's own files
-  unchanged, the checks run again, and it goes live only after the usual review. A runtime changed by hand is never
+  unchanged, the checks run again, and it goes live only through the normal release path. A runtime changed by hand is never
   replaced. `GET /api/v1/apps/{id}/block-runtime` reports the state; the inventory lists apps with older blocks
   (`GET /api/v1/inventory/block-runtime`). Every replaced runtime build is kept in
   `papaia_studio_core/vetted/block-runtime-history.json`, and `packages/blocks/CHANGELOG.md` holds the change lines.

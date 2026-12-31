@@ -148,9 +148,7 @@ async def test_an_old_runtime_draft_is_upgraded_and_passes_the_checks(
     assert any("Upgrade the block runtime" in m and current_build().id in m for m in messages)
 
 
-async def test_the_inventory_lists_apps_with_an_outdated_runtime(
-    flow: Any, earlier: Build
-) -> None:
+async def test_the_inventory_lists_apps_with_an_outdated_runtime(flow: Any, earlier: Build) -> None:
     del earlier
     app_id = (await _install(flow))["app"]["id"]
     other = (await _install(flow))["app"]["id"]
@@ -184,7 +182,7 @@ async def test_runtime_code_changed_by_hand_is_not_replaced(flow: Any) -> None:
 async def test_a_catalog_bundle_with_an_earlier_runtime_brings_the_current_one(
     flow: Any, earlier: Build, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Taking over (and updating) carries the runtime of this release, whatever the catalog built."""
+    """Taking over (and updating) brings the runtime of this release, whatever the catalog has."""
     del earlier
     entry = builtin_index().app("defect-report")
     assert entry is not None

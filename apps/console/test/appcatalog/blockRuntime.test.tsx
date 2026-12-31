@@ -61,6 +61,15 @@ describe("the blocks of an app", () => {
     expect(screen.getByRole("link", { name: "Versions" })).toHaveAttribute("href", "/apps/a-1/versions");
   });
 
+  it("names the builds when the version did not change", async () => {
+    renderWithProviders(<BlockRuntimeBlock appId="a-1" />, {
+      session: sessionWith([]),
+      routes: { "GET /api/v1/apps/a-1/block-runtime": { ...OUTDATED, current_version: "0.3.0" } },
+    });
+    expect(await screen.findByText(/an older build of the building blocks \(build abcdef012345\)\. The current build is 0123456789ab\./u)).toBeInTheDocument();
+    expect(screen.queryByText(/The current version is 0\.3\.0/u)).toBeNull();
+  });
+
   it("offers no button to people who do not own the app", async () => {
     renderWithProviders(<BlockRuntimeBlock appId="a-1" />, {
       session: sessionWith([]),

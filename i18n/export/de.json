@@ -14645,13 +14645,18 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.draftOutdatedBuild",
+    "text": "Der Entwurf nutzt einen älteren Stand der Bausteine (Stand {build}). Aktuell ist Stand {current}.",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.earlier",
     "text": "älter",
     "kind": "text"
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.hint",
-    "text": "Ihre Bildschirme, Ihr Code und Ihre Einstellungen bleiben. Es entsteht ein neuer Stand des Entwurfs, die Prüfung läuft erneut, und live geht er erst nach der Freigabe.",
+    "text": "Ihre Bildschirme, Ihr Code und Ihre Einstellungen bleiben. Es entsteht ein neuer Stand des Entwurfs, die Prüfung läuft erneut, und live geht er wie jede Änderung über den üblichen Freigabeweg.",
     "kind": "text"
   },
   {
@@ -14716,7 +14721,7 @@
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.releaseOutdated",
-    "text": "Die freigegebene Version {number} nutzt ältere Bausteine. Sie läuft unverändert weiter, bis eine neue Version freigegeben ist.",
+    "text": "Die freigegebene Version {number} nutzt ältere Bausteine. Sie läuft unverändert weiter, bis eine neue Version live geht.",
     "kind": "text"
   },
   {

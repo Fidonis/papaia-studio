@@ -60,7 +60,9 @@ export function BlockRuntimeBlock({ appId }: BlockRuntimeProps): ReactNode {
       {draftOutdated ? (
         <p>
           <Badge tone="warning">{t("blockRuntime.inventory.status.outdated")}</Badge>{" "}
-          {t("blockRuntime.draftOutdated", { version: data.draft.version ?? earlier, current: data.current_version })}
+          {data.draft.version === data.current_version
+            ? t("blockRuntime.draftOutdatedBuild", { build: data.draft.build ?? earlier, current: data.current_build })
+            : t("blockRuntime.draftOutdated", { version: data.draft.version ?? earlier, current: data.current_version })}
         </p>
       ) : null}
       {releaseOutdated && data.release_number != null ? <p>{t("blockRuntime.releaseOutdated", { number: data.release_number })}</p> : null}

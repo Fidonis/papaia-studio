@@ -498,7 +498,7 @@ Eine App behält die Bausteine, mit denen sie gebaut wurde. Gibt es neuere, zeig
 den Abschnitt **Bausteine** mit den Versionen und dem, was sich ändert. **Bausteine aktualisieren**
 legt einen neuen Stand des Entwurfs an: Bildschirme, Code und Einstellungen bleiben, nur die
 Bausteine werden ersetzt, und die Prüfung läuft erneut. Live geht der neue Stand wie jede Änderung
-erst nach der Freigabe; bis dahin läuft die freigegebene Version unverändert weiter. Wurden die
+über den üblichen Freigabeweg; bis dahin läuft die freigegebene Version unverändert weiter. Wurden die
 Bausteine von Hand geändert, ersetzt Studio sie nicht.
 
 ## Antrag mit Freigabe

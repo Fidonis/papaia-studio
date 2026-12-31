@@ -14645,13 +14645,18 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.draftOutdatedBuild",
+    "text": "The draft uses an older build of the building blocks (build {build}). The current build is {current}.",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.earlier",
     "text": "older",
     "kind": "text"
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.hint",
-    "text": "Your screens, your code and your settings stay. The draft gets a new state, the checks run again, and it goes live only after approval.",
+    "text": "Your screens, your code and your settings stay. The draft gets a new state, the checks run again, and it goes live through the usual release path like every change.",
     "kind": "text"
   },
   {
@@ -14716,7 +14721,7 @@
   },
   {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.releaseOutdated",
-    "text": "The released version {number} uses older building blocks. It keeps running unchanged until a new version is released.",
+    "text": "The released version {number} uses older building blocks. It keeps running unchanged until a new version goes live.",
     "kind": "text"
   },
   {
