@@ -285,9 +285,11 @@ function AddColumn({ table }: { readonly table: Table }): ReactNode {
 
 function TableEditor({ table }: { readonly table: Table }): ReactNode {
   const { t, tp } = useI18n();
-  const { screens, change, viewFields } = useEditor();
+  const { screens, change, viewFields, options, reach } = useEditor();
   const blockName = useBlockName();
   const label = table.label ?? table.name;
+  // Like the personal mark: an author below the level for personal data cannot raise a shared app's class.
+  const employeeLocked = personalLocked(levelNumber(options?.author.level), options !== undefined, reach);
   const used = usages(screens, { table: table.name });
   const personal = table.columns.some((c) => c.personal === true);
   // The class the table counts with, as the manifest derives it: never "Internal" beside a personal column (N2).
@@ -347,9 +349,13 @@ function TableEditor({ table }: { readonly table: Table }): ReactNode {
         {classRank(shown) < classRank("employee") && namesEmployees(table) ? (
           <p className="meta simple-personal__note">
             {t("simple.data.employeeSuggest")}{" "}
-            <Button variant="link" size="sm" onClick={() => { setClass("employee"); }}>
-              {t("simple.data.employeeSuggestAction")}
-            </Button>
+            {employeeLocked ? (
+              t("simple.data.employeeSuggestLocked", { level: `Q${String(PERSONAL_DATA_LEVEL)}` })
+            ) : (
+              <Button variant="link" size="sm" onClick={() => { setClass("employee"); }}>
+                {t("simple.data.employeeSuggestAction")}
+              </Button>
+            )}
           </p>
         ) : null}
         <ul className="simple-columns">

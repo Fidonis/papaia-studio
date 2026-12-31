@@ -178,6 +178,9 @@ metric.
 - `kpi` takes `target`, `better`, `compare {field, period}` and `spark {field, period}`;
   `chart` the kinds `area`, `donut`, `stacked_bar`, `horizontal_bar` and `series`,
   `dateGroup`, `limit`, `drill` (ADR-0088).
+- `chart` with a sum or average of `y` and no `series` may name `plan`, a field with the planned
+  value: it is drawn as a second, dashed data set, the table adds the deviation absolute and in
+  percent, and a line says actual against plan, judged after `better` as for a key figure.
 - `filter {fields: [{field, control, label?, default?}]}` filters the rows of the blocks on the
   same screen; `status {source, labelField, valueField, rules}` shows entries with a state each.
 - `labels {field: {value: text}}` at the top level names stored values for people.

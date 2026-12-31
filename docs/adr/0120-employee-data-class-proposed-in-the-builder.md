@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-12-31
 decision-makers: papaia Studio maintainers
-consulted: ADR-0061, spec S-4 (data classes), works council preset
+consulted: ADR-0061, risk assessment (works council route)
 informed: app authors, works councils, data protection officers
 ---
 
@@ -38,15 +38,19 @@ was missing is that authors find it: the simple builder now proposes the class w
 columns name staff matters (employees, staff numbers, leave, sickness, working time, shifts,
 attendance, cover), with one action to take it. Number columns ("Anzahl Mitarbeiter") do not count.
 The proposal does not block submitting; the class can still be chosen by hand like any other.
+Where an author may not raise the class of a shared app (below the level for personal data), the
+proposal names the level instead of offering the action.
 
 ### Consequences
 
 * Good: no schema, manifest or core change; the works council route that exists is used.
-* Good: the class also raises the egress and sharing limits that `employee` already carries.
+* Neutral: like any higher class, `employee` can keep a table from offline use or from assistant
+  queries where the preset's limits are lower; the proposal says so.
 * Neutral: the word list is a heuristic, like the one for personal columns (SK-4); it proposes, the
   author decides.
-* Bad: code apps and apps built outside the simple builder get no proposal yet; the column checks of
-  the code view are the place to add it later.
+* Neutral: code apps and apps from the CLI or the builder MCP server get the column check for
+  personal data (`store.personal_undeclared`), whose fix hint points staff data to the class
+  `employee`; they get no separate proposal for the class.
 
 ## Rejected options
 

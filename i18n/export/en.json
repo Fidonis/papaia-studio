@@ -2905,6 +2905,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.appOptional",
+    "text": "Leave empty to check every app with a live version.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.appRequired",
     "text": "Please choose an app.",
     "kind": "text"
@@ -3002,6 +3007,31 @@
   {
     "key": "features/admin/i18n:adminArea.access.granted",
     "text": "Granted",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.grantedScopes",
+    "text": "Granted permissions",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsCaption",
+    "text": "What the group may do per app",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsEmpty",
+    "text": "No app has a live version.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsSummary.one",
+    "text": "Members open {count} of {total} apps.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.groupAppsSummary.other",
+    "text": "Members open {count} of {total} apps.",
     "kind": "text"
   },
   {
@@ -3115,6 +3145,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.notes.group_member_without_qualification",
+    "text": "Checked is an imagined person with exactly these groups and roles, without qualification evidence.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.notes.qualification_from_signed_store_only",
     "text": "Qualifications come only from signed evidence.",
     "kind": "text"
@@ -3125,8 +3160,28 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.notes.team_membership_by_scim_not_simulated",
+    "text": "Team memberships from user provisioning (SCIM) do not count here, only groups.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.obligations",
     "text": "Conditions",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.opens",
+    "text": "Opens the app",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.opensNo",
+    "text": "No",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.opensYes",
+    "text": "Yes",
     "kind": "text"
   },
   {
@@ -3235,6 +3290,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.access.scopesOf",
+    "text": "Permissions in {app}",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.access.showChain",
     "text": "Reasoning",
     "kind": "text"
@@ -3242,6 +3302,11 @@
   {
     "key": "features/admin/i18n:adminArea.access.showReach",
     "text": "Show reach",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.showScopes",
+    "text": "Permissions",
     "kind": "text"
   },
   {
@@ -3312,6 +3377,11 @@
   {
     "key": "features/admin/i18n:adminArea.access.visible",
     "text": "The app is visible",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.access.why",
+    "text": "Why",
     "kind": "text"
   },
   {
@@ -7360,6 +7430,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.visibility.not_shared",
+    "text": "Not visible: not shared",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.visibility.owner",
     "text": "Visible as owner",
     "kind": "text"
@@ -7372,6 +7447,11 @@
   {
     "key": "features/admin/i18n:adminArea.visibility.reach_org",
     "text": "Visible to the whole organisation",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.visibility.shared",
+    "text": "Visible through a share",
     "kind": "text"
   },
   {
@@ -9725,6 +9805,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.data.employeeSuggest",
+    "text": "The columns sound like data about staff (such as leave, working time, cover). Classed as “Employee data”, the works council reviews too where your organisation has brought it in; depending on the policy, the table can then no longer be used offline or by assistants.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.employeeSuggestAction",
+    "text": "Class as employee data",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.employeeSuggestLocked",
+    "text": "Someone with level {level} can change the class.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.data.labelAdd",
     "text": "Add name",
     "kind": "text"
@@ -11832,6 +11927,21 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.periods.shift",
     "text": "Every shift",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.planField",
+    "text": "Plan beside it",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.planHint",
+    "text": "Shows the planned value as a second data set beside the actual one, with the deviation in percent and absolute.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.planNone",
+    "text": "No plan",
     "kind": "text"
   },
   {
@@ -14832,6 +14942,51 @@
   {
     "key": "features/myapps/i18n:sharing.placeOne",
     "text": "in {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.count.one",
+    "text": "Reaches about {count} person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.count.other",
+    "text": "Reaches about {count} people.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.countOf.one",
+    "text": "“{audience}” reaches about {count} person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.countOf.other",
+    "text": "“{audience}” reaches about {count} people.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.estimate",
+    "text": "Counted are all active accounts that have signed in before or are known from the directory.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.more.one",
+    "text": "and {count} more",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.more.other",
+    "text": "and {count} more",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.namesHidden",
+    "text": "Only members of this group and the platform administration see names.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.reach.showNames",
+    "text": "Show names",
     "kind": "text"
   },
   {
@@ -27225,14 +27380,59 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.previewCode",
+    "text": "This app brings its own code. Before approval it runs only in the builder's isolated preview, not here. See what the app does under “Code changes”.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevice",
+    "text": "Device of the preview",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevices.desktop",
+    "text": "Screen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevices.phone",
+    "text": "Phone",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewDevices.tablet",
+    "text": "Tablet",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewIntro",
+    "text": "This is what this version looks like, with made-up sample data instead of real entries. What you enter here stays on this page and is not saved.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.previewLive",
     "text": "This version is already live; you can try the app.",
     "kind": "text"
   },
   {
-    "key": "i18n:base.review.previewPending",
-    "text": "A preview is available only after approval. See the code under “Code changes”.",
+    "key": "i18n:base.review.previewLoading",
+    "text": "Loading the preview …",
     "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewPendingBelow",
+    "text": "The preview with sample data further down shows what the app looks like. See the code under “Code changes”.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewShow",
+    "text": "Show preview",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.previewTitle",
+    "text": "Preview with sample data",
+    "kind": "title"
   },
   {
     "key": "i18n:base.review.reachPrivate",

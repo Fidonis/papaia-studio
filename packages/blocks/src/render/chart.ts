@@ -31,6 +31,8 @@ export function chartLibrary(): ChartConstructor | undefined {
 
 /** Default of `limit`: at most this many categories; the rest is summed up as "other". */
 const DEFAULT_LIMIT = 12;
+/** Categories the plan is worked out for: all there are, in practice. */
+const PLAN_CATEGORIES = 100_000;
 /** At most this many data sets, "other" included. */
 const MAX_SETS = COLORS;
 
@@ -411,16 +413,22 @@ export function showsPlan(block: ChartBlock): boolean {
   return block.plan !== undefined && block.y !== undefined && block.series === undefined && (block.aggregate ?? "count") !== "count" && !isRound(kind) && kind !== "stacked_bar";
 }
 
+/** Most categories a plan may bring in that have no actual value: `limit`, or its default. */
+export const planLimit = (block: ChartBlock): number => block.limit ?? DEFAULT_LIMIT;
+
 /**
  * The actual values with the plan as a second data set, category by category
- * (usability review). Categories only the plan has are added with no actual
- * value, so a month without bookings still shows its plan.
+ * (usability review). `plan` is worked out over every category (no limit), so
+ * each category the actual values show finds its plan. Categories only the
+ * plan has are added with no actual value while there is room below `limit`,
+ * so a month without bookings still shows its plan.
  */
-export function withPlan(actual: ChartData, plan: ChartData, labels: { readonly actual: string; readonly plan: string }): ChartData {
+export function withPlan(actual: ChartData, plan: ChartData, labels: { readonly actual: string; readonly plan: string }, limit = DEFAULT_LIMIT): ChartData {
   const planned = new Map(plan.categories.map((c, i) => [c.label, plan.sets[0]?.values[i] ?? null] as const));
   const categories = [...actual.categories];
   const values = [...(actual.sets[0]?.values ?? [])];
   for (const [i, category] of plan.categories.entries()) {
+    if (categories.length >= limit) break;
     if (!categories.some((c) => c.label === category.label) && (plan.sets[0]?.values[i] ?? null) !== null) {
       categories.push(category);
       values.push(null);
@@ -448,8 +456,11 @@ export interface PlanDeviation {
   readonly judgement: "good" | "bad" | "neutral" | "none";
 }
 
-/** Actual against plan over the categories where both have a value. */
-export function planDeviation(data: ChartData, better: Better): PlanDeviation | undefined {
+/**
+ * Actual against plan over the categories where both have a value: their sum,
+ * or for averages (`mean`) the mean of the categories, since averages do not add up.
+ */
+export function planDeviation(data: ChartData, better: Better, mean = false): PlanDeviation | undefined {
   const [actual, plan] = data.sets;
   if (actual === undefined || plan === undefined) return undefined;
   let a = 0;
@@ -463,6 +474,10 @@ export function planDeviation(data: ChartData, better: Better): PlanDeviation | 
     pairs += 1;
   });
   if (pairs === 0) return undefined;
+  if (mean) {
+    a /= pairs;
+    p /= pairs;
+  }
   const difference = a - p;
   const judgement: PlanDeviation["judgement"] = difference === 0 ? "none" : better === "neutral" ? "neutral" : (difference > 0) === (better === "up") ? "good" : "bad";
   return { actual: a, plan: p, difference, ratio: p === 0 ? undefined : difference / Math.abs(p), judgement };
@@ -540,7 +555,8 @@ export class Chart extends SourceBlock<ChartBlock> {
   }
 
   protected override incomplete(): boolean {
-    return this.whole()?.results["points"] === undefined && super.incomplete();
+    // A plan is drawn from the loaded rows (usability review), so their cut counts.
+    return (showsPlan(this.props.block) || this.whole()?.results["points"] === undefined) && super.incomplete();
   }
 
   /** The chart over the whole table; `undefined` when only the loaded rows are known. */
@@ -561,8 +577,9 @@ export class Chart extends SourceBlock<ChartBlock> {
       const byName = env.hub.tableOf(block.source) !== undefined;
       const effective = this.effective();
       const actual = chartData(effective, rows, env.locale, env.t, this.state.rows, env.hub.colors, this.named, until, this.kind(), byName);
-      const plan = chartData({ ...effective, y: block.plan ?? effective.y ?? "" }, rows, env.locale, env.t, this.state.rows, env.hub.colors, this.named, until, this.kind(), byName);
-      return withPlan(actual, plan, { actual: this.yLabel(), plan: fieldLabel(env.screens, block.source, block.plan ?? "") });
+      // Without a limit, so that every category of the actual values finds its plan.
+      const plan = chartData({ ...effective, y: block.plan ?? effective.y ?? "", limit: PLAN_CATEGORIES }, rows, env.locale, env.t, this.state.rows, env.hub.colors, this.named, until, this.kind(), byName);
+      return withPlan(actual, plan, { actual: this.yLabel(), plan: fieldLabel(env.screens, block.source, block.plan ?? "") }, planLimit(block));
     }
     return (
       this.wholeChart()?.data ??
@@ -781,7 +798,9 @@ export class Chart extends SourceBlock<ChartBlock> {
     const { env, block } = this.props;
     if (!showsPlan(block)) return undefined;
     const better = betterOf({ better: block.better, field: block.y, label: block.title }, this.yLabel());
-    const deviation = planDeviation(data, better);
+    // A sum over the loaded part of a longer table is no total: then only the table shows the figures.
+    if (this.incomplete()) return undefined;
+    const deviation = planDeviation(data, better, block.aggregate === "avg");
     if (deviation === undefined) return undefined;
     const values = {
       actual: this.figureText(deviation.actual),

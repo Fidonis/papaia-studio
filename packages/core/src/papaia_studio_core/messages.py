@@ -1001,6 +1001,19 @@ _FIX: dict[CheckCode, tuple[tuple[str, str], tuple[str, str]]] = {
             "Felder in eine Tabelle mit internen Daten aus.",
         ),
     ),
+    CheckCode.STORE_PERSONAL_UNDECLARED: (
+        (
+            "Say whether the column holds personal data",
+            "Angeben, ob die Spalte Personendaten enthält",
+        ),
+        (
+            "Mark the column personal: true, or give not_personal with the reason why it holds "
+            "none. Put data about staff in a table of class employee.",
+            "Markieren Sie die Spalte mit personal: true oder geben Sie unter not_personal an, "
+            "warum sie keine enthält. Daten über Beschäftigte gehören in eine Tabelle der Klasse "
+            "employee.",
+        ),
+    ),
     CheckCode.MANIFEST_ASSISTANT_CLASS_TOO_HIGH: (
         ("Offer less sensitive answers", "Weniger sensible Antworten bereitstellen"),
         (

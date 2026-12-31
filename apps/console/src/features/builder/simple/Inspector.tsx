@@ -267,7 +267,7 @@ function ChartInspector({ block }: { readonly block: ChartBlock }): ReactNode {
         onChange={(v) => {
           // Round charts show one data set; stacked bars need several, so they start with a choice column.
           const split = v === "stacked_bar" && block.series === undefined ? fields.find((f) => f.type === "choice" && f.name !== block.x)?.name : block.series;
-          patch(t("simple.inspector.chartType"), { chart: v, series: v === "pie" || v === "donut" || dataBound ? undefined : split, ...(v === "stacked_bar" && block.aggregate === "avg" ? { aggregate: "sum" } : {}) });
+          patch(t("simple.inspector.chartType"), { chart: v, series: v === "pie" || v === "donut" || dataBound ? undefined : split, ...(v === "stacked_bar" && block.aggregate === "avg" ? { aggregate: "sum" } : {}), ...(v === "pie" || v === "donut" || v === "stacked_bar" ? { plan: undefined, better: undefined } : {}) });
         }}
       />
       {dataBound ? null : (
@@ -296,7 +296,7 @@ function ChartInspector({ block }: { readonly block: ChartBlock }): ReactNode {
             label={t("simple.inspector.aggregate")}
             value={aggregate}
             options={(["count", "sum", "avg"] as const).filter((a) => a !== "avg" || chart !== "stacked_bar").map((a) => ({ value: a, label: t(`simple.inspector.aggregates.${a}`) }))}
-            onChange={(v) => { patch(t("simple.inspector.aggregate"), { aggregate: v, ...(v === "count" ? { y: undefined } : {}) }); }}
+            onChange={(v) => { patch(t("simple.inspector.aggregate"), { aggregate: v, ...(v === "count" ? { y: undefined, plan: undefined, better: undefined } : {}) }); }}
           />
           {aggregate === "count" ? null : (
             <FieldPicker id={fieldId(block.id, "y")} sourceId={block.source} only="number" label={t("simple.inspector.valueField")} value={block.y} emptyLabel={t("simple.inspector.chooseField")} onChange={(v) => { patch(t("simple.inspector.valueField"), { y: v }); }} />
@@ -315,7 +315,7 @@ function ChartInspector({ block }: { readonly block: ChartBlock }): ReactNode {
             />
           )}
           {round || block.plan !== undefined ? null : (
-            <FieldPicker id={fieldId(block.id, "series")} sourceId={block.source} label={t("simple.inspector.series")} hint={t("simple.inspector.seriesHint")} value={block.series} emptyLabel={t("simple.inspector.seriesNone")} onChange={(v) => { patch(t("simple.inspector.series"), { series: v }); }} />
+            <FieldPicker id={fieldId(block.id, "series")} sourceId={block.source} label={t("simple.inspector.series")} hint={t("simple.inspector.seriesHint")} value={block.series} emptyLabel={t("simple.inspector.seriesNone")} onChange={(v) => { patch(t("simple.inspector.series"), { series: v, ...(v === undefined ? {} : { plan: undefined, better: undefined }) }); }} />
           )}
           <SelectField
             label={t("simple.inspector.limit")}
