@@ -267,6 +267,17 @@ _CHECK: dict[CheckCode, tuple[str, str]] = {
         "Die App ist geteilt, aber eine ihrer Tabellen erreichen nur die Verantwortlichen. Die "
         "anderen können dort nichts sehen oder eintragen. Wählen Sie die Rechte beim Einreichen.",
     ),
+    CheckCode.STORE_PERSONAL_UNDECLARED: (
+        "The name of this column reads like personal data (a name, e-mail address, phone "
+        "number, IBAN, birth date, address, visitor or employee). Fix: mark the column "
+        "'personal: true' in the manifest, or give 'not_personal' with the reason why it holds "
+        "none. Data about staff belongs in a table of class 'employee'.",
+        "Der Name dieser Spalte klingt nach personenbezogenen Daten (Name, E-Mail-Adresse, "
+        "Telefonnummer, IBAN, Geburtsdatum, Anschrift, Besucher oder Beschäftigte). Abhilfe: "
+        "markieren Sie die Spalte im Manifest mit 'personal: true' oder geben Sie unter "
+        "'not_personal' an, warum sie keine enthält. Daten über Beschäftigte gehören in eine "
+        "Tabelle der Klasse 'employee'.",
+    ),
     CheckCode.SCREENS_INVALID: (
         "The description of the screens (app.screens.json) contains an error, so the app could "
         "not be shown.",
