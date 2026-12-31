@@ -840,6 +840,26 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/apps/{app_id}/audience-estimate": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Audience Estimate Of
+         * @description About how many people ``kind`` reaches (principal cache, like the review's audience size).
+         */
+        readonly get: operations["audience_estimate_of_api_v1_apps__app_id__audience_estimate_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/apps/{app_id}/catalog-origin": {
         readonly parameters: {
             readonly query?: never;
@@ -5772,6 +5792,25 @@ export interface components {
             readonly app_id: string;
             /** Subs */
             readonly subs: readonly string[];
+        };
+        /**
+         * AudienceEstimateOut
+         * @description How many people an audience reaches, and their names where the caller may see them.
+         *
+         *     ``names_state``: ``shown`` (the list, at most 50), ``not_requested``,
+         *     ``not_allowed`` (only members of the group and platform roles that list
+         *     accounts see names) or ``too_many`` (the whole organisation is never listed).
+         */
+        readonly AudienceEstimateOut: {
+            /** Count */
+            readonly count: number;
+            /** Names */
+            readonly names: readonly string[];
+            /**
+             * Names State
+             * @enum {string}
+             */
+            readonly names_state: "shown" | "not_requested" | "not_allowed" | "too_many";
         };
         /**
          * AuditRelevantIn
@@ -14280,6 +14319,41 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["DeputyCandidatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly audience_estimate_of_api_v1_apps__app_id__audience_estimate_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly kind: "only_me" | "persons" | "team" | "idp_group" | "organisation";
+                readonly principal?: string | null;
+                readonly names?: boolean;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AudienceEstimateOut"];
                 };
             };
             /** @description Validation Error */

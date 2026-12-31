@@ -158,6 +158,7 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   setAppAccountable: (a) => a.setAppAccountable(ARG, "h".repeat(22)),
   shares: (a) => a.shares(ARG),
   shareOptions: (a) => a.shareOptions(ARG),
+  audienceEstimate: (a) => a.audienceEstimate(ARG, "idp_group", "g-1", true),
   createShare: (a) => a.createShare(ARG, { audience_kind: "idp_group", principal: "g-1", role: "viewer" }),
   revokeShare: (a) => a.revokeShare(ARG, ARG),
   appCatalog: (a) => a.appCatalog(),

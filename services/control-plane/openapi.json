@@ -1689,6 +1689,39 @@
         "title": "AssistantMembersIn",
         "type": "object"
       },
+      "AudienceEstimateOut": {
+        "description": "How many people an audience reaches, and their names where the caller may see them.\n\n``names_state``: ``shown`` (the list, at most 50), ``not_requested``,\n``not_allowed`` (only members of the group and platform roles that list\naccounts see names) or ``too_many`` (the whole organisation is never listed).",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "names_state": {
+            "enum": [
+              "shown",
+              "not_requested",
+              "not_allowed",
+              "too_many"
+            ],
+            "title": "Names State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "names",
+          "names_state"
+        ],
+        "title": "AudienceEstimateOut",
+        "type": "object"
+      },
       "AuditRelevantIn": {
         "additionalProperties": false,
         "description": "Force or clear the audit-relevant flag (S11).",
@@ -21978,6 +22011,93 @@
           }
         },
         "summary": "Get Accountable Candidates",
+        "tags": [
+          "apps"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_id}/audience-estimate": {
+      "get": {
+        "description": "About how many people ``kind`` reaches (principal cache, like the review's audience size).",
+        "operationId": "audience_estimate_of_api_v1_apps__app_id__audience_estimate_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "only_me",
+                "persons",
+                "team",
+                "idp_group",
+                "organisation"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "principal",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[\\x21-\\x7e]{1,255}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Principal"
+            }
+          },
+          {
+            "in": "query",
+            "name": "names",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Names",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudienceEstimateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Audience Estimate Of",
         "tags": [
           "apps"
         ]

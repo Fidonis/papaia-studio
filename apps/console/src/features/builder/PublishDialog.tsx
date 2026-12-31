@@ -54,6 +54,7 @@ import { MANIFEST_PATH } from "./manifest/model";
 import { SCREENS_PATH } from "./simple/model";
 import { ChangesPanel, ChecksPanel } from "./ChecksPanel";
 import { changesGrants, type GrantFacts, initialRights, needsPersonalConsent, ownTables, type OwnTable, type RightsChoice, rightsOf, setTableRights, sharedWith } from "./manifest/shareRights";
+import { AudienceReach } from "../myapps/AudienceReach";
 import { type Reach, readGroups, readMetadata, setMetadata, setReach } from "./manifestEdit";
 import { ShareRights, type TableQuestion } from "./ShareRights";
 import { type PlainLabels, plainChanges, problemsOf, type Refusal, refusalOf, STORE_UNREACHABLE, teamName } from "./shareText";
@@ -163,7 +164,7 @@ const LEVEL_NAME: Readonly<Record<number, "qualification.levels.q0" | "qualifica
 };
 
 /** "Who may use the app?": one card per audience with its consequence. */
-function AudienceStep({ value, onChange, level, team, listDecides, privateReview }: { readonly listDecides: boolean; readonly value: Reach; readonly onChange: (reach: Reach) => void; readonly level: number | undefined; readonly team: string; readonly privateReview: string }): ReactNode {
+function AudienceStep({ appId, value, onChange, level, team, listDecides, privateReview }: { readonly appId: string; readonly listDecides: boolean; readonly value: Reach; readonly onChange: (reach: Reach) => void; readonly level: number | undefined; readonly team: string; readonly privateReview: string }): ReactNode {
   const { t } = useI18n();
   return (
     <fieldset className="share-audience">
@@ -204,6 +205,9 @@ function AudienceStep({ value, onChange, level, team, listDecides, privateReview
           );
         })}
       </div>
+      {/* How many people the choice reaches, names on demand (usability review). */}
+      {value === "team" ? <AudienceReach appId={appId} kind="team" label={team === "" ? undefined : team} /> : null}
+      {value === "org" ? <AudienceReach appId={appId} kind="organisation" /> : null}
       {/* What a level is and where to get it, once a card is out of reach (GF-4). */}
       {level !== undefined && AUDIENCES.some((reach) => level < AUDIENCE_LEVEL[reach]) ? (
         <p className="meta">
@@ -513,6 +517,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
       {step === "audience" ? (
         <section className="stack-sm">
           <AudienceStep
+            appId={appId}
             value={reach}
             onChange={(chosen) => {
               setReachChoice(chosen);

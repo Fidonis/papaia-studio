@@ -82,6 +82,7 @@ import type {
   ReviewDetail,
   ReviewStatusFilter,
   SubjectRequest,
+  AudienceEstimateKind,
 } from "./types";
 
 /** Promise of the success body of `M P`. */
@@ -183,6 +184,7 @@ export interface Api {
   shares(appId: string): R<"/api/v1/apps/{app_id}/shares", "get">;
   /** Recipients the share dialog offers (directory groups without technical ones) and its text inputs. */
   shareOptions(appId: string): R<"/api/v1/apps/{app_id}/share-options", "get">;
+  audienceEstimate(appId: string, kind: AudienceEstimateKind, principal?: string, names?: boolean): R<"/api/v1/apps/{app_id}/audience-estimate", "get">;
   /** Shares the app; widening waits for review, "only me" restricts at once. */
   createShare(appId: string, input: BodyOf<"/api/v1/apps/{app_id}/shares", "post">): R<"/api/v1/apps/{app_id}/shares", "post">;
   /** Ends a share at once; the app's data stays. */
@@ -599,6 +601,11 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     setAppAccountable: (appId, handle) => cp.call("put", "/api/v1/apps/{app_id}/accountable", { path: { app_id: appId }, body: { handle } }),
     shares: (appId) => cp.call("get", "/api/v1/apps/{app_id}/shares", { path: { app_id: appId } }),
     shareOptions: (appId) => cp.call("get", "/api/v1/apps/{app_id}/share-options", { path: { app_id: appId } }),
+    audienceEstimate: (appId, kind, principal, names) =>
+      cp.call("get", "/api/v1/apps/{app_id}/audience-estimate", {
+        path: { app_id: appId },
+        query: { kind, ...(principal === undefined ? {} : { principal }), ...(names === true ? { names } : {}) },
+      }),
     createShare: (appId, input) => cp.call("post", "/api/v1/apps/{app_id}/shares", { path: { app_id: appId }, body: input }),
     revokeShare: (appId, shareId) => cp.call("post", "/api/v1/apps/{app_id}/shares/{share_id}:revoke", { path: { app_id: appId, share_id: shareId } }),
     appCatalog: () => cp.call("get", "/api/v1/app-catalog", {}),

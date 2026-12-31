@@ -86,6 +86,7 @@ const READ_POLICY = {
   appCatalog: 60 * SECOND,
   catalogOrigin: 0,
   shareOptions: MINUTE,
+  audienceEstimate: MINUTE,
   commits: 30 * SECOND,
   commitDiff: 10 * MINUTE,
   reviewCodeDiff: MINUTE,
