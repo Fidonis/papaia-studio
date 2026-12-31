@@ -675,6 +675,8 @@ export const simpleDe = {
     personalPrivate: "Im Entwurf können Sie personenbezogene Spalten anlegen. Um die App zu nutzen, auch nur für sich selbst, brauchen Sie Stufe {level}.",
     personalSuggest: "Das klingt nach Angaben zu Personen.",
     personalSuggestAction: "Als personenbezogen markieren",
+    employeeSuggest: "Die Spalten klingen nach Daten über Beschäftigte (etwa Urlaub, Arbeitszeit, Vertretung). Als „Beschäftigtendaten“ eingestuft prüft der Betriebsrat mit, wo Ihre Organisation ihn eingebunden hat.",
+    employeeSuggestAction: "Als Beschäftigtendaten einstufen",
     personalShared: "Diese App ist mit anderen geteilt. Personenbezogene Spalten kann hier nur anlegen, wer Stufe {level} hat.",
     personalQualification: "Qualifikation ansehen",
     notPersonal: {

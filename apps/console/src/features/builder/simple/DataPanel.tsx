@@ -18,7 +18,7 @@ import { Checkbox, SelectField, TextField } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
 import { levelNumber, PERSONAL_DATA_LEVEL, useBlockName, useEditor } from "./context";
 import { FormatSection } from "./FormatFields";
-import { fieldOf } from "./infer";
+import { fieldOf, namesEmployees } from "./infer";
 import { NotPersonalDialog } from "./NotPersonalDialog";
 import { fieldId, RequiredText } from "./RequiredText";
 import { FixedValue, ParamInput } from "./SourceInputs";
@@ -343,6 +343,15 @@ function TableEditor({ table }: { readonly table: Table }): ReactNode {
           }}
         />
         {table.notPersonal !== undefined && classRank(shown) < classRank("personal") ? <p className="meta">{t("simple.data.notPersonal.declared", { reason: table.notPersonal })}</p> : null}
+        {/* Staff data: the class "employee" adds the works council to the reviewers (usability review, ADR-0120). */}
+        {classRank(shown) < classRank("employee") && namesEmployees(table) ? (
+          <p className="meta simple-personal__note">
+            {t("simple.data.employeeSuggest")}{" "}
+            <Button variant="link" size="sm" onClick={() => { setClass("employee"); }}>
+              {t("simple.data.employeeSuggestAction")}
+            </Button>
+          </p>
+        ) : null}
         <ul className="simple-columns">
           {table.columns.map((c) => (
             <ColumnRow key={c.name} table={table} column={c} />

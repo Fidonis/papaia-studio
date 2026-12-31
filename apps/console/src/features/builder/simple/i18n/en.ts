@@ -678,6 +678,8 @@ export const simpleEn: Widen<typeof simpleDe> = {
     personalPrivate: "You can add personal columns to the draft. To use the app, even only for yourself, you need level {level}.",
     personalSuggest: "This sounds like data about people.",
     personalSuggestAction: "Mark as personal",
+    employeeSuggest: "The columns sound like data about staff (such as leave, working time, cover). Classed as “Employee data”, the works council reviews too where your organisation has brought it in.",
+    employeeSuggestAction: "Class as employee data",
     personalShared: "This app is shared with others. Only authors with level {level} can add personal columns here.",
     personalQualification: "View qualification",
     notPersonal: {
