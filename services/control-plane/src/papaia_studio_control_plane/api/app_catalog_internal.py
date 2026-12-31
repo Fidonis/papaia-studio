@@ -1,4 +1,4 @@
-"""``/internal/v1/app-catalog-fetch``: the gateway fetches remote app catalogs (ADR-0119).
+"""``/internal/v1/app-catalog-fetch``: the gateway fetches remote app catalogs (ADR-0120).
 
 The control plane has no route out. A gateway replica claims due sources
 (each leased for ten minutes, ``SKIP LOCKED``), fetches index, signature and

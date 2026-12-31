@@ -1,4 +1,4 @@
-"""``templates/scripts/app_catalog_publish.py``: a vendor's release, end to end (ADR-0119)."""
+"""``templates/scripts/app_catalog_publish.py``: a vendor's release, end to end (ADR-0120)."""
 
 from __future__ import annotations
 

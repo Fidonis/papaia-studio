@@ -167,7 +167,7 @@ export function fieldOf(label: string): NeutralField {
 
 /**
  * Words that say a column holds data about the organisation's own staff
- * (usability review, ADR-0120): attendance, leave, sickness, working time,
+ * (usability review, ADR-0122): attendance, leave, sickness, working time,
  * staff numbers. Such a table belongs in the class "employee", which brings
  * the works council in where the organisation has one.
  */

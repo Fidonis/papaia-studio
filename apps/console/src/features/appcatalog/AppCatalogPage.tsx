@@ -9,7 +9,7 @@
  * on their card, with a note when the catalog has a newer version; the update
  * itself is applied on the app's page, never on its own.
  *
- * Every catalog says where it comes from and why it is trusted (ADR-0119):
+ * Every catalog says where it comes from and why it is trusted (ADR-0120):
  * shipped with Studio, or signed by its publisher and verified. A catalog
  * whose last fetch failed keeps showing its last verified copy with a note.
  * Cards name the licence and how to reach the vendor.

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright Fidonis GmbH and contributors
-"""Publish a signed app catalog (ADR-0119).
+"""Publish a signed app catalog (ADR-0120).
 
 A catalog directory holds ``index.json`` and ``bundles/<file>.zip``. The
 steps of a release::

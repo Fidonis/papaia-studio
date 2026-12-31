@@ -1,4 +1,4 @@
-"""Signed app catalogs: signature, keys, catalog files (ADR-0119). Keys are made per test."""
+"""Signed app catalogs: signature, keys, catalog files (ADR-0120). Keys are made per test."""
 
 from __future__ import annotations
 

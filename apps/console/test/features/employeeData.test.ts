@@ -1,4 +1,4 @@
-/** Staff data in the simple builder (usability review, ADR-0120): the class "employee" is proposed. */
+/** Staff data in the simple builder (usability review, ADR-0122): the class "employee" is proposed. */
 import { describe, expect, it } from "vitest";
 
 import { namesEmployees } from "../../src/features/builder/simple/infer";

@@ -1017,7 +1017,7 @@ class DriftReport(_Model):
 
 
 class CatalogFetchJob(BaseModel):
-    """An app catalog source to fetch (ADR-0119)."""
+    """An app catalog source to fetch (ADR-0120)."""
 
     model_config = ConfigDict(extra="ignore", frozen=True)
 

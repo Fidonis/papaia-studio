@@ -2,7 +2,7 @@
 
 An app catalog delivers ready-made apps to Studio installations. Studio shows a catalog only after
 its signature verified with a key the platform administrators entered and every app matches its
-checksum ([ADR-0119](../adr/0119-signed-remote-app-catalogs-fetched-by-the-gateway.md)). This guide
+checksum ([ADR-0120](../adr/0120-signed-remote-app-catalogs-fetched-by-the-gateway.md)). This guide
 is for vendors who publish a catalog; administrators find their part in
 [the administration guide](admin.md#app-catalogs). German: [de/app-kataloge.md](de/app-kataloge.md).
 

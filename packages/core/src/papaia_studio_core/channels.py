@@ -235,7 +235,7 @@ STEP_UP_RULES = _rules(
         ("DELETE", rf"config/{_ID}/{_ID}"),
         ("POST", rf"admin/users/{_ID}/qualifications(?:/{_ID}:revoke)?"),
         ("POST", r"qualifications:import(?:-csv)?"),
-        # Importing a catalog file replaces what people can take over (ADR-0119).
+        # Importing a catalog file replaces what people can take over (ADR-0120).
         ("POST", rf"app-catalog/sources/{_ID}:import"),
         # Reading or erasing personal data across apps.
         ("POST", r"subjects/(?:search|erase|journal:reapply)"),

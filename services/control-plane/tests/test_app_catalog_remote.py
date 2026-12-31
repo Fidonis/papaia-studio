@@ -1,4 +1,4 @@
-"""Signed remote app catalogs: sources, import, fetch by the gateway, install, upgrade (ADR-0119).
+"""Signed remote app catalogs: sources, import, fetch by the gateway, install, upgrade (ADR-0120).
 
 Keys are generated per test run; the bundles are the built-in catalog's, so
 taking an app over runs the real check pipeline.

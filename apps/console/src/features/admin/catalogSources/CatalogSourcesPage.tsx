@@ -8,7 +8,7 @@
  * draft. Nothing of a catalog runs before the normal checks and review.
  *
  * Every source names its publisher and the publisher's Ed25519 public keys
- * (ADR-0119): a catalog is shown only after its signature verified with one of
+ * (ADR-0120): a catalog is shown only after its signature verified with one of
  * them. The state table shows the last verified copy and the last problem per
  * source, with "Jetzt abrufen" and the import of a signed catalog file for
  * installations without a route to the catalog's address.

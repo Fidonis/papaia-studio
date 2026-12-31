@@ -1,7 +1,7 @@
 """Fetched and imported app catalogs: the last good copy, its bundles and the fetch state.
 
 ``app_catalog_snapshots`` keeps one row per tenant and catalog source: the raw
-index and signature of the last copy that verified (ADR-0119), its serial,
+index and signature of the last copy that verified (ADR-0120), its serial,
 key and ETag, how it arrived, and the state of fetching (last attempt,
 problem, next due time, lease of the gateway replica that fetches it).
 ``app_catalog_bundles`` keeps the bundles that copy pins, by SHA-256.

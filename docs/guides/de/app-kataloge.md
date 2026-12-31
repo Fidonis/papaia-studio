@@ -3,7 +3,7 @@
 Über einen App-Katalog kommen fertige Apps in eine Studio-Installation. Studio zeigt einen Katalog
 erst, wenn seine Signatur mit einem eingetragenen Schlüssel des Herausgebers geprüft ist und jede
 App zu ihrer Prüfsumme passt. Entscheidung und Grenzen stehen in
-[ADR-0119](../../adr/0119-signed-remote-app-catalogs-fetched-by-the-gateway.md) (Englisch).
+[ADR-0120](../../adr/0120-signed-remote-app-catalogs-fetched-by-the-gateway.md) (Englisch).
 Englisch: [app-catalogs.md](../app-catalogs.md).
 
 ## Für die Verwaltung

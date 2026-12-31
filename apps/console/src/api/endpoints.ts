@@ -204,11 +204,11 @@ export interface Api {
   upgradeBlockRuntime(appId: string): R<"/api/v1/apps/{app_id}/block-runtime:upgrade", "post">;
   /** ADR-0119: apps whose draft or running release has an outdated block runtime (inventory readers). */
   outdatedBlockRuntimes(): R<"/api/v1/inventory/block-runtime", "get">;
-  /** ADR-0119: trust, last good copy and last problem of every configured catalog source (platform administrators). */
+  /** ADR-0120: trust, last good copy and last problem of every configured catalog source (platform administrators). */
   appCatalogSources(): R<"/api/v1/app-catalog/sources", "get">;
-  /** ADR-0119: fetch a source at the gateway's next run. */
+  /** ADR-0120: fetch a source at the gateway's next run. */
   refreshCatalogSource(key: string): R<"/api/v1/app-catalog/sources/{key}:refresh", "post">;
-  /** ADR-0119: import a signed catalog file for a source; verified like a fetch, needs a recent sign-in. */
+  /** ADR-0120: import a signed catalog file for a source; verified like a fetch, needs a recent sign-in. */
   importCatalogFile(key: string, file: Blob, filename: string): Promise<CatalogSourceStatus>;
   /** S-14 Nr. 2: co-authors of the app (owners, compliance readers, inventory administrators). */
   coAuthors(appId: string): R<"/api/v1/apps/{app_id}/co-authors", "get">;

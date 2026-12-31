@@ -1,5 +1,5 @@
 /**
- * Trust and problems of app catalogs in plain words (ADR-0119), shared by the
+ * Trust and problems of app catalogs in plain words (ADR-0120), shared by the
  * page "Fertige Apps" and the administration of the catalogs.
  */
 

@@ -1,4 +1,4 @@
-"""``/api/v1/app-catalog``: ready-made apps from catalogs (ADR-0116, ADR-0119).
+"""``/api/v1/app-catalog``: ready-made apps from catalogs (ADR-0116, ADR-0120).
 
 Administrators read the state of the configured sources
 (``GET /app-catalog/sources``), make one due for fetching
@@ -301,7 +301,7 @@ async def apply_update(
     return AppCatalogImportOut(**base.model_dump(), origin=_origin_out(origin))
 
 
-# -- administration of the sources (ADR-0119) ----------------------------------
+# -- administration of the sources (ADR-0120) ----------------------------------
 
 SourceKey = Annotated[str, Path(pattern=r"^[a-z0-9][a-z0-9._-]{0,127}$")]
 

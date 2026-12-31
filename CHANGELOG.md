@@ -9,7 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
-- **Remote app catalogs are signed and verified before they show (ADR-0119):** a catalog source names its
+- **Remote app catalogs are signed and verified before they show (ADR-0120):** a catalog source names its
   publisher and one to eight Ed25519 public keys (with an optional last valid day), approved with four eyes. The
   gateway fetches `index.json` and `index.json.sig` over https only (operator host list, no redirects, no private
   addresses unless the source allows them, peer address checked, ETag, size caps), checks the signature before any
@@ -80,7 +80,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     (`GET /api/v1/reviews/{id}/preview`, same access as the code changes); code apps say they are tried in the sandbox.
   - Choosing an audience in the share and submit dialogs says how many people it reaches, with the names on demand
     for members of the audience and for administrators, help desk and qualification admins
-    (`GET /api/v1/apps/{id}/audience-estimate`, ADR-0119).
+    (`GET /api/v1/apps/{id}/audience-estimate`, ADR-0121).
   - The access simulator evaluates a whole group or role across the apps: per app whether it opens, why, and with
     which scopes (`POST /api/v1/admin/group-simulations`, console only, no fresh sign-in).
   - Chart blocks can show a plan beside the actual values (`plan`, `better`): a second, dashed data set, the deviation
@@ -90,7 +90,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     visitors, employees) that are neither marked personal nor declared not personal are a warning
     (`store.personal_undeclared`) with a fix hint in the code view, the CLI and the builder MCP server.
   - The simple builder proposes the class "Employee data" for tables about staff (leave, working time, cover, staff
-    numbers), which brings the works council into the review where the organisation has it (ADR-0120).
+    numbers), which brings the works council into the review where the organisation has it (ADR-0122).
   - The file dialog of apps has one cancel action.
 - **Files in apps (ADR-0117):** `studio.files.pick()`, `files.info()` and `files.open()` with the permission
   `{kind: media, capture: [file], class}`; the shell opens its own file dialog and uploads to `POST /gw/v1/files`. The

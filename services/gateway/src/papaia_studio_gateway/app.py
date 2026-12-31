@@ -383,7 +383,7 @@ class Gateway:
     #: Delivers notices the control plane composed (works-council digest, ADR-0056).
     notices: NoticeMailRelay | None = None
     notice_interval: float = 60.0
-    #: Fetches signed app catalogs for the control plane (ADR-0119).
+    #: Fetches signed app catalogs for the control plane (ADR-0120).
     catalog_fetch: CatalogFetcher | None = None
     catalog_fetch_interval: float = 60.0
     #: Delivers review and share notices (S-14 no. 5, 6; ADR-0080).

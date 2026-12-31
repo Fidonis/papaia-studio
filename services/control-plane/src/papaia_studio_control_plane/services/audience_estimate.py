@@ -1,4 +1,4 @@
-"""How many people an audience reaches, while somebody chooses it (usability review, ADR-0119).
+"""How many people an audience reaches, while somebody chooses it (usability review, ADR-0121).
 
 The share dialog and the submit dialog say "reaches about N people" for the
 audience under the cursor, and can list the names on demand. The figure comes

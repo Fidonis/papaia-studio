@@ -1,4 +1,4 @@
-"""Ready-made apps from app catalogs, taken over as private drafts (ADR-0116, ADR-0119).
+"""Ready-made apps from app catalogs, taken over as private drafts (ADR-0116, ADR-0120).
 
 Sources of catalogs:
 

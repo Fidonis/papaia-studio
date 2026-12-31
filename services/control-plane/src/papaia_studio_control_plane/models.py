@@ -1518,7 +1518,7 @@ class AppCatalogOrigin(Base):
 
 
 class AppCatalogSnapshot(Base):
-    """The last good copy of a catalog source and the state of fetching it (ADR-0119).
+    """The last good copy of a catalog source and the state of fetching it (ADR-0120).
 
     ``index_json`` and ``signature`` are the raw bytes that verified; they are
     verified again against the source's current keys whenever they are read,
@@ -1553,7 +1553,7 @@ class AppCatalogSnapshot(Base):
 
 
 class AppCatalogBundle(Base):
-    """A bundle of a fetched or imported catalog, by its SHA-256 (ADR-0119)."""
+    """A bundle of a fetched or imported catalog, by its SHA-256 (ADR-0120)."""
 
     __tablename__ = "app_catalog_bundles"
 

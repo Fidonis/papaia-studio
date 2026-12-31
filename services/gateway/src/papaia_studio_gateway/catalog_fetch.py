@@ -1,4 +1,4 @@
-"""Fetching signed app catalogs for the control plane (ADR-0119).
+"""Fetching signed app catalogs for the control plane (ADR-0120).
 
 The control plane has no route out; the gateway has one. A replica claims due
 catalog sources over the internal API, fetches each one and hands the result

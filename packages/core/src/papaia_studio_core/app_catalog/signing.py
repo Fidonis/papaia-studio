@@ -1,4 +1,4 @@
-"""Signed app catalogs: Ed25519 signatures over the index, catalog files (ADR-0119).
+"""Signed app catalogs: Ed25519 signatures over the index, catalog files (ADR-0120).
 
 A catalog a vendor publishes is the ``index.json`` of ADR-0116, a detached
 signature ``index.json.sig`` and the bundles the index pins by SHA-256. The
@@ -278,7 +278,7 @@ BUILTIN_KEYS_FILENAME: Final = "publisher-keys.json"
 def check_builtin(
     index: bytes, signature: bytes | None, keys_doc: bytes | None, *, now: datetime
 ) -> Verified | None:
-    """Trust of the built-in catalog (ADR-0119).
+    """Trust of the built-in catalog (ADR-0120).
 
     It is trusted because it is part of the image: its bytes are pinned by the
     image digest and its bundles by the hashes in its index. A signature is

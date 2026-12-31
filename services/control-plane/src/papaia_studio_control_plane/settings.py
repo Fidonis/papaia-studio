@@ -339,7 +339,7 @@ class Settings(BaseSettings):
     deputy_max_days: Annotated[
         int, Field(ge=DEPUTY_MAX_DAYS_RANGE[0], le=DEPUTY_MAX_DAYS_RANGE[1])
     ] = DEFAULT_DEPUTY_MAX_DAYS
-    #: Remote app catalogs (ADR-0119): the gateway fetches a source again this
+    #: Remote app catalogs (ADR-0120): the gateway fetches a source again this
     #: many minutes after a good fetch, and after a failure once the retry time
     #: has passed. "Fetch now" in the console makes a source due at once.
     app_catalog_refresh_minutes: Annotated[int, Field(ge=15, le=10_080)] = 360

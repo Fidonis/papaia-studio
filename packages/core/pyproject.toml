@@ -17,7 +17,7 @@ dependencies = [
     "PyYAML>=6.0.2,<7",
     # Validates block apps (app.screens.json, ADR-0058) against their JSON Schema.
     "jsonschema>=4.23,<5",
-    # Ed25519 signatures of app catalogs (ADR-0119).
+    # Ed25519 signatures of app catalogs (ADR-0120).
     "cryptography>=44",
     # Platform contract package: connection catalog of the platform services.
     # Vendored wheel, bound by path and hash in the workspace root (kit.lock).

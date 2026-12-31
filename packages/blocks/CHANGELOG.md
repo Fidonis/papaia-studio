@@ -16,6 +16,7 @@ Changes of `@papaia-studio/blocks` that an app notices when its owners bring the
 - Orders handed to papaia Flow show the state of their step, with a plain message when a step was not handed over.
 - Rows above the writer's clearance are no longer offered for writing.
 - Voice input and help for apps on a shared terminal.
+- Charts can show a planned value next to the actual one, with the deviation in the table.
 - Smaller fixes from the usability review of building, submitting and sharing.
 
 ## [0.3.0] - 2026-12-29

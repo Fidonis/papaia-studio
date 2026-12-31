@@ -223,7 +223,7 @@ for it yet.
 Administration → App catalogs. People take ready-made apps over from catalogs as private drafts
 ([ADR-0116](../adr/0116-app-catalogs-pinned-bundles-taken-over-as-drafts.md)). The catalog "Fidonis
 Mikro-Apps" ships with Studio, is trusted through the image and is always available. Further catalogs
-are signed by their publisher ([ADR-0119](../adr/0119-signed-remote-app-catalogs-fetched-by-the-gateway.md)).
+are signed by their publisher ([ADR-0120](../adr/0120-signed-remote-app-catalogs-fetched-by-the-gateway.md)).
 They are documents of the collection `app-catalogs`: `PUT /api/v1/config/app-catalogs/{name}` with
 
 ```json

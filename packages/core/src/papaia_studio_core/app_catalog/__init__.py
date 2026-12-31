@@ -162,7 +162,7 @@ class AppEntry(_Model):
     size: Annotated[int, Field(ge=1)]
     requires: Requirements = Field(default_factory=Requirements)
     #: ``included``: part of what the catalog's publisher already provides;
-    #: ``commercial``: the vendor licenses it separately (ADR-0119). Shown, never enforced.
+    #: ``commercial``: the vendor licenses it separately (ADR-0120). Shown, never enforced.
     license: Literal["included", "commercial"] = "included"
     #: Where to ask about the app or its licence.
     vendor_contact: Annotated[str, Field(pattern=_CONTACT)] | None = None
@@ -182,7 +182,7 @@ class CatalogIndex(_Model):
     name: ShortText
     publisher: ShortText
     #: Grows with every published index; a source never goes back to a lower
-    #: one, so an old signed index cannot be played back (ADR-0119).
+    #: one, so an old signed index cannot be played back (ADR-0120).
     serial: Annotated[int, Field(ge=0, le=2**53)] = 0
     apps: tuple[AppEntry, ...]
 

@@ -1,4 +1,4 @@
-"""Fetching signed app catalogs against a mocked catalog server (ADR-0119)."""
+"""Fetching signed app catalogs against a mocked catalog server (ADR-0120)."""
 
 from __future__ import annotations
 

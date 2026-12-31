@@ -562,7 +562,7 @@ describe("simple workspace", () => {
     expect(await screen.findByRole("combobox", { name: "Better is" })).toHaveValue("neutral");
   });
 
-  it("proposes the class employee data for a table about staff (ADR-0120)", async () => {
+  it("proposes the class employee data for a table about staff (ADR-0122)", async () => {
     const leave: Screens = {
       ...SCREENS,
       tables: [{ name: "entries", label: "Entries", class: "internal", columns: [{ name: "title", label: "Title", type: "text", required: true }, { name: "urlaub_von", label: "Urlaub von", type: "date" }] }],

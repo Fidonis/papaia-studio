@@ -144,7 +144,7 @@ class TrailEventType(StrEnum):
     CONFIG_APPROVED = "config.approved"
     CONFIG_REJECTED = "config.rejected"
     QUOTA_CHANGED = "quota.changed"
-    #: A signed app catalog was fetched or imported and replaced the copy in force (ADR-0119).
+    #: A signed app catalog was fetched or imported and replaced the copy in force (ADR-0120).
     APP_CATALOG_UPDATED = "app_catalog.updated"
     ACCESS_SIMULATED = "admin.access_simulated"
     SECURITY_EVENT_ACKNOWLEDGED = "security_event.acknowledged"

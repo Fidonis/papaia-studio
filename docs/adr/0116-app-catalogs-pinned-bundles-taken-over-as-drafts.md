@@ -100,7 +100,7 @@ purpose) and its reach stay as the owners set them. Nothing is applied automatic
 
 ### Not in this release
 
-> Superseded in part by [ADR-0119](0119-signed-remote-app-catalogs-fetched-by-the-gateway.md):
+> Superseded in part by [ADR-0120](0120-signed-remote-app-catalogs-fetched-by-the-gateway.md):
 > remote catalogs are signed, fetched by the gateway and can be imported as files; an index carries
 > a `serial` against rollback.
 

@@ -2,7 +2,7 @@
  * "Erreicht etwa N Personen" while somebody chooses an audience (usability
  * review), with the names on demand.
  *
- * The control plane counts from the principal cache (ADR-0119) and decides who
+ * The control plane counts from the principal cache (ADR-0121) and decides who
  * sees names: members of the group itself and platform roles that list
  * accounts anyway. Everybody else reads the figure and why no names are shown.
  */

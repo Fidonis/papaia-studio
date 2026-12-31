@@ -345,7 +345,7 @@ function TableEditor({ table }: { readonly table: Table }): ReactNode {
           }}
         />
         {table.notPersonal !== undefined && classRank(shown) < classRank("personal") ? <p className="meta">{t("simple.data.notPersonal.declared", { reason: table.notPersonal })}</p> : null}
-        {/* Staff data: the class "employee" adds the works council to the reviewers (usability review, ADR-0120). */}
+        {/* Staff data: the class "employee" adds the works council to the reviewers (usability review, ADR-0122). */}
         {classRank(shown) < classRank("employee") && namesEmployees(table) ? (
           <p className="meta simple-personal__note">
             {t("simple.data.employeeSuggest")}{" "}
