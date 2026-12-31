@@ -133,6 +133,15 @@ describe("pattern 8 messages", () => {
     expect(describeState(tr, error, { triggered: true, fallbackReference: "x" }).consequence).toBe("Es wurde nichts gespeichert.");
   });
 
+  it("names the reason when an app catalog is refused", () => {
+    setOnline(true);
+    const tr = createTranslator("de");
+    const error = apiError(422, { code: "catalog_signature_unknown_key" });
+    expect(describeState(tr, error, { triggered: true, fallbackReference: "x" }).what).toBe(
+      "Der Katalog ist mit einem Schlüssel signiert, der hier nicht eingetragen ist.",
+    );
+  });
+
   it("offers a retry as the one action when a retry can succeed", () => {
     setOnline(true);
     const retry = vi.fn();

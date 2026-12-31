@@ -18,6 +18,7 @@
  */
 import coreMessages from "../i18n/core-messages.json";
 import type { MessageKey, Translator } from "../i18n";
+import { PROBLEMS, problemKey } from "../features/appcatalog/trust";
 import { de } from "../i18n/de";
 import { ApiError } from "./http";
 
@@ -98,6 +99,10 @@ export function specificServerText(tr: Translator, error: ApiError): string | nu
   const code = error.problem.code;
   if (code !== undefined && CODE_KEYS.has(code)) {
     return tr.t(`errors.codes.${code as CodeKey}`);
+  }
+  // App catalog problems (ADR-0120) carry their own plain-language texts.
+  if (code !== undefined && (PROBLEMS as readonly string[]).includes(code)) {
+    return tr.t(problemKey(code));
   }
   for (const reason of error.reasonCodes) {
     const text = coreText(tr, `policy.${reason}`) ?? coreText(tr, `gateway.${reason}`);

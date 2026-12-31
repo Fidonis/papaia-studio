@@ -179,6 +179,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A refused app catalog names its reason:** importing or fetching a catalog showed the general "the details are incomplete" text for every refusal; the administration of the catalogs now shows the plain-language reason of the `catalog_*` code, such as a key that is not registered.
 - **The builder image carries the runtime of its own commit:** it builds the SDK and the block runtime and vendors them
   into the templates in a build stage, instead of copying whatever `templates/*/vendor` held in the working tree; the
   first image after a change of the runtime no longer ships the previous one. `.dockerignore` keeps generated vendor
