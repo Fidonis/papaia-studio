@@ -8,6 +8,11 @@
  * shares and submits it as usual. Apps the person already took over are named
  * on their card, with a note when the catalog has a newer version; the update
  * itself is applied on the app's page, never on its own.
+ *
+ * Every catalog says where it comes from and why it is trusted (ADR-0119):
+ * shipped with Studio, or signed by its publisher and verified. A catalog
+ * whose last fetch failed keeps showing its last verified copy with a note.
+ * Cards name the licence and how to reach the vendor.
  */
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
@@ -24,6 +29,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { useI18n } from "../../i18n";
 import { defaultTeam } from "../builder/simple/create";
 import { matches, needsOf } from "./requirements";
+import { contactHref, problemKey } from "./trust";
 
 import "./appcatalog.css";
 
@@ -73,13 +79,17 @@ function AppCard({ catalog, app, team, onDone }: { readonly catalog: AppCatalog;
           ))}
         </ul>
       )}
-      {app.categories.length === 0 ? null : (
-        <p className="btn-row">
-          {app.categories.map((c) => (
-            <Badge key={c} tone="neutral">
-              {c}
-            </Badge>
-          ))}
+      <p className="btn-row">
+        <Badge tone={app.license === "commercial" ? "warning" : "neutral"}>{t(app.license === "commercial" ? "appCatalog.license.commercial" : "appCatalog.license.included")}</Badge>
+        {app.categories.map((c) => (
+          <Badge key={c} tone="neutral">
+            {c}
+          </Badge>
+        ))}
+      </p>
+      {contactHref(app.vendor_contact) === null ? null : (
+        <p className="meta">
+          {t("appCatalog.license.contact")} <a href={contactHref(app.vendor_contact) ?? undefined} rel="noopener noreferrer" target="_blank">{app.vendor_contact}</a>
         </p>
       )}
       {app.taken_over.map((own) => (
@@ -106,6 +116,32 @@ function AppCard({ catalog, app, team, onDone }: { readonly catalog: AppCatalog;
   );
 }
 
+/** Where a catalog comes from and why it is trusted; a failed last fetch is named, not hidden. */
+function Trust({ catalog }: { readonly catalog: AppCatalog }): ReactNode {
+  const { t, dateTime } = useI18n();
+  const signed = catalog.trust === "signature" && catalog.signed_by != null && catalog.signed_by !== "";
+  return (
+    <div className="stack-sm">
+      <p className="btn-row">
+        {catalog.trust === "image" ? <Badge tone="success" icon="shield-check">{t("appCatalog.trust.builtin")}</Badge> : null}
+        {signed ? <Badge tone="success" icon="shield-check">{t("appCatalog.trust.signed", { publisher: catalog.signed_by ?? "" })}</Badge> : null}
+        {catalog.received_via === "import" ? <Badge tone="neutral">{t("appCatalog.trust.imported")}</Badge> : null}
+      </p>
+      {catalog.kind === "remote" ? (
+        <p className="meta">
+          {catalog.url == null ? null : <>{t("appCatalog.trust.from")} <code>{catalog.url}</code> </>}
+          {catalog.verified_at == null ? null : t("appCatalog.trust.verifiedAt", { when: dateTime(catalog.verified_at), serial: String(catalog.serial ?? 0) })}
+        </p>
+      ) : null}
+      {catalog.fetch_problem == null ? null : (
+        <Alert tone="warning" title={t("appCatalog.trust.lastGood")}>
+          <p>{t(problemKey(catalog.fetch_problem))}</p>
+        </Alert>
+      )}
+    </div>
+  );
+}
+
 function Catalog({ catalog, query, category, team, onDone }: { readonly catalog: AppCatalog; readonly query: string; readonly category: string; readonly team: string; readonly onDone: (r: CatalogImportResult) => void }): ReactNode {
   const { t } = useI18n();
   const headingId = `catalog-${catalog.key}`;
@@ -113,7 +149,8 @@ function Catalog({ catalog, query, category, team, onDone }: { readonly catalog:
     return (
       <section className="stack" aria-labelledby={headingId}>
         <h2 id={headingId}>{catalog.name}</h2>
-        <p className="meta">{t(catalog.problem === "catalog_remote_not_supported" ? "appCatalog.remoteLater" : "appCatalog.unavailable")}</p>
+        <p className="meta">{t("appCatalog.unavailable")}</p>
+        <p className="meta">{t(problemKey(catalog.problem))}</p>
       </section>
     );
   }
@@ -121,6 +158,7 @@ function Catalog({ catalog, query, category, team, onDone }: { readonly catalog:
   return (
     <section className="stack" aria-labelledby={headingId}>
       <h2 id={headingId}>{catalog.name}</h2>
+      <Trust catalog={catalog} />
       {apps.length === 0 ? (
         <p className="meta">{t("appCatalog.noMatch")}</p>
       ) : (

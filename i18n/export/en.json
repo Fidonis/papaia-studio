@@ -700,6 +700,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.copy",
+    "text": "{apps} apps, serial {serial}, verified on {when} ({via})",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.edit",
     "text": "Change",
     "kind": "text"
@@ -745,8 +750,33 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.helpSignature",
+    "text": "Studio shows an app catalog only after its signature verified with one of the publisher's keys entered here and every app matches its checksum. If a fetch fails, the last verified copy stays visible.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.helpToggle",
     "text": "How do app catalogs work?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.import",
+    "text": "Import catalog file",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.importFor",
+    "text": "Import catalog file: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.importOnly",
+    "text": "file only",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.imported",
+    "text": "The catalog file is verified and in force.",
     "kind": "text"
   },
   {
@@ -757,6 +787,26 @@
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.intro",
     "text": "The catalogs people may take ready-made apps over from as their own draft.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.keyIds",
+    "text": "Keys",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.keys",
+    "text": "Public keys",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.keysHint",
+    "text": "One Ed25519 key per line (base64), optionally followed, after a space, by its last valid day (2027-12-31).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.keysInvalid",
+    "text": "Enter one valid key per line, at most eight.",
     "kind": "text"
   },
   {
@@ -780,8 +830,33 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.lastProblem",
+    "text": "Last attempt ({when}) failed:",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.licenseKey",
+    "text": "Licence key (optional)",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.licenseKeyHint",
+    "text": "Reference to a secret of the gateway, as “env:” with the name of an environment variable or “file:” with a path. Studio sends it to this address only.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.licenseKeyInvalid",
+    "text": "Enter “env:NAME” or “file:/path”.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.name",
     "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.notShown",
+    "text": "Not shown",
     "kind": "text"
   },
   {
@@ -800,6 +875,16 @@
     "kind": "title"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.privateNetwork",
+    "text": "Allow an address in the internal network",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.privateNetworkHint",
+    "text": "Only for an own catalog server in the company network. Without this, Studio refuses internal addresses.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.proposedAt",
     "text": "Proposed",
     "kind": "text"
@@ -807,6 +892,31 @@
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.proposer",
     "text": "By",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.publisher",
+    "text": "Publisher",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.publisherHint",
+    "text": "Who signs the app catalog, for example “Fidonis GmbH”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.refresh",
+    "text": "Fetch now",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.refreshFor",
+    "text": "Fetch now: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.refreshRequested",
+    "text": "The app catalog is fetched at the next run.",
     "kind": "text"
   },
   {
@@ -860,6 +970,11 @@
     "kind": "title"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.requested",
+    "text": "Fetch requested.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.show",
     "text": "Show change",
     "kind": "text"
@@ -867,6 +982,11 @@
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.showFor",
     "text": "Show change: “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.signedBy",
+    "text": "Signed by {publisher}, verified",
     "kind": "text"
   },
   {
@@ -885,9 +1005,34 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/catalogSources:catalogSources.stateCaption",
+    "text": "Verified copies of the app catalogs",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.stateEmpty",
+    "text": "No app catalog entered yet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.stateIntro",
+    "text": "Which copy of each app catalog is in force, who signed it and whether the last fetch worked.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.stateTitle",
+    "text": "Verified copy",
+    "kind": "title"
+  },
+  {
     "key": "features/admin/i18n/catalogSources:catalogSources.title",
     "text": "App catalogs",
     "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.trust",
+    "text": "Signature and copy",
+    "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.url",
@@ -896,12 +1041,22 @@
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.urlHint",
-    "text": "https address of the app catalog's index file, without credentials.",
+    "text": "https address of the app catalog's index file, without credentials. Leave it empty if you only import the catalog as a file.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/catalogSources:catalogSources.urlInvalid",
     "text": "Enter the https address of the index file.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.viaFetch",
+    "text": "fetched",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/catalogSources:catalogSources.viaImport",
+    "text": "imported as a file",
     "kind": "text"
   },
   {
@@ -7435,6 +7590,21 @@
     "kind": "text"
   },
   {
+    "key": "features/appcatalog/i18n:appCatalog.license.commercial",
+    "text": "Commercially licensed",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.license.contact",
+    "text": "Vendor:",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.license.included",
+    "text": "Included",
+    "kind": "text"
+  },
+  {
     "key": "features/appcatalog/i18n:appCatalog.needs.connector",
     "text": "reads through “{name}” (functions: {functions})",
     "kind": "text"
@@ -7540,8 +7710,113 @@
     "kind": "text"
   },
   {
-    "key": "features/appcatalog/i18n:appCatalog.remoteLater",
-    "text": "Studio loads catalogs from other addresses in a later version.",
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_address_refused",
+    "text": "The address is not allowed (internal network, host not allowed or not https).",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_bundle_missing",
+    "text": "The files of an app in the catalog are missing.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_bundle_refused",
+    "text": "The files of an app were not accepted (size or storage budget).",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_fetch_redirect",
+    "text": "The address redirects. Studio follows no redirects.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_fetch_status",
+    "text": "The address refused the request.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_fetch_timeout",
+    "text": "The address did not answer in time.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_file_invalid",
+    "text": "The file is not a valid catalog file.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_hash_mismatch",
+    "text": "An app does not match its checksum in the catalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_id_reserved",
+    "text": "The catalog uses the id of the catalog shipped with Studio.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_invalid",
+    "text": "The catalog's index file is not valid.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_license_key_missing",
+    "text": "The configured licence key is not available on the gateway.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_license_refused",
+    "text": "The vendor refused the licence key.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_no_publisher_key",
+    "text": "No publisher key is configured for this catalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_not_fetched",
+    "text": "The catalog has not been fetched or imported yet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_rollback",
+    "text": "The catalog is older than the copy in force.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_signature_invalid",
+    "text": "The signature does not match the catalog. It was changed or damaged.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_signature_key_expired",
+    "text": "The key the catalog is signed with has expired.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_signature_missing",
+    "text": "The catalog is not signed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_signature_unknown_key",
+    "text": "The catalog is signed with a key that is not configured here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_too_large",
+    "text": "The catalog or an app is too large.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.catalog_unreachable",
+    "text": "The address could not be reached.",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.problems.other",
+    "text": "The catalog cannot be verified right now.",
     "kind": "text"
   },
   {
@@ -7588,6 +7863,36 @@
     "key": "features/appcatalog/i18n:appCatalog.title",
     "text": "Ready-made apps",
     "kind": "title"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.builtin",
+    "text": "Shipped with Studio, verified by the image",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.from",
+    "text": "From",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.imported",
+    "text": "Imported as a file",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.lastGood",
+    "text": "Showing the last verified copy",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.signed",
+    "text": "Signed by {publisher}, verified",
+    "kind": "text"
+  },
+  {
+    "key": "features/appcatalog/i18n:appCatalog.trust.verifiedAt",
+    "text": "Verified on {when}, serial {serial}.",
+    "kind": "text"
   },
   {
     "key": "features/appcatalog/i18n:appCatalog.unavailable",
@@ -23517,6 +23822,11 @@
   {
     "key": "i18n:base.audit.events.app.updated",
     "text": "App details changed",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.app_catalog.updated",
+    "text": "App catalog verified and taken over",
     "kind": "text"
   },
   {

@@ -323,3 +323,4 @@ export type AppCatalogEntry = Schemas["AppCatalogEntryOut"];
 export type CatalogRequirements = Schemas["AppCatalogRequirementsOut"];
 export type CatalogOrigin = Schemas["AppCatalogOriginOut"];
 export type CatalogImportResult = Schemas["AppCatalogImportOut"];
+export type CatalogSourceStatus = Schemas["AppCatalogSourceStatusOut"];
