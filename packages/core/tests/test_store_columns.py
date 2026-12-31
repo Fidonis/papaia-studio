@@ -25,14 +25,14 @@ def _manifest(columns: list[dict[str, Any]], table_class: str = "internal") -> d
     }
 
 
-def _undeclared(manifest: dict[str, Any]) -> list[str | None]:
+def _undeclared(manifest: dict[str, Any]) -> list[str]:
     bundle = Bundle.from_mapping(
         {"papaia-studio.yaml": yaml.safe_dump(manifest), "index.html": "<!doctype html><p>x</p>"}
     )
     report = run_checks(bundle)
     found = [f for f in report.findings if f.code is CheckCode.STORE_PERSONAL_UNDECLARED]
     assert all(f.severity is Severity.WARN for f in found)
-    return sorted(f.detail for f in found)
+    return sorted(f.detail or "" for f in found)
 
 
 @pytest.mark.parametrize(
@@ -64,7 +64,7 @@ def test_names_that_do_not(name: str) -> None:
 
 
 def test_undecided_columns_are_warned_with_the_fix() -> None:
-    columns = [
+    columns: list[dict[str, Any]] = [
         {"name": "visitor", "type": "text"},
         {"name": "email", "type": "text", "personal": True},
         {"name": "iban", "type": "text", "not_personal": "Account of the company itself"},

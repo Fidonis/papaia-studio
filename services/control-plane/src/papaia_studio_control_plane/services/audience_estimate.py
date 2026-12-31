@@ -1,7 +1,7 @@
 """How many people an audience reaches, while somebody chooses it (usability review, ADR-0121).
 
 The share dialog and the submit dialog say "reaches about N people" for the
-audience under the cursor, and can list the names on demand. The figure comes
+audience being chosen, and can list the names on demand. The figure comes
 from the same place as the audience size of the risk assessment
 (:func:`~papaia_studio_control_plane.services.principals.audience_size`): the
 principal cache, which holds the groups and platform roles of every account as
