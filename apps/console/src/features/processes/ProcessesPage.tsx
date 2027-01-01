@@ -14,16 +14,17 @@ import { PageHeader } from "../../components/PageHeader";
 import { TableWrap } from "../../components/TableWrap";
 import { useI18n } from "../../i18n";
 import { ClassPill, QueryView } from "../admin/shared/ui";
-import { classOf, type FlowDirection, filterRows, MAX_ASKED_APPS, usesAsked, usesFor, workflowsOf } from "./links";
+import { classOf, type FlowDirection, filterRows, MAX_ASKED_APPS, titlesOf, usesAsked, usesFor, workflowsOf } from "./links";
 import { Button } from "../../components/Button";
 import { DataCell, MyWorkflowRequests, RequestWorkflowDialog, WorkflowCell } from "./ProcessesSection";
 import "./processes.css";
 
 export function ProcessesPage(): ReactNode {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const query = useRead("flowLinks", []);
   const processes = useRead("flowProcesses", [], { retry: false });
   const console = processes.data?.console ?? null;
+  const titles = useMemo(() => titlesOf(processes.data?.items, locale), [processes.data?.items, locale]);
   const [text, setText] = useState("");
   const [direction, setDirection] = useState<FlowDirection | "">("");
   const [workflow, setWorkflow] = useState("");
@@ -63,7 +64,7 @@ export function ProcessesPage(): ReactNode {
           value={workflow}
           onChange={setWorkflow}
           emptyLabel={t("processes.overview.allWorkflows")}
-          options={workflowsOf(items).map((name) => ({ value: name, label: name }))}
+          options={workflowsOf(items).map((name) => ({ value: name, label: titles.get(name) ?? name }))}
         />
       </div>
       <QueryView query={query}>
@@ -89,7 +90,7 @@ export function ProcessesPage(): ReactNode {
                     {rows.map(({ app, link }, index) => (
                       <tr key={`${app.app_id}-${String(index)}`}>
                         <td><Link to={`/apps/${encodeURIComponent(app.app_id)}`}>{app.name}</Link></td>
-                        <td><WorkflowCell link={link} console={linkConsole} uses={usesFor(link, app.app_id, uses.data)} /></td>
+                        <td><WorkflowCell link={link} console={linkConsole} uses={usesFor(link, app.app_id, uses.data)} titles={titles} /></td>
                         <td>{t(`processes.directions.${link.direction}`)}</td>
                         <td><DataCell link={link} /></td>
                         <td><ClassPill value={classOf(link)} /></td>

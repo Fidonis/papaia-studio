@@ -16066,12 +16066,17 @@
   },
   {
     "key": "features/processes/i18n:processes.requests.doneHidden",
-    "text": "Built as a workflow you may not see.",
+    "text": "Done. You cannot open the workflow itself in papaia Flow.",
     "kind": "text"
   },
   {
     "key": "features/processes/i18n:processes.requests.doneWith",
     "text": "Built as",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.forApp",
+    "text": "For the app {app}",
     "kind": "text"
   },
   {
@@ -16176,7 +16181,7 @@
   },
   {
     "key": "features/processes/i18n:processes.usesNone",
-    "text": "No workflow in papaia Flow that you may see",
+    "text": "No workflow in papaia Flow that is visible to you",
     "kind": "text"
   },
   {
@@ -16205,6 +16210,11 @@
     "kind": "text"
   },
   {
+    "key": "features/processes/i18n:processes.wish.existingTitle",
+    "text": "The workflow exists",
+    "kind": "title"
+  },
+  {
     "key": "features/processes/i18n:processes.wish.flowAbsent",
     "text": "papaia Flow cannot be reached right now.",
     "kind": "text"
@@ -16221,7 +16231,7 @@
   },
   {
     "key": "features/processes/i18n:processes.wish.intro",
-    "text": "Workflows are set up by the administration of papaia Flow. If the workflow exists, ask here for it to be enabled for apps; the platform administration gets a task.",
+    "text": "Who decides depends on whether the workflow exists: the platform administration enables an existing workflow for apps. The administration of papaia Flow builds a new one.",
     "kind": "text"
   },
   {

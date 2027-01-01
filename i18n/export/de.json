@@ -16066,12 +16066,17 @@
   },
   {
     "key": "features/processes/i18n:processes.requests.doneHidden",
-    "text": "Umgesetzt mit einem Ablauf, den Sie nicht sehen dürfen.",
+    "text": "Umgesetzt. Den Ablauf selbst können Sie in papaia Flow nicht öffnen.",
     "kind": "text"
   },
   {
     "key": "features/processes/i18n:processes.requests.doneWith",
     "text": "Umgesetzt mit",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.forApp",
+    "text": "Für die App {app}",
     "kind": "text"
   },
   {
@@ -16176,7 +16181,7 @@
   },
   {
     "key": "features/processes/i18n:processes.usesNone",
-    "text": "Kein Ablauf in papaia Flow, den Sie sehen dürfen",
+    "text": "Kein Ablauf, der für Sie in papaia Flow sichtbar ist",
     "kind": "text"
   },
   {
@@ -16205,6 +16210,11 @@
     "kind": "text"
   },
   {
+    "key": "features/processes/i18n:processes.wish.existingTitle",
+    "text": "Den Ablauf gibt es schon",
+    "kind": "title"
+  },
+  {
     "key": "features/processes/i18n:processes.wish.flowAbsent",
     "text": "papaia Flow ist gerade nicht erreichbar.",
     "kind": "text"
@@ -16221,7 +16231,7 @@
   },
   {
     "key": "features/processes/i18n:processes.wish.intro",
-    "text": "Abläufe richtet die Verwaltung von papaia Flow ein. Gibt es den Ablauf schon, fragen Sie hier die Freischaltung für Apps an; die Plattformverwaltung bekommt eine Aufgabe.",
+    "text": "Wer entscheidet, hängt davon ab, ob es den Ablauf schon gibt: Einen vorhandenen Ablauf schaltet die Plattformverwaltung für Apps frei. Einen neuen Ablauf baut die Verwaltung von papaia Flow.",
     "kind": "text"
   },
   {

@@ -187,6 +187,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Words of the papaia Flow links:** an app's workflows sit in its overview instead of the responsibility tab;
+  lists name workflows by their title from papaia Flow, the technical name only as a tooltip or where no title is
+  known; "My requests" names the app a request came from; the request dialog says who decides (the platform
+  administration enables an existing workflow, the administration of papaia Flow builds a new one); plainer words
+  for workflows the person cannot open.
 - **Round 3 polish:** the review preview shows the app without the builder's frames and block tags; a chart's
   "Plan beside it" no longer offers the value column itself; the block change notes, kept in English, say so in the
   German console and are marked `lang="en"`.

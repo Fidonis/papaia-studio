@@ -164,6 +164,8 @@ function OverviewTab({ app }: { readonly app: AppSummary }): ReactNode {
       <AuditRelevantCard app={app} builderHref={builderPath(app.id)} />
       <BlockRuntimeBlock appId={app.id} />
       <CatalogOriginBlock appId={app.id} canUpdate />
+      {/* In the overview, not under responsibility: it says what the app does with papaia Flow. */}
+      <ProcessesSection appId={app.id} offerRequest />
     </div>
   );
 }
@@ -360,7 +362,6 @@ function OwnersTab({ app }: { readonly app: AppSummary }): ReactNode {
 
   return (
     <div className="stack">
-      <ProcessesSection appId={app.id} offerRequest />
       <Card title={t("manage.currentOwners")} level={2}>
         {owners.isPending ? <LoadingBlock lines={2} /> : null}
         {owners.isError ? <ErrorState error={owners.error} onRetry={() => void owners.refetch()} /> : null}

@@ -7,7 +7,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { fieldLine, filterRows, libraryUrl, runUrl, usesAsked, usesFor, wishText, workflowsOf, workflowUrl, type AppFlowLinks, type FlowLink } from "../../src/features/processes/links";
+import { fieldLine, filterRows, libraryUrl, runUrl, titlesOf, usesAsked, usesFor, wishText, workflowsOf, workflowUrl, type AppFlowLinks, type FlowLink } from "../../src/features/processes/links";
 import { axe, json, renderApp, sessionWith } from "../utils";
 
 function link(overrides: Partial<FlowLink>): FlowLink {
@@ -87,6 +87,22 @@ describe("addresses of Flow's console", () => {
   });
 });
 
+describe("names of workflows", () => {
+  it("reads titles by workflow and by start target, in the locale, else in German", () => {
+    const items = [
+      { workflow: "leave-request", title: { de: "Urlaub", en: "Leave" }, description: null, target: "leave", requested: false, fields: [], unsupported: [] },
+      { workflow: "travel", title: { de: "Reise", en: " " }, description: null, target: null, requested: false, fields: [], unsupported: [] },
+      { workflow: "blank", title: { de: "", en: "" }, description: null, target: null, requested: false, fields: [], unsupported: [] },
+    ];
+    const titles = titlesOf(items, "en");
+    expect(titles.get("leave-request")).toBe("Leave");
+    expect(titles.get("leave")).toBe("Leave");
+    expect(titles.get("travel")).toBe("Reise");
+    expect(titles.has("blank")).toBe(false);
+    expect(titlesOf(undefined, "de").size).toBe(0);
+  });
+});
+
 describe("the text of a request", () => {
   const words = { app: "App", inputs: "In", outputs: "Out", note: "Note" };
   it("names the app only when there is one", () => {
@@ -103,7 +119,9 @@ describe("processes overview", () => {
     });
     const table = await screen.findByRole("table");
     expect(within(table).getAllByRole("row")).toHaveLength(4);
-    const flowLink = await within(table).findByRole("link", { name: /Open workflow leave-request in papaia Flow/u });
+    // The title from Flow, not the technical name; that one stays as a tooltip.
+    const flowLink = await within(table).findByRole("link", { name: /Open workflow Leave in papaia Flow/u });
+    expect(within(flowLink).getByText("Leave")).toHaveAttribute("title", "leave-request");
     expect(flowLink).toHaveAttribute("href", "https://flow.example/workflows/leave-request/versions");
     expect(flowLink).toHaveAttribute("target", "_blank");
     expect(within(table).getByText("not enabled yet")).toBeInTheDocument();
@@ -127,6 +145,8 @@ describe("processes overview", () => {
     expect(await screen.findByText("No app uses a workflow that matches the selection.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Request a workflow" }));
     const dialog = await screen.findByRole("dialog", { name: "Request a workflow" });
+    // Who decides: the platform administration for an existing workflow, papaia Flow for a new one.
+    expect(within(dialog).getByRole("heading", { name: "The workflow exists" })).toBeInTheDocument();
     // Only the workflow without a target is offered.
     const select = within(dialog).getByLabelText("Existing workflow");
     expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choose a workflow", "Purchase"]);
@@ -176,7 +196,9 @@ describe("workflows that use an app, from Flow (ADR-0123)", () => {
       session: sessionWith(["platform_admin"]),
     });
     const table = await screen.findByRole("table");
-    const dispatch = await within(table).findByRole("link", { name: /Fahraufträge verteilen \(dispatch\)/u });
+    const dispatch = await within(table).findByRole("link", { name: /Open workflow Fahraufträge verteilen in papaia Flow/u });
+    expect(dispatch).toHaveAttribute("title", "dispatch");
+    expect(within(table).queryByText(/\(dispatch\)/u)).toBeNull();
     expect(dispatch).toHaveAttribute("href", "https://flow.example/workflows/dispatch/versions");
     expect(within(table).getByText("the app is known only while it runs")).toBeInTheDocument();
     expect(within(table).getByText("not active")).toBeInTheDocument();
@@ -209,7 +231,7 @@ const MINE = {
   open_max: 20,
   console: "https://flow.example",
   items: [
-    { id: "9", title: "Reisekosten", description: "", app_id: null, state: "declined", reason: "Gibt es schon: travel", workflow: null, created_at: "2027-01-01T09:00:00+00:00", decided_at: "2027-01-01T10:00:00+00:00" },
+    { id: "9", title: "Reisekosten", description: "", app_id: LEAVE.app_id, state: "declined", reason: "Gibt es schon: travel", workflow: null, created_at: "2027-01-01T09:00:00+00:00", decided_at: "2027-01-01T10:00:00+00:00" },
     { id: "8", title: "Urlaub", description: "", app_id: null, state: "done", reason: null, workflow: { name: "leave-request", title: "Urlaub beantragen" }, created_at: "2026-12-30T09:00:00+00:00", decided_at: null },
     { id: "7", title: "Geheim", description: "", app_id: null, state: "done", reason: null, workflow: null, created_at: null, decided_at: null },
   ],
@@ -223,6 +245,7 @@ describe("requests for a workflow (ADR-0123)", () => {
         "GET /gw/v1/flow/processes": PROCESSES,
         "GET /gw/v1/flow/workflow-requests": MINE,
         "POST /gw/v1/flow/workflow-requests": json({ id: "10", state: "open" }, 201),
+        "GET /api/v1/apps": { items: [{ id: LEAVE.app_id, name: "Leave requests" }], next_page_token: null },
       },
       session: sessionWith(["platform_admin"]),
     });
@@ -230,7 +253,9 @@ describe("requests for a workflow (ADR-0123)", () => {
     const mine = await screen.findByRole("region", { name: "My requests" });
     expect(within(mine).getByText("Reason: Gibt es schon: travel")).toBeInTheDocument();
     expect(within(mine).getByRole("link", { name: "Urlaub beantragen" })).toHaveAttribute("href", "https://flow.example/workflows/leave-request/versions");
-    expect(within(mine).getByText("Built as a workflow you may not see.")).toBeInTheDocument();
+    expect(within(mine).getByText("Done. You cannot open the workflow itself in papaia Flow.")).toBeInTheDocument();
+    // The app a request came from, by name.
+    expect(within(mine).getByText("For the app Leave requests")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Request a workflow" }));
     const dialog = await screen.findByRole("dialog", { name: "Request a workflow" });
     const send = await within(dialog).findByRole("button", { name: "Send request" });
