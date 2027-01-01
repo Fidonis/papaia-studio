@@ -20,7 +20,7 @@ import { useToast } from "../../components/Toasts";
 import { useI18n } from "../../i18n";
 import { ClassPill, QueryView } from "../admin/shared/ui";
 import { useProcesses } from "../builder/processes/api";
-import { classOf, fieldLine, type FlowLink, type FlowUsesView, libraryUrl, usesAsked, usesFor, wishText, workflowUrl } from "./links";
+import { classOf, fieldLine, type FlowLink, type FlowUsesView, libraryUrl, titlesOf, usesAsked, usesFor, wishText, workflowUrl } from "./links";
 import "./processes.css";
 
 export interface ProcessesSectionProps {
@@ -40,13 +40,14 @@ function FlowUses({ view, console }: { readonly view: FlowUsesView & { readonly 
     <ul className="processes__uses">
       {view.uses.map((use) => {
         const href = workflowUrl(console, use.workflow);
-        const label = use.title.trim() === "" || use.title === use.workflow ? use.workflow : `${use.title} (${use.workflow})`;
+        // People read the title; the technical name stays reachable as a tooltip.
+        const label = use.title.trim() === "" ? use.workflow : use.title;
         return (
           <li key={use.workflow}>
             {href === null ? (
-              <span>{label}</span>
+              <span title={use.workflow}>{label}</span>
             ) : (
-              <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t("processes.openInFlowLabel", { name: label })}>
+              <a href={href} target="_blank" rel="noopener noreferrer" title={use.workflow} aria-label={t("processes.openInFlowLabel", { name: label })}>
                 {label}
               </a>
             )}
@@ -61,20 +62,23 @@ function FlowUses({ view, console }: { readonly view: FlowUsesView & { readonly 
 }
 
 /** The link to Flow's page of the workflow, or the reason why there is none. */
-export function WorkflowCell({ link, console, uses }: { readonly link: FlowLink; readonly console: string | null | undefined; readonly uses?: FlowUsesView | undefined }): ReactNode {
+export function WorkflowCell({ link, console, uses, titles }: { readonly link: FlowLink; readonly console: string | null | undefined; readonly uses?: FlowUsesView | undefined; readonly titles?: ReadonlyMap<string, string> | undefined }): ReactNode {
   const { t } = useI18n();
   const name = link.workflow ?? link.target;
   if (name === null) {
     return uses?.state === "ready" ? <FlowUses view={uses} console={console} /> : <span className="meta">{t("processes.setInFlow")}</span>;
   }
   const href = workflowUrl(console, link.workflow);
+  // The title the person knows from Flow; the technical name only where none is known.
+  const title = titles?.get(link.workflow ?? "") ?? titles?.get(link.target ?? "");
+  const shown = title === undefined ? <code>{name}</code> : <span title={name}>{title}</span>;
   return (
     <span className="processes__workflow">
       {href === null ? (
-        <code>{name}</code>
+        shown
       ) : (
-        <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t("processes.openInFlowLabel", { name })}>
-          <code>{name}</code>
+        <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t("processes.openInFlowLabel", { name: title ?? name })}>
+          {shown}
         </a>
       )}
       {link.enabled || link.direction === "flow_uses" ? null : (
@@ -98,7 +102,7 @@ export function DataCell({ link }: { readonly link: FlowLink }): ReactNode {
   );
 }
 
-export function LinksTable({ links, console, label, appId, uses }: { readonly links: readonly FlowLink[]; readonly console: string | null | undefined; readonly label: string; readonly appId: string; readonly uses: FlowAppUses | undefined }): ReactNode {
+export function LinksTable({ links, console, label, appId, uses, titles }: { readonly links: readonly FlowLink[]; readonly console: string | null | undefined; readonly label: string; readonly appId: string; readonly uses: FlowAppUses | undefined; readonly titles?: ReadonlyMap<string, string> | undefined }): ReactNode {
   const { t } = useI18n();
   return (
     <TableWrap label={label}>
@@ -116,7 +120,7 @@ export function LinksTable({ links, console, label, appId, uses }: { readonly li
           {links.map((link, index) => (
             // Links have no id of their own; the order is the release's and stable.
             <tr key={`${link.kind}-${link.target ?? ""}-${link.table ?? ""}-${String(index)}`}>
-              <td><WorkflowCell link={link} console={uses?.console ?? console} uses={usesFor(link, appId, uses)} /></td>
+              <td><WorkflowCell link={link} console={uses?.console ?? console} uses={usesFor(link, appId, uses)} titles={titles} /></td>
               <td>{t(`processes.directions.${link.direction}`)}</td>
               <td><DataCell link={link} /></td>
               <td><ClassPill value={classOf(link)} /></td>
@@ -130,10 +134,11 @@ export function LinksTable({ links, console, label, appId, uses }: { readonly li
 }
 
 export function ProcessesSection({ appId, releaseId, offerRequest = false, headingLevel = 2 }: ProcessesSectionProps): ReactNode {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const query = useRead("appFlowLinks", [appId, releaseId]);
   const processes = useRead("flowProcesses", [], { retry: false });
   const console = processes.data?.console ?? null;
+  const titles = titlesOf(processes.data?.items, locale);
   const asked = query.data === undefined ? null : usesAsked(query.data);
   const uses = useRead("flowAppUses", [asked === null ? [] : [asked]], { enabled: asked !== null, retry: false });
   const Heading = headingLevel === 2 ? "h2" : "h3";
@@ -146,7 +151,7 @@ export function ProcessesSection({ appId, releaseId, offerRequest = false, headi
         {(data) => (
           <div className="stack-sm">
             {data.manifest_only ? <Alert tone="info">{t("processes.manifestOnly")}</Alert> : null}
-            <LinksTable links={data.links} console={console} label={t("processes.title")} appId={appId} uses={uses.data} />
+            <LinksTable links={data.links} console={console} label={t("processes.title")} appId={appId} uses={uses.data} titles={titles} />
           </div>
         )}
       </QueryView>
@@ -174,16 +179,21 @@ const STATE_TONES = { open: "neutral", accepted: "info", declined: "warning", do
 /** The person's own requests for workflows and what became of them (ADR-0123). */
 export function WorkflowRequestsList({ items, console }: { readonly items: readonly FlowWorkflowRequest[]; readonly console: string | null }): ReactNode {
   const { t, date } = useI18n();
+  // The app a request came from, by name; Flow keeps only its id. Apps of others stay unnamed.
+  const mine = useRead("myApps", [], { enabled: items.some((item) => item.app_id !== null) });
+  const appNames = new Map((mine.data?.items ?? []).map((app) => [app.id, app.name] as const));
   if (items.length === 0) return <p className="meta">{t("processes.requests.none")}</p>;
   return (
     <ul className="processes__requests">
       {items.map((item) => {
         const href = item.workflow === null ? null : workflowUrl(console, item.workflow.name);
+        const appName = item.app_id === null ? undefined : appNames.get(item.app_id);
         return (
           <li key={item.id} className="stack-xs">
             <span className="processes__request-head">
               <strong>{item.title}</strong> <Badge tone={STATE_TONES[item.state]}>{t(`processes.requests.states.${item.state}`)}</Badge>
             </span>
+            {appName === undefined ? null : <span className="meta">{t("processes.requests.forApp", { app: appName })}</span>}
             {item.created_at === null ? null : <span className="meta">{t("processes.requests.sentOn", { date: date(item.created_at) })}</span>}
             {item.reason === null ? null : (
               <span className="processes__reason">{t(item.state === "declined" ? "processes.requests.reason" : "processes.requests.note", { reason: item.reason })}</span>
@@ -266,6 +276,7 @@ export function RequestWorkflowDialog({ appName, app, onClose }: { readonly appN
   return (
     <Dialog open title={t("processes.wish.title")} description={t("processes.wish.intro")} onClose={onClose} size="md">
       <div className="stack">
+        <h3>{t("processes.wish.existingTitle")}</h3>
         {processes.state === "ready" || processes.state === "loading" ? (
           open.length === 0 ? (
             processes.state === "ready" ? <p className="meta">{t("processes.wish.noneToEnable")}</p> : null

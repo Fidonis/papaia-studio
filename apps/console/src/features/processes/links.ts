@@ -5,7 +5,7 @@
  * Studio owns screens and data, Flow owns processes. The links are derived from
  * the release; this module only words and links them.
  */
-import type { FlowAppAsked, FlowAppUse, FlowAppUses } from "../../api/gateway";
+import type { FlowAppAsked, FlowAppUse, FlowAppUses, FlowProcess } from "../../api/gateway";
 import type { components } from "../../api/generated/control-plane";
 
 export type AppFlowLinks = components["schemas"]["AppFlowLinksOut"];
@@ -96,6 +96,22 @@ export function filterRows(items: readonly AppFlowLinks[], filter: OverviewFilte
 }
 
 /** Workflows and targets named anywhere, sorted, for the filter. */
+/**
+ * The names people read for workflows, by workflow and by start target, from the
+ * processes the person may start. Lists show these instead of the technical names;
+ * a workflow the person may not start keeps its technical name.
+ */
+export function titlesOf(items: readonly FlowProcess[] | undefined, locale: "de" | "en"): ReadonlyMap<string, string> {
+  const titles = new Map<string, string>();
+  for (const item of items ?? []) {
+    const title = item.title[locale].trim() || item.title.de.trim();
+    if (title === "") continue;
+    titles.set(item.workflow, title);
+    if (item.target !== null && !titles.has(item.target)) titles.set(item.target, title);
+  }
+  return titles;
+}
+
 export function workflowsOf(items: readonly AppFlowLinks[]): readonly string[] {
   const names = new Set<string>();
   for (const app of items) for (const link of app.links) {
