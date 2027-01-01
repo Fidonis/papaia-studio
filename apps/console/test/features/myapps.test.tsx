@@ -164,6 +164,14 @@ describe("app management", () => {
     expect(await screen.findByText("An app only for you needs no deputy.")).toBeInTheDocument();
   });
 
+  it("says a private app needs no deputy without asking the server", async () => {
+    const { calls } = renderApp("/apps/app-1?tab=owners", {
+      routes: { ...ROUTES, "GET /api/v1/apps/app-1": { ...APP, reach: "private" } },
+    });
+    expect(await screen.findByText("An app only for you needs no deputy.")).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes("/deputy-candidates"))).toBe(false);
+  });
+
   it("shows empty states for releases and reports", async () => {
     renderApp("/apps/app-1?tab=releases", { routes: ROUTES });
     expect(await screen.findByText("No version yet")).toBeInTheDocument();

@@ -38,6 +38,8 @@ export interface DeputyPickerProps {
    * back (GF-9).
    */
   readonly onSignInNeeded?: () => void;
+  /** The app is only for its owner and needs no deputy: say so without asking the server. */
+  readonly notNeeded?: boolean;
 }
 
 /** The server's refusal of the lookup itself, in plain language (no picker then). */
@@ -50,7 +52,7 @@ function lookupRefusal(error: unknown): "notOwner" | "notNeeded" | "notMember" |
   return undefined;
 }
 
-export function DeputyPicker({ appId, onChosen, mode = "deputy", app, onSignInNeeded }: DeputyPickerProps): ReactNode {
+export function DeputyPicker({ appId, onChosen, mode = "deputy", app, onSignInNeeded, notNeeded = false }: DeputyPickerProps): ReactNode {
   const { t } = useI18n();
   const handover = mode === "accountable";
   const [confirming, setConfirming] = useState(false);
@@ -71,7 +73,7 @@ export function DeputyPicker({ appId, onChosen, mode = "deputy", app, onSignInNe
     };
   }, [query]);
 
-  const deputies = useRead("appDeputyCandidates", [appId, search], { placeholderData: (previous) => previous, enabled: !handover });
+  const deputies = useRead("appDeputyCandidates", [appId, search], { placeholderData: (previous) => previous, enabled: !handover && !notNeeded });
   const successors = useRead("appAccountableCandidates", [appId, search], { placeholderData: (previous) => previous, enabled: handover });
   const candidates = handover ? successors : deputies;
   const done = (name: string): void => {
@@ -88,6 +90,14 @@ export function DeputyPicker({ appId, onChosen, mode = "deputy", app, onSignInNe
     if (signIn) onSignInNeeded?.();
   }, [signIn, onSignInNeeded]);
 
+  // The server would refuse the lookup (deputy_not_needed); no request, no error in the console.
+  if (notNeeded && !handover) {
+    return (
+      <Alert tone="info">
+        <p>{t("share.deputy.notNeeded")}</p>
+      </Alert>
+    );
+  }
   if (candidates.isPending) return <LoadingBlock lines={2} label={t("share.deputy.loading")} />;
   if (candidates.isError) {
     const refusal = lookupRefusal(candidates.error);

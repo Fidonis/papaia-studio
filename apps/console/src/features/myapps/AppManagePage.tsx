@@ -381,7 +381,7 @@ function OwnersTab({ app }: { readonly app: AppSummary }): ReactNode {
         ) : null}
       </Card>
       <Card title={t("share.deputy.title")} level={2}>
-        <DeputyPicker appId={app.id} />
+        <DeputyPicker appId={app.id} notNeeded={app.reach === "private"} />
       </Card>
       <Card title={t("manage.transferTitle")} description={t("manage.transferIntro")} level={2}>
         {/* By name from the own team (SK-6); the identifier stays as a way for other cases. */}
