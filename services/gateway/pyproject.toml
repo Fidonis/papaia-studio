@@ -22,7 +22,7 @@ dependencies = [
     "httpx>=0.28,<1",
     "pydantic>=2.14.4,<3",
     "PyJWT[crypto]>=2.10,<3",
-    "cryptography>=44",
+    "cryptography>=51.0.1",
     "psycopg[binary,pool]>=3.3.9,<4",
     "mcp>=2.3,<3",
     # Transport of the MCP SDK; imported directly to configure timeouts and headers.
