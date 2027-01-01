@@ -6,7 +6,7 @@ export const blockRuntimeEn = {
   releaseOutdated: "The released version {number} uses older building blocks. It keeps running unchanged until a new version goes live.",
   unknown: "The building blocks of this draft were changed by hand. They cannot be replaced automatically.",
   changes: "What changes",
-  changesNote: "The change notes of the blocks are written in English.",
+  changesNote: "The change notes of the building blocks are written in English.",
   unreleased: "Since the last version",
   version: "Version {version}",
   hint: "Your screens, your code and your settings stay. The draft gets a new state, the checks run again, and it goes live through the usual release path like every change.",
