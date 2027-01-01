@@ -323,7 +323,7 @@ export interface FlowEnableRequest {
   readonly created_at: string;
 }
 
-/** `ready`, or why Flow's answer is missing; `unsupported`: a Flow before 0.5 (ADR-0123). */
+/** `ready`, or why Flow's answer is missing; `unsupported`: a Flow before 0.4 (ADR-0123). */
 export type FlowAnswerState = "ready" | "absent" | "stopped" | "unavailable" | "unsupported";
 
 /** One app of `POST /gw/v1/flow/app-uses`, with the links of its release that Flow decides. */

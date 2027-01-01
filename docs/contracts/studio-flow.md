@@ -262,11 +262,11 @@ platform's Flow, or the settings `PAPAIA_STUDIO_FLOW_*` where they are set:
 
 A killed app is not started; the task stays open in Flow.
 
-**Waiting step (ADR-0123).** While a run waits, Flow 0.5 names the step in `waiting_step`
+**Waiting step (ADR-0123).** While a run waits, Flow 0.4 names the step in `waiting_step`
 (`{id, title, kind}`, Flow ADR 0236). The gateway passes `{title, kind}` on as `waiting_step` of
 `flow.run`, `flow.runs`, `flow.entries` and the hand-over of a confirmation; the title is one line of
 at most 120 characters without control characters, `kind` one of `approval`, `form`, `signal`,
-`timer`, `retry`, `other`. A missing or malformed field (Flow 0.4) is no step.
+`timer`, `retry`, `other`. A missing or malformed field (Flow 0.3) is no step.
 
 ## Processes for the builder (ADR-0092)
 

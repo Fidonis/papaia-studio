@@ -413,7 +413,7 @@ def test_the_notes_of_a_run_come_only_in_full(
 @pytest.mark.parametrize(
     ("changes", "step"),
     [
-        # Flow 0.5 names the step a waiting run waits at (Flow ADR 0236).
+        # Flow 0.4 names the step a waiting run waits at (Flow ADR 0236).
         (
             {
                 "state": "waiting",

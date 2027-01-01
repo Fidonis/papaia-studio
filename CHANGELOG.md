@@ -73,13 +73,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - **Workflows that use an app, requests for workflows and the waiting step come from papaia Flow (ADR-0123):** with
-  Flow 0.5 the list of an app's workflows and the overview name the workflows with a step the app serves or that
+  Flow 0.4 the list of an app's workflows and the overview name the workflows with a step the app serves or that
   assign its entries (`POST /gw/v1/flow/app-uses`, one call for up to 50 apps, as the person), instead of "set in
   papaia Flow". "Request a workflow" sends a request to Flow (`POST /gw/v1/flow/workflow-requests`, idempotent per
   attempt) and "My requests" shows its state and the reason (`GET /gw/v1/flow/workflow-requests`). A handed-over entry
   and a run say "Waiting for: <step>" from Flow's `waiting_step` (`flow.run`, `flow.runs`, `flow.entries`). With
-  Flow 0.4, or without Flow, everything stays as before (`state: unsupported`), without an error. The suite stand-in
-  offers the routes; `SUITE_FLOW_VERSION=0.4` switches them off.
+  Flow 0.3, or without Flow, everything stays as before (`state: unsupported`), without an error. The suite stand-in
+  offers the routes; `SUITE_FLOW_VERSION=0.3` switches them off.
 - **Existing apps get the current blocks (ADR-0119):** an app keeps the block runtime it was built with, so fixes of
   the runtime reached only new apps. The app's page now says when its draft or its running release has older blocks,
   with the change lines of the newer versions, and the owners bring the current ones in with "Bausteine aktualisieren"
