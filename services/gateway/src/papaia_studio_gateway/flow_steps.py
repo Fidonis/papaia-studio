@@ -468,6 +468,8 @@ def parse_task(document: Any) -> FlowTask | None:
 WAIT_KINDS: Final = frozenset({"approval", "form", "signal", "timer", "retry", "other"})
 #: Longest title of a waiting step Flow sends (one line).
 _STEP_TITLE_MAX: Final = 120
+#: Start of a Flow expression; a step title holding one is a template, not a name.
+_EXPRESSION: Final = "${"
 
 
 @dataclass(frozen=True, slots=True)
@@ -499,7 +501,9 @@ def _waiting_step(value: Any) -> WaitingStep | None:
     if not isinstance(value, dict):
         return None
     title = _one_line(value.get("title"), _STEP_TITLE_MAX)
-    if title is None:
+    if title is None or _EXPRESSION in title:
+        # A title written as a template ("Done: ${trigger.data.customer}") comes
+        # unrendered; the app then says what the run waits for in its own words.
         return None
     kind = value.get("kind")
     return WaitingStep(title, kind if isinstance(kind, str) and kind in WAIT_KINDS else "other")

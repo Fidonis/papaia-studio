@@ -107,7 +107,9 @@ export function workflowsOf(items: readonly AppFlowLinks[]): readonly string[] {
 
 /** The text a builder hands to the people who maintain workflows when one is missing. */
 export function wishText(input: { readonly app: string; readonly inputs: string; readonly outputs: string; readonly note: string }, words: { readonly app: string; readonly inputs: string; readonly outputs: string; readonly note: string }): string {
-  return [`${words.app}: ${input.app}`, `${words.inputs}: ${input.inputs.trim() || "–"}`, `${words.outputs}: ${input.outputs.trim() || "–"}`, `${words.note}: ${input.note.trim() || "–"}`].join("\n");
+  // A request from the workflows page names no app: no empty "App:" line then.
+  const app = input.app.trim() === "" ? [] : [`${words.app}: ${input.app.trim()}`];
+  return [...app, `${words.inputs}: ${input.inputs.trim() || "–"}`, `${words.outputs}: ${input.outputs.trim() || "–"}`, `${words.note}: ${input.note.trim() || "–"}`].join("\n");
 }
 
 /** Apps one call of `app-uses` names at most; the gateway refuses more. */

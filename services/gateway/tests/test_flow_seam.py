@@ -433,6 +433,14 @@ def test_the_notes_of_a_run_come_only_in_full(
         ({"state": "waiting"}, None),
         ({"state": "waiting", "waiting_step": None}, None),
         ({"state": "waiting", "waiting_step": {"title": " ", "kind": "signal"}}, None),
+        # A title written as a template arrives unrendered: no step, the app's own words.
+        (
+            {
+                "state": "waiting",
+                "waiting_step": {"title": "Erledigt: ${trigger.data.customer}", "kind": "approval"},
+            },
+            None,
+        ),
         ({"state": "waiting", "waiting_step": ["Prüfen"]}, None),
         ({"state": "succeeded", "waiting_step": {"title": "Prüfen", "kind": "approval"}}, None),
     ],

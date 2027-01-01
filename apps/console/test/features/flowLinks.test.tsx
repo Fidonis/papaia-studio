@@ -7,7 +7,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { fieldLine, filterRows, libraryUrl, runUrl, usesAsked, usesFor, workflowsOf, workflowUrl, type AppFlowLinks, type FlowLink } from "../../src/features/processes/links";
+import { fieldLine, filterRows, libraryUrl, runUrl, usesAsked, usesFor, wishText, workflowsOf, workflowUrl, type AppFlowLinks, type FlowLink } from "../../src/features/processes/links";
 import { axe, json, renderApp, sessionWith } from "../utils";
 
 function link(overrides: Partial<FlowLink>): FlowLink {
@@ -84,6 +84,14 @@ describe("addresses of Flow's console", () => {
     expect(filterRows([LEAVE, ORDERS], { query: "driver", direction: "", workflow: "" })).toHaveLength(2);
     expect(filterRows([LEAVE, ORDERS], { query: "", direction: "", workflow: "leave-request" })).toHaveLength(1);
     expect(workflowsOf([LEAVE, ORDERS])).toEqual(["leave-request", "order-approval"]);
+  });
+});
+
+describe("the text of a request", () => {
+  const words = { app: "App", inputs: "In", outputs: "Out", note: "Note" };
+  it("names the app only when there is one", () => {
+    expect(wishText({ app: "Orders", inputs: "a", outputs: "", note: "" }, words)).toBe("App: Orders\nIn: a\nOut: –\nNote: –");
+    expect(wishText({ app: " ", inputs: "", outputs: "", note: "" }, words)).toBe("In: –\nOut: –\nNote: –");
   });
 });
 
