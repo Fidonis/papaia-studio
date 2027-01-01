@@ -7,8 +7,8 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { fieldLine, filterRows, libraryUrl, runUrl, workflowsOf, workflowUrl, type AppFlowLinks, type FlowLink } from "../../src/features/processes/links";
-import { axe, renderApp, sessionWith } from "../utils";
+import { fieldLine, filterRows, libraryUrl, runUrl, usesAsked, usesFor, workflowsOf, workflowUrl, type AppFlowLinks, type FlowLink } from "../../src/features/processes/links";
+import { axe, json, renderApp, sessionWith } from "../utils";
 
 function link(overrides: Partial<FlowLink>): FlowLink {
   return {
@@ -129,5 +129,152 @@ describe("processes overview", () => {
     expect(posted?.body).toEqual({ workflow: "purchase" });
     expect(within(dialog).getByRole("link", { name: "Workflows in papaia Flow" })).toHaveAttribute("href", "https://flow.example/workflows");
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+const USES = {
+  state: "ready",
+  console: "https://flow.example",
+  apps: {
+    [ORDERS.app_id]: {
+      uses: [
+        { workflow: "dispatch", title: "Fahraufträge verteilen", status: "active", has_active: true, serves_step: false, assigns: "fixed" },
+        { workflow: "any-order", title: "any-order", status: "draft", has_active: false, serves_step: false, assigns: "run" },
+        { workflow: "check", title: "Prüfen", status: "active", has_active: true, serves_step: true, assigns: null },
+      ],
+      truncated: true,
+    },
+  },
+};
+
+describe("workflows that use an app, from Flow (ADR-0123)", () => {
+  it("asks Flow only about links it decides, and picks the workflows per link", () => {
+    expect(usesAsked(LEAVE)).toBeNull();
+    expect(usesAsked(ORDERS)).toEqual({ id: ORDERS.app_id, slug: "orders", serves: false, assigns: true });
+    const [handover, assign] = ORDERS.links;
+    if (handover === undefined || assign === undefined) throw new Error("no link");
+    const answer = USES as Parameters<typeof usesFor>[2];
+    expect(usesFor(assign, ORDERS.app_id, answer)).toMatchObject({ state: "ready", truncated: true, uses: [{ workflow: "dispatch" }, { workflow: "any-order" }] });
+    expect(usesFor({ ...assign, kind: "task" }, ORDERS.app_id, answer)).toMatchObject({ uses: [{ workflow: "check" }] });
+    // A link the app decides, an older Flow and no answer keep the earlier words.
+    expect(usesFor(handover, ORDERS.app_id, answer)).toEqual({ state: "earlier" });
+    expect(usesFor(assign, ORDERS.app_id, { state: "unsupported", apps: {}, console: null })).toEqual({ state: "earlier" });
+    expect(usesFor(assign, ORDERS.app_id, undefined)).toEqual({ state: "earlier" });
+  });
+
+  it("names them in the overview with one call, linked into Flow's console", async () => {
+    const { calls, container } = renderApp("/processes", {
+      routes: { "GET /api/v1/flow-links": [LEAVE, ORDERS], "GET /gw/v1/flow/processes": PROCESSES, "POST /gw/v1/flow/app-uses": USES },
+      session: sessionWith(["platform_admin"]),
+    });
+    const table = await screen.findByRole("table");
+    const dispatch = await within(table).findByRole("link", { name: /Fahraufträge verteilen \(dispatch\)/u });
+    expect(dispatch).toHaveAttribute("href", "https://flow.example/workflows/dispatch/versions");
+    expect(within(table).getByText("the app is known only while it runs")).toBeInTheDocument();
+    expect(within(table).getByText("not active")).toBeInTheDocument();
+    expect(within(table).getByText("There are more workflows; papaia Flow shows at most 200.")).toBeInTheDocument();
+    // The step served by the app belongs to another kind of link.
+    expect(within(table).queryByText(/Prüfen/u)).toBeNull();
+    expect(within(table).queryByText("set in papaia Flow")).toBeNull();
+    const asked = calls.filter((c) => c.method === "POST" && c.url.includes("/gw/v1/flow/app-uses"));
+    expect(asked.map((c) => c.body)).toEqual([{ apps: [{ id: ORDERS.app_id, slug: "orders", serves: false, assigns: true }] }]);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it.each([
+    ["an older Flow", { state: "unsupported", apps: {}, console: null }],
+    ["Flow not there", { state: "absent", apps: {}, console: null }],
+    ["an older gateway", json({ detail: "Not Found" }, 404)],
+  ])("%s: the earlier words, no error", async (_, answer) => {
+    renderApp("/processes", {
+      routes: { "GET /api/v1/flow-links": [ORDERS], "GET /gw/v1/flow/processes": PROCESSES, "POST /gw/v1/flow/app-uses": answer },
+      session: sessionWith(["platform_admin"]),
+    });
+    const table = await screen.findByRole("table");
+    expect(await within(table).findByText("set in papaia Flow")).toBeInTheDocument();
+    expect(document.querySelector("[role=alert]")).toBeNull();
+  });
+});
+
+const MINE = {
+  state: "ready",
+  open_max: 20,
+  console: "https://flow.example",
+  items: [
+    { id: "9", title: "Reisekosten", description: "", app_id: null, state: "declined", reason: "Gibt es schon: travel", workflow: null, created_at: "2027-01-01T09:00:00+00:00", decided_at: "2027-01-01T10:00:00+00:00" },
+    { id: "8", title: "Urlaub", description: "", app_id: null, state: "done", reason: null, workflow: { name: "leave-request", title: "Urlaub beantragen" }, created_at: "2026-12-30T09:00:00+00:00", decided_at: null },
+    { id: "7", title: "Geheim", description: "", app_id: null, state: "done", reason: null, workflow: null, created_at: null, decided_at: null },
+  ],
+};
+
+describe("requests for a workflow (ADR-0123)", () => {
+  it("sends a missing workflow to Flow and shows what became of the requests", async () => {
+    const { calls, container } = renderApp("/processes", {
+      routes: {
+        "GET /api/v1/flow-links": [],
+        "GET /gw/v1/flow/processes": PROCESSES,
+        "GET /gw/v1/flow/workflow-requests": MINE,
+        "POST /gw/v1/flow/workflow-requests": json({ id: "10", state: "open" }, 201),
+      },
+      session: sessionWith(["platform_admin"]),
+    });
+    // The page lists the person's requests with state and reason.
+    const mine = await screen.findByRole("region", { name: "My requests" });
+    expect(within(mine).getByText("Reason: Gibt es schon: travel")).toBeInTheDocument();
+    expect(within(mine).getByRole("link", { name: "Urlaub beantragen" })).toHaveAttribute("href", "https://flow.example/workflows/leave-request/versions");
+    expect(within(mine).getByText("Built as a workflow you may not see.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Request a workflow" }));
+    const dialog = await screen.findByRole("dialog", { name: "Request a workflow" });
+    const send = await within(dialog).findByRole("button", { name: "Send request" });
+    expect(send).toBeDisabled();
+    expect(within(dialog).queryByRole("button", { name: "Copy text" })).toBeNull();
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /^Title/u }), "Reisekosten abrechnen");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /What the workflow gets/u }), "Beleg");
+    await userEvent.click(send);
+    expect(await screen.findByText("Request sent. The administration of papaia Flow decides on it.")).toBeInTheDocument();
+    const posted = calls.filter((c) => c.method === "POST" && c.url.includes("/gw/v1/flow/workflow-requests"));
+    expect(posted).toHaveLength(1);
+    const body = posted[0]?.body as { title: string; description: string; key: string; app?: unknown };
+    expect(body.title).toBe("Reisekosten abrechnen");
+    expect(body.description).toContain("What the workflow gets: Beleg");
+    expect(body.key).toMatch(/^[0-9a-f-]{36}$/u);
+    expect(body.app).toBeUndefined();
+    expect(within(dialog).getByRole("textbox", { name: /^Title/u })).toHaveValue("");
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it.each([
+    ["an older Flow", { state: "unsupported", items: [], open_max: 0, console: null }],
+    ["an older gateway", json({ detail: "Not Found" }, 404)],
+  ])("%s: the text to copy, as before", async (_, answer) => {
+    renderApp("/processes", {
+      routes: { "GET /api/v1/flow-links": [], "GET /gw/v1/flow/processes": PROCESSES, "GET /gw/v1/flow/workflow-requests": answer },
+      session: sessionWith(["platform_admin"]),
+    });
+    await screen.findByText("No app uses a workflow that matches the selection.");
+    expect(screen.queryByRole("region", { name: "My requests" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Request a workflow" }));
+    const dialog = await screen.findByRole("dialog", { name: "Request a workflow" });
+    expect(await within(dialog).findByRole("button", { name: "Copy text" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Send request" })).toBeNull();
+  });
+
+  it("falls back to the text to copy when Flow turns out not to take requests", async () => {
+    renderApp("/processes", {
+      routes: {
+        "GET /api/v1/flow-links": [],
+        "GET /gw/v1/flow/processes": PROCESSES,
+        "GET /gw/v1/flow/workflow-requests": { ...MINE, items: [] },
+        "POST /gw/v1/flow/workflow-requests": json({ ok: false, error: { code: "not_found", message_key: "gateway.flow_requests_unsupported", reason_codes: ["flow_requests_unsupported"] } }, 404),
+      },
+      session: sessionWith(["platform_admin"]),
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Request a workflow" }));
+    const dialog = await screen.findByRole("dialog", { name: "Request a workflow" });
+    await userEvent.type(await within(dialog).findByRole("textbox", { name: /^Title/u }), "Urlaub");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Send request" }));
+    expect(await within(dialog).findByText("This papaia Flow does not take requests yet. Copy the text and pass it on.")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Copy text" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("alert")).toBeNull();
   });
 });

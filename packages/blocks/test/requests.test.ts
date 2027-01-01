@@ -279,6 +279,24 @@ describe("My requests", () => {
     expect((await axe.run(root)).violations).toEqual([]);
   });
 
+  it.each(["en", "de"] as const)("names the step a waiting request waits at, as plain text (%s)", async (locale) => {
+    const { runs } = mount(app(), locale);
+    runs.mockResolvedValue([
+      { runId: "7", startedAt: "2026-12-07T08:00:00Z", status: "waiting", waitingStep: { title: "<b>Prüfung</b> durch den Einkauf", kind: "approval" } },
+      { runId: "6", startedAt: "2026-12-06T08:00:00Z", status: "waiting", waitingStep: { title: "Versand", kind: "retry" } },
+    ]);
+    await flush();
+    root.querySelector<HTMLButtonElement>(".pb-data-refresh")?.click();
+    await flush();
+    const rows = [...root.querySelectorAll('[data-block-id="mine"] li')];
+    expect(rows.map((li) => li.querySelector(".pb-run-state")?.textContent)).toEqual(
+      locale === "de"
+        ? ["Wartet auf: <b>Prüfung</b> durch den Einkauf", "Wird gleich erneut versucht: Versand"]
+        : ["Waiting for: <b>Prüfung</b> durch den Einkauf", "Trying again shortly: Versand"],
+    );
+    expect(root.querySelector('[data-block-id="mine"] b')).toBeNull();
+  });
+
   it("says when there is none, and quietly when Flow is not there", async () => {
     const { runs } = mount();
     await flush();

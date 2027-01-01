@@ -295,7 +295,7 @@ export class Assignments extends Component<Props, State> {
       if (h.status !== "open" && h.status !== "unclear" && h.status !== "submitted") {
         // The person's own run, as Flow gives it to them now (ADR-0113): state, decision and notes.
         return html`<li key=${h.step}>
-          <span>${env.t("assign.handover.run", { step: step.label })}</span> <${RunState} status=${runStatus(h.status)} decision=${h.decision} env=${env} /><${RunNotes} notes=${h.notes} />
+          <span>${env.t("assign.handover.run", { step: step.label })}</span> <${RunState} status=${runStatus(h.status)} decision=${h.decision} step=${h.waitingStep} env=${env} /><${RunNotes} notes=${h.notes} />
         </li>`;
       }
       const again = h.mine && (h.status === "open" || (h.status === "unclear" && h.repeatable === true));

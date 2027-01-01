@@ -224,3 +224,81 @@ def test_an_example_takes_only_its_own_fields(client: TestClient) -> None:
     assert refused.status_code == 422
     rules = {(e["field"], e["rule"]) for e in refused.json()["errors"]}
     assert ("pallets", "range") in rules and ("order_link", "required") in rules
+
+
+def test_a_waiting_run_names_its_step_and_a_decided_one_none(client: TestClient) -> None:
+    sent = {"workflow": "suite-order", "input": ORDER}
+    run = client.post("/api/v1/runs", json=sent, headers=_person("p-1")).json()["run_id"]
+    state = client.get(f"/api/v1/runs/{run}", headers=_person("p-1")).json()
+    assert state["waiting_step"] == {
+        "id": "release",
+        "title": "Bestellung entscheiden",
+        "kind": "form",
+    }
+    task = client.get(f"/api/v1/tasks/{run}", headers=_person(APPROVER)).json()
+    vote = {"outcome": "approved", "parameter_hash": task["parameter_hash"]}
+    client.post(f"/api/v1/tasks/{run}/decision", json=vote, headers=_person(APPROVER))
+    assert client.get(f"/api/v1/runs/{run}", headers=_person("p-1")).json()["waiting_step"] is None
+
+
+def test_the_workflows_of_the_step_app_are_listed_for_studio(client: TestClient) -> None:
+    listed = client.get(
+        "/api/v1/studio-apps/suite-approval/workflows", headers=_person("p-1")
+    ).json()
+    names = {w["workflow"] for w in listed["workflows"]}
+    assert {"suite-order", "suite-driver-order", "driver-orders"} <= names
+    assert "suite-travel" not in names
+    assert all(w["steps"][0]["via"] == "studio_app" for w in listed["workflows"])
+    other = client.get("/api/v1/studio-apps/lager/workflows", headers=_person("p-1")).json()
+    assert other["workflows"] == []
+    operation = "/api/v1/catalog-operations/studio.api/assign_entry/workflows"
+    assert client.get(operation, headers=_person("p-1")).json()["workflows"] == []
+    # The relay forwards no query.
+    path = "/api/v1/studio-apps/suite-approval/workflows?x=1"
+    assert client.get(path, headers=_person("p-1")).status_code == 404
+
+
+def test_a_person_asks_for_a_workflow_and_reads_only_their_own_requests(
+    client: TestClient,
+) -> None:
+    body = {"title": "Reisekosten", "description": "Beleg", "app_ref": "einkauf"}
+    headers = _person("p-1") | {"Idempotency-Key": "k-1"}
+    first = client.post("/api/v1/workflow-requests", json=body, headers=headers)
+    assert (first.status_code, first.json()["state"]) == (201, "open")
+    again = client.post("/api/v1/workflow-requests", json=body, headers=headers)
+    assert again.json()["id"] == first.json()["id"]
+    keyless = {"Authorization": _person("p-1")["Authorization"]}
+    answer = client.post("/api/v1/workflow-requests", json=body, headers=keyless)
+    assert answer.json()["code"] == "FLOW-API-IDEMPOTENCY-KEY-REQUIRED"
+    refused = client.post(
+        "/api/v1/workflow-requests",
+        json={"title": ""},
+        headers=_person("p-1") | {"Idempotency-Key": "k-2"},
+    )
+    assert refused.json()["code"] == "FLOW-REQUEST-INVALID"
+    (mine,) = client.get("/api/v1/me/workflow-requests", headers=_person("p-1")).json()["requests"]
+    assert (mine["title"], mine["state"], mine["workflow"]) == ("Reisekosten", "open", None)
+    assert "requested_by" not in mine
+    assert (
+        client.get("/api/v1/me/workflow-requests", headers=_person("p-2")).json()["requests"] == []
+    )
+    path = f"/api/v1/workflow-requests/{mine['id']}"
+    assert client.get(path, headers=_person("p-1")).json()["id"] == mine["id"]
+    assert client.get(path, headers=_person("p-2")).status_code == 404
+
+
+def test_an_older_flow_knows_none_of_the_routes_for_studio(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = sys.modules["suite_double"]
+    monkeypatch.setattr(module, "OLDER_FLOW", True)
+    for path in (
+        "/api/v1/studio-apps/suite-approval/workflows",
+        "/api/v1/catalog-operations/studio.api/assign_entry/workflows",
+        "/api/v1/me/workflow-requests",
+    ):
+        answer = client.get(path, headers=_person("p-1"))
+        assert answer.json()["code"] == "FLOW-RELAY-NOT-FORWARDED", path
+    sent = {"workflow": "suite-order", "input": ORDER}
+    run = client.post("/api/v1/runs", json=sent, headers=_person("p-1")).json()["run_id"]
+    assert "waiting_step" not in client.get(f"/api/v1/runs/{run}", headers=_person("p-1")).json()

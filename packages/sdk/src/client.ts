@@ -73,6 +73,7 @@ import type {
   TaskCompletion,
   TaskContext,
   UserInfo,
+  WaitingStep,
   Where,
 } from "./types.js";
 import { isScalar } from "./where.js";
@@ -509,6 +510,22 @@ function notesOf(value: unknown): { readonly notes?: Readonly<Record<string, str
   return Object.keys(notes).length > 0 ? { notes } : {};
 }
 
+const WAIT_KINDS: ReadonlySet<string> = new Set(["approval", "form", "signal", "timer", "retry", "other"]);
+const STEP_TITLE_MAX = 120;
+// Control characters and the marks that turn the direction of text.
+// eslint-disable-next-line no-control-regex -- matching control characters is the point.
+const NOT_SHOWN = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/gu;
+
+/** The step a waiting run waits at (ADR-0123): one line of plain text; anything else is none. */
+function waitingStepOf(value: unknown): { readonly waitingStep?: WaitingStep } {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return {};
+  const r = value as Record<string, unknown>;
+  const title = typeof r["title"] === "string" ? r["title"].replace(NOT_SHOWN, " ").replace(/\s+/gu, " ").trim().slice(0, STEP_TITLE_MAX).trim() : "";
+  if (title === "") return {};
+  const kind = typeof r["kind"] === "string" && WAIT_KINDS.has(r["kind"]) ? (r["kind"] as WaitingStep["kind"]) : "other";
+  return { waitingStep: { title, kind } };
+}
+
 function toFlowRunItems(value: unknown): FlowRunItem[] {
   const items = asRecord(value)["items"];
   if (!Array.isArray(items)) {
@@ -523,7 +540,7 @@ function toFlowRunItems(value: unknown): FlowRunItem[] {
     }
     // A status this version does not know is as good as none.
     const status = typeof r["status"] === "string" && RUN_STATUS.has(r["status"]) ? (r["status"] as FlowRunState["status"]) : "unknown";
-    return { runId, startedAt, status, ...decisionOf(r["decision"]), ...notesOf(r["notes"]) };
+    return { runId, startedAt, status, ...decisionOf(r["decision"]), ...notesOf(r["notes"]), ...(status === "waiting" ? waitingStepOf(r["waiting_step"]) : {}) };
   });
 }
 
@@ -562,6 +579,7 @@ function toEntryStates(value: unknown): EntryState[] {
       ...(typeof at === "string" && !Number.isNaN(Date.parse(at)) ? { at } : {}),
       ...decisionOf(r["decision"]),
       ...notesOf(r["notes"]),
+      ...(status === "waiting" ? waitingStepOf(r["waiting_step"]) : {}),
     };
   });
 }
@@ -592,6 +610,7 @@ function toStepHandovers(value: unknown): { handovers?: StepHandoverState[] } {
           ...(mine && typeof runId === "string" && FLOW_ID.test(runId) ? { runId } : {}),
           ...(mine ? decisionOf(r["decision"]) : {}),
           ...(mine ? notesOf(r["notes"]) : {}),
+          ...(mine && known === "waiting" ? waitingStepOf(r["waiting_step"]) : {}),
         },
       ];
     }),
@@ -668,7 +687,14 @@ function toFlowRunState(value: unknown): FlowRunState {
   if (!RUN_STATUS.has(status) || !FLOW_ID.test(runId) || !FLOW_ID.test(state)) {
     throw protocolError();
   }
-  return { runId, state, status: status as FlowRunState["status"], ...decisionOf(r["decision"]), ...notesOf(r["notes"]) };
+  return {
+    runId,
+    state,
+    status: status as FlowRunState["status"],
+    ...decisionOf(r["decision"]),
+    ...notesOf(r["notes"]),
+    ...(status === "waiting" ? waitingStepOf(r["waiting_step"]) : {}),
+  };
 }
 
 function deepFreeze<T>(value: T): T {

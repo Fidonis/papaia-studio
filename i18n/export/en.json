@@ -16060,6 +16060,61 @@
     "kind": "text"
   },
   {
+    "key": "features/processes/i18n:processes.requests.doneHidden",
+    "text": "Built as a workflow you may not see.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.doneWith",
+    "text": "Built as",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.none",
+    "text": "You have not asked for a workflow yet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.note",
+    "text": "Note: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.reason",
+    "text": "Reason: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.sentOn",
+    "text": "Sent on {date}",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.states.accepted",
+    "text": "Accepted",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.states.declined",
+    "text": "Declined",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.states.done",
+    "text": "Built",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.states.open",
+    "text": "Open",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.title",
+    "text": "My requests",
+    "kind": "title"
+  },
+  {
     "key": "features/processes/i18n:processes.runsAs",
     "text": "Runs as",
     "kind": "text"
@@ -16097,6 +16152,26 @@
   {
     "key": "features/processes/i18n:processes.typed",
     "text": "typed in",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.usesAtRun",
+    "text": "the app is known only while it runs",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.usesInactive",
+    "text": "not active",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.usesMore",
+    "text": "There are more workflows; papaia Flow shows at most 200.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.usesNone",
+    "text": "No workflow in papaia Flow that you may see",
     "kind": "text"
   },
   {
@@ -16165,6 +16240,11 @@
     "kind": "text"
   },
   {
+    "key": "features/processes/i18n:processes.wish.notTaken",
+    "text": "This papaia Flow does not take requests yet. Copy the text and pass it on.",
+    "kind": "text"
+  },
+  {
     "key": "features/processes/i18n:processes.wish.note",
     "text": "What for",
     "kind": "text"
@@ -16190,8 +16270,33 @@
     "kind": "text"
   },
   {
+    "key": "features/processes/i18n:processes.wish.requestTitle",
+    "text": "Title",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.requestTitleHint",
+    "text": "One line, for example Settle travel expenses",
+    "kind": "text"
+  },
+  {
     "key": "features/processes/i18n:processes.wish.requested",
     "text": "Requested. The platform administration gets a task.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.send",
+    "text": "Send request",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.sendIntro",
+    "text": "Describe the workflow. The request goes to the administration of papaia Flow; “My requests” shows what becomes of it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.sent",
+    "text": "Request sent. The administration of papaia Flow decides on it.",
     "kind": "text"
   },
   {

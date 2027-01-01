@@ -257,6 +257,8 @@ export interface EntryState {
   readonly decision?: string;
   /** Notes of the person's own run, as in {@link FlowRunState}. */
   readonly notes?: Readonly<Record<string, string>>;
+  /** The step the person's own run waits at, as in {@link FlowRunState}. */
+  readonly waitingStep?: WaitingStep;
   /** Time of the last attempt (RFC 3339). */
   readonly at?: string;
 }
@@ -318,6 +320,8 @@ export interface StepHandoverState {
   readonly decision?: string;
   /** Notes of the person's own run, as in {@link FlowRunState}. */
   readonly notes?: Readonly<Record<string, string>>;
+  /** The step the person's own run waits at, as in {@link FlowRunState}. */
+  readonly waitingStep?: WaitingStep;
 }
 
 /** Result of `store.update` and `store.delete`. */
@@ -565,6 +569,18 @@ export interface FlowRunState {
    * plain text, at most ten of at most 1000 characters (ADR-0113). Never markup.
    */
   readonly notes?: Readonly<Record<string, string>>;
+  /** While the run waits: the step it waits at, when papaia Flow names it (ADR-0123). */
+  readonly waitingStep?: WaitingStep;
+}
+
+/**
+ * The step a waiting run waits at (ADR-0123): the step's name in the workflow,
+ * one line of at most 120 characters, and what it waits for. Plain text, never markup.
+ */
+export interface WaitingStep {
+  readonly title: string;
+  /** `approval`, `form`, `signal` (a message), `timer`, `retry` (Flow tries again) or `other`. */
+  readonly kind: "approval" | "form" | "signal" | "timer" | "retry" | "other";
 }
 
 /** One of the person's own runs of a start target (`studio.flow.runs`). */
@@ -577,6 +593,8 @@ export interface FlowRunItem {
   readonly decision?: string;
   /** As in {@link FlowRunState}. */
   readonly notes?: Readonly<Record<string, string>>;
+  /** As in {@link FlowRunState}. */
+  readonly waitingStep?: WaitingStep;
 }
 
 /**

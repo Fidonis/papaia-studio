@@ -5425,8 +5425,8 @@ class RpcService:
                 "status": "unknown" if run is None else run.status,
                 "decision": None if run is None else run.decision,
             }
-            if run is not None and run.notes:
-                item["notes"] = dict(run.notes)
+            if run is not None:
+                item |= run.extras()
             items.append(item)
         if items:
             noted = any(run.notes for run in states.values())
@@ -5927,6 +5927,13 @@ class RpcService:
             return await self._flow_steps.processes(token=token, request_id=current_request_id())
         except FlowStepError as exc:
             raise _flow_step_error(exc) from exc
+
+    async def flow_as_person(self, session: Session) -> tuple[FlowSteps, str]:
+        """Flow's routes and the session's person's token for them, outside an app call."""
+        config = self._flow_steps.config
+        if config is None:
+            raise reason_error("flow_not_connected", ErrorCode.METHOD_NOT_ALLOWED)
+        return self._flow_steps, await self._session_flow_token(session, config.exchange)
 
     async def _session_flow_token(self, session: Session, exchange: Any) -> str:
         """The person's token for the platform's Flow, outside an app call."""
@@ -6485,9 +6492,7 @@ def _entry_item(
         "status": "unknown" if run is None else run.status,
         "decision": None if run is None else run.decision,
     }
-    if run is not None and run.notes:
-        item["notes"] = dict(run.notes)
-    return item
+    return item if run is None else item | run.extras()
 
 
 def _step_state(
@@ -6521,9 +6526,7 @@ def _step_state(
         "status": "unknown" if run is None else run.status,
         "decision": None if run is None else run.decision,
     }
-    if run is not None and run.notes:
-        item["notes"] = dict(run.notes)
-    return item
+    return item if run is None else item | run.extras()
 
 
 def _egress_refused(exc: EgressNotAllowedError) -> RpcError:

@@ -262,6 +262,12 @@ platform's Flow, or the settings `PAPAIA_STUDIO_FLOW_*` where they are set:
 
 A killed app is not started; the task stays open in Flow.
 
+**Waiting step (ADR-0123).** While a run waits, Flow 0.5 names the step in `waiting_step`
+(`{id, title, kind}`, Flow ADR 0236). The gateway passes `{title, kind}` on as `waiting_step` of
+`flow.run`, `flow.runs`, `flow.entries` and the hand-over of a confirmation; the title is one line of
+at most 120 characters without control characters, `kind` one of `approval`, `form`, `signal`,
+`timer`, `retry`, `other`. A missing or malformed field (Flow 0.4) is no step.
+
 ## Processes for the builder (ADR-0092)
 
 Console routes with the person's session; shared terminals are refused, writes need the CSRF token.
@@ -273,8 +279,13 @@ Console routes with the person's session; shared terminals are refused, writes n
 | `GET /gw/v1/flow/enable-requests` | open requests, for platform and connector administrators |
 | `POST /gw/v1/flow/enable-requests/{id}/decline` `{reason}` | 204; platform administrators only, `reason` (at most 500 characters) is for the person who asked |
 | `GET /gw/v1/flow/delegation` | `{url}`: Flow's page for the delegation (`flow:delegation` of the platform catalog), or null |
+| `POST /gw/v1/flow/app-uses` `{apps: [{id, slug, serves, assigns}]}` | `{state, apps: {<id>: {uses, truncated}}, console}` (ADR-0123): at most 50 apps; Flow's `GET /api/v1/studio-apps/{ref}/workflows` for id and slug of apps that serve a step, `GET /api/v1/catalog-operations/studio.api/assign_entry/workflows` once for apps with entries to assign; each use has `workflow`, `title`, `status`, `has_active`, `serves_step`, `assigns` (`fixed`, `run` or null) |
+| `GET /gw/v1/flow/workflow-requests` | `{state, items, open_max, console}`: the person's own requests (Flow's `GET /api/v1/me/workflow-requests`) with state, reason and, once done, the workflow |
+| `POST /gw/v1/flow/workflow-requests` `{title, description, key, app?}` | 201 `{id, state}`: Flow's `POST /api/v1/workflow-requests` with `Idempotency-Key: studio-request-<sha256 of session and key>` and the origin `Studio / <app>`; refusals `flow_request_invalid`, `flow_request_limit`, `flow_requests_unsupported` (404) |
 
-`state` is `ready`, `absent`, `stopped` or `unavailable`, always with status 200. Fields follow the
+`state` is `ready`, `absent`, `stopped` or `unavailable`, always with status 200; the routes of
+ADR-0123 add `unsupported` for a Flow whose relay does not know the route (`404`, `405`, `501`), and
+the console then keeps the earlier words and the text to copy. Fields follow the
 input schema: `string` is `text`, with `maxLength` over 200 `longtext`, with `format: date` `date`,
 with `enum` `choice`; `integer` and `number` are `number`, `boolean` is `boolean`; a type list of one of
 them and `null` counts as that type. A name has letters, digits and `_` only, as in `screens.v1.json`.

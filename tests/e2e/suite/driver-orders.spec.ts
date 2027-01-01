@@ -60,7 +60,7 @@ test("an order recorded before the workflow is enabled is saved, waits and is ha
     await entry(page, EARLY).getByRole("button", { name: /^Jetzt übergeben/u }).click();
     await expect(entry(page, EARLY)).toContainText("Übergeben am", { timeout: 5_000 });
   }).toPass({ timeout: 45_000 });
-  await reaches(page, EARLY, "Wartet auf eine Entscheidung");
+  await reaches(page, EARLY, "Wartet auf: Fahrauftrag entscheiden");
   await expect(entry(page, EARLY).getByRole("button", { name: /übergeben/u })).toHaveCount(0);
   await page.context().close();
 });
@@ -93,7 +93,7 @@ test("an order recorded without a connection waits on the device and is stored a
   await expect(page.getByText("Gespeicherte Einträge wurden gesendet.")).toBeVisible({ timeout: 45_000 });
   await page.goto(`/a/${app.slug}`);
   await expect(entry(page, OFFLINE)).toHaveCount(1);
-  await reaches(page, OFFLINE, "Wartet auf eine Entscheidung");
+  await reaches(page, OFFLINE, "Wartet auf: Fahrauftrag entscheiden");
   await page.context().close();
 });
 
@@ -148,7 +148,7 @@ test("the driver reads what became of each order", async ({ browser }, info) => 
   await page.goto(`/a/${app.slug}`);
   await reaches(page, WITH_PHOTO, "Genehmigt");
   await reaches(page, OFFLINE, "Abgelehnt");
-  await expect(entry(page, EARLY)).toContainText("Wartet auf eine Entscheidung");
+  await expect(entry(page, EARLY)).toContainText("Wartet auf: Fahrauftrag entscheiden");
   await shot(page, info, "states-de");
   // Nothing is wider than the phone.
   expect(await frameOf(page).locator("body").evaluate((body) => body.scrollWidth <= body.ownerDocument.documentElement.clientWidth)).toBe(true);

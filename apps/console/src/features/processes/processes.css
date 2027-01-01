@@ -20,3 +20,25 @@
   gap: var(--space-3, 0.75rem);
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
 }
+
+/* Workflows Flow names for a link it decides, and the person's requests (ADR-0123). */
+.processes__uses,
+.processes__requests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2, 0.5rem);
+}
+
+.processes__uses li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1, 0.25rem);
+}
+
+.processes__reason {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

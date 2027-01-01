@@ -1,8 +1,9 @@
 /**
- * Platform-wide "Prozesse": which apps use which workflows of papaia Flow and
+ * Platform-wide workflows: which apps use which workflows of papaia Flow and
  * in which direction, with filters. Helps to find what a change to a workflow
  * affects. Administrators, reviewers and compliance readers see every app; a
- * person with the build right sees their own apps.
+ * person with the build right sees their own apps. Where Flow decides which
+ * workflow uses an app, one call asks Flow as the person (ADR-0123).
  */
 import { type ReactNode, useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -13,9 +14,9 @@ import { PageHeader } from "../../components/PageHeader";
 import { TableWrap } from "../../components/TableWrap";
 import { useI18n } from "../../i18n";
 import { ClassPill, QueryView } from "../admin/shared/ui";
-import { classOf, type FlowDirection, filterRows, workflowsOf } from "./links";
+import { classOf, type FlowDirection, filterRows, MAX_ASKED_APPS, usesAsked, usesFor, workflowsOf } from "./links";
 import { Button } from "../../components/Button";
-import { DataCell, RequestWorkflowDialog, WorkflowCell } from "./ProcessesSection";
+import { DataCell, MyWorkflowRequests, RequestWorkflowDialog, WorkflowCell } from "./ProcessesSection";
 import "./processes.css";
 
 export function ProcessesPage(): ReactNode {
@@ -28,6 +29,10 @@ export function ProcessesPage(): ReactNode {
   const [workflow, setWorkflow] = useState("");
   const [asking, setAsking] = useState(false);
   const items = useMemo(() => query.data ?? [], [query.data]);
+  // The apps whose links Flow decides, in the order of the list; more than one call takes are left to the earlier words.
+  const asked = useMemo(() => items.flatMap((app) => usesAsked(app) ?? []).slice(0, MAX_ASKED_APPS), [items]);
+  const uses = useRead("flowAppUses", [asked], { enabled: asked.length > 0, retry: false });
+  const linkConsole = uses.data?.console ?? console;
   const rows = useMemo(() => filterRows(items, { query: text, direction, workflow }), [items, text, direction, workflow]);
   return (
     <div className="stack processes">
@@ -84,7 +89,7 @@ export function ProcessesPage(): ReactNode {
                     {rows.map(({ app, link }, index) => (
                       <tr key={`${app.app_id}-${String(index)}`}>
                         <td><Link to={`/apps/${encodeURIComponent(app.app_id)}`}>{app.name}</Link></td>
-                        <td><WorkflowCell link={link} console={console} /></td>
+                        <td><WorkflowCell link={link} console={linkConsole} uses={usesFor(link, app.app_id, uses.data)} /></td>
                         <td>{t(`processes.directions.${link.direction}`)}</td>
                         <td><DataCell link={link} /></td>
                         <td><ClassPill value={classOf(link)} /></td>
@@ -98,6 +103,7 @@ export function ProcessesPage(): ReactNode {
           )
         }
       </QueryView>
+      <MyWorkflowRequests />
     </div>
   );
 }
