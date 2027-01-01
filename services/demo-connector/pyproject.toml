@@ -15,7 +15,7 @@ classifiers = [
 dependencies = [
     "papaia-studio-core",
     "mcp>=2.3,<3",
-    "starlette>=0.47,<2",
+    "starlette>=1.11.2,<2",
     "uvicorn>=0.56.0,<1",
     "httpx>=0.28,<1",
     "pyjwt[crypto]>=2.10,<3",
