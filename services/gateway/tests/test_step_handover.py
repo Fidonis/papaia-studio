@@ -418,6 +418,19 @@ async def test_the_driver_reads_the_outcome_and_notes_of_their_run(rig: Rig) -> 
     assert rig.flow.requests == reads
 
 
+async def test_the_driver_reads_the_step_their_run_waits_at(rig: Rig) -> None:
+    row = await _given_to_ben(rig)
+    await rig.confirm(row)
+    rig.flow.view = {"waiting_step": {"id": "check", "title": "Rechnung prüfen", "kind": "form"}}
+    (state,) = await rig.handovers(row)
+    assert state["status"] == "waiting"
+    assert state["waiting_step"] == {"title": "Rechnung prüfen", "kind": "form"}
+    # The dispatcher reads that it was handed over, not where the run stands.
+    await rig.h.login(DISPATCHER)
+    (state,) = await rig.handovers(row)
+    assert "waiting_step" not in state
+
+
 async def test_without_flow_the_state_of_the_run_is_unknown_and_the_list_stays(
     rig: Rig,
     network: respx.MockRouter,  # noqa: F811

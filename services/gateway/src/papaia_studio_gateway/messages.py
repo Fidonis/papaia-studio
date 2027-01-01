@@ -437,6 +437,24 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "This workflow is already enabled for apps.",
         "Dieser Ablauf ist bereits für Apps freigeschaltet.",
     ),
+    "flow_request_invalid": (
+        "Flow did not accept the request. Please give it a title of one line and keep the "
+        "description shorter.",
+        "Flow hat die Anfrage nicht angenommen. Bitte geben Sie einen einzeiligen Titel an und "
+        "kürzen Sie die Beschreibung.",
+    ),
+    "flow_request_limit": (
+        "You already have many open requests for workflows. Wait until some of them are "
+        "decided, then ask again.",
+        "Sie haben bereits viele offene Anfragen nach Abläufen. Warten Sie, bis einige "
+        "entschieden sind, und fragen Sie dann erneut.",
+    ),
+    "flow_requests_unsupported": (
+        "This Flow does not take requests for workflows yet. Copy the text and pass it on to "
+        "the people who set up workflows.",
+        "Dieses Flow nimmt noch keine Anfragen nach Abläufen an. Kopieren Sie den Text und "
+        "geben Sie ihn an die Verwaltung von papaia Flow weiter.",
+    ),
     "flow_enable_request_unknown": (
         "This request is no longer open.",
         "Diese Anfrage ist nicht mehr offen.",

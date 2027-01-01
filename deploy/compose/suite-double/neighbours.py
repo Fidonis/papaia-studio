@@ -18,7 +18,11 @@ Flow's released contract (``contract/relay-routes.yaml``, docs/contracts/studio-
   Their approval step is served by the same app; a decided run gives the person
   who started it the workflow's ``notes`` (Flow ADR 0187);
 * a start with a known key and the same request answers with the first run, with
-  another request it is refused.
+  another request it is refused;
+* Flow 0.5 for Studio (ADR-0123, Flow ADR 0234-0236): a waiting run names its
+  step, the workflows with a step the app serves are listed, and a person can
+  ask for a workflow and read the state of the request. ``SUITE_FLOW_VERSION=0.4``
+  switches these routes off, as the relay of an older Flow answers them.
 
 Unlike Flow it checks the signature itself, keeps everything in memory and
 knows one approver, whatever group a step names. Whoever starts a run may not
@@ -62,6 +66,8 @@ FOREIGN_TEXT = "FLOW-INTERNAL-TEXT"
 STEP_APP = "suite-approval"
 JWKS_REFRESH = 5.0
 MAX_AMOUNT = 5000
+#: ``0.4``: the relay of a Flow before the routes for Studio (ADR-0123).
+OLDER_FLOW = os.environ.get("SUITE_FLOW_VERSION", "0.5") == "0.4"
 
 ORDER: dict[str, Any] = {
     "workflow": "suite-order",
@@ -244,6 +250,11 @@ def _run_notes(run: dict[str, Any]) -> dict[str, str]:
 _keys: dict[str, Any] = {}
 _fetched = 0.0
 _runs: dict[int, dict[str, Any]] = {}
+#: Requests for workflows (Flow ADR 0235), by id.
+_requests: dict[int, dict[str, Any]] = {}
+#: Request of each key a person used, with the body it was sent with.
+_request_keys: dict[tuple[str, str], tuple[int, str]] = {}
+_REQUEST_OPEN_MAX = 20
 #: Run and request of each key a person used.
 _by_key: dict[tuple[str, str], tuple[int, str]] = {}
 
@@ -409,6 +420,10 @@ async def run_state(request: Request) -> Response:
     decided = run["decision"]
     step: dict[str, Any] = {"id": "release", "type": "approval@1", "state": "waiting"}
     shown: dict[str, Any] = {k: v for k, v in run.items() if k != "decision"}
+    if not OLDER_FLOW:
+        # The step a waiting run waits at, by its name in the workflow (Flow ADR 0236).
+        waiting = {"id": "release", "title": _task_title(run)["de"], "kind": "form"}
+        shown["waiting_step"] = waiting if decided is None else None
     if decided is not None:
         output = {"decision": decided, "decided_by": APPROVER, "comment": FOREIGN_TEXT}
         step |= {"state": "succeeded", "output": output}
@@ -527,6 +542,126 @@ async def my_summary(request: Request) -> Response:
     return JSONResponse({"open": len(tasks), "overdue": 0, "revision": revision})
 
 
+def _newer_flow() -> None:
+    if OLDER_FLOW:
+        raise Refused(404, "FLOW-RELAY-NOT-FORWARDED")
+
+
+def _no_query(request: Request) -> None:
+    if request.query_params:
+        raise Refused(404, "FLOW-RELAY-NOT-FORWARDED")
+
+
+async def app_workflows(request: Request) -> Response:
+    """The workflows with a step the app serves (Flow ADR 0234): the one app of the stand-in."""
+    _newer_flow()
+    await _person(request)
+    _no_query(request)
+    app = request.path_params["app"]
+    listed = [
+        {
+            "workflow": w["workflow"],
+            "title": w["title"],
+            "folder": "/purchasing",
+            "status": "active",
+            "has_active": True,
+            "steps": [
+                {
+                    "id": "release",
+                    "title": w.get("_step") or TASK_TITLES[w["workflow"]]["de"],
+                    "type": "approval@1",
+                    "via": "studio_app",
+                }
+            ],
+        }
+        for w in WORKFLOWS.values()
+        if app == STEP_APP and w["workflow"] in APPROVALS
+    ]
+    return JSONResponse({"app": app, "workflows": listed, "truncated": False})
+
+
+async def operation_workflows(request: Request) -> Response:
+    """The workflows with a step of the operation: none of the stand-in assigns entries."""
+    _newer_flow()
+    await _person(request)
+    _no_query(request)
+    head = {k: request.path_params[k] for k in ("entry", "operation")}
+    return JSONResponse(head | {"workflows": [], "truncated": False})
+
+
+def _shown_request(row: dict[str, Any]) -> dict[str, Any]:
+    linked = WORKFLOWS.get(row["workflow"] or "")
+    named = None if linked is None else {"name": linked["workflow"], "title": linked["title"]}
+    return {k: v for k, v in row.items() if k != "requested_by"} | {"workflow": named}
+
+
+async def submit_request(request: Request) -> Response:
+    """Ask for a workflow as the person (Flow ADR 0235); one request per key."""
+    _newer_flow()
+    person = await _person(request)
+    key = request.headers.get("idempotency-key", "")
+    if not key:
+        raise Refused(400, "FLOW-API-IDEMPOTENCY-KEY-REQUIRED")
+    body = await request.json()
+    title = body.get("title") if isinstance(body, dict) else None
+    if (
+        not isinstance(body, dict)
+        or set(body) - {"title", "description", "app_ref"}
+        or not isinstance(title, str)
+        or not 0 < len(" ".join(title.split())) <= 200  # noqa: PLR2004
+        or len(str(body.get("description", ""))) > 4000  # noqa: PLR2004
+    ):
+        raise Refused(400, "FLOW-REQUEST-INVALID")
+    text = json.dumps(body, sort_keys=True)
+    known = _request_keys.get((person, key))
+    if known is not None:
+        if known[1] != text:
+            raise Refused(409, "FLOW-API-IDEMPOTENCY-KEY-REUSED")
+        row = _requests[known[0]]
+        return JSONResponse({"id": row["id"], "state": row["state"]}, status_code=201)
+    undecided = [r for r in _requests.values() if r["requested_by"] == person]
+    if sum(r["state"] in ("open", "accepted") for r in undecided) >= _REQUEST_OPEN_MAX:
+        raise Refused(409, "FLOW-REQUEST-LIMIT")
+    number = max(_requests, default=0) + 1
+    _requests[number] = {
+        "id": number,
+        "title": " ".join(title.split()),
+        "description": str(body.get("description", "")),
+        "app_ref": body.get("app_ref"),
+        "origin": request.headers.get("x-papaia-origin-label"),
+        "requested_by": person,
+        "state": "open",
+        "reason": None,
+        "workflow": None,
+        "created_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
+        "decided_at": None,
+    }
+    _request_keys[person, key] = (number, text)
+    log.info(json.dumps({"event": "workflow_request.submitted", "id": number}))
+    return JSONResponse({"id": number, "state": "open"}, status_code=201)
+
+
+async def my_requests(request: Request) -> Response:
+    _newer_flow()
+    person = await _person(request)
+    _no_query(request)
+    rows = sorted(
+        (r for r in _requests.values() if r["requested_by"] == person),
+        key=lambda r: -int(r["id"]),
+    )
+    shown = [_shown_request(r) for r in rows]
+    return JSONResponse({"requests": shown, "open_max": _REQUEST_OPEN_MAX})
+
+
+async def one_request(request: Request) -> Response:
+    _newer_flow()
+    person = await _person(request)
+    row = _requests.get(int(request.path_params["request"]))
+    if row is None or row["requested_by"] != person:
+        raise Refused(404, "FLOW-API-NOT-FOUND")
+    return JSONResponse(_shown_request(row))
+
+
 async def healthz(_: Request) -> Response:
     return JSONResponse({"status": "ok"})
 
@@ -554,6 +689,19 @@ app = Starlette(
         Route("/api/v1/runs/{run_id}", _numbered(run_state, "run_id"), methods=["GET"]),
         Route("/api/v1/tasks/{task}", _numbered(task, "task"), methods=["GET"]),
         Route("/api/v1/tasks/{task}/decision", _numbered(decide, "task"), methods=["POST"]),
+        Route("/api/v1/studio-apps/{app}/workflows", app_workflows, methods=["GET"]),
+        Route(
+            "/api/v1/catalog-operations/{entry}/{operation}/workflows",
+            operation_workflows,
+            methods=["GET"],
+        ),
+        Route("/api/v1/workflow-requests", submit_request, methods=["POST"]),
+        Route("/api/v1/me/workflow-requests", my_requests, methods=["GET"]),
+        Route(
+            "/api/v1/workflow-requests/{request}",
+            _numbered(one_request, "request"),
+            methods=["GET"],
+        ),
     ],
     exception_handlers={Refused: _problem, 404: _not_here, 405: _not_here},
 )

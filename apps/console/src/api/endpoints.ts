@@ -29,8 +29,13 @@ import type {
   ModelTestResult,
   RoleMappingInfo,
   HandoverLanding,
+  FlowAppAsked,
+  FlowAppUses,
   FlowEnableRequest,
   FlowProcessList,
+  FlowWorkflowRequest,
+  FlowWorkflowRequestInput,
+  FlowWorkflowRequests,
   Items,
   LogoutResult,
   OpenApp,
@@ -280,6 +285,12 @@ export interface Api {
   flowEnableRequests(): Promise<Items<FlowEnableRequest>>;
   /** Closes an enabling request without enabling the process (administrators). */
   declineFlowEnabling(requestId: string, reason: string): Promise<unknown>;
+  /** Per app, the workflows the person may see in Flow that use it (ADR-0123); reads only. */
+  flowAppUses(apps: readonly FlowAppAsked[]): Promise<FlowAppUses>;
+  /** The person's own requests for workflows with state and reason (ADR-0123). */
+  flowWorkflowRequests(): Promise<FlowWorkflowRequests>;
+  /** Asks Flow for a new workflow as the person (ADR-0123). */
+  submitWorkflowRequest(input: FlowWorkflowRequestInput): Promise<{ readonly id: string; readonly state: FlowWorkflowRequest["state"] }>;
   /** Where the person grants papaia Flow the delegation; `null` when the platform lists no address. */
   flowDelegation(): Promise<{ readonly url: string | null }>;
   /** The private draft of a checked handover, with the reserved id (once; again answers the same app). */
@@ -707,6 +718,9 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     flowEnableRequests: () => gateway.get("v1/flow/enable-requests"),
     declineFlowEnabling: (requestId, reason) => gateway.post(path`v1/flow/enable-requests/${requestId}/decline`, { body: { reason } }),
     flowDelegation: () => gateway.get("v1/flow/delegation"),
+    flowAppUses: (apps) => gateway.post("v1/flow/app-uses", { body: { apps } }),
+    flowWorkflowRequests: () => gateway.get("v1/flow/workflow-requests"),
+    submitWorkflowRequest: (input) => gateway.post("v1/flow/workflow-requests", { body: input }),
     createHandoverDraft: (handoverId, input) =>
       cp.call("post", "/api/v1/handovers/{handover_id}:draft", { path: { handover_id: handoverId }, body: input }),
     handoverOrigin: (appId) => cp.call("get", "/api/v1/apps/{app_id}/handover", { path: { app_id: appId } }),

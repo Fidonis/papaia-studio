@@ -323,6 +323,70 @@ export interface FlowEnableRequest {
   readonly created_at: string;
 }
 
+/** `ready`, or why Flow's answer is missing; `unsupported`: a Flow before 0.5 (ADR-0123). */
+export type FlowAnswerState = "ready" | "absent" | "stopped" | "unavailable" | "unsupported";
+
+/** One app of `POST /gw/v1/flow/app-uses`, with the links of its release that Flow decides. */
+export interface FlowAppAsked {
+  readonly id: string;
+  readonly slug: string;
+  /** The app's code serves a Flow step. */
+  readonly serves: boolean;
+  /** A table of the app may be assigned by a run. */
+  readonly assigns: boolean;
+}
+
+/** A workflow the person may see in Flow that uses an app (ADR-0123, Flow ADR 0234). */
+export interface FlowAppUse {
+  readonly workflow: string;
+  readonly title: string;
+  readonly status: "draft" | "in_review" | "approved" | "active" | "rejected" | "archived";
+  readonly has_active: boolean;
+  /** A step of it is shown by the app. */
+  readonly serves_step: boolean;
+  /** A step assigns entries of this app (`fixed`), or of the app the run names (`run`). */
+  readonly assigns: "fixed" | "run" | null;
+}
+
+/** Answer of `POST /gw/v1/flow/app-uses`: per app id, the workflows that use it. */
+export interface FlowAppUses {
+  readonly state: FlowAnswerState;
+  readonly apps: Readonly<Record<string, { readonly uses: readonly FlowAppUse[]; readonly truncated: boolean }>>;
+  readonly console: string | null;
+}
+
+/** One of the person's requests for a workflow (Flow ADR 0235). */
+export interface FlowWorkflowRequest {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly app_id: string | null;
+  readonly state: "open" | "accepted" | "declined" | "done";
+  /** Why it was declined, or the note of an acceptance; written by the people who build workflows. */
+  readonly reason: string | null;
+  /** The workflow that answers a `done` request, when the person may see it. */
+  readonly workflow: { readonly name: string; readonly title: string } | null;
+  readonly created_at: string | null;
+  readonly decided_at: string | null;
+}
+
+/** Answer of `GET /gw/v1/flow/workflow-requests`. */
+export interface FlowWorkflowRequests {
+  readonly state: FlowAnswerState;
+  readonly items: readonly FlowWorkflowRequest[];
+  /** Undecided requests a person may have at a time; 0 when unknown. */
+  readonly open_max: number;
+  readonly console: string | null;
+}
+
+/** Body of `POST /gw/v1/flow/workflow-requests`; `key` names this one attempt. */
+export interface FlowWorkflowRequestInput {
+  readonly title: string;
+  readonly description: string;
+  readonly app?: { readonly id: string; readonly slug: string; readonly name: string };
+  readonly key: string;
+}
+
 /** Answer of `GET /gw/v1/builder/status`: is the describe builder set up? */
 export interface BuilderStatus {
   readonly available: boolean;

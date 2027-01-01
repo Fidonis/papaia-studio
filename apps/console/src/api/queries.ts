@@ -73,6 +73,9 @@ const READ_POLICY = {
   // Another process or a target enabled meanwhile shows when the builder is opened again.
   flowProcesses: 30 * SECOND,
   flowEnableRequests: 0,
+  // Flow's answer for the person: which workflows use an app, what became of a request.
+  flowAppUses: 30 * SECOND,
+  flowWorkflowRequests: 0,
   // Fixed once the draft exists (S-15); a handover is never edited.
   handoverOrigin: 5 * MINUTE,
   myApps: 30 * SECOND,
@@ -241,6 +244,7 @@ const INVALIDATES = {
   rejectPolicy: ["policies", "policyDetail", "adminDashboard", "myTasks"],
   requestFlowEnabling: ["flowProcesses", "flowEnableRequests", "myTasks"],
   declineFlowEnabling: ["flowProcesses", "flowEnableRequests", "myTasks"],
+  submitWorkflowRequest: ["flowWorkflowRequests"],
   applyConfig: ["configDocuments", "configChanges", "connectors", "dataSources", "views", "llmModels", "manifestOptions", "tenantSettings", "rbacOverview", "approvalRules"],
   approveConfigChange: ["approvalRules", "flowProcesses", "flowEnableRequests", "configChanges", "configDocuments", "connectors", "dataSources", "views", "llmModels", "manifestOptions", "tenantSettings", "rbacOverview", "adminDashboard", "branding", "adminBranding", "myTasks"],
   rejectConfigChange: ["approvalRules", "configChanges", "adminDashboard", "adminBranding", "myTasks"],

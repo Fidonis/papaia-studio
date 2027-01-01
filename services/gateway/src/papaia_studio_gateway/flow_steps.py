@@ -18,7 +18,17 @@ decides it.
   the person instead of a copy of the first answer;
 * ``GET /api/v1/runs/{run}``: the state of a run the person started (S-17);
 * ``GET /api/v1/workflows?startable=true&channel=studio``: the workflows the
-  person may start (ADR-0092).
+  person may start (ADR-0092);
+* ``GET /api/v1/studio-apps/{app}/workflows`` and
+  ``GET /api/v1/catalog-operations/studio.api/assign_entry/workflows``: the
+  workflows the person may see that use an app (ADR-0123, Flow ADR 0234);
+* ``POST /api/v1/workflow-requests`` and ``GET /api/v1/me/workflow-requests``:
+  the person asks for a workflow and reads what became of it (ADR-0123, Flow
+  ADR 0235).
+
+A Flow without these routes (before 0.5) answers them with ``404`` or
+``405``; that is :class:`FlowStepError` of the kind ``unsupported``, and the
+console keeps its earlier way.
 
 Refusals travel as Flow's codes; :data:`FLOW_REASONS` is the one table that
 turns them into Studio's reasons. Flow's texts are never read, passed on or
@@ -32,7 +42,7 @@ import logging
 import math
 import re
 import unicodedata
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal
 
@@ -43,6 +53,14 @@ from papaia_studio_gateway.correlation import current_correlation_id
 
 __all__ = [
     "FLOW_REASONS",
+    "REQUEST_DESCRIPTION_MAX",
+    "REQUEST_STATES",
+    "REQUEST_TITLE_MAX",
+    "WAIT_KINDS",
+    "ASSIGN_OPERATION",
+    "FlowAppUse",
+    "FlowReference",
+    "FlowWorkflowRequest",
     "FlowProcess",
     "FlowTasksConfig",
     "IDEMPOTENCY_PREFIX",
@@ -56,8 +74,13 @@ __all__ = [
     "FlowTask",
     "FlowVote",
     "TaskRef",
+    "WaitingStep",
+    "app_path",
+    "app_uses",
     "origin_label",
     "parse_processes",
+    "parse_references",
+    "parse_requests",
     "parse_run",
     "parse_task",
     "read_refusal",
@@ -108,6 +131,8 @@ _NOTE_NAME = re.compile(r"^[a-z][a-z0-9_-]{0,62}$")
 #: Control characters except line breaks and tabs.
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
 _TIMEOUT = 10.0
+#: Answers of a Flow that does not offer a route: the relay forwards no such path.
+_UNSUPPORTED: Final = frozenset({404, 405, 501})
 _MAX_ANSWER = 256 * 1024
 _MAX_TEXT = 300
 IDEMPOTENCY_PREFIX = "studio-task-"
@@ -136,6 +161,8 @@ FLOW_REASONS: Final[Mapping[str, str]] = {
     "FLOW-FORM-INVALID": "flow_input_invalid",
     "FLOW-APPROVAL-SELF": "flow_task_self_approval",
     "FLOW-APPROVAL-STALE": "flow_task_changed",
+    "FLOW-REQUEST-INVALID": "flow_request_invalid",
+    "FLOW-REQUEST-LIMIT": "flow_request_limit",
 }
 #: Reason of every 401: Flow did not accept the person's token.
 _UNAUTHENTICATED: Final = "flow_sign_in_again"
@@ -227,7 +254,9 @@ def read_refusal(response: httpx.Response, *, names: Collection[str] = ()) -> Fl
     )
 
 
-Failure = Literal["not_assigned", "done", "voted", "invalid", "unavailable", "not_found", "refused"]
+Failure = Literal[
+    "not_assigned", "done", "voted", "invalid", "unavailable", "not_found", "refused", "unsupported"
+]
 
 
 class FlowStepError(RuntimeError):
@@ -435,6 +464,47 @@ def parse_task(document: Any) -> FlowTask | None:
     )
 
 
+#: What a waiting run waits for (Flow ADR 0236); a later kind is ``other``.
+WAIT_KINDS: Final = frozenset({"approval", "form", "signal", "timer", "retry", "other"})
+#: Longest title of a waiting step Flow sends (one line).
+_STEP_TITLE_MAX: Final = 120
+
+
+@dataclass(frozen=True, slots=True)
+class WaitingStep:
+    """The step a waiting run waits at, as a person reads it (Flow ADR 0236).
+
+    The display name of the step in the workflow's version and what it waits
+    for; metadata of the version, never a value of the run.
+    """
+
+    title: str
+    kind: str
+
+    def to_dict(self) -> dict[str, str]:
+        """JSON form for an app."""
+        return {"title": self.title, "kind": self.kind}
+
+
+def _one_line(value: Any, limit: int) -> str | None:
+    """``value`` as one line of plain text without control characters, or ``None``."""
+    if not isinstance(value, str):
+        return None
+    text = _SPACES.sub(" ", _CONTROL.sub(" ", value)).strip()[:limit].rstrip()
+    return text or None
+
+
+def _waiting_step(value: Any) -> WaitingStep | None:
+    """Flow's ``waiting_step``; anything that does not fit is no step (an older Flow)."""
+    if not isinstance(value, dict):
+        return None
+    title = _one_line(value.get("title"), _STEP_TITLE_MAX)
+    if title is None:
+        return None
+    kind = value.get("kind")
+    return WaitingStep(title, kind if isinstance(kind, str) and kind in WAIT_KINDS else "other")
+
+
 #: Flow run states that still move (S-17: "läuft").
 _RUNNING = frozenset(
     {"queued", "running", "needs_reauth", "needs_review", "paused", "compensating"}
@@ -457,15 +527,28 @@ class FlowRun:
     #: The run's notes (Flow ADR 0187) as plain text, ``(name, text)``; only
     #: when Flow showed the caller the run's payload in full (ADR-0113).
     notes: tuple[tuple[str, str], ...] = ()
+    #: The step the run waits at, while it waits and Flow names it (ADR-0123).
+    waiting_step: WaitingStep | None = None
+
+    def extras(self) -> dict[str, Any]:
+        """The notes and the waiting step, where there are any."""
+        found: dict[str, Any] = {}
+        if self.notes:
+            found["notes"] = dict(self.notes)
+        if self.waiting_step is not None:
+            found["waiting_step"] = self.waiting_step.to_dict()
+        return found
 
     def to_dict(self) -> dict[str, Any]:
-        """What ``flow.run`` hands to the app: no input, no output, no steps, no names."""
+        """What ``flow.run`` hands to the app: no input, no output, no steps, no person.
+
+        The title of the waiting step is the only text of the workflow: it is
+        part of the version, not of the run (Flow ADR 0236).
+        """
         found: dict[str, Any] = {"run_id": self.run_id, "state": self.state, "status": self.status}
         if self.decision is not None:
             found["decision"] = self.decision
-        if self.notes:
-            found["notes"] = dict(self.notes)
-        return found
+        return found | self.extras()
 
 
 def _word(value: Any) -> str | None:
@@ -549,7 +632,8 @@ def parse_run(document: Any) -> FlowRun | None:
         status = "approved" if meaning in _APPROVED else "completed"
     else:
         status = "ended"
-    return FlowRun(run_id, workflow, started_by, state, status, decision, _notes(document))
+    waiting = _waiting_step(document.get("waiting_step")) if status == "waiting" else None
+    return FlowRun(run_id, workflow, started_by, state, status, decision, _notes(document), waiting)
 
 
 # ------------------------------------------------------------------ processes
@@ -670,6 +754,250 @@ def parse_processes(document: Any) -> tuple[FlowProcess, ...] | None:
             unsupported=unsupported,
         )
     return tuple(sorted(found.values(), key=lambda p: (p.title["de"].casefold(), p.workflow)))
+
+
+# ------------------------------------------------------------------ references
+#: The operation of Studio's catalog entry a run assigns entries with (ADR-0113).
+ASSIGN_OPERATION: Final = "/api/v1/catalog-operations/studio.api/assign_entry/workflows"
+#: Flow answers at most 200 workflows per call and says when there are more.
+_MAX_REFERENCES: Final = 200
+_REFERENCE_STATUS: Final = frozenset(
+    {"draft", "in_review", "approved", "active", "rejected", "archived"}
+)
+#: An app as a step names it (Flow's ``APP_REF_PATTERN``).
+_APP_REF = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_SLUG = re.compile(r"^[a-z0-9-]{3,40}$")
+_REFERENCE_TITLE_MAX: Final = 200
+
+
+@dataclass(frozen=True, slots=True)
+class FlowReference:
+    """One workflow of Flow's answer "which workflows use this" (Flow ADR 0234).
+
+    ``steps`` holds, per referencing step, how it refers (``studio_app`` or
+    ``operation``) and the app a step of the operation fixes (``None``: the app
+    comes from the run).
+    """
+
+    workflow: str
+    title: str
+    status: str
+    has_active: bool
+    steps: tuple[tuple[str, str | None], ...]
+
+
+def parse_references(document: Any) -> tuple[tuple[FlowReference, ...], bool] | None:
+    """Flow's answer of a reference route, or ``None`` when it does not fit."""
+    items = document.get("workflows") if isinstance(document, dict) else None
+    truncated = document.get("truncated") if isinstance(document, dict) else None
+    if not isinstance(items, list) or len(items) > _MAX_REFERENCES:
+        return None
+    found: list[FlowReference] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("workflow")
+        status = item.get("status")
+        steps = item.get("steps")
+        if (
+            not isinstance(name, str)
+            or not _WORKFLOW.fullmatch(name)
+            or status not in _REFERENCE_STATUS
+            or not isinstance(steps, list)
+        ):
+            continue
+        refs: list[tuple[str, str | None]] = []
+        for step in steps:
+            via = step.get("via") if isinstance(step, dict) else None
+            if via not in {"studio_app", "operation"}:
+                continue
+            app = step.get("app")
+            fixed = app if isinstance(app, str) and _APP_REF.fullmatch(app) else None
+            refs.append((str(via), fixed))
+        if refs:
+            found.append(
+                FlowReference(
+                    workflow=name,
+                    title=_one_line(item.get("title"), _REFERENCE_TITLE_MAX) or name,
+                    status=str(status),
+                    has_active=item.get("has_active") is True,
+                    steps=tuple(refs),
+                )
+            )
+    return tuple(found), truncated is True
+
+
+def app_path(ref: str) -> str:
+    """Flow's route of the workflows with a step the app ``ref`` (id or slug) serves."""
+    if not (_UUID.fullmatch(ref) or _SLUG.fullmatch(ref)):
+        raise FlowStepError("invalid", "app")
+    return f"/api/v1/studio-apps/{ref}/workflows"
+
+
+@dataclass(frozen=True, slots=True)
+class FlowAppUse:
+    """A workflow the person may see that uses one app (ADR-0123).
+
+    ``serves_step``: a step of it is served by the app (``task.context``);
+    ``assigns``: a step assigns entries of the app (``fixed``) or of an app the
+    run names only while it runs (``run``); ``None``: it does not assign.
+    """
+
+    workflow: str
+    title: str
+    status: str
+    has_active: bool
+    serves_step: bool
+    assigns: Literal["fixed", "run"] | None
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON form for the console."""
+        return {
+            "workflow": self.workflow,
+            "title": self.title,
+            "status": self.status,
+            "has_active": self.has_active,
+            "serves_step": self.serves_step,
+            "assigns": self.assigns,
+        }
+
+
+def app_uses(
+    references: Iterable[FlowReference], *, app_id: str, slug: str, assigns: bool
+) -> tuple[FlowAppUse, ...]:
+    """The workflows of ``references`` that use the app, one entry per workflow.
+
+    A step of the operation counts when it fixes this app, by id or slug, or
+    when the app comes from the run and the app has entries to assign
+    (``assigns``); a step that fixes another app does not.
+    """
+    names = {app_id.lower(), slug}
+    found: dict[str, FlowAppUse] = {}
+    for ref in references:
+        serves = False
+        fixed = False
+        run = False
+        for via, app in ref.steps:
+            if via == "studio_app":
+                serves = True
+            elif app is None:
+                run = run or assigns
+            elif app in names or app.lower() in names:
+                fixed = True
+        if not (serves or fixed or run):
+            continue
+        before = found.get(ref.workflow)
+        serves = serves or (before is not None and before.serves_step)
+        fixed = fixed or (before is not None and before.assigns == "fixed")
+        run = run or (before is not None and before.assigns == "run")
+        # Every answer reads the same version of a workflow; the first one names it.
+        named = ref if before is None else before
+        found[ref.workflow] = FlowAppUse(
+            workflow=ref.workflow,
+            title=named.title,
+            status=named.status,
+            has_active=named.has_active,
+            serves_step=serves,
+            assigns="fixed" if fixed else ("run" if run else None),
+        )
+    return tuple(sorted(found.values(), key=lambda u: (u.title.casefold(), u.workflow)))
+
+
+# ------------------------------------------------------------------ requests
+#: Limits of a request for a workflow (Flow ADR 0235).
+REQUEST_TITLE_MAX: Final = 200
+REQUEST_DESCRIPTION_MAX: Final = 4000
+_REQUEST_REASON_MAX: Final = 500
+_MAX_REQUESTS: Final = 200
+REQUEST_STATES: Final = ("open", "accepted", "declined", "done")
+_REQUEST_ID = re.compile(r"^[0-9]{1,18}$")
+_TIMESTAMP = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+(?:Z|[+-][0-9]{2}:[0-9]{2})$")
+
+
+def _timestamp(value: Any) -> str | None:
+    return value if isinstance(value, str) and _TIMESTAMP.fullmatch(value) else None
+
+
+def _plain_text(value: Any, limit: int) -> str:
+    """A text of several lines without control characters (tabs and breaks stay)."""
+    if not isinstance(value, str):
+        return ""
+    return _CONTROL.sub("", value).strip()[:limit]
+
+
+@dataclass(frozen=True, slots=True)
+class FlowWorkflowRequest:
+    """One of the person's own requests for a workflow (Flow ADR 0235).
+
+    ``workflow`` is the one that answers a ``done`` request, as ``(name,
+    title)``, only when the person may see it. Who decided is never named.
+    """
+
+    request_id: str
+    title: str
+    description: str
+    app_ref: str | None
+    state: str
+    reason: str | None
+    workflow: tuple[str, str] | None
+    created_at: str | None
+    decided_at: str | None
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON form for the console."""
+        return {
+            "id": self.request_id,
+            "title": self.title,
+            "description": self.description,
+            "app_id": self.app_ref,
+            "state": self.state,
+            "reason": self.reason,
+            "workflow": None
+            if self.workflow is None
+            else {"name": self.workflow[0], "title": self.workflow[1]},
+            "created_at": self.created_at,
+            "decided_at": self.decided_at,
+        }
+
+
+def _request(item: Any) -> FlowWorkflowRequest | None:
+    if not isinstance(item, dict):
+        return None
+    request_id = _id(item.get("id"), _REQUEST_ID)
+    title = _one_line(item.get("title"), REQUEST_TITLE_MAX)
+    state = item.get("state")
+    if request_id is None or title is None or state not in REQUEST_STATES:
+        return None
+    app = item.get("app_ref")
+    linked = item.get("workflow")
+    workflow: tuple[str, str] | None = None
+    if isinstance(linked, dict):
+        name = linked.get("name")
+        if isinstance(name, str) and _WORKFLOW.fullmatch(name):
+            workflow = (name, _one_line(linked.get("title"), _REFERENCE_TITLE_MAX) or name)
+    return FlowWorkflowRequest(
+        request_id=request_id,
+        title=title,
+        description=_plain_text(item.get("description"), REQUEST_DESCRIPTION_MAX),
+        app_ref=app if isinstance(app, str) and _APP_REF.fullmatch(app) else None,
+        state=str(state),
+        reason=_plain_text(item.get("reason"), _REQUEST_REASON_MAX) or None,
+        workflow=workflow,
+        created_at=_timestamp(item.get("created_at")),
+        decided_at=_timestamp(item.get("decided_at")),
+    )
+
+
+def parse_requests(document: Any) -> tuple[tuple[FlowWorkflowRequest, ...], int] | None:
+    """Flow's ``GET /api/v1/me/workflow-requests``, or ``None`` when it does not fit."""
+    items = document.get("requests") if isinstance(document, dict) else None
+    if not isinstance(items, list) or len(items) > _MAX_REQUESTS:
+        return None
+    limit = document.get("open_max") if isinstance(document, dict) else None
+    open_max = limit if isinstance(limit, int) and not isinstance(limit, bool) and limit > 0 else 0
+    found = (_request(item) for item in items)
+    return tuple(r for r in found if r is not None), open_max
 
 
 @dataclass(frozen=True, slots=True)
@@ -902,3 +1230,95 @@ class FlowSteps:
         if run is None:
             raise FlowStepError("not_found", "answer does not fit")
         return run
+
+    async def _read(self, path: str, *, token: str, request_id: str) -> Any:
+        """A reading route added in Flow 0.5: its JSON, or :class:`FlowStepError`."""
+        response = await self._send(
+            "GET", self._url(path), token=token, headers={"X-Request-Id": request_id}
+        )
+        self._check_sign_in(response)
+        if response.status_code in _UNSUPPORTED:
+            # The relay of an older Flow forwards no such route.
+            raise FlowStepError("unsupported", f"status {response.status_code}")
+        if response.status_code != 200 or len(response.content) > _MAX_LISTING:  # noqa: PLR2004
+            _LOG.info("flow answer unavailable: status %s", response.status_code)
+            raise FlowStepError("unavailable", f"status {response.status_code}")
+        try:
+            return response.json()
+        except ValueError as exc:
+            raise FlowStepError("unavailable", "not json") from exc
+
+    async def references(
+        self, path: str, *, token: str, request_id: str
+    ) -> tuple[tuple[FlowReference, ...], bool]:
+        """The workflows the person may see behind one reference route (Flow ADR 0234)."""
+        found = parse_references(await self._read(path, token=token, request_id=request_id))
+        if found is None:
+            _LOG.info("flow references unavailable: answer does not fit")
+            raise FlowStepError("unavailable", "answer does not fit")
+        return found
+
+    async def my_requests(
+        self, *, token: str, request_id: str
+    ) -> tuple[tuple[FlowWorkflowRequest, ...], int]:
+        """The person's own requests for workflows, newest first (Flow ADR 0235)."""
+        found = parse_requests(
+            await self._read("/api/v1/me/workflow-requests", token=token, request_id=request_id)
+        )
+        if found is None:
+            _LOG.info("flow requests unavailable: answer does not fit")
+            raise FlowStepError("unavailable", "answer does not fit")
+        return found
+
+    async def submit_request(  # noqa: PLR0913 - the parts of one request
+        self,
+        *,
+        title: str,
+        description: str,
+        app_ref: str | None,
+        origin: str,
+        key: str,
+        token: str,
+        request_id: str,
+    ) -> tuple[str, str]:
+        """Ask for a workflow as the person; ``(id, state)`` of the request.
+
+        ``key`` names this one attempt: sent twice, Flow answers with the
+        request of the first call.
+        """
+        body: dict[str, Any] = {"title": title}
+        if description:
+            body["description"] = description
+        if app_ref is not None:
+            body["app_ref"] = app_ref
+        response = await self._send(
+            "POST",
+            self._url("/api/v1/workflow-requests"),
+            token=token,
+            body=body,
+            headers={
+                "Idempotency-Key": key,
+                "X-Papaia-Origin-Label": origin,
+                "X-Request-Id": request_id,
+            },
+        )
+        self._check_sign_in(response)
+        if response.status_code in _UNSUPPORTED:
+            raise FlowStepError("unsupported", f"status {response.status_code}")
+        if response.status_code in {200, 201}:
+            try:
+                answer = response.json() if len(response.content) <= _MAX_ANSWER else None
+            except ValueError:
+                answer = None
+            found = _id(answer.get("id"), _REQUEST_ID) if isinstance(answer, dict) else None
+            state = answer.get("state") if isinstance(answer, dict) else None
+            if found is None or state not in REQUEST_STATES:
+                raise FlowStepError("unavailable", "answer does not fit")
+            return found, str(state)
+        refusal = read_refusal(response)
+        _LOG.info("flow refused the request: status %s code %s", response.status_code, refusal.code)
+        if refusal.reason is not None:
+            raise FlowStepError("refused", refusal.reason, refusal=refusal)
+        if response.status_code in {400, 409, 422}:
+            raise FlowStepError("invalid", f"status {response.status_code}", refusal=refusal)
+        raise FlowStepError("unavailable", f"status {response.status_code}")

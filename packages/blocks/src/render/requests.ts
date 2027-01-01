@@ -4,7 +4,7 @@
  * the person's own; the state always comes from papaia Flow. Without Flow the
  * block says quietly that the state is not available.
  */
-import type { FlowRunItem } from "@papaia-studio/sdk";
+import type { FlowRunItem, WaitingStep } from "@papaia-studio/sdk";
 import { Component, type ComponentChild } from "preact";
 
 import type { RequestsBlock, StatusTone } from "../types.js";
@@ -30,10 +30,20 @@ export function isFinal(status: RunStatus): boolean {
   return status === "approved" || status === "rejected" || status === "completed" || status === "ended";
 }
 
+/**
+ * What a waiting run waits for (ADR-0123): the step papaia Flow names, else the
+ * general words. The step's name is plain text of the workflow, never markup.
+ */
+export function waitingText(step: WaitingStep | undefined, env: Env): string {
+  if (step === undefined) return env.t("run.waiting");
+  return env.t(step.kind === "retry" ? "run.retrying" : "run.waiting_at", { step: step.title });
+}
+
 /** A state in words and shape; an outcome that is neither yes nor no is named. */
-export function RunState({ status, decision, env }: { status: RunStatus; decision?: string | undefined; env: Env }): ComponentChild {
+export function RunState({ status, decision, step, env }: { status: RunStatus; decision?: string | undefined; step?: WaitingStep | undefined; env: Env }): ComponentChild {
   const outcome = decision !== undefined && decision !== "" && (status === "completed" || status === "ended") ? env.t("run.decision", { decision }) : undefined;
-  return html`<span class="pb-run-state"><${ToneMark} tone=${TONES[status]} />${env.t(`run.${status}`)}${outcome === undefined ? null : ` · ${outcome}`}</span>`;
+  const words = status === "waiting" ? waitingText(step, env) : env.t(`run.${status}`);
+  return html`<span class="pb-run-state"><${ToneMark} tone=${TONES[status]} />${words}${outcome === undefined ? null : ` · ${outcome}`}</span>`;
 }
 
 /**
@@ -111,7 +121,7 @@ export class Requests extends Component<{ readonly block: RequestsBlock; readonl
       ${items.map(
         (item) => html`<li class="pb-states-item" key=${item.runId}>
           <span class="pb-states-label">${env.t("requests.sent_on", { date: formatAsOf(item.startedAt, env) })} <span class="pb-help">${env.t("workflow.other_run", { run: item.runId })}</span></span>
-          <${RunState} status=${runStatus(item.status)} decision=${item.decision} env=${env} />
+          <${RunState} status=${runStatus(item.status)} decision=${item.decision} step=${item.waitingStep} env=${env} />
           <${RunNotes} notes=${item.notes} />
         </li>`,
       )}

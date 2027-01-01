@@ -130,7 +130,7 @@ test("an order waits in the own list, is decided in a Studio app by someone else
   const frame = frameOf(page);
   await order(frame, ITEM, "1.200");
   const mine = frame.locator('[data-block-id="mine"]');
-  await expect(mine.getByText("Wartet auf eine Entscheidung")).toHaveCount(1);
+  await expect(mine.getByText("Wartet auf: Bestellung entscheiden")).toHaveCount(1);
   // The one who asked has no task.
   expect(await flowTasks(new Api(page))).toEqual([]);
 

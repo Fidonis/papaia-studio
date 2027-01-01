@@ -23,7 +23,7 @@ describe("studio.flow.run", () => {
   it("reads the state of a run of a declared start target", async () => {
     const transport = createMockTransport({ scopes: ["egress:flow/leave-request"] });
     h = harness({ transport });
-    await expect(h.client.flow.run("leave-request", "1")).resolves.toEqual({ runId: "1", state: "waiting", status: "waiting" });
+    await expect(h.client.flow.run("leave-request", "1")).resolves.toEqual({ runId: "1", state: "waiting", status: "waiting", waitingStep: { title: "Freigabe", kind: "approval" } });
     expect(transport.calls.map((c) => [c.method, c.params])).toEqual([["flow.run", { target: "leave-request", run_id: "1" }]]);
   });
 

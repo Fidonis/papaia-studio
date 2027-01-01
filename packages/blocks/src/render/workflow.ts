@@ -5,14 +5,14 @@
  * app's data label against the target first. Only the run number, its state
  * and errors per field come back.
  */
-import type { FlowRunState } from "@papaia-studio/sdk";
+import type { FlowRunState, WaitingStep } from "@papaia-studio/sdk";
 import { Component, createRef, type ComponentChild } from "preact";
 
 import type { WorkflowBlock, WorkflowField } from "../types.js";
 import { html, uid, type Env } from "./env.js";
 import { errorKey, formatNumber, isKilled, parseNumber } from "./format.js";
 import type { Locale, MessageKey, Translate } from "./i18n.js";
-import { isFinal, runStatus, RunState, type RunStatus } from "./requests.js";
+import { isFinal, runStatus, RunState, type RunStatus, waitingText } from "./requests.js";
 
 type Value = string | number | boolean;
 /** Text of a control; a checkbox holds "true" or nothing. */
@@ -75,6 +75,8 @@ interface Run {
   readonly id: string;
   readonly status: RunStatus;
   readonly decision?: string | undefined;
+  /** The step a waiting run waits at, when papaia Flow names it (ADR-0123). */
+  readonly step?: WaitingStep | undefined;
   /** Nobody asks any more, and the run had not ended. */
   readonly paused: boolean;
 }
@@ -154,7 +156,7 @@ export class Workflow extends Component<{ readonly block: WorkflowBlock; readonl
       return;
     }
     this.asking = true;
-    let answer: Pick<FlowRunState, "status" | "decision"> | undefined;
+    let answer: Pick<FlowRunState, "status" | "decision" | "waitingStep"> | undefined;
     try {
       answer = await env.hub.client.flow.run(target, run.id);
     } catch (error) {
@@ -163,7 +165,7 @@ export class Workflow extends Component<{ readonly block: WorkflowBlock; readonl
     this.asking = false;
     if (!this.mounted || this.state.run?.id !== run.id || this.props.env.isKilled) return;
     const status = answer === undefined ? "unknown" : runStatus(answer.status);
-    this.setState({ run: { id: run.id, status, decision: answer?.decision, paused: false } });
+    this.setState({ run: { id: run.id, status, decision: answer?.decision, step: answer?.waitingStep, paused: false } });
     if (status !== run.status) env.hub.requested(target);
     if (!isFinal(status)) this.wait(run.id, target);
   }
@@ -275,7 +277,7 @@ export class Workflow extends Component<{ readonly block: WorkflowBlock; readonl
     if (run === undefined) return null;
     const number = env.t("workflow.other_run", { run: run.id });
     return html`<div class="pb-run">
-      ${run.paused ? html`<p class="pb-help">${env.t("workflow.paused", { state: env.t(`run.${run.status}`) })}</p>` : html`<p><${RunState} status=${run.status} decision=${run.decision} env=${env} /></p>`}
+      ${run.paused ? html`<p class="pb-help">${env.t("workflow.paused", { state: run.status === "waiting" ? waitingText(run.step, env) : env.t(`run.${run.status}`) })}</p>` : html`<p><${RunState} status=${run.status} decision=${run.decision} step=${run.step} env=${env} /></p>`}
       ${message === env.t("workflow.started", { run: run.id }) ? null : html`<p class="pb-help">${number}</p>`}
     </div>`;
   }

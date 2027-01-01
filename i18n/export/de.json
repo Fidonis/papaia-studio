@@ -16060,6 +16060,61 @@
     "kind": "text"
   },
   {
+    "key": "features/processes/i18n:processes.requests.doneHidden",
+    "text": "Umgesetzt mit einem Ablauf, den Sie nicht sehen dürfen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.doneWith",
+    "text": "Umgesetzt mit",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.none",
+    "text": "Sie haben noch keinen Ablauf angefragt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.note",
+    "text": "Hinweis: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.reason",
+    "text": "Grund: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.sentOn",
+    "text": "Gesendet am {date}",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.states.accepted",
+    "text": "Angenommen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.states.declined",
+    "text": "Abgelehnt",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.states.done",
+    "text": "Umgesetzt",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.states.open",
+    "text": "Offen",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.requests.title",
+    "text": "Meine Anfragen",
+    "kind": "title"
+  },
+  {
     "key": "features/processes/i18n:processes.runsAs",
     "text": "Läuft als",
     "kind": "text"
@@ -16097,6 +16152,26 @@
   {
     "key": "features/processes/i18n:processes.typed",
     "text": "wird eingegeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.usesAtRun",
+    "text": "App steht erst im Lauf fest",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.usesInactive",
+    "text": "nicht aktiv",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.usesMore",
+    "text": "Es gibt weitere Abläufe; papaia Flow zeigt höchstens 200.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.usesNone",
+    "text": "Kein Ablauf in papaia Flow, den Sie sehen dürfen",
     "kind": "text"
   },
   {
@@ -16165,6 +16240,11 @@
     "kind": "text"
   },
   {
+    "key": "features/processes/i18n:processes.wish.notTaken",
+    "text": "Dieses papaia Flow nimmt noch keine Anfragen an. Kopieren Sie den Text und geben Sie ihn weiter.",
+    "kind": "text"
+  },
+  {
     "key": "features/processes/i18n:processes.wish.note",
     "text": "Wozu",
     "kind": "text"
@@ -16190,8 +16270,33 @@
     "kind": "text"
   },
   {
+    "key": "features/processes/i18n:processes.wish.requestTitle",
+    "text": "Titel",
+    "kind": "title"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.requestTitleHint",
+    "text": "Eine Zeile, zum Beispiel Reisekosten abrechnen",
+    "kind": "text"
+  },
+  {
     "key": "features/processes/i18n:processes.wish.requested",
     "text": "Angefragt. Die Plattformverwaltung bekommt eine Aufgabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.send",
+    "text": "Anfrage senden",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.sendIntro",
+    "text": "Beschreiben Sie den Ablauf. Die Anfrage geht an die Verwaltung von papaia Flow; unter „Meine Anfragen“ sehen Sie, was daraus wird.",
+    "kind": "text"
+  },
+  {
+    "key": "features/processes/i18n:processes.wish.sent",
+    "text": "Anfrage gesendet. Die Verwaltung von papaia Flow entscheidet darüber.",
     "kind": "text"
   },
   {

@@ -312,13 +312,15 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
     Object.entries(fixtures.store ?? {}).map(([name, rows]) => [name, rows.map((r) => ({ ...r }))]),
   );
   let nextId = 1;
+  /** The step every run of the mock waits at, as papaia Flow names it (ADR-0123). */
+  const waitingStep = { title: "Freigabe", kind: "approval" } as const;
   /** Runs started through a flow target, newest first. */
-  const flowRuns = new Map<string, { readonly run_id: string; readonly started_at: string; readonly status: string; readonly decision: null }[]>();
+  const flowRuns = new Map<string, { readonly run_id: string; readonly started_at: string; readonly status: string; readonly decision: null; readonly waiting_step: typeof waitingStep }[]>();
   /** Run of each row handed over with `process` or `flow.submit`. */
   const entryRuns = new Map<string, { readonly run_id: string; readonly at: string }>();
   const startRun = (target: string): string => {
     const runId = String((flowRuns.get(target)?.length ?? 0) + 1);
-    flowRuns.set(target, [{ run_id: runId, started_at: new Date().toISOString(), status: "waiting", decision: null }, ...(flowRuns.get(target) ?? [])]);
+    flowRuns.set(target, [{ run_id: runId, started_at: new Date().toISOString(), status: "waiting", decision: null, waiting_step: waitingStep }, ...(flowRuns.get(target) ?? [])]);
     return runId;
   };
   /** One row, one run: a second hand-over names the first one. */
@@ -492,7 +494,7 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
         }
         return ok(p["channel"] === "mail" ? { delivered: true, recipients: 1 } : { delivered: true, status: 204 });
       case "flow.run":
-        return ok({ run_id: String(p["run_id"]), state: "waiting", status: "waiting" });
+        return ok({ run_id: String(p["run_id"]), state: "waiting", status: "waiting", waiting_step: waitingStep });
       case "flow.runs":
         return ok({ items: (flowRuns.get(String(p["target"])) ?? []).slice(0, 20) });
       case "flow.submit":
@@ -503,7 +505,7 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
           return ok({
             items: items.map((id) => {
               const run = entryRuns.get(id);
-              return run === undefined ? { id, own: true, status: "open" } : { id, own: true, status: "waiting", decision: null, ...run };
+              return run === undefined ? { id, own: true, status: "open" } : { id, own: true, status: "waiting", decision: null, waiting_step: waitingStep, ...run };
             }),
           });
         });

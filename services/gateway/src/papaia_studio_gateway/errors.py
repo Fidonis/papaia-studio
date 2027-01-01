@@ -198,6 +198,8 @@ _FLOW_CODES: Final[Mapping[str, ErrorCode]] = {
     "flow_input_invalid": ErrorCode.INVALID_PARAMS,
     "flow_task_self_approval": ErrorCode.USER_FORBIDDEN,
     "flow_task_changed": ErrorCode.CONFLICT,
+    "flow_request_invalid": ErrorCode.INVALID_PARAMS,
+    "flow_request_limit": ErrorCode.CONFLICT,
 }
 
 

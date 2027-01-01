@@ -70,7 +70,7 @@ const TONES: Readonly<Partial<Record<EntryState["status"], readonly [StatusTone,
 function State({ state, env }: { state: EntryState | undefined; env: Env }): ComponentChild {
   const own = state === undefined ? undefined : TONES[state.status];
   if (own !== undefined) return html`<span class="pb-run-state"><${ToneMark} tone=${own[0]} />${env.t(own[1])}</span>`;
-  return html`<${RunState} status=${runStatus(state?.status ?? "unknown")} decision=${state?.decision} env=${env} /><${RunNotes} notes=${state?.notes} />`;
+  return html`<${RunState} status=${runStatus(state?.status ?? "unknown")} decision=${state?.decision} step=${state?.waitingStep} env=${env} /><${RunNotes} notes=${state?.notes} />`;
 }
 
 interface PhotoState {

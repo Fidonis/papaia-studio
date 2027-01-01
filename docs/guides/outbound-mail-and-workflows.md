@@ -182,6 +182,9 @@ The manifest declares `{kind: egress, channel: flow, targets: [leave-request]}`.
 the word of the decision, never who decided or a comment. When the workflow declares `notes` (Flow ADR 0187),
 the person who started the run also reads them: `run.notes` is plain text by name, at most ten of at most
 1000 characters, and they raise the frame to the class of the start target ([ADR-0113](../adr/0113-dispatching-orders-with-flow.md)).
+While a run waits, papaia Flow 0.5 also names the step: `run.waitingStep` is `{title, kind}` (`kind` is
+`approval`, `form`, `signal`, `timer`, `retry` or `other`), and the blocks show "Waiting for: <step>". With an
+older Flow the field is missing ([ADR-0123](../adr/0123-workflows-that-use-an-app-requests-and-the-waiting-step-from-flow.md)).
 
 ### Workflows: confirmations of assigned entries
 

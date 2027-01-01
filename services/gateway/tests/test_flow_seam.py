@@ -410,6 +410,40 @@ def test_the_notes_of_a_run_come_only_in_full(
     assert run.to_dict().get("notes") == notes
 
 
+@pytest.mark.parametrize(
+    ("changes", "step"),
+    [
+        # Flow 0.5 names the step a waiting run waits at (Flow ADR 0236).
+        (
+            {
+                "state": "waiting",
+                "waiting_step": {"id": "route[0]/fill", "title": "Prüfen", "kind": "form"},
+            },
+            {"title": "Prüfen", "kind": "form"},
+        ),
+        # One line, no control characters, at most 120 characters; a later kind is "other".
+        (
+            {
+                "state": "waiting",
+                "waiting_step": {"title": "a\n\u202eb\x00 " + "c" * 200, "kind": "x"},
+            },
+            {"title": ("a b " + "c" * 200)[:120], "kind": "other"},
+        ),
+        # An older Flow, a run that does not wait and an answer that does not fit: no step.
+        ({"state": "waiting"}, None),
+        ({"state": "waiting", "waiting_step": None}, None),
+        ({"state": "waiting", "waiting_step": {"title": " ", "kind": "signal"}}, None),
+        ({"state": "waiting", "waiting_step": ["Prüfen"]}, None),
+        ({"state": "succeeded", "waiting_step": {"title": "Prüfen", "kind": "approval"}}, None),
+    ],
+)
+def test_a_waiting_run_names_its_step(changes: dict[str, Any], step: dict[str, str] | None) -> None:
+    run = parse_run(run_answer(**changes))
+    assert run is not None
+    assert run.to_dict().get("waiting_step") == step
+    assert "id" not in (run.to_dict().get("waiting_step") or {})
+
+
 def test_notes_carry_the_class_of_the_target() -> None:
     from papaia_studio_core.classes import DataClass  # noqa: PLC0415
     from papaia_studio_gateway.controlplane import EgressTargetConfig  # noqa: PLC0415
@@ -438,6 +472,22 @@ async def test_the_starter_reads_the_notes_of_their_run(flow: Harness) -> None:
         )
         answer = await _call(flow, "flow.run", {"target": "leave", "run_id": "42"})
     assert answer["result"]["notes"] == {"result": "Abgeschlossen."}
+
+
+async def test_the_starter_reads_the_step_their_run_waits_at(flow: Harness) -> None:
+    step = {"id": "route[0]/check", "title": "Prüfung durch den Einkauf", "kind": "approval"}
+    with respx.mock(assert_all_called=False) as router:
+        router.post(TOKEN_ENDPOINT).mock(side_effect=IssuerDouble())
+        router.get(f"{FLOW}/api/v1/runs/42").mock(
+            return_value=httpx.Response(200, json=run_answer(state="waiting", waiting_step=step))
+        )
+        answer = await _call(flow, "flow.run", {"target": "leave", "run_id": "42"})
+    assert answer["result"] == {
+        "run_id": "42",
+        "state": "waiting",
+        "status": "waiting",
+        "waiting_step": {"title": "Prüfung durch den Einkauf", "kind": "approval"},
+    }
 
 
 async def test_a_run_is_compared_by_person_id_and_by_subject(flow: Harness) -> None:

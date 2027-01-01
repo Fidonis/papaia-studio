@@ -83,6 +83,22 @@ describe("studio.flow.run", () => {
     h = harness({ transport: answering({ ok: true, result: { run_id: "1", state: "succeeded", status: "completed", notes: ["a"] } }) });
     expect(await h.client.flow.run("a", "1")).not.toHaveProperty("notes");
   });
+
+  it("names the step a waiting run waits at, as one line of plain text (ADR-0123)", async () => {
+    const waiting = { run_id: "1", state: "waiting", status: "waiting" };
+    h = harness({ transport: answering({ ok: true, result: { ...waiting, waiting_step: { title: "Prüfen\n\u202edurch\u0000 Einkauf", kind: "form" } } }) });
+    await expect(h.client.flow.run("a", "1")).resolves.toEqual({ runId: "1", state: "waiting", status: "waiting", waitingStep: { title: "Prüfen durch Einkauf", kind: "form" } });
+    h.close();
+    h = harness({ transport: answering({ ok: true, result: { ...waiting, waiting_step: { title: "x".repeat(200), kind: "later" } } }) });
+    expect((await h.client.flow.run("a", "1")).waitingStep).toEqual({ title: "x".repeat(120), kind: "other" });
+    h.close();
+    // An older gateway, an empty title or a run that does not wait: no step.
+    for (const result of [waiting, { ...waiting, waiting_step: { title: " ", kind: "form" } }, { run_id: "1", state: "succeeded", status: "completed", waiting_step: { title: "Prüfen", kind: "form" } }]) {
+      h = harness({ transport: answering({ ok: true, result }) });
+      expect(await h.client.flow.run("a", "1")).not.toHaveProperty("waitingStep");
+      h.close();
+    }
+  });
 });
 
 describe("field errors", () => {

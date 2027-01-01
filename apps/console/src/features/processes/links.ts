@@ -5,6 +5,7 @@
  * Studio owns screens and data, Flow owns processes. The links are derived from
  * the release; this module only words and links them.
  */
+import type { FlowAppAsked, FlowAppUse, FlowAppUses } from "../../api/gateway";
 import type { components } from "../../api/generated/control-plane";
 
 export type AppFlowLinks = components["schemas"]["AppFlowLinksOut"];
@@ -107,4 +108,34 @@ export function workflowsOf(items: readonly AppFlowLinks[]): readonly string[] {
 /** The text a builder hands to the people who maintain workflows when one is missing. */
 export function wishText(input: { readonly app: string; readonly inputs: string; readonly outputs: string; readonly note: string }, words: { readonly app: string; readonly inputs: string; readonly outputs: string; readonly note: string }): string {
   return [`${words.app}: ${input.app}`, `${words.inputs}: ${input.inputs.trim() || "–"}`, `${words.outputs}: ${input.outputs.trim() || "–"}`, `${words.note}: ${input.note.trim() || "–"}`].join("\n");
+}
+
+/** Apps one call of `app-uses` names at most; the gateway refuses more. */
+export const MAX_ASKED_APPS = 50;
+
+/**
+ * What Flow is asked about an app (ADR-0123): only where the release has a link
+ * that Flow decides (a step the app serves, entries a run assigns); else nothing.
+ */
+export function usesAsked(app: AppFlowLinks): FlowAppAsked | null {
+  const serves = app.links.some((l) => l.kind === "task");
+  const assigns = app.links.some((l) => l.kind === "assign");
+  return serves || assigns ? { id: app.app_id, slug: app.slug, serves, assigns } : null;
+}
+
+/** What the person reads in the workflow cell of a link Flow decides. */
+export type FlowUsesView =
+  | { readonly state: "ready"; readonly uses: readonly FlowAppUse[]; readonly truncated: boolean }
+  | { readonly state: "earlier" };
+
+/**
+ * Flow's workflows for one link: a step the app serves for `task`, assigning for
+ * `assign`. `earlier`: no answer (yet), Flow missing or before 0.5; the cell
+ * keeps its earlier words.
+ */
+export function usesFor(link: FlowLink, appId: string, answer: FlowAppUses | undefined): FlowUsesView {
+  const found = answer?.state === "ready" ? answer.apps[appId] : undefined;
+  if (found === undefined || link.direction !== "flow_uses" || link.target !== null) return { state: "earlier" };
+  const uses = found.uses.filter((u) => (link.kind === "task" ? u.serves_step : link.kind === "assign" ? u.assigns !== null : false));
+  return { state: "ready", uses, truncated: found.truncated };
 }
