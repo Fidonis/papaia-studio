@@ -19,9 +19,9 @@ Flow's released contract (``contract/relay-routes.yaml``, docs/contracts/studio-
   who started it the workflow's ``notes`` (Flow ADR 0187);
 * a start with a known key and the same request answers with the first run, with
   another request it is refused;
-* Flow 0.5 for Studio (ADR-0123, Flow ADR 0234-0236): a waiting run names its
+* Flow 0.4 for Studio (ADR-0123, Flow ADR 0234-0236): a waiting run names its
   step, the workflows with a step the app serves are listed, and a person can
-  ask for a workflow and read the state of the request. ``SUITE_FLOW_VERSION=0.4``
+  ask for a workflow and read the state of the request. ``SUITE_FLOW_VERSION=0.3``
   switches these routes off, as the relay of an older Flow answers them.
 
 Unlike Flow it checks the signature itself, keeps everything in memory and
@@ -67,7 +67,7 @@ STEP_APP = "suite-approval"
 JWKS_REFRESH = 5.0
 MAX_AMOUNT = 5000
 #: ``0.4``: the relay of a Flow before the routes for Studio (ADR-0123).
-OLDER_FLOW = os.environ.get("SUITE_FLOW_VERSION", "0.5") == "0.4"
+OLDER_FLOW = os.environ.get("SUITE_FLOW_VERSION", "0.4") == "0.3"
 
 ORDER: dict[str, Any] = {
     "workflow": "suite-order",

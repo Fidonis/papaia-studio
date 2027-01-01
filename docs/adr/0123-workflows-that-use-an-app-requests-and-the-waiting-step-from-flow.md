@@ -19,8 +19,8 @@ Three gaps between Studio and papaia Flow showed in the usability rounds of rele
 3. "Request a workflow" for a workflow that does not exist yet ended in a text to copy, which
    reached the people who build workflows by mail or chat and was not tracked.
 
-papaia Flow 0.5 answers all three for the signed-in person (Flow ADR 0234, 0235, 0236). Studio 0.4
-must still work with Flow 0.4, which has none of these routes.
+papaia Flow 0.4 answers all three for the signed-in person (Flow ADR 0234, 0235, 0236). Studio 0.4
+must still work with Flow 0.3, which has none of these routes.
 
 ## Decision drivers
 
@@ -63,8 +63,8 @@ waits. Title (one line, control characters removed, at most 120 characters) and 
 gateway. The blocks say "Waiting for: <step>" ("Wartet auf: <Schritt>"), for a retry "Trying again
 shortly: <step>". A missing or malformed field is no step and never makes a run unreadable.
 
-**Older Flow.** The relay of Flow 0.4 answers a route it does not forward with `404`
-(`FLOW-RELAY-NOT-FORWARDED`) or `405`. The reference and request routes of Flow 0.5 never answer
+**Older Flow.** The relay of Flow 0.3 answers a route it does not forward with `404`
+(`FLOW-RELAY-NOT-FORWARDED`) or `405`. The reference and request routes of Flow 0.4 never answer
 `404` for "nothing found" (an empty list instead), so `404`, `405` and `501` there mean
 `unsupported`. A Flow refusing the person's token is `unavailable`, never an ended console session.
 
@@ -90,12 +90,12 @@ marks removed, and rendered as text, never markup. Refusal texts of Flow stay ou
 
 * Good: the direction "workflow uses app" is visible with the person's own rights, and requests
   for workflows reach Flow's inbox with their state visible in Studio.
-* Good: nothing changes for Flow 0.4; no setting, no migration, no change in the control plane.
+* Good: nothing changes for Flow 0.3; no setting, no migration, no change in the control plane.
 * Neutral: the new gateway routes are console routes like those of ADR-0092 (session, no shared
   terminal, CSRF for the two `POST`, the same per-person bucket). They are no routes of the control
   plane, so the step-up table of the shell (`channels.STEP_UP_RULES`) is not concerned; a request
   goes live nowhere, the people who build workflows decide in Flow.
-* Neutral: the suite stand-in offers the new routes; `SUITE_FLOW_VERSION=0.4` switches them off to
+* Neutral: the suite stand-in offers the new routes; `SUITE_FLOW_VERSION=0.3` switches them off to
   try the earlier way.
 
 ## Rejected options

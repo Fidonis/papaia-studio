@@ -14,7 +14,7 @@
 ``app-uses`` only reads; it is a ``POST`` because it names up to 50 apps in
 its body, so the overview needs one call and Flow a bounded number. What an app
 is used by, and what became of a request, is Flow's answer to the person: Flow
-lists only workflows the person may see. A Flow before 0.5 offers neither; the
+lists only workflows the person may see. A Flow before 0.4 offers neither; the
 answer then has the state ``unsupported`` and the console keeps its earlier
 words and its text to copy.
 
@@ -79,7 +79,7 @@ _MAX_DECLINE: Final = 8 * 1024
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 State = Literal["ready", "absent", "stopped", "unavailable"]
-#: A Flow that is there but does not offer the route yet (before 0.5).
+#: A Flow that is there but does not offer the route yet (before 0.4).
 UseState = Literal["ready", "absent", "stopped", "unavailable", "unsupported"]
 #: Apps in one ``app-uses`` call, Flow calls at a time and the time for all of them.
 _MAX_APPS: Final = 50

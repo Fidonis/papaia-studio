@@ -4,7 +4,7 @@
  * Used in the app's settings (release in force) and on the review page (release
  * under review). Self-contained: its own query, texts and styles. Where Flow
  * decides which workflow uses the app, Flow's answer for the person names them
- * (ADR-0123); a Flow before 0.5 keeps the earlier words.
+ * (ADR-0123); a Flow before 0.4 keeps the earlier words.
  */
 import { type ReactNode, useState } from "react";
 import { errorText } from "../../api/errors";
@@ -226,7 +226,7 @@ function unsupportedAnswer(error: unknown): boolean {
  * "Ablauf anfragen": an existing workflow is asked for with the enabling request
  * of ADR-0092 (a task for platform administrators); a missing one goes to papaia
  * Flow as a request of the person (ADR-0123), where the people who build
- * workflows decide. A Flow before 0.5 takes no request: the text is copied then.
+ * workflows decide. A Flow before 0.4 takes no request: the text is copied then.
  */
 export function RequestWorkflowDialog({ appName, app, onClose }: { readonly appName: string; readonly app?: { readonly id: string; readonly slug: string; readonly name: string } | undefined; readonly onClose: () => void }): ReactNode {
   const tr = useI18n();

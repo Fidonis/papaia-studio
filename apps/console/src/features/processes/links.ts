@@ -132,7 +132,7 @@ export type FlowUsesView =
 
 /**
  * Flow's workflows for one link: a step the app serves for `task`, assigning for
- * `assign`. `earlier`: no answer (yet), Flow missing or before 0.5; the cell
+ * `assign`. `earlier`: no answer (yet), Flow missing or before 0.4; the cell
  * keeps its earlier words.
  */
 export function usesFor(link: FlowLink, appId: string, answer: FlowAppUses | undefined): FlowUsesView {

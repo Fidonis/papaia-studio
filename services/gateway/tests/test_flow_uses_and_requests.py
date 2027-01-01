@@ -1,6 +1,6 @@
 """Which workflows use an app, and requests for workflows, for the console (ADR-0123).
 
-Flow 0.5 answers both for the person (Flow ADR 0234, ADR 0235); a Flow before
+Flow 0.4 answers both for the person (Flow ADR 0234, ADR 0235); a Flow before
 it has no such route, and the console keeps its earlier way.
 """
 

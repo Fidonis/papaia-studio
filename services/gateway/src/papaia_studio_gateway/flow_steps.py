@@ -26,7 +26,7 @@ decides it.
   the person asks for a workflow and reads what became of it (ADR-0123, Flow
   ADR 0235).
 
-A Flow without these routes (before 0.5) answers them with ``404`` or
+A Flow without these routes (before 0.4) answers them with ``404`` or
 ``405``; that is :class:`FlowStepError` of the kind ``unsupported``, and the
 console keeps its earlier way.
 
@@ -1236,7 +1236,7 @@ class FlowSteps:
         return run
 
     async def _read(self, path: str, *, token: str, request_id: str) -> Any:
-        """A reading route added in Flow 0.5: its JSON, or :class:`FlowStepError`."""
+        """A reading route added in Flow 0.4: its JSON, or :class:`FlowStepError`."""
         response = await self._send(
             "GET", self._url(path), token=token, headers={"X-Request-Id": request_id}
         )
