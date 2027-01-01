@@ -187,6 +187,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Quieter app page:** a private app's responsibility tab says it needs no deputy without asking the server, so
+  no refused request shows up in the browser; the suite double names its driver order workflow as the example in
+  the guide does ("Fahrauftrag bestätigen").
 - **Words of the papaia Flow links:** an app's workflows sit in its overview instead of the responsibility tab;
   lists name workflows by their title from papaia Flow, the technical name only as a tooltip or where no title is
   known; "My requests" names the app a request came from; the request dialog says who decides (the platform

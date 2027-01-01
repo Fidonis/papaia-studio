@@ -100,7 +100,7 @@ FORM: dict[str, Any] = {
 #: An entry of an app that is handed over (ADR-0104): it carries the way back to the entry.
 DRIVER_ORDER: dict[str, Any] = {
     "workflow": "suite-driver-order",
-    "title": "Fahrauftrag freigeben",
+    "title": "Fahrauftrag bestätigen",
     "description": None,
     "input_schema": {
         "type": "object",
