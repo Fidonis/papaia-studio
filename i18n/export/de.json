@@ -15045,6 +15045,11 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.changesNote",
+    "text": "Die Änderungsnotizen der Bausteine schreiben die Entwickler auf Englisch.",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.done",
     "text": "Die aktuellen Bausteine sind im Entwurf. Die Prüfung fand nichts, was eine Freigabe verhindert.",
     "kind": "text"

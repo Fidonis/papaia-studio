@@ -100,7 +100,7 @@ export function SourceField({ block, label }: { readonly block: KpiBlock | Chart
 }
 
 /** A field of the block's source: a select when the columns are known, else short text. */
-export function FieldPicker({ id, sourceId, label, value, onChange, emptyLabel, hint, only }: {
+export function FieldPicker({ id, sourceId, label, value, onChange, emptyLabel, hint, only, exclude }: {
   readonly id?: string;
   readonly sourceId: string;
   readonly label: string;
@@ -110,10 +110,14 @@ export function FieldPicker({ id, sourceId, label, value, onChange, emptyLabel, 
   readonly hint?: string;
   /** Only columns of this kind; fields of unknown type stay. */
   readonly only?: "number" | "date";
+  /** A column not to offer, such as the value column itself for its plan. */
+  readonly exclude?: string | undefined;
 }): ReactNode {
   const { t } = useI18n();
   const { screens, viewFields } = useEditor();
-  const fields = sourceFields(screens, sourceId, viewFields).filter((f) => only === undefined || f.type === undefined || (only === "number" ? isNumberType(f.type) : isDateType(f.type)));
+  const fields = sourceFields(screens, sourceId, viewFields).filter(
+    (f) => f.name !== exclude && (only === undefined || f.type === undefined || (only === "number" ? isNumberType(f.type) : isDateType(f.type))),
+  );
   if (fields.length === 0) {
     return (
       <TextField

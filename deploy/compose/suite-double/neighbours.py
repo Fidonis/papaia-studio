@@ -422,7 +422,10 @@ async def run_state(request: Request) -> Response:
     shown: dict[str, Any] = {k: v for k, v in run.items() if k != "decision"}
     if not OLDER_FLOW:
         # The step a waiting run waits at, by its name in the workflow (Flow ADR 0236).
-        waiting = {"id": "release", "title": _task_title(run)["de"], "kind": "form"}
+        # Flow sends the title as written in the version, never filled with the run's input.
+        workflow = WORKFLOWS[run["workflow"]]
+        title = workflow.get("_step") or TASK_TITLES[run["workflow"]]["de"]
+        waiting = {"id": "release", "title": title, "kind": "form"}
         shown["waiting_step"] = waiting if decided is None else None
     if decided is not None:
         output = {"decision": decided, "decided_by": APPROVER, "comment": FOREIGN_TEXT}

@@ -23,15 +23,18 @@ export interface BlockRuntimeProps {
 }
 
 function ChangeList({ data }: { readonly data: BlockRuntime }): ReactNode {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   if (data.changes.length === 0) return null;
+  // The change lines come from the runtime's changelog, which is kept in English.
+  const english = locale === "en";
   return (
     <details>
       <summary>{t("blockRuntime.changes")}</summary>
+      {english ? null : <p className="meta">{t("blockRuntime.changesNote")}</p>}
       {data.changes.map((group) => (
         <div key={group.version} className="stack-sm">
           <h3 className="meta">{group.version === "Unreleased" ? t("blockRuntime.unreleased") : t("blockRuntime.version", { version: group.version })}</h3>
-          <ul>
+          <ul lang={english ? undefined : "en"}>
             {group.lines.map((line) => (
               <li key={line}>{line}</li>
             ))}

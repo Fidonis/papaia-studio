@@ -15045,6 +15045,11 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n/blockRuntime:blockRuntime.changesNote",
+    "text": "The change notes of the building blocks are written in English.",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n/blockRuntime:blockRuntime.done",
     "text": "The current building blocks are in the draft. The checks found nothing that prevents a release.",
     "kind": "text"

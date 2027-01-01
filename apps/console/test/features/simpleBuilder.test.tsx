@@ -543,6 +543,10 @@ describe("simple workspace", () => {
     await screen.findByRole("heading", { level: 2, name: "Preview: Overview" }, { timeout: 5000 });
     await userEvent.click(present(present(container.querySelector<HTMLElement>(".simple-canvas__app")).querySelector<HTMLElement>('[data-block-id="c1"]')));
     expect(await screen.findByRole("combobox", { name: "Better is" })).toHaveValue("neutral");
+    // The value column itself is no plan for itself.
+    const planOptions = Array.from(screen.getByRole<HTMLSelectElement>("combobox", { name: "Plan beside it" }).options).map((o) => o.value);
+    expect(planOptions).toContain("plan");
+    expect(planOptions).not.toContain("kosten");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Calculation" }), "count");
     expect(screen.queryByRole("combobox", { name: "Better is" })).not.toBeInTheDocument();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Calculation" }), "sum");

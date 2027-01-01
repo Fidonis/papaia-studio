@@ -6,6 +6,7 @@ export const blockRuntimeDe = {
   releaseOutdated: "Die freigegebene Version {number} nutzt ältere Bausteine. Sie läuft unverändert weiter, bis eine neue Version live geht.",
   unknown: "Die Bausteine dieses Entwurfs wurden von Hand geändert. Sie lassen sich nicht automatisch ersetzen.",
   changes: "Was sich ändert",
+  changesNote: "Die Änderungsnotizen der Bausteine schreiben die Entwickler auf Englisch.",
   unreleased: "Seit der letzten Version",
   version: "Version {version}",
   hint: "Ihre Bildschirme, Ihr Code und Ihre Einstellungen bleiben. Es entsteht ein neuer Stand des Entwurfs, die Prüfung läuft erneut, und live geht er wie jede Änderung über den üblichen Freigabeweg.",
