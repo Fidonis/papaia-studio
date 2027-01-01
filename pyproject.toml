@@ -30,7 +30,7 @@ dev = [
     "ruff>=0.17.7",
     "mypy>=1.17",
     "types-PyYAML>=6.0",
-    "types-jsonschema>=4.23",
+    "types-jsonschema>=4.26.0.20261224",
     "yamllint>=1.37",
     "respx>=0.22",
     # Repository checks of the shared contract package: wording, licenses and
