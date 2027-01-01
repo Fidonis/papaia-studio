@@ -17,3 +17,10 @@
 /* The preview on sample data scrolls in its own frame and never widens the page (usability review). */
 .review-preview { min-width: 0; }
 .review-preview__frame { border: 1px solid var(--color-border); border-radius: var(--radius-md); max-height: 70vh; overflow: auto; }
+/* A reviewer sees the app as its users will: no builder frames or block tags (round 3 finding). */
+.review-preview__frame .pb-editor .pb-editable,
+.review-preview__frame .pb-editor .pb-editable:hover,
+.review-preview__frame .pb-editor .pb-selected { outline: none; }
+.review-preview__frame .pb-editor .pb-editable:focus-visible { outline: 2px solid var(--color-focus); }
+.review-preview__frame .pb-block-tag { display: none; }
+.review-preview__frame .pb-editor .pb-grid { row-gap: var(--pb-gap); }

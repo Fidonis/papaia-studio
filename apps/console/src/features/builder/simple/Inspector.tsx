@@ -304,7 +304,7 @@ function ChartInspector({ block }: { readonly block: ChartBlock }): ReactNode {
           {aggregate === "count" ? null : <FieldFormatChoice name={block.y} />}
           {/* Plan beside actual, with the deviation (usability review): only without a split. */}
           {aggregate === "count" || round || chart === "stacked_bar" || block.series !== undefined ? null : (
-            <FieldPicker id={fieldId(block.id, "plan")} sourceId={block.source} only="number" label={t("simple.inspector.planField")} hint={t("simple.inspector.planHint")} value={block.plan} emptyLabel={t("simple.inspector.planNone")} onChange={(v) => { patch(t("simple.inspector.planField"), { plan: v }); }} />
+            <FieldPicker id={fieldId(block.id, "plan")} sourceId={block.source} only="number" exclude={block.y} label={t("simple.inspector.planField")} hint={t("simple.inspector.planHint")} value={block.plan} emptyLabel={t("simple.inspector.planNone")} onChange={(v) => { patch(t("simple.inspector.planField"), { plan: v }); }} />
           )}
           {block.plan === undefined || aggregate === "count" || round ? null : (
             <SelectField
